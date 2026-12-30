@@ -230,6 +230,10 @@ func keepLinked(ctx context.Context, node *link.Node, t link.Transport, log *slo
 	}
 }
 
+// connectTimeout covers one whole attempt. Tor often needs 30 seconds or more
+// just to build the circuits, so giving up early would only start that again.
+const connectTimeout = 5 * time.Minute
+
 func keepOne(ctx context.Context, node *link.Node, t link.Transport, log *slog.Logger, peer identity.ID) {
 	const first, most = 2 * time.Second, 2 * time.Minute
 	wait := first
@@ -239,14 +243,14 @@ func keepOne(ctx context.Context, node *link.Node, t link.Transport, log *slog.L
 			sleep(ctx, first)
 			continue
 		}
-		dctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		dctx, cancel := context.WithTimeout(ctx, connectTimeout)
 		_, err := node.Connect(dctx, t, peer)
 		cancel()
 		if err == nil || errors.Is(err, link.ErrDuplicate) {
 			continue
 		}
 		if ctx.Err() == nil {
-			log.Info("not reachable yet", "retry", wait, "err", err)
+			log.Info("not reachable yet, will keep trying", "retry", wait, "err", err)
 		}
 		// The random part stops two devices retrying in step.
 		sleep(ctx, wait+rand.N(wait/2))

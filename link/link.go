@@ -23,7 +23,7 @@ import (
 // SSH layer above it does that.
 type Transport interface {
 	Name() string // "tcp", "tor"
-	// Dial connects to a device. It can take a minute over Tor and must stop
+	// Dial connects to a device. It can take minutes over Tor and must stop
 	// when ctx ends.
 	Dial(ctx context.Context, peer identity.ID) (net.Conn, error)
 	Listen(ctx context.Context) (net.Listener, error)
@@ -47,7 +47,8 @@ var (
 const (
 	helloRequest     = "hello@selfgroup.v1"
 	keepaliveRequest = "keepalive@selfgroup.v1"
-	handshakeTimeout = 60 * time.Second
+	// Tor links often take 30 seconds or more, so be patient.
+	handshakeTimeout = 2 * time.Minute
 )
 
 // Node is this device's end of all its links. Set the fields before use.

@@ -27,7 +27,8 @@ Then on both:
 
     bin/selfgroup run
 
-The first start over Tor can take several minutes. Look for `ping answered` in the output.
+The first start over Tor can take several minutes, and each link often takes 30 seconds or more. "Not reachable yet" is
+normal while the other device is starting; it keeps trying. Look for `ping answered` in the output.
 
 To try two devices on one machine, give each its own folder with `-profile`:
 
