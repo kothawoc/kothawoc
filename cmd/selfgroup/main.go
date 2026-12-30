@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"errors"
 	"flag"
@@ -29,6 +30,7 @@ import (
 	"selfgroup/lan"
 	"selfgroup/ldap"
 	"selfgroup/link"
+	"selfgroup/localtls"
 	"selfgroup/mail"
 	"selfgroup/mail/fetch"
 	"selfgroup/mail/moxserver"
@@ -47,6 +49,8 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
   trust 'KEY' [NAME]     trust another device, using the key its "id" shows
   peers                  list trusted devices
   apps                   show how mail, calendar and contact programs can connect
+  tls                    show the certificate for programs that insist on
+                         encryption (see run -tls), and how to trust it
   mail                   list the mail accounts
   mail add [options] NAME USER [HOST[:PORT]]
                          add an account; asks for the password. Mail is fetched
@@ -86,6 +90,8 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
                          device only (default 127.0.0.1:5389, "" for none)
       -imap HOST:PORT    where mail programs connect, on this device only
                          (default 127.0.0.1:5143, "" for none)
+      -tls               also accept encrypted connections from programs, at
+                         each of these ports plus 10000, such as 15143
       -fetch=false       do not fetch mail on this device
       -listen HOST:PORT  also accept direct TCP connections
       -connect NAME=HOST:PORT
@@ -119,7 +125,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "trust", "peers", "apps", "mail", "run":
+	case "id", "trust", "peers", "apps", "tls", "mail", "run":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -165,9 +171,13 @@ Contacts, to look up or delete (LDAP)
   base DN    %s
   bind DN    %s
 The addresses may differ if run was given -imap, -smtp, -dav or -ldap.
+For programs that insist on encryption, start run with -tls and add 10000 to
+the port. Use SSL/TLS (not STARTTLS), https:// or ldaps://. See selfgroup tls.
 
 password     %s
 `, defaultIMAP, defaultSMTP, moxserver.User, defaultDAV, dav.User, defaultLDAP, ldap.Base, ldap.User, pass)
+	case "tls":
+		return showCertificate(p.Dir)
 	case "mail":
 		return mailCommand(p, args)
 	case "run":
@@ -184,6 +194,7 @@ func daemon(p *profile.Profile, args []string) error {
 	ldapAddr := fs.String("ldap", defaultLDAP, "local address for looking up contacts")
 	imapAddr := fs.String("imap", defaultIMAP, "local address for mail programs")
 	smtpAddr := fs.String("smtp", defaultSMTP, "local address for sending mail")
+	useTLS := fs.Bool("tls", false, "also accept encrypted connections from programs")
 	fetching := fs.Bool("fetch", true, "fetch mail from other accounts")
 	listen := fs.String("listen", "", "TCP address to accept direct connections on")
 	addrs := map[string]string{}
@@ -271,6 +282,12 @@ func daemon(p *profile.Profile, args []string) error {
 	if err != nil {
 		return err
 	}
+	var cert tls.Certificate
+	if *useTLS {
+		if cert, err = localtls.Load(p.Dir); err != nil {
+			return err
+		}
+	}
 	// forPrograms starts a service for programs on this device.
 	forPrograms := func(option, addr string, serve func(net.Listener)) error {
 		if addr == "" {
@@ -289,6 +306,22 @@ func daemon(p *profile.Profile, args []string) error {
 		}
 		log.Info("ready for programs", "service", option, "addr", ln.Addr())
 		wg.Go(func() { serve(ln) })
+		if !*useTLS {
+			return nil
+		}
+		a := *ln.Addr().(*net.TCPAddr)
+		to := a.String()
+		a.Port += tlsOffset
+		sec, err := listenLocal(a.String())
+		if err != nil {
+			return fmt.Errorf("-tls: %w", err)
+		}
+		log.Info("ready for programs", "service", option+" with TLS", "addr", sec.Addr())
+		wg.Go(func() {
+			if err := localtls.Forward(ctx, sec, cert, to); err != nil {
+				log.Error("TLS stopped", "service", option, "err", err)
+			}
+		})
 		return nil
 	}
 	sender := &send.Sender{
@@ -369,7 +402,30 @@ const (
 	defaultLDAP = "127.0.0.1:5389"
 	defaultIMAP = "127.0.0.1:5143"
 	defaultSMTP = "127.0.0.1:5587"
+	tlsOffset   = 10000 // from the port without encryption
 )
+
+func showCertificate(dir string) error {
+	cert, err := localtls.Load(dir)
+	if err != nil {
+		return err
+	}
+	fmt.Printf(`It is used when run is started with -tls. It is only valid for this device
+(localhost, 127.0.0.1 and ::1) until %s.
+fingerprint  %s (SHA-256)
+to trust     %s
+
+Programs may ask whether to accept it: compare the fingerprint. For those that
+do not ask, add the file "to trust" in their settings under authorities. Or let
+the whole system trust it, on Debian and Ubuntu with:
+
+  sudo cp '%[3]s' /usr/local/share/ca-certificates/selfgroup.crt
+  sudo update-ca-certificates
+
+To undo that, delete the copy and run the second command again.
+`, cert.Leaf.NotAfter.Format("2006-01-02"), strings.ReplaceAll(fmt.Sprintf("% X", sha256.Sum256(cert.Certificate[0])), " ", ":"), filepath.Join(dir, localtls.CAFile))
+	return nil
+}
 
 // listenLocal only accepts addresses that other devices cannot reach, because
 // the password is sent unencrypted.

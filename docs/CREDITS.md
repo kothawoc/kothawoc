@@ -40,7 +40,7 @@ collecting before any release.
 | Project | Licence | Copyright | Intended use | Version checked | Status |
 |---|---|---|---|---|---|
 | [go-qrcode](https://github.com/skip2/go-qrcode) | MIT | 2014 Tom Harwood | Pairing codes | [da1b656868](https://github.com/skip2/go-qrcode/tree/da1b6568686e89143e94f980a98bc2dbd5537f13) | Planned |
-| [truststore](https://github.com/smallstep/truststore) | Apache-2.0 | 2018 The truststore Authors; 2018 The mkcert Authors | Trusting certificates for local programs | [0a81611e0d](https://github.com/smallstep/truststore/tree/0a81611e0d1699b823092f8f6aa737d95d609a95) | Planned |
+| [truststore](https://github.com/smallstep/truststore) | Apache-2.0 | 2018 The truststore Authors; 2018 The mkcert Authors | Trusting certificates for local programs | [0a81611e0d](https://github.com/smallstep/truststore/tree/0a81611e0d1699b823092f8f6aa737d95d609a95) | Not needed so far |
 
 ## Reference only
 

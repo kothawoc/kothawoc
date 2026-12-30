@@ -50,8 +50,8 @@ With 2 or 3 the server could read messages from the synced files, so that each i
 - Ask in a graphical program instead of by mail and command line.
 - Show in mail programs whether a signature is good. A header field added on delivery, or a mark, are options.
 - Some servers convert 8-bit text on the way, which breaks the signature. Encoding it before signing would avoid that.
-- One key signs for all accounts, which links them. A separate key for each account would not, but contacts would have to
-  learn each of them.
+- Offer a separate signing key for an account, besides the device key. One key for all links them. Decided on 2026-12-30: both
+  are to be possible, the device key comes first. Contacts have to learn each key.
 - A master key that signs the device keys, and revoking a lost device.
 - If the device that always sends is lost, held mail has to be released by hand (`mail via`, then `mail send`).
 - Sending through Tor, or directly between devices that know each other without a provider.
@@ -59,6 +59,8 @@ With 2 or 3 the server could read messages from the synced files, so that each i
 
 ## Everything else
 
+- A calendar request (PROPFIND) without a body gets an error. The standard says to answer as if all was asked for. No program
+  that does this has turned up yet.
 - Deletions are remembered for good, and cannot be undone.
 - Records are not signed. The device key is not encrypted.
 - Large files start again if a transfer is interrupted.

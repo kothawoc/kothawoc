@@ -67,6 +67,12 @@ choose New Address Book, Add LDAP Address Book, and enter the host `127.0.0.1`, 
 Only programs on this device can connect. A second profile running at the same time needs its own addresses, such as
 `run -dav 127.0.0.1:5234 -ldap 127.0.0.1:5390`.
 
+### Programs that insist on encryption
+
+Start with `run -tls`. Everything then also listens with TLS on a port 10000 higher: 15143 (IMAP), 15587 (SMTP), 15233
+(`https://`) and 15389 (`ldaps://`). In mail programs choose SSL/TLS, not STARTTLS. `bin/selfgroup tls` shows the certificate and how to
+make programs trust it. Leave this off if you do not need it: these connections never leave the device.
+
 ## Mail
 
 While `run` is going, mail programs on the same device can read and file mail through IMAP, and send through SMTP. `bin/selfgroup apps` shows the
@@ -127,6 +133,7 @@ Mail normally leaves from the device it was written on. To let it always leave f
 |---|---|
 | `device_key` | This device's private key, unencrypted. Never copy it to another device. |
 | `app_password` | The password for mail, calendar and contact programs. Delete it and restart to get a new one. |
+| `tls_ca.pem`, `tls_key.pem` | Only after using `-tls`: the certificate for programs to trust, and the private key. Delete both to get new ones |
 | `trusted_devices` | One trusted key per line, with a name. Removing a line stops new links from that device; restart to end a current one. |
 | `self/` | Your synced files, unencrypted |
 | `mailserver/` | The mail server's own copy of your mail, unencrypted. While the program is stopped it can be deleted; it is filled again |

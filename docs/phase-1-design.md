@@ -138,16 +138,17 @@ because it can also make changes and work offline.
 
 ### TLS for local programs
 
-Planned. Traffic stays on the device, but some programs insist on `https`, `ldaps` or `imaps`. Go can make the
-certificates; getting them trusted is the harder part, and has been solved before:
+Off unless `run` is started with `-tls`. Traffic stays on the device, so it adds no security, but some programs insist on
+`https`, `ldaps`, `imaps` or `smtps`. Each service then has a second port, 10000 higher. `localtls` ends the
+encryption there and passes the content on to the ordinary port, so the services know nothing about it.
 
-- [smallstep/truststore](https://github.com/smallstep/truststore) (Apache-2.0, based on mkcert) adds a certificate to the system's list on
-  Linux, macOS and Windows, and to Firefox. It asks for administrator rights, and needs `certutil` for Firefox. It does not
-  look for Thunderbird's profiles, so that needs adding.
-- A certificate that can sign others is risky if its key is stolen. So limit it to `localhost` and `127.0.0.1`, and
-  delete its key after signing, or trust only the one certificate where programs allow that.
-- Installing trust must be a separate command that the user chooses to run, with one to undo it. Programs that let the user
-  accept a certificate by hand, such as Thunderbird, do not need it.
+- Go's own `crypto/tls` and `crypto/x509` do all of it. No other library is needed.
+- The certificate is signed by an authority made for it. That is only valid for `localhost`, `127.0.0.1` and `::1`, and its
+  key is never saved, so trusting it gives nobody the means to make other certificates. Each profile has its own, for 10
+  years.
+- `selfgroup tls` shows the fingerprint, and how to trust it. The program does not change what the system trusts.
+- Left out: STARTTLS, and trusting it automatically. [smallstep/truststore](https://github.com/smallstep/truststore) could do the latter,
+  but needs administrator rights and `certutil`, and does not look for Thunderbird's profiles.
 - On Android, apps ignore certificates added by the user unless they opt in, so this may not help there.
 
 ## 3. Mail
@@ -156,6 +157,9 @@ certificates; getting them trusted is the harder part, and has been solved befor
 - **Signing.** The device a message is written on signs it with its own key, in the format of DKIM but in a header of its
   own, `X-Selfgroup-Signature`. The domain is the onion address, which is the public key. It covers the sender,
   recipients, date, subject, type and body. What is signed always begins with `from:`, so it cannot be reused in SSH.
+- **Which key.** For now the device key for all accounts, or none (`-unsigned`). A separate key for an account is to
+  become a choice, for those who do not want their addresses linked. `mail/sign` works with any ed25519 key; what is missing
+  is keeping such keys, and contacts learning them.
 - **Checking.** Known gateway tags are removed from a temporary copy of the subject. The signer applies
   the same rule before signing, so a subject that really begins with a tag still verifies.
 - **Limits.** A gateway that changes the body, for example by adding a footer, breaks the signature. This is
@@ -435,8 +439,8 @@ no global state. Each folder is locked while in use, and each profile needs its 
 2. **(Done)** Tor, then moving to the LAN
 3. **(Done)** Synced files: versions, deletions, conflicts and offline changes
 4. **(Done)** Calendars, todos, notes and contacts, including merging separate edits, and LDAP
-5. **(Next)** Mail. Done: synced mail, the local IMAP server, fetching, sending and signing. TLS for local
-   programs can be added at any point
+5. **(Next)** Mail. Done: synced mail, the local IMAP server, fetching, sending and signing. Optional TLS
+   for local programs is done too
 6. QR pairing, introductions and revocation
 7. Android library, then the Qt GUI
 
