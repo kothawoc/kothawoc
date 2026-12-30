@@ -19,6 +19,7 @@ import (
 
 	"selfgroup/identity"
 	"selfgroup/link"
+	"selfgroup/pim"
 	"selfgroup/store"
 	"selfgroup/transport/tcp"
 )
@@ -43,7 +44,7 @@ func start(t *testing.T, seed byte, dir string) *device {
 		t.Fatal(err)
 	}
 	id, _ := identity.FromSSH(signer.PublicKey())
-	files, err := store.Open(dir, id, nil)
+	files, err := store.Open(dir, id, store.Options{Merge: pim.Merger{}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -307,5 +308,37 @@ func TestManyFilesOnSlowLink(t *testing.T) {
 		t.Errorf("took %v", took)
 	} else {
 		t.Logf("took %v", took)
+	}
+}
+
+// Two devices change different details of one event while apart.
+func TestSeparateEditsToOneEventMerge(t *testing.T) {
+	ev := func(lines string) string {
+		return "BEGIN:VCALENDAR\r\nPRODID:x\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nDTSTAMP:20260101T000000Z\r\nUID:1\r\n" + lines + "END:VEVENT\r\nEND:VCALENDAR\r\n"
+	}
+	const p = "calendars/personal/1.ics"
+	a, b := start(t, 1, t.TempDir()), start(t, 2, t.TempDir())
+	a.write(p, ev("SUMMARY:s\r\n"))
+	l := a.connect(b)
+	settled(t, func() bool { return b.tree()[p] != "" })
+	l.Close()
+	a.write(p, ev("LOCATION:here\r\nSUMMARY:s\r\n"))
+	b.write(p, ev("SUMMARY:new\r\n"))
+	time.Sleep(time.Second) // let both notice while apart
+	a.connect(b)
+	settled(t, func() bool { return a.tree()[p] == b.tree()[p] && strings.Contains(a.tree()[p], "LOCATION") })
+	for _, d := range []*device{a, b} {
+		if got := d.tree(); len(got) != 1 || !strings.Contains(got[p], "SUMMARY:new\r\n") || !strings.Contains(got[p], "LOCATION:here\r\n") {
+			t.Errorf("got %q", got)
+		}
+	}
+}
+
+func settled(t *testing.T, ok func() bool) {
+	t.Helper()
+	for end := time.Now().Add(20 * time.Second); !ok(); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("did not settle")
+		}
 	}
 }

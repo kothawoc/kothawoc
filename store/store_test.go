@@ -16,7 +16,9 @@ import (
 	"testing"
 	"time"
 
+	"selfgroup/disk"
 	"selfgroup/identity"
+	"selfgroup/pim"
 )
 
 type dev struct {
@@ -24,11 +26,12 @@ type dev struct {
 	t       *testing.T
 	profile string
 	cursors map[*dev]Cursor
+	disk    disk.Opener
 }
 
 func newDev(t *testing.T, n byte) *dev {
 	t.Helper()
-	d := &dev{t: t, profile: t.TempDir(), cursors: map[*dev]Cursor{}}
+	d := &dev{t: t, disk: testDisk, profile: t.TempDir(), cursors: map[*dev]Cursor{}}
 	d.open(n)
 	t.Cleanup(func() { d.Store.Close() })
 	return d
@@ -36,19 +39,21 @@ func newDev(t *testing.T, n byte) *dev {
 
 func (d *dev) open(n byte) {
 	d.t.Helper()
-	s, err := Open(d.profile, identity.ID{n}, nil)
+	s, err := Open(d.profile, identity.ID{n}, Options{Disk: d.disk, Merge: pim.Merger{}})
 	if err != nil {
 		d.t.Fatal(err)
 	}
 	d.Store = s
 }
 
+func (d *dev) indexPath() string { return filepath.Join(d.profile, "sync", indexFile) }
+
 func (d *dev) file(p string) string { return filepath.Join(d.profile, "self", p) }
 
 func (d *dev) write(p, content string) {
 	d.t.Helper()
 	os.MkdirAll(filepath.Dir(d.file(p)), 0o700)
-	if err := os.WriteFile(d.file(p), []byte(content), 0o600); err != nil {
+	if err := writeRaw(d.file(p), content); err != nil {
 		d.t.Fatal(err)
 	}
 }
@@ -84,11 +89,11 @@ func (d *dev) tree() map[string]string {
 			return fs.SkipDir
 		}
 		if !e.IsDir() {
-			b, err := os.ReadFile(p)
+			b, err := readRaw(p)
 			if err != nil {
 				return err
 			}
-			out[filepath.ToSlash(rel)] = string(b)
+			out[filepath.ToSlash(rel)] = b
 		}
 		return nil
 	})
@@ -288,7 +293,7 @@ func TestMissingFolderIsNotDeletion(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 	a.Close()
-	if _, err := Open(a.profile, identity.ID{1}, nil); !errors.Is(err, ErrFolderMissing) {
+	if _, err := Open(a.profile, identity.ID{1}, Options{}); !errors.Is(err, ErrFolderMissing) {
 		t.Fatalf("got %v", err)
 	}
 	os.Remove(self)
@@ -366,10 +371,10 @@ func TestInterruptedApply(t *testing.T) {
 	a.edit("n", "old")
 	settleAll(t, a, b)
 	a.edit("n", "new")
-	index, _ := os.ReadFile(b.journal.path)
+	index, _ := os.ReadFile(b.indexPath())
 	b.pull(a, nil)
 	b.Close()
-	os.WriteFile(b.journal.path, index, 0o600) // as it was before
+	os.WriteFile(b.indexPath(), index, 0o600) // as it was before
 	os.WriteFile(filepath.Join(b.file(tmpDir), "junk"), []byte("part"), 0o600)
 	b.open(2)
 	b.cursors = map[*dev]Cursor{}
@@ -393,11 +398,11 @@ func TestDamagedAndLostIndex(t *testing.T) {
 
 	reopen := func(change func([]byte) []byte) {
 		a.Close()
-		data, _ := os.ReadFile(a.journal.path)
+		data, _ := os.ReadFile(a.indexPath())
 		if data = change(data); data == nil {
-			os.Remove(a.journal.path)
+			os.Remove(a.indexPath())
 		} else {
-			os.WriteFile(a.journal.path, data, 0o600)
+			os.WriteFile(a.indexPath(), data, 0o600)
 		}
 		a.open(1)
 	}
@@ -485,7 +490,7 @@ func TestRandomHistories(t *testing.T) {
 			for step := range 40 {
 				d := ds[rng.IntN(3)]
 				p := paths[rng.IntN(len(paths))]
-				old, err := os.ReadFile(d.file(p))
+				old, err := readRaw(d.file(p))
 				exists := err == nil
 				switch k := rng.IntN(10); {
 				case k < 4:
@@ -501,12 +506,12 @@ func TestRandomHistories(t *testing.T) {
 					os.Chtimes(d.file(p), when, when)
 					written[content] = true
 					if exists {
-						replaced[string(old)] = true
+						replaced[old] = true
 					}
 				case k < 5:
 					if exists {
 						os.Remove(d.file(p))
-						replaced[string(old)] = true
+						replaced[old] = true
 					}
 				case k < 7:
 					d.scan()

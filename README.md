@@ -3,7 +3,8 @@
 Private, peer-to-peer syncing between your own devices, with no central server.
 
 **Early version.** Devices can trust each other, link over Tor, move to the local network when they
-share one, and keep a folder of files the same on each. Keep backups: this is new code.
+share one, and keep a folder of files the same on each. Ordinary programs can use the calendars, todos, notes and
+contacts in it. Keep backups: this is new code.
 See `docs/phase-1-design.md` for the plan and `docs/CREDITS.md` for the projects this builds on.
 
 ## Build
@@ -47,13 +48,30 @@ Everything in the profile's `self/` folder is kept the same on all your devices.
 If two devices change the same file while apart, the latest version wins. The other is saved in `self/.conflicts/`,
 which is synced too. Copy back anything you want from it, and delete the rest.
 
+## Calendars, todos, notes and contacts
+
+While `run` is going, programs on the same device can use these through CalDAV and CardDAV. To see the address, user
+name and password:
+
+    bin/selfgroup dav
+
+In Thunderbird, choose New Calendar, On the Network, and enter that user name and address. For contacts, choose New
+Address Book, Add CardDAV Address Book. Other CalDAV and CardDAV programs should work too, but only Thunderbird has been tried.
+
+Different changes to the same event or contact on two devices are combined. If both changed the same detail, the
+latest wins and the other version is saved in `self/.conflicts/`.
+
+Only programs on this device can connect. A second profile running at the same time needs its own address, such as
+`run -dav 127.0.0.1:5234`.
+
 ## Files in a profile
 
 | File | Contents |
 |---|---|
 | `device_key` | This device's private key, unencrypted. Never copy it to another device. |
+| `app_password` | The password for calendar and contact programs. Delete it and restart to get a new one. |
 | `trusted_devices` | One trusted key per line, with a name. Removing a line stops new links from that device; restart to end a current one. |
-| `self/` | Your synced files |
+| `self/` | Your synced files, unencrypted |
 | `sync/` | What has been synced. If you delete `self/` on purpose, delete this too |
 | `tor/` | Tor's own state |
 

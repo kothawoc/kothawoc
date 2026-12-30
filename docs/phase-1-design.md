@@ -1,7 +1,7 @@
-# Phase 1 design: the Self Group foundation (draft 3)
+# Phase 1 design: the Self Group foundation (draft 4)
 
 Scope: `brief-pt-1-of-3.txt` plus later clarifications. Parts 2 and 3 have not been read or designed for.
-Status: steps 1 to 3 of section 10 are built. Everything else is design only. Code sources and licences are in `CREDITS.md`.
+Status: steps 1 to 3 of section 10 are built, and step 4 except LDAP. Everything else is design only. Code sources and licences are in `CREDITS.md`.
 
 ## 1. Principles
 
@@ -18,11 +18,13 @@ Status: steps 1 to 3 of section 10 are built. Everything else is design only. Co
 
 ## 2. Data model
 
-The syncing described here is built, in `store/` and `filesync/`. What goes in each folder is still a plan.
+The syncing described here is built, in `store/` and `filesync/`. `calendars/` and `contacts/` are
+in use; the other folders are still a plan.
 
 ```
 <profile>/
 |-- device_key, trusted_devices, tor/     never synced
+|-- app_password                          never synced: for calendar and contact programs on this device
 |-- sync/index                            never synced: versions, and how far each device has got
 `-- self/                                 synced between the user's own devices
     |-- members/<device-id>               name, who introduced it, revoked or not
@@ -32,11 +34,24 @@ The syncing described here is built, in `store/` and `filesync/`. What goes in e
     |-- contacts/<collection>/            one .vcf file each (also the LDAP view)
     |-- mail/<account>/                   messages, their state, and the outbox
     |-- .conflicts/                       losing versions, synced like everything else
-    `-- .sync/                            not synced: temporary files, and shows that the folder is really there
+    `-- .sync/                            not synced: temporary files, recent versions for merging, and shows
+                                          that the folder is really there
 ```
 
 One file per item matches the existing "vdir" convention for calendars and contacts, used by tools such as
-vdirsyncer. Secrets and the device key need protection at rest; the method is not decided yet.
+vdirsyncer.
+
+### Encryption at rest
+
+Not done yet, but there is one place to add it. The synced folder, its temporary files, old versions and the index are only
+touched through the small `disk.FS` interface. `disk.Plain` stores files as they are. The store's tests also pass
+on a stand-in that scrambles everything, which checks that no content gets round it. Things to know when adding it:
+
+- File and folder names, and rough sizes, still show unless the new version hides them too.
+- Other programs could no longer open the files directly, only through CalDAV and the like.
+- `device_key`, `trusted_devices` and `app_password` are outside it. The key would normally be what unlocks the rest, so
+  it needs a passphrase or the system's keyring.
+- Tor keeps its own files, which cannot go through it.
 
 ### Records
 
@@ -49,7 +64,7 @@ both changed separately, without relying on clocks. Records are kept in an index
 | Situation | Result |
 |---|---|
 | Only one side changed the file | Take the newer version |
-| Both changed it | Latest wins; the other goes to `.conflicts/`. Calendar and contact files will be merged first (step 4) |
+| Both changed it | Calendar and contact files are merged. For others the latest wins, and the other goes to `.conflicts/` |
 | Both made the same change | Nothing to do |
 | One deleted it, one edited it | Keep the edit |
 | A file on one side is a folder on the other | Keep the folder; the file goes to `.conflicts/` |
@@ -64,6 +79,19 @@ both changed separately, without relying on clocks. Records are kept in an index
 - **Not synced:** empty folders, symbolic links, permissions and names other systems cannot store.
 - **Deletions** are remembered for good at the moment. They are small, and can be cleaned up later.
 
+### Merging calendars and contacts
+
+`pim/` compares both versions with the last one they share, and keeps the changes from each side.
+
+- Single details, such as the title or place, are merged separately. Start and end times go together, and so do a
+  todo's status, completion date and percentage.
+- Lists, such as categories, attendees, phone numbers and reminders, get what either side added and lose what either removed.
+- Long text is merged line by line with diff3.
+- If both changed the same detail, the latest wins and the whole losing version also goes to `.conflicts/`. At the
+  moment only the log and that folder show this; the GUI should point it out.
+- Up to 12 versions of each file are kept for this, spread further apart as they age. They are not synced. Without a
+  shared version, or for files over 1 MB, it falls back to the latest wins and keeps the other.
+
 ### Protocol
 
 Each device pulls from the others. It asks for records after the last one it saw, using `changes@selfgroup.v1`, and leaves
@@ -73,11 +101,25 @@ through devices in between, so two devices that are never online together still 
 
 ### Todos and notes
 
-Both use CalDAV, like events: todos are `VTODO` and notes are `VJOURNAL`. `go-ical` reads and writes both, and
-`go-webdav` lets a collection say which types it accepts. If none are listed, it advertises events only, so our storage
-must list them. Calendar creation in tokidoki is unfinished (`panic("TODO")`), so that is also ours to add.
+Both use CalDAV, like events: todos are `VTODO` and notes are `VJOURNAL`. Collections accept all three unless a
+program asks for one kind when creating it.
 
 App support for `VJOURNAL` is patchy and needs testing. An IMAP notes folder is a possible addition.
+
+### Calendar and contact server
+
+`dav/` serves CalDAV and CardDAV at `http://127.0.0.1:5233/`, only to this device, with a random password for each profile.
+
+- Programs find the calendars and address books by themselves. Tested with Thunderbird 153: events, todos and
+  contacts both ways, and separate edits merged. Notes are only tested with a library, because Thunderbird has no support for them.
+- A program that has not seen the latest version is refused, so it cannot overwrite a change that just arrived.
+- One `personal` calendar and address book are offered at first, and stored only once used, so that new devices do
+  not each create their own. Name, colour, description and accepted kinds are small files in the collection's folder.
+- go-webdav cannot create calendars with all their details, or rename or colour them, so `dav/collection.go` does. Its
+  contact search minds capitals and only checks the first number, so `dav/search.go` replaces it.
+- go-vcard damaged some contacts when rewriting them: `CATEGORIES:a,b` became one category. `third_party/go-vcard` has
+  a small fix, which should be offered to that project.
+- Missing: scheduling (sending invitations) and `sync-collection`, so programs list everything on each refresh.
 
 ## 3. Mail
 
@@ -252,7 +294,7 @@ no global state. Each folder is locked while in use, and each profile needs its 
  |  +-----------+ +---------+ +-------------+ +---------------------+  |
  |  | IMAP      | | LDAP    | | CalDAV and  | | fetch: go-imap,     |  |
  |  | mox trial | | gldap   | | CardDAV     | |        go-pop3      |  |
- |  | SMTP      | |         | | tokidoki,   | | send:  go-smtp      |  |
+ |  | SMTP      | |         | | (built)     | | send:  go-smtp      |  |
  |  | go-smtp   | |         | | go-webdav   | |                     |  |
  |  +-----+-----+ +----+----+ +------+------+ +----------+----------+  |
  |        |            |             |                   |             |
@@ -282,8 +324,8 @@ no global state. Each folder is locked while in use, and each profile needs its 
 |---|---|---|
 | File scanning and safe writes | Go's `os.Root`, fsnotify (BSD) | **Used.** Mutagen (MIT) was considered, but its code is tied to syncing two sides, permissions and symbolic links. |
 | Multi-device version tracking | Our own, small | **Built** in `store/`. |
-| Merging long text | diff3 (MIT) | Use as a library. |
-| Calendar and contact serving | tokidoki, go-webdav (MIT) | Adapt tokidoki's file storage. |
+| Merging long text | diff3 (MIT) | **Used.** |
+| Calendar and contact serving | go-webdav, go-ical, go-vcard (MIT) | **Used.** tokidoki (MIT) was a guide to the structure; its file storage does not cover syncing or creating calendars. |
 | IMAP server | mox (MIT) | Trial first; go-imap (MIT) is the fallback. |
 | LDAP | gldap (MIT) | Use as a library. |
 | QR codes | go-qrcode (MIT) | Old (2020) but small. |
@@ -311,7 +353,7 @@ no global state. Each folder is locked while in use, and each profile needs its 
 1. **(Done)** Git repository, licence checks, profiles, device keys, SSH links and channels, tested with fixed local addresses
 2. **(Done)** Tor, then moving to the LAN
 3. **(Done)** Synced files: versions, deletions, conflicts and offline changes
-4. Calendars, todos, notes and contacts, including merging separate edits, then LDAP
+4. **(Done)** Calendars, todos, notes and contacts, including merging separate edits. **Next:** LDAP
 5. Mail, starting with the mox trial
 6. QR pairing, introductions and revocation
 7. Android library, then the Qt GUI

@@ -29,7 +29,7 @@ func (s *Store) Apply(ctx context.Context, r Record, fetch Fetch) (bool, error) 
 	var tmp string
 	defer func() {
 		if tmp != "" {
-			s.root.Remove(tmp)
+			s.disk.Remove(tmp)
 		}
 	}()
 	for {
@@ -71,13 +71,21 @@ func (s *Store) apply(r Record, tmp string) (bool, error) {
 	if (place || lostRemote) && tmp == "" {
 		return false, errNeedContent
 	}
+	if lost != nil {
+		switch done, err := s.mergeContent(result, *lost, have.Record, r, tmp); {
+		case err != nil:
+			return false, err
+		case done:
+			return true, nil
+		}
+	}
 
 	if place {
 		// A file elsewhere may be a directory here, or the reverse.
 		if err := s.clearParents(r.Path); err != nil {
 			return false, err
 		}
-		if st, err := s.root.Lstat(r.Path); err == nil && st.IsDir() {
+		if st, err := s.disk.Lstat(r.Path); err == nil && st.IsDir() {
 			if err := s.refreshTree(r.Path); err != nil {
 				return false, err
 			}
@@ -91,7 +99,7 @@ func (s *Store) apply(r Record, tmp string) (bool, error) {
 					Modified: max(s.now().UnixMilli(), result.Modified+1),
 				}})
 			}
-			if err := s.root.Remove(r.Path); err != nil {
+			if err := s.disk.Remove(r.Path); err != nil {
 				return false, fmt.Errorf("a folder is in the way: %w", err)
 			}
 		}
@@ -113,7 +121,7 @@ func (s *Store) apply(r Record, tmp string) (bool, error) {
 		if err := s.install(tmp, r.Path, result.Modified); err != nil {
 			return false, err
 		}
-		st, err := s.root.Lstat(r.Path)
+		st, err := s.disk.Lstat(r.Path)
 		if err != nil {
 			return false, err
 		}
@@ -141,18 +149,18 @@ func (s *Store) download(ctx context.Context, r Record, fetch Fetch) (string, er
 // saveTemp writes content that must match r to a temporary file.
 func (s *Store) saveTemp(in io.Reader, r Record) (name string, err error) {
 	name = path.Join(tmpDir, rand.Text())
-	f, err := s.root.Create(name)
+	f, err := s.disk.Create(name)
 	if err != nil {
 		return "", err
 	}
 	defer func() {
 		if err != nil {
-			s.root.Remove(name)
+			s.disk.Remove(name)
 		}
 	}()
 	h := sha256.New()
 	n, err := io.Copy(io.MultiWriter(f, h), in)
-	if err = errors.Join(err, f.Chmod(0o600), f.Sync(), f.Close()); err != nil {
+	if err = errors.Join(err, f.Sync(), f.Close()); err != nil {
 		return "", err
 	}
 	if n != r.Size || Hash(h.Sum(nil)) != r.Hash {
@@ -164,37 +172,37 @@ func (s *Store) saveTemp(in io.Reader, r Record) (name string, err error) {
 // install moves a finished temporary file into place.
 func (s *Store) install(tmp, p string, modified int64) error {
 	t := time.UnixMilli(modified)
-	if err := s.root.Chtimes(tmp, t, t); err != nil {
+	if err := s.disk.SetTime(tmp, t); err != nil {
 		return err
 	}
 	dir := path.Dir(p)
-	if _, err := s.root.Lstat(dir); err != nil {
-		if err := s.root.MkdirAll(dir, 0o700); err != nil {
+	if _, err := s.disk.Lstat(dir); err != nil {
+		if err := s.disk.MkdirAll(dir); err != nil {
 			return err
 		}
 		for d := dir; d != "."; {
 			d = path.Dir(d)
-			syncDir(s.root.Open, d)
+			s.disk.SyncDir(d)
 		}
 	}
-	if err := s.root.Rename(tmp, p); err != nil {
+	if err := s.disk.Rename(tmp, p); err != nil {
 		return err
 	}
 	// The file must be safely in place before the index says so. Otherwise,
 	// after a power cut, the old content would look like a new local change.
-	return syncDir(s.root.Open, dir)
+	return s.disk.SyncDir(dir)
 }
 
 // remove deletes a file and any directories that leaves empty.
 func (s *Store) remove(p string) error {
-	if err := s.root.Remove(p); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := s.disk.Remove(p); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	dir := path.Dir(p)
-	for dir != "." && s.root.Remove(dir) == nil {
+	for dir != "." && s.disk.Remove(dir) == nil {
 		dir = path.Dir(dir)
 	}
-	return syncDir(s.root.Open, dir)
+	return s.disk.SyncDir(dir)
 }
 
 // clearParents moves aside any file that is where p needs a directory.
@@ -210,7 +218,7 @@ func (s *Store) clearParents(p string) error {
 		if err := s.keep(d, e.Record); err != nil {
 			return err
 		}
-		if err := s.root.Remove(d); err != nil {
+		if err := s.disk.Remove(d); err != nil {
 			return err
 		}
 		if err := s.refresh(d, nil); err != nil {
@@ -224,19 +232,30 @@ func (s *Store) clearParents(p string) error {
 // directories inside it.
 func (s *Store) refreshTree(dir string) error {
 	var dirs []string
-	err := fs.WalkDir(s.root.FS(), dir, func(p string, d fs.DirEntry, err error) error {
-		switch {
-		case err != nil:
+	var look func(dir string) error
+	look = func(dir string) error {
+		list, err := s.disk.ReadDir(dir)
+		if err != nil {
 			return err
-		case d.IsDir() && p != dir:
-			dirs = append(dirs, p)
-		case d.Type().IsRegular() && checkPath(p) == nil:
-			return s.refresh(p, nil)
+		}
+		for _, d := range list {
+			p := path.Join(dir, d.Name())
+			switch {
+			case d.IsDir():
+				dirs = append(dirs, p)
+				err = look(p)
+			case d.Type().IsRegular() && checkPath(p) == nil:
+				err = s.refresh(p, nil)
+			}
+			if err != nil {
+				return err
+			}
 		}
 		return nil
-	})
+	}
+	err := look(dir)
 	for _, d := range slices.Backward(dirs) {
-		s.root.Remove(d) // fails if not empty
+		s.disk.Remove(d) // fails if not empty
 	}
 	return err
 }
@@ -281,7 +300,7 @@ func (s *Store) keep(from string, r Record) error {
 	if s.index[to] != nil {
 		return nil // already kept, and perhaps since edited or tidied away
 	}
-	f, err := s.root.Open(from)
+	f, err := s.disk.Open(from)
 	if err != nil {
 		return err
 	}
@@ -291,7 +310,7 @@ func (s *Store) keep(from string, r Record) error {
 		return err
 	}
 	if err := s.install(tmp, to, r.Modified); err != nil {
-		s.root.Remove(tmp)
+		s.disk.Remove(tmp)
 		return err
 	}
 	return s.refresh(to, nil)

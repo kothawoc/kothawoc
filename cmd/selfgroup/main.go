@@ -1,4 +1,4 @@
-// Command selfgroup links devices that trust each other. and keeps the
+// Command selfgroup links devices that trust each other and keeps the
 // files in their "self" folders the same.
 package main
 
@@ -10,6 +10,8 @@ import (
 	"io"
 	"log/slog"
 	"math/rand/v2"
+	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -18,10 +20,12 @@ import (
 	"syscall"
 	"time"
 
+	"selfgroup/dav"
 	"selfgroup/filesync"
 	"selfgroup/identity"
 	"selfgroup/lan"
 	"selfgroup/link"
+	"selfgroup/pim"
 	"selfgroup/profile"
 	"selfgroup/store"
 	"selfgroup/transport/tcp"
@@ -33,10 +37,13 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
   id                     show this device's public key and onion address
   trust 'KEY' [NAME]     trust another device, using the key its "id" shows
   peers                  list trusted devices
+  dav                    show how calendar and contact programs can connect
   run [options]          stay connected to trusted devices and sync the
                          "self" folder in the profile
       -tor=false         do not use Tor
       -lan=false         do not move to the local network when possible
+      -dav HOST:PORT     where calendar and contact programs connect, on this
+                         device only (default 127.0.0.1:5233, "" for none)
       -listen HOST:PORT  also accept direct TCP connections
       -connect NAME=HOST:PORT
                          also reach a device directly over TCP (repeatable)
@@ -69,7 +76,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "trust", "peers", "run":
+	case "id", "trust", "peers", "dav", "run":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -98,6 +105,12 @@ func run(args []string) error {
 		for _, q := range peers {
 			fmt.Printf("%s\t%s\t%s\n", q.Name, q.ID.Fingerprint(), q.ID.Onion())
 		}
+	case "dav":
+		pass, err := p.AppPassword()
+		if err != nil {
+			return err
+		}
+		fmt.Printf("address   http://%s/ (unless changed with run -dav)\nuser      %s\npassword  %s\n", defaultDAV, dav.User, pass)
 	case "run":
 		return daemon(p, args)
 	}
@@ -108,6 +121,7 @@ func daemon(p *profile.Profile, args []string) error {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	useTor := fs.Bool("tor", true, "use Tor")
 	useLAN := fs.Bool("lan", true, "link directly on the local network when possible")
+	davAddr := fs.String("dav", defaultDAV, "local address for calendar and contact programs")
 	listen := fs.String("listen", "", "TCP address to accept direct connections on")
 	addrs := map[string]string{}
 	fs.Func("connect", "NAME=HOST:PORT", func(s string) error {
@@ -150,7 +164,7 @@ func daemon(p *profile.Profile, args []string) error {
 	if *useLAN {
 		node.Services[lan.Name] = direct.Handle
 	}
-	files, err := store.Open(p.Dir, p.ID, log)
+	files, err := store.Open(p.Dir, p.ID, store.Options{Log: log, Merge: pim.Merger{}})
 	if err != nil {
 		return err
 	}
@@ -189,6 +203,25 @@ func daemon(p *profile.Profile, args []string) error {
 			stop()
 		}
 	})
+	if *davAddr != "" {
+		chosen := false
+		fs.Visit(func(f *flag.Flag) { chosen = chosen || f.Name == "dav" })
+		ln, err := listenLocal(*davAddr)
+		switch {
+		case err != nil && chosen:
+			return fmt.Errorf("-dav: %w", err)
+		case err != nil: // such as another profile running
+			log.Warn("no calendars and contacts, choose another address with -dav", "err", err)
+		default:
+			pass, err := p.AppPassword()
+			if err != nil {
+				ln.Close()
+				return err
+			}
+			log.Info("calendars and contacts ready", "url", "http://"+ln.Addr().String()+"/")
+			wg.Go(func() { serveDAV(ctx, ln, (&dav.Server{Store: files, Log: log}).Handler(pass), log) })
+		}
+	}
 	if *listen != "" {
 		ln, err := t.Listen(ctx)
 		if err != nil {
@@ -217,6 +250,42 @@ func daemon(p *profile.Profile, args []string) error {
 	}
 	<-ctx.Done()
 	return nil
+}
+
+const defaultDAV = "127.0.0.1:5233"
+
+// listenLocal only accepts addresses that other devices cannot reach, because
+// the password is sent unencrypted.
+func listenLocal(addr string) (net.Listener, error) {
+	a, err := net.ResolveTCPAddr("tcp", addr)
+	if err != nil {
+		return nil, err
+	}
+	if !a.IP.IsLoopback() {
+		return nil, fmt.Errorf("%s can be reached by other devices, use 127.0.0.1", addr)
+	}
+	return net.ListenTCP("tcp", a)
+}
+
+func serveDAV(ctx context.Context, ln net.Listener, h http.Handler, log *slog.Logger) {
+	srv := &http.Server{
+		Handler:           h,
+		ReadHeaderTimeout: 10 * time.Second,
+		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		<-ctx.Done()
+		end, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		srv.Shutdown(end)
+	}()
+	if err := srv.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
+		log.Error("calendars and contacts stopped", "err", err)
+		return
+	}
+	<-done
 }
 
 func runTor(ctx context.Context, node *link.Node, tr *tor.Transport, p *profile.Profile, log *slog.Logger) error {

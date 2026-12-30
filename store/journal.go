@@ -7,10 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"io/fs"
-	"os"
-	"path/filepath"
 
+	"selfgroup/disk"
 	"selfgroup/identity"
 )
 
@@ -37,22 +35,25 @@ type line struct {
 	Entry  *entry       `json:"entry,omitempty"`
 	Peer   *identity.ID `json:"peer,omitempty"`
 	Cursor *Cursor      `json:"cursor,omitempty"`
+	Old    *Record      `json:"old,omitempty"` // for merging, with its content in the history folder
 	Clean  bool         `json:"clean,omitempty"`
 }
+
+const indexFile = "index"
 
 // journal is the index on disk: JSON lines, added to as things change. It can
 // lose its last lines in a crash. The next scan then sees those files as
 // changed, which is safe. As sequence numbers would then be reused, the epoch
 // changes unless the last line says that the index was closed properly.
 type journal struct {
-	path  string
-	f     *os.File
+	disk  disk.FS
+	f     disk.File
 	lines int
 }
 
 // loadJournal reads the index. A line damaged by a crash is skipped.
 func (s *Store) loadJournal() error {
-	b, err := os.ReadFile(s.journal.path)
+	b, err := disk.ReadFile(s.journal.disk, indexFile)
 	if err != nil {
 		return err
 	}
@@ -87,6 +88,8 @@ func (s *Store) loadJournal() error {
 		case l.Entry != nil && l.Entry.check() == nil:
 			s.index[l.Entry.Path] = l.Entry
 			s.seq = max(s.seq, l.Entry.Seq)
+		case l.Old != nil && l.Old.check() == nil:
+			s.addHistory(*l.Old)
 		case l.Peer != nil && l.Cursor != nil:
 			s.cursors[*l.Peer] = *l.Cursor
 		}
@@ -107,24 +110,31 @@ func (s *Store) compact() error {
 		enc.Encode(line{Entry: e})
 		lines++
 	}
+	s.pruneHistory()
+	for _, list := range s.history {
+		for _, r := range list {
+			enc.Encode(line{Old: &r})
+			lines++
+		}
+	}
 	for id, c := range s.cursors {
 		enc.Encode(line{Peer: &id, Cursor: &c})
 		lines++
 	}
-	tmp := s.journal.path + ".new"
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY|os.O_APPEND, 0o600)
+	const tmp = indexFile + ".new"
+	f, err := s.journal.disk.Create(tmp)
 	if err != nil {
 		return err
 	}
 	_, err = f.Write(buf.Bytes())
 	if err = errors.Join(err, f.Sync()); err == nil {
-		err = os.Rename(tmp, s.journal.path)
+		err = s.journal.disk.Rename(tmp, indexFile)
 	}
 	if err != nil {
 		f.Close()
 		return err
 	}
-	syncDir(os.Open, filepath.Dir(s.journal.path))
+	s.journal.disk.SyncDir(".")
 	if s.journal.f != nil {
 		s.journal.f.Close()
 	}
@@ -145,23 +155,8 @@ func (s *Store) write(l line) error {
 		return errors.Join(err, s.compact())
 	}
 	s.journal.lines++
-	if s.journal.lines > 10000+4*(len(s.index)+len(s.cursors)) {
+	if s.journal.lines > 10000+8*(len(s.index)+len(s.cursors)) {
 		return s.compact()
 	}
-	return nil
-}
-
-// syncDir makes a rename or removal in dir survive a power cut, where the
-// system supports that.
-func syncDir(open func(string) (*os.File, error), dir string) error {
-	d, err := open(dir)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-		return err
-	}
-	defer d.Close()
-	d.Sync() // not supported everywhere
 	return nil
 }

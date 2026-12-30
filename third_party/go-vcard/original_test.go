@@ -1,0 +1,40 @@
+package vcard
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+)
+
+// forgetOriginals lets tests compare a decoded card with one made by hand.
+func forgetOriginals(c Card) {
+	for _, fields := range c {
+		for _, f := range fields {
+			f.orig = nil
+		}
+	}
+}
+
+func TestUnchangedFieldsKeepTheirText(t *testing.T) {
+	const in = "BEGIN:VCARD\r\nVERSION:3.0\r\n" +
+		"CATEGORIES:work,friends\\,close\r\n" +
+		"N:Smith\\;Jones;Ann;;;\r\n" +
+		"TEL;TYPE=\"cell,voice\":1\r\n" +
+		"END:VCARD\r\n"
+	c, err := NewDecoder(strings.NewReader(in)).Decode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	NewEncoder(&b).Encode(c)
+	if b.String() != in {
+		t.Errorf("got %q", b.String())
+	}
+	c.Get("TEL").Value = "2"
+	c.Get("TEL").Params["TYPE"][0] = "home"
+	b.Reset()
+	NewEncoder(&b).Encode(c)
+	if s := b.String(); !strings.Contains(s, "TYPE=home") || !strings.Contains(s, ":2\r\n") {
+		t.Errorf("a change was ignored: %q", s)
+	}
+}

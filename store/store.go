@@ -26,6 +26,7 @@ import (
 	"sync"
 	"time"
 
+	"selfgroup/disk"
 	"selfgroup/identity"
 )
 
@@ -54,7 +55,7 @@ type Store struct {
 	self identity.ID
 	log  *slog.Logger
 	now  func() time.Time
-	root *os.Root // the synced folder
+	disk disk.FS // the synced folder
 
 	// WatchDir, if set, is called with each directory before it is read.
 	WatchDir func(absolute string)
@@ -68,27 +69,65 @@ type Store struct {
 	cursors map[identity.ID]Cursor
 	journal journal
 	changed chan struct{}
+	history map[string][]Record // recent versions of files that can be merged
+	merger  Merger
 	warned  map[string]bool
 	closed  bool
 }
 
+// Options are all optional.
+type Options struct {
+	Log *slog.Logger
+	// Disk opens the folders used. Default disk.Plain.
+	Disk disk.Opener
+	// Merge combines separate changes to files it knows about.
+	Merge Merger
+}
+
+// Merger combines two versions of a file that were changed separately. win is
+// the one to prefer where they clash. exact is false if anything in lose had to
+// be dropped. The result must depend only on the arguments, so that every
+// device gets the same.
+type Merger interface {
+	Handles(path string) bool
+	Merge(path string, base, win, lose []byte) (merged []byte, exact bool, err error)
+}
+
 // Open tracks the folder "self" in the profile folder dir, creating it the
 // first time.
-func Open(dir string, self identity.ID, log *slog.Logger) (*Store, error) {
+func Open(dir string, self identity.ID, o Options) (*Store, error) {
+	log := o.Log
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
+	}
+	if o.Disk == nil {
+		o.Disk = disk.Plain
 	}
 	s := &Store{
 		self: self, log: log, now: time.Now,
 		index: map[string]*entry{}, cursors: map[identity.ID]Cursor{},
 		changed: make(chan struct{}), warned: map[string]bool{},
+		history: map[string][]Record{}, merger: o.Merge,
 	}
-	s.journal.path = filepath.Join(dir, "sync", "index")
-	if err := os.MkdirAll(filepath.Dir(s.journal.path), 0o700); err != nil {
+	index := filepath.Join(dir, "sync")
+	if err := os.MkdirAll(index, 0o700); err != nil {
 		return nil, err
 	}
 	folder := filepath.Join(dir, "self")
-	err := s.loadJournal()
+	var err error
+	if s.journal.disk, err = o.Disk(index); err != nil {
+		return nil, err
+	}
+	opened := false
+	defer func() {
+		if !opened {
+			s.journal.disk.Close()
+			if s.disk != nil {
+				s.disk.Close()
+			}
+		}
+	}()
+	err = s.loadJournal()
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		if err := os.MkdirAll(filepath.Join(folder, internal), 0o700); err != nil {
@@ -97,22 +136,21 @@ func Open(dir string, self identity.ID, log *slog.Logger) (*Store, error) {
 	case err != nil:
 		return nil, err
 	}
-	if s.root, err = os.OpenRoot(folder); err != nil {
+	if s.disk, err = o.Disk(folder); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			err = ErrFolderMissing
 		}
 		return nil, err
 	}
 	if err := s.present(); err != nil {
-		s.root.Close()
 		return nil, err
 	}
 	// Left over from an interrupted run.
-	err = errors.Join(s.root.RemoveAll(tmpDir), s.root.MkdirAll(tmpDir, 0o700), s.compact())
+	err = errors.Join(s.disk.RemoveAll(tmpDir), s.disk.MkdirAll(tmpDir), s.disk.MkdirAll(historyDir), s.compact())
 	if err != nil {
-		s.root.Close()
 		return nil, err
 	}
+	opened = true
 	return s, nil
 }
 
@@ -124,15 +162,15 @@ func (s *Store) Close() error {
 	}
 	err := errors.Join(s.journal.f.Sync(), s.write(line{Clean: true}), s.journal.f.Sync())
 	s.closed = true
-	return errors.Join(err, s.journal.f.Close(), s.root.Close())
+	return errors.Join(err, s.journal.f.Close(), s.journal.disk.Close(), s.disk.Close())
 }
 
 // Folder is the absolute path of the synced folder.
-func (s *Store) Folder() string { return s.root.Name() }
+func (s *Store) Folder() string { return s.disk.Path() }
 
 // present checks that the folder is still the one we set up.
 func (s *Store) present() error {
-	st, err := os.Stat(filepath.Join(s.root.Name(), internal))
+	st, err := os.Stat(filepath.Join(s.disk.Path(), internal))
 	if err != nil || !st.IsDir() {
 		return ErrFolderMissing
 	}
@@ -188,7 +226,7 @@ func (s *Store) SetCursor(peer identity.ID, c Cursor) error {
 
 // OpenContent opens a file if it still has the given content. The caller must
 // check the hash of what it reads, as the file can change meanwhile.
-func (s *Store) OpenContent(p string, h Hash) (*os.File, error) {
+func (s *Store) OpenContent(p string, h Hash) (disk.File, error) {
 	if err := checkPath(p); err != nil {
 		return nil, err
 	}
@@ -200,7 +238,7 @@ func (s *Store) OpenContent(p string, h Hash) (*os.File, error) {
 	if e := s.index[p]; e == nil || e.Deleted || e.Hash != h {
 		return nil, ErrGone
 	}
-	return s.root.Open(p)
+	return s.disk.Open(p)
 }
 
 // Scan finds local changes.
@@ -270,14 +308,9 @@ func (s *Store) walk(ctx context.Context, dir string, seen map[string]fs.FileInf
 		return
 	}
 	if s.WatchDir != nil {
-		s.WatchDir(filepath.Join(s.root.Name(), filepath.FromSlash(dir)))
+		s.WatchDir(filepath.Join(s.disk.Path(), filepath.FromSlash(dir)))
 	}
-	d, err := s.root.Open(dir)
-	var list []fs.DirEntry
-	if err == nil {
-		list, err = d.ReadDir(-1)
-		d.Close()
-	}
+	list, err := s.disk.ReadDir(dir)
 	if err != nil {
 		s.warnOnce(dir, "cannot read folder", err)
 		*unread = append(*unread, dir)
@@ -334,7 +367,7 @@ type hashed struct {
 // hashFile reads a file, making sure it did not change meanwhile.
 func (s *Store) hashFile(p string) (*hashed, error) {
 	at := time.Now()
-	f, err := s.root.Open(p)
+	f, err := s.disk.Open(p)
 	if err != nil {
 		return nil, err
 	}
@@ -372,7 +405,7 @@ func sameState(a, b fs.FileInfo) bool {
 // hashing while locked; it is ignored if out of date. Call with mu held.
 func (s *Store) refresh(p string, h *hashed) error {
 	e := s.index[p]
-	st, err := s.root.Lstat(p)
+	st, err := s.disk.Lstat(p)
 	if missing(err) || err == nil && !st.Mode().IsRegular() {
 		if e == nil || e.Deleted {
 			return nil
@@ -439,6 +472,7 @@ func (s *Store) commit(e entry) error {
 		return err
 	}
 	s.index[e.Path] = &e
+	s.remember(e.Record)
 	close(s.changed)
 	s.changed = make(chan struct{})
 	return nil

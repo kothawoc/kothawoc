@@ -1,6 +1,6 @@
 # Credits and licence log
 
-**Some libraries are now in use, but no third-party code has been copied into our own files.** This lists what is used,
+**No third-party code has been copied into our own files. One library is included with a small change (see the code log).** This lists what is used,
 what has been checked and how it is expected to be used. Licences were read from each project's own files on 2026-12-30.
 
 ## In use
@@ -14,8 +14,12 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [golang.org/x/crypto](https://cs.opensource.google/go/x/crypto) | BSD-3-Clause | 2009 The Go Authors | SSH protocol | v0.62.0 |
 | [gofrs/flock](https://github.com/gofrs/flock) | BSD-3-Clause | See `LICENSES/` | Locking a profile | v0.13.0 |
 | [fsnotify](https://github.com/fsnotify/fsnotify) | BSD-3-Clause | See `LICENSES/` | Noticing file changes (`filesync`) | v1.10.1 |
+| [go-webdav](https://github.com/emersion/go-webdav) | MIT | 2020 Simon Ser | CalDAV and CardDAV protocol (`dav`) | [14ed67689d](https://github.com/emersion/go-webdav/tree/14ed67689d7e2fe610c3612f852f66f71c6e84b7), release 0.8.2 |
+| [go-ical](https://github.com/emersion/go-ical) | MIT | 2020 Simon Ser | Reading and writing events, todos and notes (`dav`, `pim`) | [a50ced66ec](https://github.com/emersion/go-ical/tree/a50ced66ec1045e81d5cf2c317cb58922efb888c) |
+| [go-vcard](https://github.com/emersion/go-vcard) | MIT | 2017 emersion | Reading and writing contacts (`dav`, `pim`) | [3f59d540ed](https://github.com/emersion/go-vcard/tree/3f59d540edef42a9cdc14301fae19a6f48a3aa61), with a fix: see the code log |
+| [diff3](https://github.com/epiclabs-io/diff3) | MIT | 2024 epic labs | Merging long text (`pim`) | [3b1669897f](https://github.com/epiclabs-io/diff3/tree/3b1669897fb1aa7c1fb2699a3c6a45bbb46e9ec1) |
 
-Indirect: [go-shlex](https://github.com/anmitsu/go-shlex) (MIT, through gliderlabs/ssh), `golang.org/x/net` and
+Indirect: [go-shlex](https://github.com/anmitsu/go-shlex) (MIT, through gliderlabs/ssh), [rrule-go](https://github.com/teambition/rrule-go) (MIT, through go-ical), `golang.org/x/net` and
 `golang.org/x/sys` (BSD-3-Clause). go-arti also links Arti and its Rust dependencies; their licence texts still need
 collecting before any release.
 
@@ -23,15 +27,10 @@ collecting before any release.
 
 | Project | Licence | Copyright | Intended use | Version checked | Status |
 |---|---|---|---|---|---|
-| [tokidoki](https://git.sr.ht/~sircmpwn/tokidoki) | MIT | 2022 Migadu-Mail GmbH | CalDAV/CardDAV file storage (`storage/`) | [8085f6878f](https://git.sr.ht/~sircmpwn/tokidoki/tree/8085f6878f950f4b18740ffea98b72c3800296f6) | Planned, to adapt |
-| [go-webdav](https://github.com/emersion/go-webdav) | MIT | 2020 Simon Ser | CalDAV/CardDAV protocol | [14ed67689d](https://github.com/emersion/go-webdav/tree/14ed67689d7e2fe610c3612f852f66f71c6e84b7) | Planned |
-| [go-ical](https://github.com/emersion/go-ical) | MIT | 2020 Simon Ser | Events, todos, notes | [a50ced66ec](https://github.com/emersion/go-ical/tree/a50ced66ec1045e81d5cf2c317cb58922efb888c) | Planned |
-| [go-vcard](https://github.com/emersion/go-vcard) | MIT | 2017 emersion | Contacts | [3f59d540ed](https://github.com/emersion/go-vcard/tree/3f59d540edef42a9cdc14301fae19a6f48a3aa61) | Planned |
 | [mox](https://github.com/mjl-/mox) | MIT | 2021 Mechiel Lukkien | IMAP server trial (`imapserver/`, `store/`) | [774d3e0521](https://github.com/mjl-/mox/tree/774d3e0521c70a2298412cb9204decfcd95e58f2) | Trial |
 | [go-imap](https://github.com/emersion/go-imap) | MIT | 2013 The Go-IMAP Authors; 2016 Proton Technologies AG; 2023 Simon Ser | Fetching mail; fallback IMAP server | [f882fa5249](https://github.com/emersion/go-imap/tree/f882fa52492f44fbc6a1e8986432f3d8b5f25257) | Planned |
 | [go-smtp](https://github.com/emersion/go-smtp) | MIT | 2010 The Go Authors; 2014 Gleez Technologies; 2016 emersion; 2016 Proton Technologies AG | Accepting and relaying mail | [eb903bcc09](https://github.com/emersion/go-smtp/tree/eb903bcc09670a2b04a7b5f210c29c465289df1a) | Planned |
 | [go-pop3](https://github.com/knadh/go-pop3) | MIT | 2021, Kailash Nadh | Fetching mail over POP3 | [50ad9a769b](https://github.com/knadh/go-pop3/tree/50ad9a769b158ef280997a03217ed32d4103b3ac) | Planned |
-| [diff3](https://github.com/epiclabs-io/diff3) | MIT | 2024 epic labs | Merging long text | [3b1669897f](https://github.com/epiclabs-io/diff3/tree/3b1669897fb1aa7c1fb2699a3c6a45bbb46e9ec1) | Planned |
 | [gldap](https://github.com/jimlambrt/gldap) | MIT | 2022 Jim Lambert | LDAP server | [8f791d94f5](https://github.com/jimlambrt/gldap/tree/8f791d94f5d2790fe09352ee834506ed07e6c099) | Planned |
 | [go-qrcode](https://github.com/skip2/go-qrcode) | MIT | 2014 Tom Harwood | Pairing codes | [da1b656868](https://github.com/skip2/go-qrcode/tree/da1b6568686e89143e94f980a98bc2dbd5537f13) | Planned |
 
@@ -42,6 +41,7 @@ Used for ideas. Move to the code log below if any code is taken.
 | Project | Licence | Copyright | Intended use | Version checked | Status |
 |---|---|---|---|---|---|
 | [hydroxide](https://codeberg.org/emersion/hydroxide) | MIT | 2017 emersion | Structure for mapping protocols to a store | [02b3b6c8af](https://codeberg.org/emersion/hydroxide/src/commit/02b3b6c8aff726d2404b6ed5f6ba1b7937e1f30e) | Reference |
+| [tokidoki](https://git.sr.ht/~sircmpwn/tokidoki) | MIT | 2022 Migadu-Mail GmbH | Structure of the CalDAV and CardDAV server (`dav`). No code copied | [8085f6878f](https://git.sr.ht/~sircmpwn/tokidoki/tree/8085f6878f950f4b18740ffea98b72c3800296f6) | Reference |
 | [mutagen](https://github.com/mutagen-io/mutagen) | MIT, except `sspl/` | 2016-present Docker, Inc | File scanning, safe writes, reconcile logic (`pkg/synchronization/core/`, `pkg/filesystem/`) | [6ccfeaaf4d](https://github.com/mutagen-io/mutagen/tree/6ccfeaaf4dfd261e59ef9aac56e3c157b62e605b) | Reference |
 | [dtsync](https://github.com/aykevl/dtsync) | BSD-2-Clause | 2016, Ayke van Laethem | Version tracking across devices | [be7858c7dc](https://github.com/aykevl/dtsync/tree/be7858c7dc735c67f5511c59b773d682cab1c194) | Reference |
 | [vdirsyncer](https://github.com/pimutils/vdirsyncer) | BSD-3-Clause | 2014-2020 by Markus Unterwaditzer & contributors | One-file-per-item layout | [f8328610e4](https://github.com/pimutils/vdirsyncer/tree/f8328610e458fbcdb92e20c14412911afc1d974c) | Reference |
@@ -84,7 +84,7 @@ Add a row whenever code is copied or adapted.
 
 | Our file | Source file and commit | Licence | What changed | Date |
 |---|---|---|---|---|
-| *(none yet)* | | | | |
+| `third_party/go-vcard/` | All of [go-vcard 3f59d540ed](https://github.com/emersion/go-vcard/tree/3f59d540edef42a9cdc14301fae19a6f48a3aa61) | MIT | Added `original.go` and its test, and calls to it in `card.go`, `decoder.go` and `encoder.go`, so that unchanged fields are written exactly as they were read. Two tests adjusted for this; `go.mod` needs Go 1.21 | 2026-12-30 |
 
 ## Rules
 

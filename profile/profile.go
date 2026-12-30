@@ -27,6 +27,7 @@ const (
 	keyFile   = "device_key"
 	peersFile = "trusted_devices"
 	lockFile  = "lock"
+	passFile  = "app_password"
 )
 
 type Profile struct {
@@ -208,4 +209,33 @@ func (p *Profile) Trust(peer Peer) error {
 	}
 	_, err = f.WriteString(line)
 	return errors.Join(err, f.Close())
+}
+
+// AppPassword returns the password that programs on this device use to reach
+// the profile's calendars and contacts, making one the first time.
+func (p *Profile) AppPassword() (string, error) {
+	for range 2 {
+		b, err := os.ReadFile(p.path(passFile))
+		if s := strings.TrimSpace(string(b)); err == nil && s != "" {
+			return s, nil
+		} else if err == nil {
+			return "", fmt.Errorf("%s is empty: delete it to get a new password", p.path(passFile))
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
+		tmp, err := os.CreateTemp(p.Dir, passFile+"-*") // only the user can read it
+		if err != nil {
+			return "", err
+		}
+		defer os.Remove(tmp.Name())
+		_, err = tmp.WriteString(rand.Text() + "\n")
+		if err = errors.Join(err, tmp.Sync(), tmp.Close()); err != nil {
+			return "", err
+		}
+		// Unlike a rename, this fails if another process was first.
+		if err := os.Link(tmp.Name(), p.path(passFile)); err != nil && !errors.Is(err, fs.ErrExist) {
+			return "", err
+		}
+	}
+	return "", errors.New("cannot create the app password")
 }
