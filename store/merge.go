@@ -200,7 +200,11 @@ func (s *Store) mergeContent(win, lose, have, got Record, tmp string) (bool, err
 
 // replace installs a finished temporary file and records it.
 func (s *Store) replace(tmp string, r Record) error {
-	if err := s.install(tmp, r.Path, r.Modified); err != nil {
+	err := s.write(line{Next: &r})
+	if err == nil {
+		err = s.install(tmp, r.Path, r.Modified)
+	}
+	if err != nil {
 		s.disk.Remove(tmp)
 		return err
 	}
@@ -296,6 +300,9 @@ func (s *Store) Write(p string, b []byte, allow func(*Record) error) (Record, er
 // origin stands for "no device in particular" in versions. It is not a usable
 // key.
 var origin = identity.ID(sha256.Sum256([]byte("selfgroup: the same on every device")))
+
+// Imported reports whether the file is as Import left it, unchanged since.
+func (r Record) Imported() bool { return len(r.Version) == 1 && r.Version[origin] == 1 }
 
 // Known reports whether there is, or ever was, a file at p.
 func (s *Store) Known(p string) bool {

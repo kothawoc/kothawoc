@@ -146,7 +146,8 @@ func Open(dir string, self identity.ID, o Options) (*Store, error) {
 			}
 		}
 	}()
-	err = s.loadJournal()
+	next := map[string]Record{}
+	err = s.loadJournal(next)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		if err := os.MkdirAll(filepath.Join(folder, internal), 0o700); err != nil {
@@ -164,10 +165,14 @@ func Open(dir string, self identity.ID, o Options) (*Store, error) {
 	if err := s.present(); err != nil {
 		return nil, err
 	}
+	finished := s.finish(next)
 	// Left over from an interrupted run.
 	err = errors.Join(s.disk.RemoveAll(tmpDir), s.disk.MkdirAll(tmpDir), s.disk.MkdirAll(historyDir), s.compact())
 	if err != nil {
 		return nil, err
+	}
+	for _, r := range finished {
+		s.remember(r)
 	}
 	opened = true
 	return s, nil

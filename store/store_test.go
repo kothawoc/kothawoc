@@ -388,6 +388,68 @@ func TestInterruptedApply(t *testing.T) {
 	}
 }
 
+// stopHalfway reopens d as if it had been killed after the last file was put in
+// place and before that was recorded.
+func stopHalfway(t *testing.T, d *dev, n byte) {
+	t.Helper()
+	d.Close()
+	b, err := readRaw(d.indexPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := strings.LastIndex(b, `{"next":`)
+	if i < 0 {
+		t.Fatal("nothing was announced")
+	}
+	i += strings.Index(b[i:], "\n") + 1
+	if err := writeRaw(d.indexPath(), b[:i]); err != nil {
+		t.Fatal(err)
+	}
+	d.open(n)
+	d.cursors = map[*dev]Cursor{}
+}
+
+func TestStoppedBeforeRecording(t *testing.T) {
+	a, b := newDev(t, 1), newDev(t, 2)
+	a.edit("n", "one")
+	settleAll(t, a, b)
+
+	// What b got from a must not become b's own change. a has a newer one, with
+	// a clock that is behind.
+	a.edit("n", "two")
+	b.pull(a, nil)
+	stopHalfway(t, b, 2)
+	b.scan()
+	if r, _ := b.Stat("n"); r.By != (identity.ID{1}) || len(r.Version) != 1 {
+		t.Errorf("record is %+v", r)
+	}
+	a.edit("n", "three")
+	settleAll(t, a, b)
+	if got := same(t, a, b); len(got) != 1 || got["n"] != "three" {
+		t.Errorf("got %v", got)
+	}
+
+	if _, err := b.Import("i", []byte("x"), time.UnixMilli(1e12)); err != nil {
+		t.Fatal(err)
+	}
+	stopHalfway(t, b, 2)
+	b.scan()
+	if r, _ := b.Stat("i"); !r.Imported() {
+		t.Errorf("import is %+v", r)
+	}
+
+	// Edited by the user while it was stopped: that is a change.
+	b.Write("n", []byte("four"), nil)
+	b.Close()
+	b.write("n", "five")
+	b.open(2)
+	stop, _ := b.Stat("n")
+	b.scan()
+	if r, _ := b.Stat("n"); r.Hash == stop.Hash {
+		t.Error("missed an edit")
+	}
+}
+
 func TestDamagedAndLostIndex(t *testing.T) {
 	a, b := newDev(t, 1), newDev(t, 2)
 	a.edit("n", "one")

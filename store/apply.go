@@ -118,6 +118,9 @@ func (s *Store) apply(r Record, tmp string) (bool, error) {
 	e := entry{Record: result}
 	switch {
 	case place:
+		if err := s.write(line{Next: &result}); err != nil {
+			return false, err
+		}
 		if err := s.install(tmp, r.Path, result.Modified); err != nil {
 			return false, err
 		}

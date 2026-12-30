@@ -37,13 +37,15 @@ type line struct {
 	Cursor *Cursor      `json:"cursor,omitempty"`
 	Old    *Record      `json:"old,omitempty"` // for merging, with its content in the history folder
 	Clean  bool         `json:"clean,omitempty"`
+	// Next is written just before a file is put in place, and Entry just after.
+	Next *Record `json:"next,omitempty"`
 }
 
 const indexFile = "index"
 
 // journal is the index on disk: JSON lines, added to as things change. It can
 // lose its last lines in a crash. The next scan then sees those files as
-// changed, which is safe. As sequence numbers would then be reused, the epoch
+// changed, which is safe, unless a Next line explains them. As sequence numbers would then be reused, the epoch
 // changes unless the last line says that the index was closed properly.
 type journal struct {
 	disk  disk.FS
@@ -52,7 +54,7 @@ type journal struct {
 }
 
 // loadJournal reads the index. A line damaged by a crash is skipped.
-func (s *Store) loadJournal() error {
+func (s *Store) loadJournal(next map[string]Record) error {
 	b, err := disk.ReadFile(s.journal.disk, indexFile)
 	if err != nil {
 		return err
@@ -88,6 +90,9 @@ func (s *Store) loadJournal() error {
 		case l.Entry != nil && l.Entry.check() == nil:
 			s.index[l.Entry.Path] = l.Entry
 			s.seq = max(s.seq, l.Entry.Seq)
+			delete(next, l.Entry.Path)
+		case l.Next != nil && l.Next.check() == nil:
+			next[l.Next.Path] = *l.Next
 		case l.Old != nil && l.Old.check() == nil:
 			s.addHistory(*l.Old)
 		case l.Peer != nil && l.Cursor != nil:
@@ -95,6 +100,22 @@ func (s *Store) loadJournal() error {
 		}
 	}
 	return nil
+}
+
+// finish records files that were put in place just before a crash. Otherwise
+// they would look like changes made on this device, and could win over newer
+// ones from others.
+func (s *Store) finish(next map[string]Record) (done []Record) {
+	for p, r := range next {
+		h, err := s.hashFile(p)
+		if err != nil || h.hash != r.Hash {
+			continue // not in place yet, or changed since
+		}
+		s.seq++
+		s.index[p] = &entry{Record: r, Seq: s.seq, MTime: h.info.ModTime().UnixNano(), Hashed: h.at.UnixNano()}
+		done = append(done, r)
+	}
+	return done
 }
 
 // compact rewrites the journal with only current information.
@@ -155,7 +176,7 @@ func (s *Store) write(l line) error {
 		return errors.Join(err, s.compact())
 	}
 	s.journal.lines++
-	if s.journal.lines > 10000+8*(len(s.index)+len(s.cursors)) {
+	if l.Next == nil && s.journal.lines > 10000+8*(len(s.index)+len(s.cursors)) {
 		return s.compact()
 	}
 	return nil
