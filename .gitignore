@@ -2,3 +2,6 @@
 /profiles/
 # Claude Code installer, not part of this project
 /install.sh
+
+# Working files: library copies, test profiles, prototypes
+/_scratch/
