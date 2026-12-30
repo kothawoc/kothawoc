@@ -1,0 +1,203 @@
+// The core as a C library, for the graphical application. It is linked into
+// the same process on Linux and Android.
+package main
+
+/*
+#include <stdlib.h>
+typedef void (*sg_receiver)(void *context, const char *json);
+static inline void sg_deliver(sg_receiver f, void *context, const char *json) { f(context, json); }
+*/
+import "C"
+
+import (
+	"encoding/json"
+	"log/slog"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"sync"
+	"unsafe"
+
+	"selfgroup/app"
+	"selfgroup/profile"
+)
+
+var (
+	mu       sync.Mutex // for running, networks
+	running  *app.App
+	networks []netip.Prefix
+	logFile  *os.File
+
+	outMu    sync.Mutex // for receiver, and one message at a time
+	receiver C.sg_receiver
+	context  unsafe.Pointer
+	kick     = make(chan struct{}, 1)
+)
+
+func main() {}
+
+func deliver(b []byte) {
+	s := C.CString(string(b))
+	defer C.free(unsafe.Pointer(s))
+	outMu.Lock()
+	defer outMu.Unlock()
+	if receiver != nil {
+		C.sg_deliver(receiver, context, s)
+	}
+}
+
+type settings struct {
+	Dir  string `json:"dir"`
+	Name string `json:"name"` // for the first start
+	// Networks are this device's addresses, such as "192.168.1.5/24", where
+	// Go cannot find out.
+	Networks []string `json:"networks"`
+	NoTor    bool     `json:"noTor"`
+	NoApps   bool     `json:"noApps"` // no services for other programs
+	TLS      bool     `json:"tls"`
+}
+
+// sg_start starts the core. It returns NULL, or what went wrong, to be freed
+// with sg_free. f gets answers to sg_call, and {"event":"changed"}. It is called
+// from any thread.
+//
+//export sg_start
+func sg_start(options *C.char, f C.sg_receiver, ctx unsafe.Pointer) *C.char {
+	mu.Lock()
+	defer mu.Unlock()
+	if err := start(C.GoString(options), f, ctx); err != nil {
+		return C.CString(err.Error())
+	}
+	return nil
+}
+
+func start(options string, f C.sg_receiver, ctx unsafe.Pointer) error {
+	if running != nil {
+		return nil
+	}
+	var s settings
+	if err := json.Unmarshal([]byte(options), &s); err != nil {
+		return err
+	}
+	if s.Dir == "" {
+		config, err := os.UserConfigDir()
+		if err != nil {
+			return err
+		}
+		s.Dir = filepath.Join(config, "selfgroup", "default") // as the command line does
+	}
+	_, err := os.Stat(filepath.Join(s.Dir, "device_name"))
+	fresh := os.IsNotExist(err)
+	p, err := profile.Open(s.Dir)
+	if err != nil {
+		return err
+	}
+	if fresh && s.Name != "" {
+		p.SetName(s.Name)
+	}
+	// Only the log of the last two runs is kept.
+	name := filepath.Join(s.Dir, "log")
+	os.Rename(name, name+".old")
+	if logFile, err = os.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600); err != nil {
+		return err
+	}
+	o := app.Defaults()
+	o.Log = slog.New(slog.NewTextHandler(logFile, nil))
+	slog.SetDefault(o.Log)
+	o.Tor, o.TLS = !s.NoTor, s.TLS
+	if s.NoApps {
+		o.DAV, o.LDAP, o.IMAP, o.SMTP = "", "", "", ""
+	}
+	if s.Networks != nil {
+		setNetworks(s.Networks)
+		o.Networks = func() []netip.Prefix {
+			outMu.Lock()
+			defer outMu.Unlock()
+			return networks
+		}
+	}
+	o.Changed = func() {
+		select {
+		case kick <- struct{}{}:
+		default:
+		}
+	}
+	outMu.Lock()
+	receiver, context = f, ctx
+	outMu.Unlock()
+	a, err := app.Start(p, o)
+	if err != nil {
+		return err
+	}
+	running = a
+	go func() {
+		for {
+			select {
+			case <-kick:
+				deliver([]byte(`{"event":"changed"}`))
+			case <-a.Done():
+				deliver([]byte(`{"event":"stopped"}`))
+				return
+			}
+		}
+	}()
+	return nil
+}
+
+func setNetworks(list []string) {
+	var l []netip.Prefix
+	for _, s := range list {
+		if p, err := netip.ParsePrefix(s); err == nil && p.Addr().IsGlobalUnicast() {
+			l = append(l, p)
+		}
+	}
+	outMu.Lock()
+	networks = l
+	outMu.Unlock()
+}
+
+// sg_networks tells that this device's addresses have changed.
+//
+//export sg_networks
+func sg_networks(list *C.char) {
+	var l []string
+	if json.Unmarshal([]byte(C.GoString(list)), &l) == nil {
+		setNetworks(l)
+	}
+}
+
+// sg_call passes on a request. It returns at once.
+//
+//export sg_call
+func sg_call(request *C.char) {
+	b := []byte(C.GoString(request))
+	mu.Lock()
+	a := running
+	mu.Unlock()
+	go func() {
+		if a != nil {
+			deliver(a.CallJSON(b))
+		}
+	}()
+}
+
+// sg_stop ends everything, and waits for it. The receiver is not called again.
+//
+//export sg_stop
+func sg_stop() {
+	mu.Lock()
+	defer mu.Unlock()
+	outMu.Lock()
+	receiver = nil
+	outMu.Unlock()
+	if running != nil {
+		running.Stop()
+		running = nil
+	}
+	if logFile != nil {
+		logFile.Close()
+	}
+}
+
+//export sg_free
+func sg_free(s *C.char) { C.free(unsafe.Pointer(s)) }

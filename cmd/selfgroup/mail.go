@@ -7,9 +7,9 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"net"
 	"os"
 	"path/filepath"
+	"selfgroup/app"
 	"slices"
 	"strings"
 	"time"
@@ -57,7 +57,7 @@ func mailCommand(p *profile.Profile, args []string) error {
 				fmt.Printf("\t\t%s -> %s\n", f.Remote, f.Local)
 			}
 			if a.Send.Server != "" {
-				fmt.Printf("\tsend through %s (%s) for %s, from %s\n", a.Send.Server, a.Send.Security, strings.Join(a.Addresses, ", "), deviceName(p, a.Send.Device))
+				fmt.Printf("\tsend through %s (%s) for %s, from %s\n", a.Send.Server, a.Send.Security, strings.Join(a.Addresses, ", "), app.DeviceName(p, a.Send.Device))
 			}
 		}
 		return loadErr
@@ -94,7 +94,7 @@ func mailCommand(p *profile.Profile, args []string) error {
 				state += ", will try again: " + e.Status.Reason
 			}
 			if plan.Ask == "" && plan.Device != (identity.ID{}) {
-				state += ", by " + deviceName(p, plan.Device)
+				state += ", by " + app.DeviceName(p, plan.Device)
 			}
 			fmt.Printf("%s\t%s\n\tfrom %s to %s, %s\n\t%s\n", e.ID, e.Subject, e.From, strings.Join(e.Status.To, ", "),
 				e.Created.Local().Format("2006-01-02 15:04"), state)
@@ -108,33 +108,10 @@ func mailCommand(p *profile.Profile, args []string) error {
 		if cmd == "send" && len(args) != 2 {
 			return errors.New("usage: mail send [-always] ID NAME")
 		}
-		entries, err := send.Load(d)
-		if err != nil {
-			return err
-		}
-		i := slices.IndexFunc(entries, func(e send.Entry) bool { return e.ID == args[0] })
-		if i < 0 {
-			return fmt.Errorf("no message %q in the outbox", args[0])
-		}
 		if cmd == "drop" {
-			return send.Drop(d, entries[i])
+			return app.DropHeld(d, args[0])
 		}
-		a, err := find(args[1])
-		if err != nil {
-			return err
-		}
-		if a.Send.Server == "" {
-			return fmt.Errorf("account %s is only for fetching", a.Name)
-		}
-		if *always {
-			if got, ok, _ := account.Choose(list, entries[i].From); !ok || got.Name != a.Name {
-				a.Addresses = append(a.Addresses, entries[i].From)
-				if err := account.Save(d, a, a.Password); err != nil {
-					return err
-				}
-			}
-		}
-		return send.Choose(d, entries[i], a)
+		return errors.Join(app.SendHeld(d, list, args[0], args[1], *always), loadErr)
 	}
 	return errors.New("usage: mail [add | check | remove | via | outbox | send | drop | verify], see selfgroup -h")
 }
@@ -161,23 +138,6 @@ func checkAccount(a account.Account) error {
 		}
 	}
 	return failed
-}
-
-// deviceName is how a device is shown.
-func deviceName(p *profile.Profile, id identity.ID) string {
-	switch id {
-	case identity.ID{}:
-		return "the device it was written on"
-	case p.ID:
-		return "this device"
-	}
-	peers, _ := p.Peers()
-	for _, q := range peers {
-		if q.ID == id && q.Name != "" {
-			return q.Name
-		}
-	}
-	return "unknown device " + id.Fingerprint()
 }
 
 func deviceNamed(p *profile.Profile, name string) (identity.ID, error) {
@@ -253,7 +213,7 @@ func verify(p *profile.Profile, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("Unchanged since it was signed on %s by %s\n%s\n%s\n", at.Local().Format("2006-01-02 15:04"), deviceName(p, by), by, by.Onion())
+	fmt.Printf("Unchanged since it was signed on %s by %s\n%s\n%s\n", at.Local().Format("2006-01-02 15:04"), app.DeviceName(p, by), by, by.Onion())
 	return nil
 }
 
@@ -307,38 +267,23 @@ func addAccount(d disk.FS, list []account.Account, args []string) error {
 	if n := fs.NArg(); n != 3 && !(n == 2 && *smtp != "") {
 		return errors.New("usage: mail add [options] NAME USER [HOST[:PORT]]")
 	}
-	// server fills in the port, and the security that is usual for it.
-	server := func(s, tls, open string) (string, string) {
-		security := "tls"
-		if *starttls {
-			security = "starttls"
-		} else if *plain {
-			security = "none"
-		}
-		_, port, err := net.SplitHostPort(s)
-		if err != nil {
-			port = tls
-			if security != "tls" {
-				port = open
-			}
-			s = net.JoinHostPort(strings.Trim(s, "[]"), port)
-		}
-		if security == "tls" && (port == "143" || port == "587") {
-			security = "starttls"
-		}
-		return s, security
+	security := ""
+	if *starttls {
+		security = "starttls"
+	} else if *plain {
+		security = "none"
 	}
 	a := account.Account{Name: fs.Arg(0), User: fs.Arg(1), Folders: folders}
 	if fs.NArg() == 3 {
 		a.Protocol = "imap"
 		if *pop {
 			a.Protocol = "pop3"
-			a.Server, a.Security = server(fs.Arg(2), "995", "110")
+			a.Server, a.Security = account.Endpoint(fs.Arg(2), security, "995", "110")
 			if len(folders) > 0 {
 				return errors.New("POP3 has no folders")
 			}
 		} else {
-			a.Server, a.Security = server(fs.Arg(2), "993", "143")
+			a.Server, a.Security = account.Endpoint(fs.Arg(2), security, "993", "143")
 			if len(folders) == 0 {
 				a.Folders = []account.Folder{{Remote: "INBOX", Local: "Inbox"}}
 			}
@@ -347,7 +292,7 @@ func addAccount(d disk.FS, list []account.Account, args []string) error {
 		return errors.New("-pop3 and -folder need a server to fetch from")
 	}
 	if *smtp != "" {
-		a.Send.Server, a.Send.Security = server(*smtp, "465", "587")
+		a.Send.Server, a.Send.Security = account.Endpoint(*smtp, security, "465", "587")
 		a.Send.Unsigned = *unsigned
 		if len(addresses) == 0 {
 			if !strings.Contains(a.User, "@") {

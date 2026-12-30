@@ -1,0 +1,417 @@
+package app
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"mime"
+	netmail "net/mail"
+	"slices"
+	"strings"
+	"time"
+
+	"selfgroup/dav"
+	"selfgroup/disk"
+	"selfgroup/identity"
+	"selfgroup/ldap"
+	"selfgroup/mail"
+	"selfgroup/mail/account"
+	"selfgroup/mail/fetch"
+	"selfgroup/mail/moxserver"
+	"selfgroup/mail/send"
+	"selfgroup/mail/sign"
+)
+
+// Service is something that programs on this device can connect to.
+type Service struct {
+	Name    string `json:"name"`
+	Addr    string `json:"addr"`
+	TLS     string `json:"tls,omitempty"`
+	Problem string `json:"problem,omitempty"`
+}
+
+// TorState is how far Tor has got.
+type TorState struct {
+	Ready   bool   `json:"ready"`
+	Percent int    `json:"percent"`
+	Text    string `json:"text,omitempty"`
+	Problem string `json:"problem,omitempty"`
+}
+
+// Device is a trusted one.
+type Device struct {
+	ID          string   `json:"id"` // its onion address
+	Name        string   `json:"name"`
+	Fingerprint string   `json:"fingerprint"`
+	Via         []string `json:"via"` // how it is linked now, if it is
+}
+
+// State is what the main window shows.
+type State struct {
+	Name        string    `json:"name"`
+	ID          string    `json:"id"`
+	Fingerprint string    `json:"fingerprint"`
+	Folder      string    `json:"folder"`
+	Removed     bool      `json:"removed"` // by another device of the group
+	UseTor      bool      `json:"useTor"`
+	Tor         TorState  `json:"tor"`
+	Devices     []Device  `json:"devices"`
+	Pair        PairState `json:"pair"`
+	Held        int       `json:"held"` // messages that wait for an answer
+	Services    []Service `json:"services"`
+}
+
+// State describes the running program.
+func (a *App) State() (State, error) {
+	peers, err := a.Profile.Peers()
+	s := State{
+		Name: a.Profile.Name(), ID: a.Profile.ID.Onion(), Fingerprint: a.Profile.ID.Fingerprint(),
+		Folder: a.files.Folder(), Removed: a.group.Removed(), UseTor: a.o.Tor, Held: a.held(), Devices: []Device{},
+	}
+	links := a.node.Links()
+	for _, p := range peers {
+		d := Device{ID: p.ID.Onion(), Name: p.Name, Fingerprint: p.ID.Fingerprint(), Via: []string{}}
+		for _, l := range links {
+			if l.Peer == p.ID {
+				d.Via = append(d.Via, l.Via)
+			}
+		}
+		slices.Sort(d.Via)
+		s.Devices = append(s.Devices, d)
+	}
+	slices.SortFunc(s.Devices, func(a, b Device) int { return cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	s.Tor, s.Pair, s.Services = a.tor, a.pair.PairState, slices.Clone(a.services)
+	return s, err
+}
+
+// Request is a call from the user interface. Only the fields that belong to Do
+// are used.
+type Request struct {
+	Do      string `json:"do"`
+	Code    string `json:"code"`
+	Yes     bool   `json:"yes"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Account string `json:"account"`
+	Folder  string `json:"folder"`
+
+	// For "account.add". Servers may leave out the port.
+	User      string   `json:"user"`
+	Password  string   `json:"password"`
+	Fetch     string   `json:"fetch"`
+	Send      string   `json:"send"`
+	Addresses []string `json:"addresses"`
+}
+
+// Call does what the user interface asks for. It can take a while, so it must
+// not be called from where the user would notice.
+func (a *App) Call(r Request) (any, error) {
+	switch r.Do {
+	case "state":
+		return a.State()
+	case "rename":
+		err := a.Profile.SetName(r.Name)
+		a.changed()
+		return nil, err
+	case "pair.show":
+		return nil, a.ShowCode()
+	case "pair.read":
+		return nil, a.ReadCode(r.Code)
+	case "pair.answer":
+		return nil, a.AnswerPairing(r.Yes)
+	case "pair.cancel":
+		a.CancelPairing()
+		return nil, nil
+	case "device.remove":
+		id, err := identity.ParseOnion(r.ID)
+		if err != nil {
+			return nil, err
+		}
+		return nil, a.group.Remove(id)
+	case "programs":
+		pass, err := a.Profile.AppPassword()
+		return map[string]string{
+			"password": pass, "mailUser": moxserver.User, "davUser": dav.User, "ldapUser": ldap.User, "ldapBase": ldap.Base,
+		}, err
+	case "outbox":
+		return a.outbox(), nil
+	case "outbox.send":
+		return nil, a.outside(func(d disk.FS) error {
+			accounts, err := account.Load(d)
+			if err != nil && len(accounts) == 0 {
+				return err
+			}
+			return SendHeld(d, accounts, r.ID, r.Account, r.Yes)
+		})
+	case "outbox.drop":
+		return nil, a.outside(func(d disk.FS) error { return DropHeld(d, r.ID) })
+	case "mail":
+		return a.mail(cmp.Or(r.Folder, "Inbox"), 50), nil
+	case "accounts":
+		return a.accounts(), nil
+	case "account.add":
+		return nil, a.addAccount(r)
+	case "account.remove":
+		return nil, a.outside(func(d disk.FS) error { return account.Remove(d, r.Name) })
+	case "account.via":
+		return nil, a.sendVia(r.Name, r.ID)
+	}
+	return nil, fmt.Errorf("unknown request %q", r.Do)
+}
+
+// outside changes files in the same way as the command line does, and then
+// makes sure that the change is noticed.
+func (a *App) outside(f func(disk.FS) error) error {
+	if err := f(a.folder); err != nil {
+		return err
+	}
+	return a.files.Scan(a.ctx)
+}
+
+// Held is a message in the outbox.
+type Held struct {
+	ID      string    `json:"id"`
+	From    string    `json:"from"`
+	To      []string  `json:"to"`
+	Subject string    `json:"subject"`
+	Created time.Time `json:"created"`
+	Ask     string    `json:"ask,omitempty"` // why it is held, if it is
+	Likely  []string  `json:"likely"`        // accounts to suggest
+	Text    string    `json:"text"`          // what will happen otherwise
+}
+
+func (a *App) outbox() []Held {
+	accounts := account.All(a.files, func(string, error) {})
+	out := []Held{}
+	for _, e := range send.List(a.files) {
+		if e.Answer.Drop {
+			continue
+		}
+		p := e.Plan(accounts)
+		h := Held{ID: e.ID, From: e.From, To: e.Status.To, Subject: e.Subject, Created: e.Created, Ask: p.Ask, Likely: append([]string{}, p.Likely...)}
+		if p.Ask == "" {
+			h.Text = "Will be sent with " + p.Account.Name
+			if p.Device != (identity.ID{}) {
+				h.Text += " by " + DeviceName(a.Profile, p.Device)
+			}
+			if e.Status.Reason != "" {
+				h.Text += ". Last try: " + e.Status.Reason
+			}
+		}
+		out = append(out, h)
+	}
+	return out
+}
+
+// SendHeld answers which account to send a message with. With always it is used
+// for that address from now on.
+func SendHeld(d disk.FS, accounts []account.Account, id, name string, always bool) error {
+	e, err := entry(d, id)
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(accounts, func(a account.Account) bool { return a.Name == name })
+	if i < 0 {
+		return fmt.Errorf("no usable account %q", name)
+	}
+	a := accounts[i]
+	if a.Send.Server == "" {
+		return fmt.Errorf("account %s is only for fetching", a.Name)
+	}
+	if got, ok, _ := account.Choose(accounts, e.From); always && (!ok || got.Name != a.Name) {
+		a.Addresses = append(slices.Clone(a.Addresses), e.From)
+		if err := account.Save(d, a, a.Password); err != nil {
+			return err
+		}
+	}
+	return send.Choose(d, e, a)
+}
+
+// DropHeld answers not to send a message.
+func DropHeld(d disk.FS, id string) error {
+	e, err := entry(d, id)
+	if err != nil {
+		return err
+	}
+	return send.Drop(d, e)
+}
+
+func entry(d disk.FS, id string) (send.Entry, error) {
+	list, err := send.Load(d)
+	if err != nil {
+		return send.Entry{}, err
+	}
+	i := slices.IndexFunc(list, func(e send.Entry) bool { return e.ID == id })
+	if i < 0 {
+		return send.Entry{}, fmt.Errorf("no message %q in the outbox", id)
+	}
+	return list[i], nil
+}
+
+// Message is one in a list of mail.
+type Message struct {
+	ID        string    `json:"id"`
+	From      string    `json:"from"`
+	Subject   string    `json:"subject"`
+	Time      time.Time `json:"time"`
+	Unread    bool      `json:"unread"`
+	Signature string    `json:"signature"` // "known", "unknown", "changed" or "none"
+	By        string    `json:"by,omitempty"`
+}
+
+func (a *App) mail(folder string, most int) []Message {
+	out := []Message{}
+	list := mail.List(a.files, folder)
+	for _, it := range list[:min(len(list), most)] {
+		b, err := mail.Content(a.files, it.Message)
+		if err != nil {
+			continue
+		}
+		m := Message{ID: it.Key, Time: it.Received, Unread: !slices.Contains(it.Flags, `\seen`), Signature: "none"}
+		if h, err := netmail.ReadMessage(bytes.NewReader(b)); err == nil {
+			m.From, m.Subject = decode(h.Header.Get("From")), decode(h.Header.Get("Subject"))
+		}
+		by, _, err := sign.Check(b)
+		switch {
+		case errors.Is(err, sign.ErrNone):
+		case err != nil:
+			m.Signature = "changed"
+		case by == a.Profile.ID || a.Profile.Trusted(by):
+			m.Signature, m.By = "known", DeviceName(a.Profile, by)
+		default:
+			m.Signature, m.By = "unknown", by.Fingerprint()
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+func decode(s string) string {
+	if d, err := new(mime.WordDecoder).DecodeHeader(s); err == nil {
+		s = d
+	}
+	return strings.Join(strings.Fields(s), " ")
+}
+
+// Account is a mail account as shown to the user, without its password.
+type Account struct {
+	Name      string   `json:"name"`
+	User      string   `json:"user"`
+	Fetch     string   `json:"fetch,omitempty"`
+	Send      string   `json:"send,omitempty"`
+	Addresses []string `json:"addresses"`
+	Via       string   `json:"via,omitempty"` // onion address of the device that always sends
+	Problem   string   `json:"problem,omitempty"`
+}
+
+func (a *App) accounts() []Account {
+	out := []Account{}
+	for _, x := range account.All(a.files, func(name string, err error) {
+		out = append(out, Account{Name: name, Problem: err.Error(), Addresses: []string{}})
+	}) {
+		v := Account{Name: x.Name, User: x.User, Fetch: x.Server, Send: x.Send.Server, Addresses: append([]string{}, x.Addresses...)}
+		if x.Send.Device != (identity.ID{}) {
+			v.Via = x.Send.Device.Onion()
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+// addAccount logs in first, so that mistakes show at once.
+func (a *App) addAccount(r Request) error {
+	x := account.Account{Name: r.Name, User: strings.TrimSpace(r.User), Password: r.Password}
+	// Without encryption only works to this device itself, for testing.
+	security := func(s string) string {
+		if strings.HasPrefix(s, "127.0.0.1:") {
+			return "none"
+		}
+		return ""
+	}
+	if r.Fetch != "" {
+		x.Protocol, x.Folders = "imap", []account.Folder{{Remote: "INBOX", Local: "Inbox"}}
+		x.Server, x.Security = account.Endpoint(r.Fetch, security(r.Fetch), "993", "143")
+	}
+	if r.Send != "" {
+		x.Send.Server, x.Send.Security = account.Endpoint(r.Send, security(r.Send), "465", "587")
+		for _, s := range r.Addresses {
+			if s = strings.TrimSpace(s); s != "" {
+				x.Addresses = append(x.Addresses, s)
+			}
+		}
+		if len(x.Addresses) == 0 && strings.Contains(x.User, "@") {
+			x.Addresses = []string{x.User}
+		}
+	}
+	for _, old := range account.All(a.files, func(string, error) {}) {
+		if old.Name == x.Name {
+			return fmt.Errorf("there already is an account %q", x.Name)
+		}
+	}
+	if err := x.Check(); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, time.Minute)
+	defer cancel()
+	if x.Protocol != "" {
+		if _, err := fetch.Check(ctx, x); err != nil {
+			return fmt.Errorf("fetching: %w", err)
+		}
+	}
+	if x.Send.Server != "" {
+		if err := send.Check(ctx, x); err != nil {
+			return fmt.Errorf("sending: %w", err)
+		}
+	}
+	return a.outside(func(d disk.FS) error { return account.Save(d, x, x.Password) })
+}
+
+func (a *App) sendVia(name, device string) error {
+	var id identity.ID
+	if device != "" {
+		var err error
+		if id, err = identity.ParseOnion(device); err != nil {
+			return err
+		}
+	}
+	return a.outside(func(d disk.FS) error {
+		list, err := account.Load(d)
+		i := slices.IndexFunc(list, func(x account.Account) bool { return x.Name == name })
+		if i < 0 {
+			return errors.Join(fmt.Errorf("no usable account %q", name), err)
+		}
+		list[i].Send.Device = id
+		return account.Save(d, list[i], list[i].Password)
+	})
+}
+
+// CallJSON is Call for user interfaces in another language.
+func (a *App) CallJSON(request []byte) []byte {
+	var out struct {
+		Call   json.RawMessage `json:"call,omitempty"` // whatever was sent, to tell answers apart
+		Result any             `json:"result"`
+		Error  string          `json:"error,omitempty"`
+	}
+	var r struct {
+		Call json.RawMessage `json:"call"`
+		Request
+	}
+	err := json.Unmarshal(request, &r)
+	if err == nil {
+		out.Call = r.Call
+		out.Result, err = a.Call(r.Request)
+	}
+	if err != nil {
+		out.Error = err.Error()
+	}
+	b, err := json.Marshal(out)
+	if err != nil {
+		return []byte(`{"error":"cannot encode the answer"}`)
+	}
+	return b
+}

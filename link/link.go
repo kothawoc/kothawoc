@@ -51,6 +51,9 @@ const (
 	keepaliveRequest = "keepalive@selfgroup.v1"
 	// Tor links often take 30 seconds or more, so be patient.
 	handshakeTimeout = 2 * time.Minute
+	// GuestService is all that a device that is not trusted may open.
+	GuestService = "pair@selfgroup.v1"
+	guestTimeout = 10 * time.Minute
 )
 
 // Node is this device's end of all its links. Set the fields before use.
@@ -70,7 +73,11 @@ type Node struct {
 
 	mu    sync.Mutex
 	links map[linkKey]*Link
+	guest Guest
 }
+
+// Guest serves a device that is not trusted. It has proved its key.
+type Guest func(peer identity.ID, ch Channel)
 
 type linkKey struct {
 	peer identity.ID
@@ -270,12 +277,7 @@ func (n *Node) Connect(ctx context.Context, t Transport, peer identity.ID) (*Lin
 		return nil, errors.Join(ctx.Err(), err)
 	}
 
-	conn, chans, reqs, err := gossh.NewClientConn(nc, t.Name(), &gossh.ClientConfig{
-		User:              "device",
-		Auth:              []gossh.AuthMethod{gossh.PublicKeys(n.Signer)},
-		HostKeyAlgorithms: []string{gossh.KeyAlgoED25519},
-		HostKeyCallback:   gossh.FixedHostKey(peer.SSH()),
-	})
+	conn, chans, reqs, err := gossh.NewClientConn(nc, t.Name(), n.clientConfig(peer))
 	if err != nil {
 		return fail(err)
 	}
@@ -308,10 +310,88 @@ func (n *Node) Connect(ctx context.Context, t Transport, peer identity.ID) (*Lin
 	return l, nil
 }
 
+// SetGuest lets devices that are not trusted connect to Serve, but only to open
+// GuestService. nil, as at the start, keeps them out.
+func (n *Node) SetGuest(g Guest) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.guest = g
+}
+
+func (n *Node) guests() Guest {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.guest
+}
+
+// Visit opens GuestService on a device that need not be trusted, and need not
+// trust this one. It must have the key of peer. The
+// error is ErrRefused if it is there but not letting guests in. Closing the channel ends the
+// connection.
+func (n *Node) Visit(ctx context.Context, t Transport, peer identity.ID) (Channel, error) {
+	nc, err := t.Dial(ctx, peer)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, handshakeTimeout)
+	defer cancel()
+	stop := context.AfterFunc(ctx, func() { nc.Close() })
+	fail := func(err error) (Channel, error) {
+		nc.Close()
+		return nil, errors.Join(ctx.Err(), err)
+	}
+	conf := n.clientConfig(peer)
+	check, there := conf.HostKeyCallback, false
+	conf.HostKeyCallback = func(host string, a net.Addr, k gossh.PublicKey) error {
+		err := check(host, a, k)
+		there = err == nil
+		return err
+	}
+	conn, chans, reqs, err := gossh.NewClientConn(nc, t.Name(), conf)
+	if err != nil {
+		if there && ctx.Err() == nil {
+			err = fmt.Errorf("%w (%v)", ErrRefused, err)
+		}
+		return fail(err)
+	}
+	go gossh.DiscardRequests(reqs)
+	go func() {
+		for c := range chans {
+			c.Reject(gossh.Prohibited, "not linked")
+		}
+	}()
+	ch, creqs, err := conn.OpenChannel(GuestService, nil)
+	if err != nil {
+		err = fmt.Errorf("%w (%v)", ErrRefused, err)
+		return fail(err)
+	}
+	go gossh.DiscardRequests(creqs)
+	if !stop() {
+		return fail(errors.New("timed out"))
+	}
+	return visit{ch, conn}, nil
+}
+
+type visit struct {
+	Channel
+	conn gossh.Conn
+}
+
+func (v visit) Close() error { return errors.Join(v.Channel.Close(), v.conn.Close()) }
+
+func (n *Node) clientConfig(peer identity.ID) *gossh.ClientConfig {
+	return &gossh.ClientConfig{
+		User:              "device",
+		Auth:              []gossh.AuthMethod{gossh.PublicKeys(n.Signer)},
+		HostKeyAlgorithms: []string{gossh.KeyAlgoED25519},
+		HostKeyCallback:   gossh.FixedHostKey(peer.SSH()),
+	}
+}
+
 // Serve accepts links from trusted devices until ctx ends or ln fails. It
 // closes the links it accepted when it returns.
 func (n *Node) Serve(ctx context.Context, via string, ln net.Listener) error {
-	srv := n.server(via, handshakeTimeout, n.Trusted)
+	srv := n.server(via, handshakeTimeout, func(id identity.ID) bool { return n.Trusted(id) || n.guests() != nil })
 	stop := context.AfterFunc(ctx, func() { srv.Close() })
 	defer stop()
 	defer srv.Close()
@@ -335,15 +415,42 @@ func (n *Node) ServeOne(via string, ln net.Listener, peer identity.ID, handshake
 	}
 }
 
+// ServeGuests is like ServeOne, for all trusted devices and guests.
+func (n *Node) ServeGuests(via string, ln net.Listener, handshake time.Duration) {
+	srv := n.server(via, handshake, func(id identity.ID) bool { return n.Trusted(id) || n.guests() != nil })
+	for {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		go srv.HandleConn(c)
+	}
+}
+
 // server sets up the accepting side of the SSH protocol.
 func (n *Node) server(via string, handshake time.Duration, allowed func(identity.ID) bool) *ssh.Server {
 	type linkContextKey struct{}
+	type connContextKey struct{}
 	return &ssh.Server{
 		HostSigners:      []ssh.Signer{n.Signer},
 		HandshakeTimeout: handshake,
-		PublicKeyHandler: func(_ ssh.Context, k ssh.PublicKey) bool {
+		PublicKeyHandler: func(c ssh.Context, k ssh.PublicKey) bool {
 			id, err := identity.FromSSH(k)
-			return err == nil && allowed(id)
+			if err != nil || !allowed(id) {
+				return false
+			}
+			if nc, ok := c.Value(connContextKey{}).(net.Conn); ok && !n.Trusted(id) {
+				time.AfterFunc(guestTimeout, func() {
+					if c.Value(linkContextKey{}) == nil {
+						nc.Close()
+					}
+				})
+			}
+			return true
+		},
+		ConnCallback: func(c ssh.Context, nc net.Conn) net.Conn {
+			c.SetValue(connContextKey{}, nc)
+			return nc
 		},
 		ConnectionFailedCallback: func(c net.Conn, err error) {
 			if !errors.Is(err, io.EOF) {
@@ -364,6 +471,9 @@ func (n *Node) server(via string, handshake time.Duration, allowed func(identity
 				if err != nil {
 					return false, nil
 				}
+				if !n.Trusted(id) {
+					return false, nil // a guest
+				}
 				l := &Link{Peer: id, Via: via, conn: conn, done: make(chan struct{})}
 				if n.add(l) != nil {
 					return false, nil
@@ -376,6 +486,28 @@ func (n *Node) server(via string, handshake time.Duration, allowed func(identity
 			},
 		},
 		ChannelHandlers: map[string]ssh.ChannelHandler{
+			GuestService: func(_ *ssh.Server, conn *gossh.ServerConn, nc gossh.NewChannel, c ssh.Context) {
+				k, _ := c.Value(ssh.ContextKeyPublicKey).(ssh.PublicKey)
+				g := n.guests()
+				if g == nil || k == nil {
+					nc.Reject(gossh.Prohibited, "not pairing")
+					return
+				}
+				id, err := identity.FromSSH(k)
+				if err != nil {
+					return
+				}
+				ch, reqs, err := nc.Accept()
+				if err != nil {
+					return
+				}
+				go gossh.DiscardRequests(reqs)
+				g(id, ch)
+				ch.Close()
+				if !n.Trusted(id) {
+					conn.Close()
+				}
+			},
 			"default": func(_ *ssh.Server, _ *gossh.ServerConn, nc gossh.NewChannel, c ssh.Context) {
 				l, _ := c.Value(linkContextKey{}).(*Link)
 				if l == nil {

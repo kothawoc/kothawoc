@@ -66,7 +66,8 @@ const (
 
 var goodName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
 
-func (a Account) check() error {
+// Check looks for mistakes in the settings.
+func (a Account) Check() error {
 	switch {
 	case !goodName.MatchString(a.Name):
 		return fmt.Errorf("account name %q: use up to 40 lower-case letters, digits, - and _", a.Name)
@@ -150,7 +151,7 @@ func Read(name string, read func(string) ([]byte, error)) (a Account, err error)
 		return a, fmt.Errorf("password: %w", err)
 	}
 	a.Name, a.Password = name, strings.TrimRight(string(b), "\r\n")
-	return a, a.check()
+	return a, a.Check()
 }
 
 // Load, Save and Remove work on the synced folder from outside. A running
@@ -184,7 +185,7 @@ func Save(d disk.FS, a Account, password string) error {
 	if password == "" {
 		return errors.New("no password")
 	}
-	if err := a.check(); err != nil {
+	if err := a.Check(); err != nil {
 		return err
 	}
 	b, err := json.MarshalIndent(a, "", " ")
@@ -223,4 +224,26 @@ func All(files *store.Store, bad func(name string, err error)) (list []Account) 
 		list = append(list, a)
 	}
 	return list
+}
+
+// Endpoint completes a server that was typed in. If there is no port it gets
+// tlsPort, or openPort if the security is "starttls" or "none". Without a
+// security, the usual one for the port is chosen.
+func Endpoint(s, security, tlsPort, openPort string) (server, sec string) {
+	s = strings.TrimSpace(s)
+	_, port, err := net.SplitHostPort(s)
+	if err != nil {
+		port = tlsPort
+		if security == "starttls" || security == "none" {
+			port = openPort
+		}
+		s = net.JoinHostPort(strings.Trim(s, "[]"), port)
+	}
+	if security == "" {
+		security = "tls"
+		if port == "143" || port == "587" {
+			security = "starttls"
+		}
+	}
+	return s, security
 }

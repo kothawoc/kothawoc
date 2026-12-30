@@ -99,7 +99,7 @@ func (s *Sender) Run(ctx context.Context) {
 func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 	wait := 10 * time.Minute
 	s.tidy()
-	list := fromStore(s.Files)
+	list := List(s.Files)
 	if len(list) == 0 {
 		return wait
 	}

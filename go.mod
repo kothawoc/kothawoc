@@ -21,6 +21,7 @@ require (
 	github.com/gofrs/flock v0.13.0
 	github.com/knadh/go-pop3 v1.0.2
 	github.com/mjl-/mox v0.0.19-0.20261224171911-774d3e0521c7
+	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	golang.org/x/crypto v0.62.0
 	golang.org/x/term v0.49.0
 	xmjl.nl/bstore v0.0.12

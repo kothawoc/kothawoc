@@ -5,48 +5,37 @@ package main
 import (
 	"context"
 	"crypto/sha256"
-	"crypto/tls"
-	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"log/slog"
-	"math/rand/v2"
-	"net"
-	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"strings"
-	"sync"
 	"syscall"
 	"time"
 
+	"github.com/skip2/go-qrcode"
+
+	"selfgroup/app"
 	"selfgroup/dav"
-	"selfgroup/disk"
-	"selfgroup/filesync"
-	"selfgroup/identity"
-	"selfgroup/lan"
 	"selfgroup/ldap"
-	"selfgroup/link"
 	"selfgroup/localtls"
-	"selfgroup/mail"
-	"selfgroup/mail/fetch"
 	"selfgroup/mail/moxserver"
-	"selfgroup/mail/send"
-	"selfgroup/mail/sign"
-	"selfgroup/pim"
 	"selfgroup/profile"
-	"selfgroup/store"
-	"selfgroup/transport/tcp"
-	"selfgroup/transport/tor"
 )
 
 const usage = `usage: selfgroup [-profile DIR] COMMAND
 
   id                     show this device's public key and onion address
-  trust 'KEY' [NAME]     trust another device, using the key its "id" shows
+  name [NAME]            show or change what other devices call this one
+  pair                   show a QR code for another device to scan (*)
+  pair CODE              pair with the device that shows this code (*)
+  remove NAME            stop trusting a device, on all your devices (*). It keeps
+                         the files it already has
+  trust 'KEY' [NAME]     trust a device by hand, using the key its "id" shows. It
+                         also has to trust this one
   peers                  list trusted devices
   apps                   show how mail, calendar and contact programs can connect
   tls                    show the certificate for programs that insist on
@@ -96,6 +85,8 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
       -listen HOST:PORT  also accept direct TCP connections
       -connect NAME=HOST:PORT
                          also reach a device directly over TCP (repeatable)
+
+(*) needs the application or "selfgroup run" to be running on this device
 `
 
 func main() {
@@ -125,7 +116,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "trust", "peers", "apps", "tls", "mail", "run":
+	case "id", "name", "pair", "remove", "trust", "peers", "apps", "tls", "mail", "run":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -137,6 +128,20 @@ func run(args []string) error {
 	case "id":
 		fmt.Println(p.ID)
 		fmt.Println(p.ID.Onion())
+	case "name":
+		if len(args) == 0 {
+			fmt.Println(p.Name())
+			return nil
+		}
+		return p.SetName(strings.Join(args, " "))
+	case "pair":
+		return pair(p, args)
+	case "remove":
+		id, err := deviceNamed(p, strings.Join(args, " "))
+		if err != nil {
+			return err
+		}
+		return app.Ask(p, app.Request{Do: "device.remove", ID: id.Onion()}, nil)
 	case "trust":
 		if len(args) == 0 {
 			return errors.New("trust needs a key")
@@ -175,7 +180,7 @@ For programs that insist on encryption, start run with -tls and add 10000 to
 the port. Use SSL/TLS (not STARTTLS), https:// or ldaps://. See selfgroup tls.
 
 password     %s
-`, defaultIMAP, defaultSMTP, moxserver.User, defaultDAV, dav.User, defaultLDAP, ldap.Base, ldap.User, pass)
+`, app.DefaultIMAP, app.DefaultSMTP, moxserver.User, app.DefaultDAV, dav.User, app.DefaultLDAP, ldap.Base, ldap.User, pass)
 	case "tls":
 		return showCertificate(p.Dir)
 	case "mail":
@@ -187,223 +192,105 @@ password     %s
 }
 
 func daemon(p *profile.Profile, args []string) error {
+	o := app.Defaults()
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
-	useTor := fs.Bool("tor", true, "use Tor")
-	useLAN := fs.Bool("lan", true, "link directly on the local network when possible")
-	davAddr := fs.String("dav", defaultDAV, "local address for calendar and contact programs")
-	ldapAddr := fs.String("ldap", defaultLDAP, "local address for looking up contacts")
-	imapAddr := fs.String("imap", defaultIMAP, "local address for mail programs")
-	smtpAddr := fs.String("smtp", defaultSMTP, "local address for sending mail")
-	useTLS := fs.Bool("tls", false, "also accept encrypted connections from programs")
-	fetching := fs.Bool("fetch", true, "fetch mail from other accounts")
-	listen := fs.String("listen", "", "TCP address to accept direct connections on")
-	addrs := map[string]string{}
+	fs.BoolVar(&o.Tor, "tor", o.Tor, "use Tor")
+	fs.BoolVar(&o.LAN, "lan", o.LAN, "link directly on the local network when possible")
+	fs.StringVar(&o.DAV, "dav", o.DAV, "local address for calendar and contact programs")
+	fs.StringVar(&o.LDAP, "ldap", o.LDAP, "local address for looking up contacts")
+	fs.StringVar(&o.IMAP, "imap", o.IMAP, "local address for mail programs")
+	fs.StringVar(&o.SMTP, "smtp", o.SMTP, "local address for sending mail")
+	fs.BoolVar(&o.TLS, "tls", false, "also accept encrypted connections from programs")
+	fs.BoolVar(&o.Fetch, "fetch", o.Fetch, "fetch mail from other accounts")
+	fs.StringVar(&o.Listen, "listen", "", "TCP address to accept direct connections on")
+	o.Connect, o.Must = map[string]string{}, map[string]bool{}
 	fs.Func("connect", "NAME=HOST:PORT", func(s string) error {
 		name, addr, ok := strings.Cut(s, "=")
 		if !ok {
 			return errors.New("expected NAME=HOST:PORT")
 		}
-		addrs[name] = addr
+		o.Connect[name] = addr
 		return nil
 	})
 	fs.Parse(args)
 	if fs.NArg() > 0 {
 		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
 	}
+	fs.Visit(func(f *flag.Flag) { o.Must[f.Name] = true })
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	o.Log = slog.New(slog.NewTextHandler(os.Stderr, nil))
+	slog.SetDefault(o.Log) // the LDAP library uses the standard log
+	a, err := app.Start(p, o)
+	if err != nil {
+		return err
+	}
+	select {
+	case <-ctx.Done():
+	case <-a.Done():
+	}
+	return a.Stop()
+}
 
-	unlock, err := p.Lock()
-	if err != nil {
-		return err
+// pair shows a code, or uses one, and stays until that is done.
+func pair(p *profile.Profile, args []string) error {
+	r := app.Request{Do: "pair.show"}
+	if len(args) > 0 {
+		r = app.Request{Do: "pair.read", Code: strings.Join(args, "")}
 	}
-	defer unlock()
-	signer, err := p.Signer()
-	if err != nil {
-		return err
-	}
-	peers, err := p.Peers()
-	if err != nil {
+	if err := app.Ask(p, r, nil); err != nil {
 		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-
-	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	slog.SetDefault(log) // the LDAP library uses the standard log
-	node := &link.Node{
-		Signer:   signer,
-		Trusted:  p.Trusted,
-		Log:      log,
-		Services: map[string]link.Handler{pingService: servePing},
-	}
-	direct := &lan.Service{Node: node, Log: log}
-	if *useLAN {
-		node.Services[lan.Name] = direct.Handle
-	}
-	files, err := store.Open(p.Dir, p.ID, store.Options{Log: log, Merge: store.Mergers{pim.Merger{}, mail.Merger{}}})
-	if err != nil {
-		return err
-	}
-	defer files.Close()
-	syncer := &filesync.Service{Node: node, Store: files, Log: log}
-	syncer.Register()
-	log.Info("syncing", "folder", files.Folder())
-	node.OnLink = func(l *link.Link) {
-		syncer.OnLink(ctx, l)
-		ping(l, log)
-		if *useLAN && l.Via == "tor" {
-			direct.Keep(ctx, l)
-		}
-	}
-
-	t := &tcp.Transport{ListenAddr: *listen}
-	for name, addr := range addrs {
-		found := false
-		for _, q := range peers {
-			if q.Name == name {
-				t.SetAddr(q.ID, addr)
-				found = true
-			}
-		}
-		if !found {
-			return fmt.Errorf("-connect: no trusted device is named %q", name)
-		}
-	}
-
-	var wg sync.WaitGroup
-	defer wg.Wait()
-	defer stop() // runs before wg.Wait, also when returning an error
-	wg.Go(func() {
-		if err := syncer.Run(ctx); err != nil && ctx.Err() == nil {
-			log.Error("sync stopped", "err", err)
-			stop()
-		}
-	})
-	pass, err := p.AppPassword()
-	if err != nil {
-		return err
-	}
-	var cert tls.Certificate
-	if *useTLS {
-		if cert, err = localtls.Load(p.Dir); err != nil {
+	shown, text := "", ""
+	for {
+		var s app.State
+		if err := app.Ask(p, app.Request{Do: "state"}, &s); err != nil {
 			return err
 		}
-	}
-	// forPrograms starts a service for programs on this device.
-	forPrograms := func(option, addr string, serve func(net.Listener)) error {
-		if addr == "" {
-			return nil
-		}
-		chosen := false
-		fs.Visit(func(f *flag.Flag) { chosen = chosen || f.Name == option })
-		ln, err := listenLocal(addr)
-		if err != nil {
-			if chosen {
-				return fmt.Errorf("-%s: %w", option, err)
+		switch s.Pair.Phase {
+		case "show":
+			if shown != s.Pair.Code {
+				shown = s.Pair.Code
+				q, err := qrcode.New(shown, qrcode.Medium)
+				if err != nil {
+					return err
+				}
+				fmt.Printf("%s\nScan this with the other device, or type there:\n\n  selfgroup pair %s\n\nIt can be used once, until %s.\n",
+					q.ToSmallString(false), shown, s.Pair.Expires.Local().Format("15:04"))
+				if s.UseTor && !s.Tor.Ready {
+					fmt.Println("Tor is still starting. Until it is ready, only devices on the same network can use it.")
+				}
 			}
-			// Such as another profile running.
-			log.Warn("not available to programs, choose another address with -"+option, "err", err)
-			return nil
-		}
-		log.Info("ready for programs", "service", option, "addr", ln.Addr())
-		wg.Go(func() { serve(ln) })
-		if !*useTLS {
-			return nil
-		}
-		a := *ln.Addr().(*net.TCPAddr)
-		to := a.String()
-		a.Port += tlsOffset
-		sec, err := listenLocal(a.String())
-		if err != nil {
-			return fmt.Errorf("-tls: %w", err)
-		}
-		log.Info("ready for programs", "service", option+" with TLS", "addr", sec.Addr())
-		wg.Go(func() {
-			if err := localtls.Forward(ctx, sec, cert, to); err != nil {
-				log.Error("TLS stopped", "service", option, "err", err)
+		case "join":
+			if s.Pair.Text != text {
+				text = s.Pair.Text
+				fmt.Println(text)
 			}
-		})
-		return nil
-	}
-	sender := &send.Sender{
-		Files: files, Self: p.ID, Log: log,
-		Sign: func(message []byte) ([]byte, error) { return sign.Sign(message, p.Key) },
-		Name: func(id identity.ID) string { return deviceName(p, id) },
-	}
-	wg.Go(func() { sender.Run(ctx) })
-	err = errors.Join(
-		forPrograms("smtp", *smtpAddr, func(ln net.Listener) {
-			defer context.AfterFunc(ctx, func() { ln.Close() })()
-			if err := sender.Serve(ln, moxserver.User, pass); err != nil && ctx.Err() == nil {
-				log.Error("accepting mail stopped", "err", err)
-			}
-		}),
-		forPrograms("dav", *davAddr, func(ln net.Listener) {
-			serveDAV(ctx, ln, (&dav.Server{Store: files, Log: log}).Handler(pass), log)
-		}),
-		forPrograms("ldap", *ldapAddr, func(ln net.Listener) {
-			if err := (&ldap.Server{Store: files}).Serve(ln, pass, ctx.Done()); err != nil {
-				log.Error("ldap stopped", "err", err)
-			}
-		}),
-		forPrograms("imap", *imapAddr, func(ln net.Listener) {
-			if err := serveMail(ctx, ln, p, files, pass, log); err != nil {
-				log.Error("mail stopped", "err", err)
-			}
-		}),
-	)
-	if err != nil {
-		return err
-	}
-	if *fetching {
-		progress, err := disk.Plain(filepath.Join(p.Dir, "sync"))
-		if err != nil {
-			return err
+		case "ask":
+			fmt.Printf("\n%q is in a group with %d more devices, and so is this one. Pairing joins the two\n"+
+				"groups: ALL devices of both then share EVERYTHING. Type JOIN to do that.\nAnything else REJECTS it: ", s.Pair.Device, s.Pair.Others)
+			var answer string
+			fmt.Scanln(&answer)
+			// It fails if the other one was faster and rejected it.
+			app.Ask(p, app.Request{Do: "pair.answer", Yes: answer == "JOIN"}, nil)
+			time.Sleep(200 * time.Millisecond)
+		case "done":
+			fmt.Printf("Paired with %q.\n", s.Pair.Device)
+			return app.Ask(p, app.Request{Do: "pair.cancel"}, nil)
+		case "failed":
+			return errors.New(s.Pair.Text)
+		default:
+			return errors.New("pairing was cancelled")
 		}
-		defer progress.Close()
-		done := make(chan struct{})
-		wg.Go(func() {
-			defer close(done)
-			(&fetch.Fetcher{Files: files, Progress: progress, Log: log}).Run(ctx)
-		})
-		defer func() { stop(); <-done }()
-	}
-	if *listen != "" {
-		ln, err := t.Listen(ctx)
-		if err != nil {
-			return err
+		select {
+		case <-ctx.Done():
+			return app.Ask(p, app.Request{Do: "pair.cancel"}, nil)
+		case <-time.After(300 * time.Millisecond):
 		}
-		log.Info("listening", "addr", ln.Addr())
-		wg.Go(func() { node.Serve(ctx, t.Name(), ln) })
 	}
-	if len(addrs) > 0 {
-		wg.Go(func() {
-			keepLinked(ctx, node, t, log, func(q profile.Peer) bool { return addrs[q.Name] != "" }, p)
-		})
-	}
-	if *useTor {
-		tr, err := tor.Open(filepath.Join(p.Dir, "tor"), p.Key)
-		if err != nil {
-			return err
-		}
-		defer tr.Close()
-		// Tor is slow to start, so nothing else waits for it.
-		wg.Go(func() {
-			if err := runTor(ctx, node, tr, p, log); err != nil && ctx.Err() == nil {
-				log.Error("tor stopped", "err", err)
-			}
-		})
-	}
-	<-ctx.Done()
-	return nil
 }
-
-const (
-	defaultDAV  = "127.0.0.1:5233"
-	defaultLDAP = "127.0.0.1:5389"
-	defaultIMAP = "127.0.0.1:5143"
-	defaultSMTP = "127.0.0.1:5587"
-	tlsOffset   = 10000 // from the port without encryption
-)
 
 func showCertificate(dir string) error {
 	cert, err := localtls.Load(dir)
@@ -425,180 +312,4 @@ the whole system trust it, on Debian and Ubuntu with:
 To undo that, delete the copy and run the second command again.
 `, cert.Leaf.NotAfter.Format("2006-01-02"), strings.ReplaceAll(fmt.Sprintf("% X", sha256.Sum256(cert.Certificate[0])), " ", ":"), filepath.Join(dir, localtls.CAFile))
 	return nil
-}
-
-// listenLocal only accepts addresses that other devices cannot reach, because
-// the password is sent unencrypted.
-func listenLocal(addr string) (net.Listener, error) {
-	a, err := net.ResolveTCPAddr("tcp", addr)
-	if err != nil {
-		return nil, err
-	}
-	if !a.IP.IsLoopback() {
-		return nil, fmt.Errorf("%s can be reached by other devices, use 127.0.0.1", addr)
-	}
-	return net.ListenTCP("tcp", a)
-}
-
-// serveMail runs the local mail server. Its folder is only a copy of the synced
-// mail, and is filled again if it is deleted.
-func serveMail(ctx context.Context, ln net.Listener, p *profile.Profile, files *store.Store, pass string, log *slog.Logger) error {
-	addr := ln.Addr().(*net.TCPAddr)
-	ln.Close() // the mail server opens it itself
-	server, err := moxserver.Open(filepath.Join(p.Dir, "mailserver"), addr, pass)
-	if err != nil {
-		return err
-	}
-	defer server.Close()
-	fp := sha256.Sum256(p.ID[:])
-	sync := &mail.Syncer{Files: files, Server: server, Device: hex.EncodeToString(fp[:4]), Log: log}
-	// Programs can connect once everything is there.
-	for {
-		if err = files.Scan(ctx); err == nil {
-			err = sync.Sync()
-		}
-		if err == nil {
-			break
-		}
-		if ctx.Err() == nil {
-			log.Error("mail not ready, will try again", "err", err)
-		}
-		if !sleep(ctx, 10*time.Second) {
-			return nil
-		}
-	}
-	server.Serve()
-	log.Info("mail ready", "addr", addr)
-	sync.Run(ctx)
-	return nil
-}
-
-func serveDAV(ctx context.Context, ln net.Listener, h http.Handler, log *slog.Logger) {
-	srv := &http.Server{
-		Handler:           h,
-		ReadHeaderTimeout: 10 * time.Second,
-		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
-	}
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		<-ctx.Done()
-		end, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		srv.Shutdown(end)
-	}()
-	if err := srv.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
-		log.Error("calendars and contacts stopped", "err", err)
-		return
-	}
-	<-done
-}
-
-func runTor(ctx context.Context, node *link.Node, tr *tor.Transport, p *profile.Profile, log *slog.Logger) error {
-	last := -1
-	err := tr.Bootstrap(ctx, func(s tor.Status) {
-		if s.Progress != last {
-			last = s.Progress
-			log.Info("tor starting", "percent", s.Progress, "status", s.Summary, "problem", s.Problem)
-		}
-	})
-	if err != nil {
-		return err
-	}
-	ln, err := tr.Listen(ctx)
-	if err != nil {
-		return err
-	}
-	log.Info("tor ready", "address", p.ID.Onion())
-	go keepLinked(ctx, node, tr, log, func(profile.Peer) bool { return true }, p)
-	return node.Serve(ctx, tr.Name(), ln)
-}
-
-// keepLinked keeps trying to link to every trusted device that want accepts,
-// including ones added while running.
-func keepLinked(ctx context.Context, node *link.Node, t link.Transport, log *slog.Logger, want func(profile.Peer) bool, p *profile.Profile) {
-	started := map[identity.ID]bool{}
-	for {
-		peers, err := p.Peers()
-		if err != nil {
-			log.Error("cannot read trusted devices", "err", err)
-		}
-		for _, q := range peers {
-			if want(q) && !started[q.ID] {
-				started[q.ID] = true
-				go keepOne(ctx, node, t, log.With("name", q.Name, "via", t.Name()), q.ID)
-			}
-		}
-		if !sleep(ctx, 5*time.Second) {
-			return
-		}
-	}
-}
-
-// connectTimeout covers one whole attempt. Tor often needs 30 seconds or more
-// just to build the circuits, so giving up early would only start that again.
-const connectTimeout = 5 * time.Minute
-
-func keepOne(ctx context.Context, node *link.Node, t link.Transport, log *slog.Logger, peer identity.ID) {
-	const first, most = 2 * time.Second, 2 * time.Minute
-	wait := first
-	for ctx.Err() == nil {
-		if node.Linked(peer, t.Name()) || !node.Trusted(peer) {
-			wait = first
-			sleep(ctx, first)
-			continue
-		}
-		dctx, cancel := context.WithTimeout(ctx, connectTimeout)
-		_, err := node.Connect(dctx, t, peer)
-		cancel()
-		if err == nil || errors.Is(err, link.ErrDuplicate) {
-			continue
-		}
-		if ctx.Err() == nil {
-			log.Info("not reachable yet, will keep trying", "retry", wait, "err", err)
-		}
-		// The random part stops two devices retrying in step.
-		sleep(ctx, wait+rand.N(wait/2))
-		wait = min(wait*2, most)
-	}
-}
-
-func sleep(ctx context.Context, d time.Duration) bool {
-	select {
-	case <-ctx.Done():
-		return false
-	case <-time.After(d):
-		return true
-	}
-}
-
-// The ping service sends back what it receives. It shows that either side can
-// open a channel.
-const pingService = "ping@selfgroup.v1"
-
-func servePing(_ *link.Link, ch link.Channel, _ []byte) {
-	io.Copy(ch, io.LimitReader(ch, 1024))
-}
-
-func ping(l *link.Link, log *slog.Logger) {
-	log = log.With("peer", l.Peer.Fingerprint(), "via", l.Via)
-	start := time.Now()
-	ch, err := l.Open(pingService, nil)
-	if err != nil {
-		select {
-		case <-l.Done(): // ended, often because it was a duplicate
-		case <-time.After(time.Second):
-			log.Warn("ping failed", "err", err)
-		}
-		return
-	}
-	defer ch.Close()
-	const msg = "ping"
-	ch.Write([]byte(msg))
-	ch.CloseWrite()
-	if b, err := io.ReadAll(io.LimitReader(ch, 1024)); err != nil || string(b) != msg {
-		log.Warn("ping failed", "got", string(b), "err", err)
-		return
-	}
-	log.Info("ping answered", "took", time.Since(start).Round(time.Millisecond))
 }

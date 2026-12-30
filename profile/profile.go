@@ -13,12 +13,17 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"unicode"
 
 	"github.com/gofrs/flock"
 	"golang.org/x/crypto/ssh"
 
 	"selfgroup/identity"
 )
+
+// ErrTrusted means that a device was trusted before.
+var ErrTrusted = errors.New("already trusted")
 
 // ErrInUse means another process is running with this profile.
 var ErrInUse = errors.New("profile is already in use")
@@ -28,12 +33,15 @@ const (
 	peersFile = "trusted_devices"
 	lockFile  = "lock"
 	passFile  = "app_password"
+	nameFile  = "device_name"
 )
 
 type Profile struct {
 	Dir string
 	Key ed25519.PrivateKey
 	ID  identity.ID
+
+	mu sync.Mutex // for changing files
 }
 
 // Peer is a trusted device.
@@ -180,6 +188,8 @@ func (p *Profile) Trusted(id identity.ID) bool {
 
 // Trust adds a device.
 func (p *Profile) Trust(peer Peer) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	if peer.ID == p.ID {
 		return errors.New("that is this device's own key")
 	}
@@ -192,7 +202,7 @@ func (p *Profile) Trust(peer Peer) error {
 	}
 	for _, q := range peers {
 		if q.ID == peer.ID {
-			return fmt.Errorf("already trusted as %q", q.Name)
+			return fmt.Errorf("%w as %q", ErrTrusted, q.Name)
 		}
 	}
 	f, err := os.OpenFile(p.path(peersFile), os.O_APPEND|os.O_CREATE|os.O_RDWR, 0o600)
@@ -238,4 +248,73 @@ func (p *Profile) AppPassword() (string, error) {
 		}
 	}
 	return "", errors.New("cannot create the app password")
+}
+
+// Untrust removes a device. Other lines and comments stay.
+func (p *Profile) Untrust(id identity.ID) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	b, err := os.ReadFile(p.path(peersFile))
+	if err != nil {
+		return err
+	}
+	var keep []string
+	for line := range strings.Lines(string(b)) {
+		if q, err := ParsePeer(strings.TrimSpace(line)); err == nil && q.ID == id {
+			continue
+		}
+		keep = append(keep, line)
+	}
+	return p.replace(peersFile, strings.Join(keep, ""))
+}
+
+// Name is what other devices call this one when they pair.
+func (p *Profile) Name() string {
+	if b, err := os.ReadFile(p.path(nameFile)); err == nil {
+		if s := CleanName(string(b)); s != "" {
+			return s
+		}
+	}
+	host, _ := os.Hostname()
+	if s := CleanName(host); s != "" {
+		return s
+	}
+	return "device"
+}
+
+// SetName changes Name.
+func (p *Profile) SetName(name string) error {
+	if name = CleanName(name); name == "" {
+		return errors.New("empty name")
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.replace(nameFile, name+"\n")
+}
+
+// CleanName makes a name that came from elsewhere safe to store and show.
+func CleanName(s string) string {
+	s = strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+		if !unicode.IsPrint(r) {
+			return ' '
+		}
+		return r
+	}, strings.ToValidUTF8(s, ""))), " ")
+	if r := []rune(s); len(r) > 40 {
+		s = strings.TrimSpace(string(r[:40]))
+	}
+	return s
+}
+
+func (p *Profile) replace(name, content string) error {
+	tmp, err := os.CreateTemp(p.Dir, name+"-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.WriteString(content)
+	if err = errors.Join(err, tmp.Sync(), tmp.Close()); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), p.path(name))
 }

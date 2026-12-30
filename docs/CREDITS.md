@@ -25,6 +25,7 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [go-pop3](https://github.com/knadh/go-pop3) | MIT | 2021, Kailash Nadh | Fetching mail over POP3 (`mail/fetch`) | v1.0.2 |
 | [go-smtp](https://github.com/emersion/go-smtp) | MIT | 2010 The Go Authors; 2014 Gleez Technologies; 2016 emersion; 2016 Proton Technologies AG | Accepting and sending mail (`mail/send`) | v0.26.0 |
 | [go-msgauth](https://github.com/emersion/go-msgauth) | MIT | 2017 emersion | Mail signatures in DKIM format (`mail/sign`) | v0.7.3 |
+| [go-qrcode](https://github.com/skip2/go-qrcode) | MIT | 2014 Tom Harwood | Pairing codes (`app`, `cmd/selfgroup`) | [da1b656868](https://github.com/skip2/go-qrcode/tree/da1b6568686e89143e94f980a98bc2dbd5537f13) |
 | [golang.org/x/term](https://cs.opensource.google/go/x/term) | BSD-3-Clause | 2009 The Go Authors | Asking for a password | See `go.mod` |
 
 Indirect: [go-shlex](https://github.com/anmitsu/go-shlex) (MIT, through gliderlabs/ssh), [rrule-go](https://github.com/teambition/rrule-go) (MIT, through go-ical), [asn1-ber](https://github.com/go-asn1-ber/asn1-ber) (MIT, through
@@ -39,7 +40,6 @@ collecting before any release.
 
 | Project | Licence | Copyright | Intended use | Version checked | Status |
 |---|---|---|---|---|---|
-| [go-qrcode](https://github.com/skip2/go-qrcode) | MIT | 2014 Tom Harwood | Pairing codes | [da1b656868](https://github.com/skip2/go-qrcode/tree/da1b6568686e89143e94f980a98bc2dbd5537f13) | Planned |
 | [truststore](https://github.com/smallstep/truststore) | Apache-2.0 | 2018 The truststore Authors; 2018 The mkcert Authors | Trusting certificates for local programs | [0a81611e0d](https://github.com/smallstep/truststore/tree/0a81611e0d1699b823092f8f6aa737d95d609a95) | Not needed so far |
 
 ## Reference only

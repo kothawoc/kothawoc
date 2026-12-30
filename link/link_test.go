@@ -303,3 +303,63 @@ func TestOpenPrefersDirectLink(t *testing.T) {
 		<-links["lan"].Done()
 	}
 }
+
+func TestGuests(t *testing.T) {
+	host := newDevice(t, 1)
+	guest := newDevice(t, 2) // neither trusts the other
+	guest.tcp.SetAddr(host.id, host.listen(t))
+	if _, err := guest.Visit(t.Context(), guest.tcp, host.id); err == nil {
+		t.Fatal("let in while not pairing")
+	}
+	host.SetGuest(func(peer identity.ID, ch link.Channel) {
+		if peer != guest.id {
+			t.Error("wrong guest")
+		}
+		io.Copy(ch, ch)
+	})
+	ch, err := guest.Visit(t.Context(), guest.tcp, host.id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch.Write([]byte("hi"))
+	b := make([]byte, 2)
+	if _, err := io.ReadFull(ch, b); err != nil || string(b) != "hi" {
+		t.Errorf("%q %v", b, err)
+	}
+	ch.Close()
+	// Nothing else is open to a guest, even one that trusts the host.
+	pushy := newDevice(t, 2, host.id)
+	pushy.tcp.SetAddr(host.id, host.listen(t))
+	if _, err := pushy.Connect(t.Context(), pushy.tcp, host.id); err == nil || len(host.Links()) != 0 {
+		t.Error("a guest got a link")
+	}
+	raw := rawClient(t, host.listen(t))
+	for _, s := range []string{"echo@v1", "session", "direct-tcpip"} {
+		if _, _, err := raw.OpenChannel(s, nil); err == nil {
+			t.Error("a guest opened", s)
+		}
+	}
+	host.SetGuest(nil)
+	if _, err := guest.Visit(t.Context(), guest.tcp, host.id); err == nil {
+		t.Error("let in after pairing ended")
+	}
+	impostor := newDevice(t, 3)
+	impostor.SetGuest(func(identity.ID, link.Channel) {})
+	guest.tcp.SetAddr(host.id, impostor.listen(t))
+	if _, err := guest.Visit(t.Context(), guest.tcp, host.id); err == nil {
+		t.Error("talked to a device with another key")
+	}
+}
+
+func rawClient(t *testing.T, addr string) gossh.Conn {
+	t.Helper()
+	s := make([]byte, ed25519.SeedSize)
+	s[0] = 9
+	signer, _ := gossh.NewSignerFromKey(ed25519.NewKeyFromSeed(s))
+	c, err := gossh.Dial("tcp", addr, &gossh.ClientConfig{Auth: []gossh.AuthMethod{gossh.PublicKeys(signer)}, HostKeyCallback: gossh.InsecureIgnoreHostKey()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { c.Close() })
+	return c
+}

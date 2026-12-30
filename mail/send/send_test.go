@@ -211,7 +211,7 @@ func (d *device) submit(from, subject string, to ...string) error {
 	return c.SendMail(from, to, strings.NewReader("From: Me <"+from+">\r\nTo: "+strings.Join(to, ", ")+"\r\nBcc: hidden@x.example\r\nSubject: "+subject+"\r\n\r\nHi.\r\n.dot\r\n"))
 }
 
-func (d *device) outbox() []Entry { return fromStore(d.Device.Files) }
+func (d *device) outbox() []Entry { return List(d.Device.Files) }
 
 func (d *device) one() Entry {
 	d.t.Helper()

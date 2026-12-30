@@ -249,6 +249,48 @@ func (s *Service) listen(peer identity.ID) (offer []netip.AddrPort, stop func())
 	return offer, func() { ln.Close() }
 }
 
+// Invite listens for devices that are not trusted yet, until stop is called. See
+// link.Node.SetGuest. offer is where they can connect.
+func (s *Service) Invite(ctx context.Context) (offer []netip.AddrPort, stop func()) {
+	nets := s.networks()
+	ln, err := net.Listen("tcp", ":0")
+	if err != nil || len(nets) == 0 {
+		if err == nil {
+			ln.Close()
+		}
+		return nil, func() {}
+	}
+	port := ln.Addr().(*net.TCPAddr).AddrPort().Port()
+	for _, p := range nets[:min(len(nets), maxAddrs)] {
+		offer = append(offer, netip.AddrPortFrom(p.Addr(), port))
+	}
+	go s.Node.ServeGuests(Via, localListener{ln, s}, handshakeTimeout)
+	return offer, func() { ln.Close() }
+}
+
+// Visit connects to an address from Invite, if it is on the same network.
+func (s *Service) Visit(ctx context.Context, peer identity.ID, offer []netip.AddrPort) (link.Channel, error) {
+	err := ErrNoRoute
+	for _, a := range offer[:min(len(offer), maxAddrs)] {
+		if a.Port() < 1024 || !s.local(a.Addr()) {
+			continue
+		}
+		actx, cancel := context.WithTimeout(ctx, dialTimeout+handshakeTimeout)
+		ch, e := s.Node.Visit(actx, address(a), peer)
+		cancel()
+		if e == nil {
+			return ch, nil
+		}
+		err = e
+	}
+	return nil, err
+}
+
+// Dial links to a trusted device at an address from Invite.
+func (s *Service) Dial(ctx context.Context, peer identity.ID, offer []netip.AddrPort) bool {
+	return s.dial(ctx, peer, offer)
+}
+
 // localListener drops connections from outside this device's networks.
 type localListener struct {
 	net.Listener

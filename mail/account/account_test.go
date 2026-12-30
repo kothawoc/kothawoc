@@ -13,7 +13,7 @@ func good() Account {
 }
 
 func TestCheck(t *testing.T) {
-	if err := good().check(); err != nil {
+	if err := good().Check(); err != nil {
 		t.Fatal(err)
 	}
 	for i, bad := range []func(*Account){
@@ -31,7 +31,7 @@ func TestCheck(t *testing.T) {
 	} {
 		a := good()
 		bad(&a)
-		if a.check() == nil {
+		if a.Check() == nil {
 			t.Errorf("%d accepted: %+v", i, a)
 		}
 	}
@@ -97,6 +97,20 @@ func TestChoose(t *testing.T) {
 		a, ok, likely := Choose(list, c.from)
 		if a.Name != c.want || ok != (c.want != "") || !slices.Equal(likely, c.likely) {
 			t.Errorf("%q: got %q %v %q", c.from, a.Name, ok, likely)
+		}
+	}
+}
+
+func TestEndpoint(t *testing.T) {
+	for _, c := range [][4]string{
+		{"mail.example.org", "", "mail.example.org:993", "tls"},
+		{"mail.example.org", "starttls", "mail.example.org:143", "starttls"},
+		{"mail.example.org:143", "", "mail.example.org:143", "starttls"},
+		{" 127.0.0.1:1143 ", "none", "127.0.0.1:1143", "none"},
+		{"[::1]", "", "[::1]:993", "tls"},
+	} {
+		if s, sec := Endpoint(c[0], c[1], "993", "143"); s != c[2] || sec != c[3] {
+			t.Error(c, s, sec)
 		}
 	}
 }

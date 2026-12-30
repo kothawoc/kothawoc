@@ -156,7 +156,8 @@ func read(names []string, get func(string) ([]byte, error)) (out []Entry) {
 	return out
 }
 
-func fromStore(files *store.Store) []Entry {
+// List reads the outbox of a running store.
+func List(files *store.Store) []Entry {
 	var names []string
 	for _, r := range files.List(Outbox) {
 		names = append(names, path.Base(r.Path))
