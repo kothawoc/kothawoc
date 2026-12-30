@@ -29,11 +29,12 @@ collecting before any release.
 
 | Project | Licence | Copyright | Intended use | Version checked | Status |
 |---|---|---|---|---|---|
-| [mox](https://github.com/mjl-/mox) | MIT | 2021 Mechiel Lukkien | IMAP server trial (`imapserver/`, `store/`) | [774d3e0521](https://github.com/mjl-/mox/tree/774d3e0521c70a2298412cb9204decfcd95e58f2) | Trial |
+| [mox](https://github.com/mjl-/mox) | MIT | 2021 Mechiel Lukkien | IMAP server trial (`imapserver/`, `store/`) | [774d3e0521](https://github.com/mjl-/mox/tree/774d3e0521c70a2298412cb9204decfcd95e58f2) | Trial passed 2026-12-30. Its Go dependencies are MIT, BSD or Apache-2.0 |
 | [go-imap](https://github.com/emersion/go-imap) | MIT | 2013 The Go-IMAP Authors; 2016 Proton Technologies AG; 2023 Simon Ser | Fetching mail; fallback IMAP server | [f882fa5249](https://github.com/emersion/go-imap/tree/f882fa52492f44fbc6a1e8986432f3d8b5f25257) | Planned |
 | [go-smtp](https://github.com/emersion/go-smtp) | MIT | 2010 The Go Authors; 2014 Gleez Technologies; 2016 emersion; 2016 Proton Technologies AG | Accepting and relaying mail | [eb903bcc09](https://github.com/emersion/go-smtp/tree/eb903bcc09670a2b04a7b5f210c29c465289df1a) | Planned |
 | [go-pop3](https://github.com/knadh/go-pop3) | MIT | 2021, Kailash Nadh | Fetching mail over POP3 | [50ad9a769b](https://github.com/knadh/go-pop3/tree/50ad9a769b158ef280997a03217ed32d4103b3ac) | Planned |
 | [go-qrcode](https://github.com/skip2/go-qrcode) | MIT | 2014 Tom Harwood | Pairing codes | [da1b656868](https://github.com/skip2/go-qrcode/tree/da1b6568686e89143e94f980a98bc2dbd5537f13) | Planned |
+| [truststore](https://github.com/smallstep/truststore) | Apache-2.0 | 2018 The truststore Authors; 2018 The mkcert Authors | Trusting certificates for local programs | [0a81611e0d](https://github.com/smallstep/truststore/tree/0a81611e0d1699b823092f8f6aa737d95d609a95) | Planned |
 
 ## Reference only
 
@@ -48,6 +49,7 @@ Used for ideas. Move to the code log below if any code is taken.
 | [mutagen](https://github.com/mutagen-io/mutagen) | MIT, except `sspl/` | 2016-present Docker, Inc | File scanning, safe writes, reconcile logic (`pkg/synchronization/core/`, `pkg/filesystem/`) | [6ccfeaaf4d](https://github.com/mutagen-io/mutagen/tree/6ccfeaaf4dfd261e59ef9aac56e3c157b62e605b) | Reference |
 | [dtsync](https://github.com/aykevl/dtsync) | BSD-2-Clause | 2016, Ayke van Laethem | Version tracking across devices | [be7858c7dc](https://github.com/aykevl/dtsync/tree/be7858c7dc735c67f5511c59b773d682cab1c194) | Reference |
 | [vdirsyncer](https://github.com/pimutils/vdirsyncer) | BSD-3-Clause | 2014-2020 by Markus Unterwaditzer & contributors | One-file-per-item layout | [f8328610e4](https://github.com/pimutils/vdirsyncer/tree/f8328610e458fbcdb92e20c14412911afc1d974c) | Reference |
+| [mkcert](https://github.com/FiloSottile/mkcert) | BSD-3-Clause | 2018 The mkcert Authors | How to get local certificates trusted | [1c1dc4ed27](https://github.com/FiloSottile/mkcert/tree/1c1dc4ed27ed5936046b6398d39cab4d657a2d8e) | Reference |
 
 ## Parked
 

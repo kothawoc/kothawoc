@@ -135,6 +135,20 @@ because it can also make changes and work offline.
 - Every search and deletion needs the password. Without it, a program can only see that this is an LDAP server.
 - Missing: adding and editing (Thunderbird cannot do either over LDAP), photos, contact groups, a schema for programs that ask for one, and encryption (not needed on one device).
 
+### TLS for local programs
+
+Planned. Traffic stays on the device, but some programs insist on `https`, `ldaps` or `imaps`. Go can make the
+certificates; getting them trusted is the harder part, and has been solved before:
+
+- [smallstep/truststore](https://github.com/smallstep/truststore) (Apache-2.0, based on mkcert) adds a certificate to the system's list on
+  Linux, macOS and Windows, and to Firefox. It asks for administrator rights, and needs `certutil` for Firefox. It does not
+  look for Thunderbird's profiles, so that needs adding.
+- A certificate that can sign others is risky if its key is stolen. So limit it to `localhost` and `127.0.0.1`, and
+  delete its key after signing, or trust only the one certificate where programs allow that.
+- Installing trust must be a separate command that the user chooses to run, with one to undo it. Programs that let the user
+  accept a certificate by hand, such as Thunderbird, do not need it.
+- On Android, apps ignore certificates added by the user unless they opt in, so this may not help there.
+
 ## 3. Mail
 
 - **Stored as received.** Tags such as `[External]` stay in the stored and displayed message.
@@ -149,18 +163,38 @@ because it can also make changes and work offline.
 - **Accepted trade-off.** Recipients can work out the sending device's Tor address. Strangers are still refused, but
   may be able to tell when it is online.
 
-**IMAP: try mox first.** Two functions in its source make this look practical:
-`imapserver.ServeConnPreauth` serves IMAP on any connection that is already authenticated, and
-`store.OpenAccountDB` opens an account store from a directory. However, mox's comments say the second is only meant for
-its own maintenance commands, and the server finds accounts through mox's configuration, so some adapting is
-likely. The trial must show that:
+**IMAP: mox works.** A trial on 2026-12-30 ran mox's IMAP server on two linked devices, with a bridge of about 400 lines
+between its local store and our synced files. mox itself was not changed.
 
-1. they work without a full mox setup;
-2. new mail, flags, moves and deletions copy correctly both ways between mox's store and `self/mail`;
-3. rebuilding the store does not confuse mail apps.
+- **Synced:** `messages/<hash>.eml`, which never changes, and `state/<id>.json` with the folder, flags and arrival time.
+  Separate changes to one message's state are merged.
+- **Not synced:** mox's store. It can be deleted and is rebuilt from the synced files. Its record of what has been
+  synced is kept in the same database, so both change together.
 
-If it fails, use the `go-imap` server. Each device numbers its messages for IMAP separately, so
-a mail app should stay connected to the same device.
+| Checked | Result |
+|---|---|
+| Works without a full mox setup | Yes: two small settings files, one account, local address only |
+| New mail, flags, moves, copies and deletions, both ways | Yes, typically in about 0.1 s. Message bytes are unchanged |
+| Read on one device, starred and moved on the other while apart | All three kept |
+| Store deleted and rebuilt | Same mail, mail apps are told to start afresh, other devices see no change |
+| Stopped suddenly (10 times) | Nothing lost or doubled, both devices the same |
+| Thunderbird 153 | Finds folders, reads, stars, moves, and shows new mail from the other device within 2 s |
+| Cost | 42 to 44 MB of memory with 600 messages; starts in under half a second |
+
+Still to solve when building it:
+
+- **Encryption at rest.** mox reads and writes its own files directly, so it cannot use our `disk` layer. Its store holds a
+  second, readable copy of all mail. Changing the message files is possible; the database (bbolt) is harder.
+- Empty folders, folder renames, subscriptions and which folder is Sent or Trash are not synced yet.
+- A move made on one device looks like a delete and a new message to mail apps on the others.
+- After a rebuild, messages should be added in order of arrival; the trial used the order of file names.
+- Each message is stored twice on disk.
+- mox keeps its settings in global variables, so each running profile needs its own process, as now.
+- Not tested: large mailboxes (600 messages at most were checked in full), Android, or a slow link.
+
+Each device numbers its messages for IMAP separately, so a mail app should stay connected to the same device. The
+`go-imap` server remains the fallback. It would let us use the `disk` layer throughout, but storage, searching and
+threading would be ours to write.
 
 **Fetching and sending.** `go-imap` for IMAP accounts, `go-pop3` for POP3, `go-smtp` to send through existing providers.
 
@@ -340,7 +374,8 @@ no global state. Each folder is locked while in use, and each profile needs its 
 | Multi-device version tracking | Our own, small | **Built** in `store/`. |
 | Merging long text | diff3 (MIT) | **Used.** |
 | Calendar and contact serving | go-webdav, go-ical, go-vcard (MIT) | **Used.** tokidoki (MIT) was a guide to the structure; its file storage does not cover syncing or creating calendars. |
-| IMAP server | mox (MIT) | Trial first; go-imap (MIT) is the fallback. |
+| IMAP server | mox (MIT) | **Trial passed**; go-imap (MIT) is the fallback. |
+| Trusting local certificates | smallstep/truststore (Apache-2.0) | Use as a library. mkcert (BSD) is the original. |
 | LDAP | glauth/ldap (BSD), from GLAuth | **Used**, with a small fix. GLAuth and authentik (both MIT) were checked: their gateways are mostly logins and groups, which are not needed. gldap (MIT) has had no changes since 2024 and leaves filtering to us. |
 | QR codes | go-qrcode (MIT) | Old (2020) but small. |
 | Clipboard and notifications, later | kcd (MIT) | Go KDE Connect daemon; look at its desktop integration. |
@@ -368,7 +403,7 @@ no global state. Each folder is locked while in use, and each profile needs its 
 2. **(Done)** Tor, then moving to the LAN
 3. **(Done)** Synced files: versions, deletions, conflicts and offline changes
 4. **(Done)** Calendars, todos, notes and contacts, including merging separate edits, and LDAP
-5. **(Next)** Mail, starting with the mox trial
+5. **(Next)** Mail. The mox trial is done: see section 3. TLS for local programs can be added at any point
 6. QR pairing, introductions and revocation
 7. Android library, then the Qt GUI
 
