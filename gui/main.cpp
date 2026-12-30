@@ -1,0 +1,145 @@
+// The application: a window, an icon in the tray, and the core that does the
+// work. Closing the window leaves the rest running.
+#include <QCommandLineParser>
+#include <QIcon>
+#include <QPainter>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QSysInfo>
+
+#include "core.h"
+#ifdef HAVE_SCANNER
+#include "scanner.h"
+#endif
+
+#ifdef Q_OS_ANDROID
+#include <QGuiApplication>
+#include <QStandardPaths>
+using Application = QGuiApplication;
+#else
+#include <QApplication>
+#include <QMenu>
+#include <QSocketNotifier>
+#include <QSystemTrayIcon>
+#include <csignal>
+#include <unistd.h>
+using Application = QApplication;
+
+static int stopPipe[2];
+static void onSignal(int) { [[maybe_unused]] auto n = write(stopPipe[1], "x", 1); }
+#endif
+
+// Three linked devices.
+static QIcon icon() {
+    QIcon out;
+    for (int size : {22, 32, 48, 64, 128, 256}) {
+        QPixmap p(size, size);
+        p.fill(Qt::transparent);
+        QPainter g(&p);
+        g.setRenderHint(QPainter::Antialiasing);
+        g.scale(size / 64.0, size / 64.0);
+        const QPointF at[] = {{32, 14}, {13, 48}, {51, 48}};
+        g.setPen(QPen(QColor("#4c9a8a"), 6));
+        g.drawPolygon(at, 3);
+        g.setPen(Qt::NoPen);
+        g.setBrush(QColor("#2b7a6b"));
+        for (const auto &c : at)
+            g.drawEllipse(c, 11, 11);
+        g.end();
+        out.addPixmap(p);
+    }
+    return out;
+}
+
+int main(int argc, char **argv) {
+    Application app(argc, argv);
+    app.setApplicationName("selfgroup");
+    app.setApplicationDisplayName("Selfgroup");
+    app.setDesktopFileName("selfgroup");
+    app.setWindowIcon(icon());
+
+    QVariantMap options;
+    bool hidden = false;
+#ifdef Q_OS_ANDROID
+    QQuickStyle::setStyle("Material");
+    options["dir"] = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    options["name"] = QSysInfo::prettyProductName();
+#else
+    QCommandLineParser cl;
+    cl.addHelpOption();
+    cl.addOptions({{"profile", "Folder with the profile.", "folder"},
+                   {"hidden", "Start in the tray."},
+                   {"no-tor", "Do not use Tor."},
+                   {"no-apps", "Do not serve mail and calendar programs."},
+                   {"tls", "Also accept encrypted connections from programs."}});
+    cl.process(app);
+    options["dir"] = cl.value("profile");
+    options["noTor"] = cl.isSet("no-tor");
+    options["noApps"] = cl.isSet("no-apps");
+    options["tls"] = cl.isSet("tls");
+    hidden = cl.isSet("hidden");
+#endif
+
+    Core core;
+    if (!core.start(options))
+        return 0;
+
+    QQmlApplicationEngine engine;
+#ifdef HAVE_SCANNER
+    qmlRegisterType<Scanner>("Selfgroup.Camera", 1, 0, "Scanner");
+#endif
+    engine.rootContext()->setContextProperty("core", &core);
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
+    engine.loadFromModule("Selfgroup", "Main");
+    if (engine.rootObjects().isEmpty())
+        return 1;
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    auto show = [window] {
+        window->show();
+        window->raise();
+        window->requestActivate();
+    };
+    QObject::connect(&core, &Core::show, window, show);
+
+#ifndef Q_OS_ANDROID
+    QMenu menu;
+    QSystemTrayIcon tray(icon());
+    const bool hasTray = QSystemTrayIcon::isSystemTrayAvailable();
+    menu.addAction(QObject::tr("Open"), window, show);
+    menu.addAction(QObject::tr("Quit"), &app, &QCoreApplication::quit);
+    tray.setContextMenu(&menu);
+    tray.setToolTip("Selfgroup");
+    tray.show();
+    QObject::connect(&tray, &QSystemTrayIcon::activated, window, [window, show](QSystemTrayIcon::ActivationReason r) {
+        if (r == QSystemTrayIcon::Trigger)
+            window->isVisible() ? window->hide() : show();
+    });
+    QObject::connect(&tray, &QSystemTrayIcon::messageClicked, window, show);
+    // Without a tray there would be no way back to it.
+    app.setQuitOnLastWindowClosed(!hasTray);
+    int held = 0;
+    QObject::connect(&core, &Core::stateChanged, &tray, [&] {
+        int now = core.state()["held"].toInt();
+        if (now > held)
+            tray.showMessage(QObject::tr("Mail is waiting for you"), QObject::tr("Choose the account to send it with."));
+        held = now;
+        int linked = 0;
+        const auto devices = core.state()["devices"].toList();
+        for (const auto &d : devices)
+            linked += !d.toMap()["via"].toList().isEmpty();
+        tray.setToolTip(QObject::tr("Selfgroup: %1 of %2 devices connected").arg(linked).arg(devices.size()));
+    });
+    if (pipe(stopPipe) == 0) {
+        auto *n = new QSocketNotifier(stopPipe[0], QSocketNotifier::Read, &app);
+        QObject::connect(n, &QSocketNotifier::activated, &app, &QCoreApplication::quit);
+        std::signal(SIGTERM, onSignal);
+        std::signal(SIGINT, onSignal);
+    }
+    if (hidden && hasTray)
+        return app.exec();
+#endif
+    show();
+    return app.exec();
+}

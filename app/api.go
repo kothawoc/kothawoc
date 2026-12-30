@@ -114,6 +114,12 @@ func (a *App) Call(r Request) (any, error) {
 	switch r.Do {
 	case "state":
 		return a.State()
+	case "show":
+		if a.o.Show == nil {
+			return nil, errors.New("it runs without a window, as \"selfgroup run\"")
+		}
+		a.o.Show()
+		return nil, nil
 	case "rename":
 		err := a.Profile.SetName(r.Name)
 		a.changed()

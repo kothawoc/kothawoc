@@ -1,0 +1,120 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ScrollView {
+    id: page
+    contentWidth: availableWidth
+    readonly property var s: core.state
+
+    function how(via) {
+        if (via.length === 0)
+            return qsTr("Not connected")
+        if (via.indexOf("lan") >= 0 || via.indexOf("tcp") >= 0)
+            return qsTr("Connected on the local network")
+        return qsTr("Connected through Tor")
+    }
+
+    ColumnLayout {
+        width: page.availableWidth
+        spacing: 12
+
+        Card {
+            Layout.margins: 12
+            Layout.bottomMargin: 0
+            visible: page.s.removed === true
+            Note {
+                Layout.fillWidth: true
+                font.bold: true
+                text: qsTr("Another of your devices has removed this one from the group. Pair it again to use it.")
+            }
+        }
+
+        Card {
+            Layout.margins: 12
+            Layout.bottomMargin: 0
+            visible: page.s.useTor === true && page.s.tor.ready !== true
+            Note {
+                Layout.fillWidth: true
+                text: page.s.tor && page.s.tor.problem ? qsTr("Tor: %1").arg(page.s.tor.problem)
+                                                       : qsTr("Connecting to Tor. Until then only devices on the same network can be reached.")
+            }
+            ProgressBar {
+                Layout.fillWidth: true
+                from: 0; to: 100
+                value: page.s.tor ? page.s.tor.percent : 0
+            }
+        }
+
+        Note {
+            Layout.fillWidth: true
+            Layout.margins: 24
+            horizontalAlignment: Text.AlignHCenter
+            visible: page.s.devices !== undefined && page.s.devices.length === 0
+            text: qsTr("No other devices yet.\n\nInstall Selfgroup on another device of yours. Show the code on one of them and read it with the other.")
+        }
+
+        Item { visible: page.s.devices !== undefined && page.s.devices.length > 0 }
+        Repeater {
+            model: page.s.devices
+            Card {
+                id: card
+                required property var modelData
+                Layout.leftMargin: 12
+                Layout.rightMargin: 12
+                RowLayout {
+                    Layout.fillWidth: true
+                    Rectangle {
+                        implicitWidth: 12; implicitHeight: 12; radius: 6
+                        color: card.modelData.via.length > 0 ? "#2e9e6b" : "#999999"
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Note { Layout.fillWidth: true; font.bold: true; text: card.modelData.name; textFormat: Text.PlainText }
+                        Note { Layout.fillWidth: true; minor: true; text: page.how(card.modelData.via) }
+                    }
+                    ToolButton {
+                        text: "\u22ee"
+                        Accessible.name: qsTr("More about %1").arg(card.modelData.name)
+                        onClicked: { about.device = card.modelData; about.open() }
+                    }
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.margins: 12
+            Layout.fillWidth: true
+            Button { Layout.fillWidth: true; text: qsTr("Show code"); onClicked: window.pair("show") }
+            Button { Layout.fillWidth: true; text: qsTr("Read code"); onClicked: window.pair("read") }
+        }
+    }
+
+    Dialog {
+        id: about
+        property var device: ({})
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 440)
+        modal: true
+        title: device.name || ""
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 12
+            Note { Layout.fillWidth: true; minor: true; text: about.device.fingerprint || ""; wrapMode: Text.WrapAnywhere }
+            Note {
+                Layout.fillWidth: true
+                text: qsTr("If you remove it, none of your devices will connect to it any longer. It keeps the files that it already has.")
+            }
+        }
+        footer: DialogButtonBox {
+            Button { text: qsTr("Close"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            Button {
+                text: qsTr("Remove device")
+                DialogButtonBox.buttonRole: DialogButtonBox.DestructiveRole
+                onClicked: { window.ask("device.remove", { id: about.device.id }); about.close() }
+            }
+        }
+    }
+}

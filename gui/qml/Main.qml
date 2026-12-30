@@ -1,0 +1,130 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: window
+    width: 480
+    height: 720
+    minimumWidth: 320
+    minimumHeight: 420
+    title: "Selfgroup"
+    visible: false // main.cpp decides
+
+    readonly property var s: core.state
+    readonly property string phase: s.pair ? s.pair.phase : ""
+
+    // Shows a problem for a while.
+    function say(text) {
+        message.text = text
+        toast.open()
+    }
+
+    // Asks the core, and shows what goes wrong.
+    function ask(what, args, done) {
+        core.call(what, args || {}, (result, error) => {
+            if (error)
+                say(error)
+            else if (done)
+                done(result)
+        })
+    }
+
+    // A question on another device's behalf must be seen at once.
+    onPhaseChanged: {
+        if (phase !== "" && !(stack.currentItem instanceof PairPage))
+            stack.push(pairPage)
+        else if (phase === "" && stack.currentItem instanceof PairPage)
+            stack.pop() // cancelled, perhaps by the command line
+        if (phase === "ask" && !visible)
+            show()
+    }
+
+    header: ToolBar {
+        RowLayout {
+            anchors.fill: parent
+            ToolButton {
+                text: "\u2039"
+                visible: stack.depth > 1
+                Accessible.name: qsTr("Back")
+                onClicked: stack.goBack()
+            }
+            Label {
+                Layout.fillWidth: true
+                Layout.margins: 10
+                elide: Text.ElideRight
+                font.bold: true
+                text: stack.depth > 1 ? (stack.currentItem.title || "") : (window.s.name || "Selfgroup")
+            }
+        }
+    }
+
+    footer: TabBar {
+        id: tabs
+        visible: stack.depth === 1 && core.problem === ""
+        TabButton { text: qsTr("Devices") }
+        TabButton { text: window.s.held > 0 ? qsTr("Mail (%1)").arg(window.s.held) : qsTr("Mail") }
+        TabButton { text: qsTr("Settings") }
+    }
+
+    StackView {
+        id: stack
+        anchors.fill: parent
+        visible: core.problem === ""
+        initialItem: StackLayout {
+            currentIndex: tabs.currentIndex
+            DevicesPage {}
+            MailPage {}
+            SettingsPage {}
+        }
+
+        function goBack() {
+            if (currentItem.leave)
+                currentItem.leave()
+            pop()
+        }
+    }
+
+    ColumnLayout {
+        anchors.centerIn: parent
+        width: parent.width - 48
+        visible: core.problem !== ""
+        Note {
+            Layout.fillWidth: true
+            font.bold: true
+            text: qsTr("Selfgroup cannot run")
+        }
+        Note { Layout.fillWidth: true; text: core.problem }
+    }
+
+    // The back button of a phone.
+    onClosing: close => {
+        if (!core.desktop && stack.depth > 1) {
+            close.accepted = false
+            stack.goBack()
+        }
+    }
+
+    Component { id: pairPage; PairPage {} }
+    Component { id: accountPage; AccountPage {} }
+
+    function addAccount() { stack.push(accountPage) }
+    function pair(how) {
+        stack.push(pairPage)
+        if (how === "show")
+            ask("pair.show")
+    }
+    function back() { stack.goBack() }
+
+    Popup {
+        id: toast
+        x: 16
+        y: parent.height - height - 16
+        width: parent.width - 32
+        padding: 14
+        closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
+        contentItem: Note { id: message }
+        onOpened: hide.restart()
+        Timer { id: hide; interval: 8000; onTriggered: toast.close() }
+    }
+}

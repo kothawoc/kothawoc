@@ -13,7 +13,7 @@ Status: steps 1 to 4 of section 10 are built. Everything else is design only. Co
 - **Reuse first.** Search for suitable code before writing each part, and record it in `CREDITS.md`.
 - **Park, don't discard.** Ideas set aside go in section 9 with the reason.
 - **Core is MIT.** No GPL or AGPL code. Unmodified MPL-2.0 dependencies are accepted, because MPL covers only its own
-  files. The GUI is a separate program. Linux and Android come first, but
+  files. The GUI is MIT too, and uses Qt under the LGPL as shared libraries. Linux and Android come first, but
   portable choices are preferred where they cost nothing.
 
 ## 2. Data model
@@ -348,6 +348,13 @@ use. Either device may show it, and either may be the existing member.
         |                         |<================ can connect ==========>|
 ```
 
+**Built.** What differs from the first plan or adds to it:
+
+- The code also holds a few local addresses, so that pairing on one network does not wait for Tor.
+- Introductions and removals are signed files, `self/devices/DEVICE/SIGNER.json`, so ordinary syncing passes them on. The newest
+  statement counts, and a removal wins a tie. When a device vouches for one that it learned about, it keeps the original
+  time, so that it cannot bring back a removed one by accident.
+- A removed device that is paired again brings its group along, and the user is asked.
 - Introductions are signed by an existing member, so any member can pass them on.
 - No camera on either device: show the same details as text to copy.
 - **Risk:** any member can introduce others, so a stolen, unlocked device can too, until it is revoked.
@@ -366,13 +373,12 @@ no global state. Each folder is locked while in use, and each profile needs its 
 ```
  +----------------+  +----------------+  +----------------------------+
  | Linux desktop  |  | Linux headless |  | Android                    |
- | Qt GUI         |  | command line   |  | app + ContentProviders     |
+ | Qt app, tray   |  | command line   |  | the same Qt app            |
  +-------+--------+  +-------+--------+  +-------------+--------------+
-         | local socket      | local socket            | gomobile
-         +---------+---------+                         |
-                   v                                   v
+         | built in          | built in                | built in
+         v                   v                         v
  +---------------------------------------------------------------------+
- | CORE (MIT, Go): daemon on Linux, library on Android                  |
+ | CORE (MIT, Go): the `app` package; a C library for the Qt app       |
  |                                                                     |
  |  For standard apps                         To outside providers     |
  |  +-----------+ +---------+ +-------------+ +---------------------+  |
@@ -402,6 +408,10 @@ no global state. Each folder is locked while in use, and each profile needs its 
                       the user's other devices
 ```
 
+The application is one program with the core inside it, not a window for a separate service. Closing it hides it in the
+tray. `gui/core` wraps the core as a C library: JSON requests in, JSON answers and "something changed" out. The same requests
+are accepted on the socket `control` in the profile, for the command line. Only the user's own account can open it.
+
 ## 8. Shortlist: what to reuse
 
 | Need | Best candidate | Plan |
@@ -413,7 +423,7 @@ no global state. Each folder is locked while in use, and each profile needs its 
 | IMAP server | mox (MIT) | In use behind `mail.Server`; go-imap (MIT) is the fallback. |
 | Trusting local certificates | smallstep/truststore (Apache-2.0) | Use as a library. mkcert (BSD) is the original. |
 | LDAP | glauth/ldap (BSD), from GLAuth | **Used**, with a small fix. GLAuth and authentik (both MIT) were checked: their gateways are mostly logins and groups, which are not needed. gldap (MIT) has had no changes since 2024 and leaves filtering to us. |
-| QR codes | go-qrcode (MIT) | Old (2020) but small. |
+| QR codes | go-qrcode (MIT), ZXing-C++ (Apache-2.0) | **Used.** To show and to read. |
 | Clipboard and notifications, later | kcd (MIT) | Go KDE Connect daemon; look at its desktop integration. |
 
 **Not usable as code:** jsync (GPL-3.0). **Avoid:** Syncthing (MPL-2.0, but useful for design ideas).
@@ -439,12 +449,12 @@ no global state. Each folder is locked while in use, and each profile needs its 
 2. **(Done)** Tor, then moving to the LAN
 3. **(Done)** Synced files: versions, deletions, conflicts and offline changes
 4. **(Done)** Calendars, todos, notes and contacts, including merging separate edits, and LDAP
-5. **(Next)** Mail. Done: synced mail, the local IMAP server, fetching, sending and signing. Optional TLS
+5. **(Done)** Mail: synced mail, the local IMAP server, fetching, sending and signing. Optional TLS
    for local programs is done too
-6. QR pairing, introductions and revocation
-7. Android library, then the Qt GUI
+6. **(Done)** QR pairing, introductions and revocation
+7. The application. Done: Linux. **(Next)** Android
 
-Until step 6, devices are trusted by copying public keys by hand. Tor comes early because LAN links and pairing both
+Tor comes early because LAN links and pairing both
 depend on it. It has not been tested on Android, behind a restrictive network, or between separate machines.
 
 ## 11. Decisions

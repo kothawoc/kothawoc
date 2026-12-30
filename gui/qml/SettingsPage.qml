@@ -1,0 +1,121 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ScrollView {
+    id: page
+    contentWidth: availableWidth
+    readonly property var s: core.state
+    property var accounts: []
+    property var programs: ({})
+
+    function load() {
+        if (!visible)
+            return
+        core.call("accounts", {}, r => { if (r) accounts = r })
+        core.call("programs", {}, r => { if (r) programs = r })
+    }
+    onVisibleChanged: load()
+    Timer { id: soon; interval: 400; onTriggered: page.load() }
+    Connections { target: core; function onChanged() { if (!soon.running) soon.start() } }
+
+    function service(name) {
+        const l = (s.services || []).filter(x => x.name === name)
+        return l.length ? (l[0].problem ? qsTr("not available, the address %1 is in use").arg(l[0].addr) : l[0].addr) : qsTr("off")
+    }
+
+    ColumnLayout {
+        width: page.availableWidth
+        spacing: 12
+
+        Card {
+            Layout.margins: 12
+            Layout.bottomMargin: 0
+            Note { font.bold: true; text: qsTr("This device") }
+            RowLayout {
+                TextField { id: name; Layout.fillWidth: true; text: page.s.name || ""; maximumLength: 40; Accessible.name: qsTr("Name") }
+                Button { text: qsTr("Rename"); enabled: name.text.trim() !== "" && name.text !== page.s.name; onClicked: window.ask("rename", { name: name.text }) }
+            }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("The new name is used for pairing from now on.") }
+            Note { Layout.fillWidth: true; minor: true; wrapMode: Text.WrapAnywhere; text: page.s.fingerprint || "" }
+            CheckBox { visible: core.desktop; text: qsTr("Start with the computer, in the tray"); checked: core.autostart; onToggled: core.autostart = checked }
+            Button { visible: core.desktop; text: qsTr("Open the synced folder"); onClicked: core.openFolder(page.s.folder) }
+        }
+
+        Card {
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Note { font.bold: true; text: qsTr("Mail accounts") }
+            Repeater {
+                model: page.accounts
+                ColumnLayout {
+                    id: row
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 2
+                    RowLayout {
+                        Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: row.modelData.name + (row.modelData.user ? " (" + row.modelData.user + ")" : "") }
+                        Button { text: qsTr("Remove"); onClicked: { forget.name = row.modelData.name; forget.open() } }
+                    }
+                    Note { Layout.fillWidth: true; minor: true; textFormat: Text.PlainText; visible: text !== ""; text: row.modelData.problem || "" }
+                    RowLayout {
+                        visible: !!row.modelData.send
+                        Label { text: qsTr("Send from") }
+                        ComboBox {
+                            Layout.fillWidth: true
+                            readonly property var ids: ["", page.s.id].concat(page.s.devices.map(d => d.id))
+                            model: [qsTr("where it was written"), qsTr("this device")].concat(page.s.devices.map(d => d.name))
+                            currentIndex: Math.max(0, ids.indexOf(row.modelData.via || ""))
+                            onActivated: i => window.ask("account.via", { name: row.modelData.name, id: ids[i] })
+                        }
+                    }
+                }
+            }
+            Button { text: qsTr("Add account"); onClicked: window.addAccount() }
+        }
+
+        Card {
+            Layout.margins: 12
+            Layout.topMargin: 0
+            Note { font.bold: true; text: qsTr("Connect other programs") }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("On this device only, without encryption.") }
+            GridLayout {
+                columns: 2
+                Layout.fillWidth: true
+                component Key: Label { opacity: 0.7; Layout.alignment: Qt.AlignTop }
+                component Value: Note { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
+                Key { text: qsTr("Incoming mail") } Value { text: page.service("imap") }
+                Key { text: qsTr("Outgoing mail") } Value { text: page.service("smtp") }
+                Key { text: qsTr("Mail user") } Value { text: page.programs.mailUser || "" }
+                Key { text: qsTr("Calendars, contacts") } Value { text: (page.service("dav").startsWith("127.") ? "http://" : "") + page.service("dav") }
+                Key { text: qsTr("Their user") } Value { text: page.programs.davUser || "" }
+                Key { text: qsTr("LDAP") } Value { text: page.service("ldap") }
+                Key { text: qsTr("LDAP user") } Value { text: page.programs.ldapUser || "" }
+                Key { text: qsTr("Password") } Value { text: show.checked ? page.programs.password || "" : "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" }
+            }
+            RowLayout {
+                CheckBox { id: show; text: qsTr("Show password") }
+                Button { text: qsTr("Copy password"); onClicked: core.copy(page.programs.password) }
+            }
+        }
+    }
+
+    Dialog {
+        id: forget
+        property string name
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 400)
+        modal: true
+        title: qsTr("Remove the account %1?").arg(name)
+        ColumnLayout {
+            anchors.fill: parent
+            Note { Layout.fillWidth: true; text: qsTr("It is removed on all your devices. Mail that was fetched stays, and nothing changes at the provider.") }
+        }
+        footer: DialogButtonBox {
+            Button { text: qsTr("Keep"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            Button { text: qsTr("Remove"); DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
+        }
+        onAccepted: window.ask("account.remove", { name: name }, page.load)
+    }
+}

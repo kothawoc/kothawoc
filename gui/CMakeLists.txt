@@ -1,0 +1,44 @@
+cmake_minimum_required(VERSION 3.21)
+project(selfgroup-app LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Network)
+qt_standard_project_setup(REQUIRES 6.5)
+qt_policy(SET QTP0004 NEW)
+
+# The core, built by "make core".
+set(CORE_DIR "" CACHE PATH "folder with libselfgroup.so and libselfgroup.h")
+add_library(core SHARED IMPORTED)
+set_target_properties(core PROPERTIES
+    IMPORTED_LOCATION "${CORE_DIR}/libselfgroup.so"
+    IMPORTED_NO_SONAME TRUE
+    INTERFACE_INCLUDE_DIRECTORIES "${CORE_DIR}")
+
+qt_add_executable(selfgroup-app main.cpp core.cpp core.h)
+qt_add_qml_module(selfgroup-app URI Selfgroup VERSION 1.0
+    QML_FILES
+        qml/Main.qml qml/DevicesPage.qml qml/PairPage.qml qml/MailPage.qml
+        qml/AccountPage.qml qml/SettingsPage.qml qml/Note.qml qml/Card.qml)
+target_link_libraries(selfgroup-app PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network core)
+
+# For the tray, and desktop styles.
+if(NOT ANDROID)
+    find_package(Qt6 REQUIRED COMPONENTS Widgets)
+    target_link_libraries(selfgroup-app PRIVATE Qt6::Widgets)
+    set_target_properties(selfgroup-app PROPERTIES BUILD_RPATH "$ORIGIN" INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib/selfgroup")
+endif()
+
+# Reading QR codes needs a camera. Without these, codes can be pasted.
+find_package(Qt6 QUIET COMPONENTS Multimedia)
+find_package(ZXing QUIET)
+if(Qt6Multimedia_FOUND AND ZXing_FOUND)
+    target_sources(selfgroup-app PRIVATE scanner.cpp scanner.h)
+    qt_target_qml_sources(selfgroup-app QML_FILES qml/ScanView.qml)
+    target_link_libraries(selfgroup-app PRIVATE Qt6::Multimedia ZXing::ZXing)
+    target_compile_definitions(selfgroup-app PRIVATE HAVE_SCANNER)
+    add_executable(scan-test EXCLUDE_FROM_ALL tests/scan.cpp scanner.cpp scanner.h)
+    target_link_libraries(scan-test PRIVATE Qt6::Multimedia ZXing::ZXing)
+else()
+    message(STATUS "No Qt Multimedia or ZXing: building without the camera")
+endif()

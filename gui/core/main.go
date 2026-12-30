@@ -11,6 +11,8 @@ import "C"
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net/netip"
 	"os"
@@ -58,7 +60,8 @@ type settings struct {
 }
 
 // sg_start starts the core. It returns NULL, or what went wrong, to be freed
-// with sg_free. f gets answers to sg_call, and {"event":"changed"}. It is called
+// with sg_free. "shown" means that the program was running already, and now
+// shows its window. f gets answers to sg_call, and {"event":"changed"}. It is called
 // from any thread.
 //
 //export sg_start
@@ -95,6 +98,12 @@ func start(options string, f C.sg_receiver, ctx unsafe.Pointer) error {
 	if fresh && s.Name != "" {
 		p.SetName(s.Name)
 	}
+	// Started a second time: show the window of the first.
+	if err := app.Ask(p, app.Request{Do: "show"}, nil); err == nil {
+		return errors.New("shown")
+	} else if !errors.Is(err, app.ErrNotRunning) {
+		return fmt.Errorf("this profile is in use: %w", err)
+	}
 	// Only the log of the last two runs is kept.
 	name := filepath.Join(s.Dir, "log")
 	os.Rename(name, name+".old")
@@ -122,6 +131,7 @@ func start(options string, f C.sg_receiver, ctx unsafe.Pointer) error {
 		default:
 		}
 	}
+	o.Show = func() { deliver([]byte(`{"event":"show"}`)) }
 	outMu.Lock()
 	receiver, context = f, ctx
 	outMu.Unlock()

@@ -15,30 +15,53 @@ Needs Go, a C compiler and Rust. The first build compiles Tor and takes several 
     make
     make test
 
+The graphical application also needs cmake and the Qt 6 development files. On Debian:
+
+    sudo apt install cmake qt6-base-dev qt6-declarative-dev qt6-multimedia-dev libzxing-dev
+    make app
+
+The last two packages are for reading codes with a camera, and can be left out.
+
+## The application
+
+    bin/selfgroup-app
+
+It is the whole program, with everything built in. Closing the window hides it in the system tray, and it keeps
+syncing. Starting it again, or clicking the icon, brings the window back. Quit is in the icon's menu. If the desktop has no tray,
+closing the window ends it.
+
+`bin/selfgroup run` does the same without a window, for machines without a screen. Only one of the two can use a profile at a time.
+The commands below work with either.
+
 ## Link two devices
 
-On each device, show its key:
+Choose "Show code" on one device and "Read code" on the other. Point the camera at the code, or copy it as text. Without a screen:
 
-    bin/selfgroup id
+    bin/selfgroup pair              # shows a code
+    bin/selfgroup pair SELFGROUP:1:...
 
-On each device, trust the other one, using the key line it showed:
+A code works once, for five minutes. Whoever reads it gets access to everything, so do not send it to others. The rest of
+your devices learn about the new one by themselves.
 
-    bin/selfgroup trust 'ssh-ed25519 AAAA...' laptop
+If both devices are in a group already, both ask whether to join the groups. **REJECT** is the default, because all devices of
+both would then share everything.
 
-Then on both:
+To stop trusting a device, on all of yours:
 
-    bin/selfgroup run
+    bin/selfgroup remove laptop
 
-The first start over Tor can take several minutes, and each link often takes 30 seconds or more. "Not reachable yet" is
-normal while the other device is starting; it keeps trying. Look for `ping answered` in the output.
+It keeps the files that it already has. Your other devices learn of it when they next sync.
 
-If both devices are on the same local network, they then connect directly as well, shown as `via=lan`. A firewall may
-need to allow incoming connections on high ports on at least one of them. Use `run -lan=false` to turn this off.
+The first start over Tor can take several minutes, and each link often takes 30 seconds or more. If both devices are on
+the same local network, they then connect directly as well. A firewall may need to allow incoming connections on
+high ports on at least one of them. Use `run -lan=false` to turn this off.
+
+Keys can also be exchanged by hand, with `id` on each device and `trust 'KEY' NAME` on the other.
 
 To try two devices on one machine, give each its own folder with `-profile`:
 
-    bin/selfgroup -profile profiles/a id
-    bin/selfgroup -profile profiles/b id
+    bin/selfgroup -profile profiles/a run
+    bin/selfgroup -profile profiles/b run
 
 ## Synced files
 
@@ -134,7 +157,9 @@ Mail normally leaves from the device it was written on. To let it always leave f
 | `device_key` | This device's private key, unencrypted. Never copy it to another device. |
 | `app_password` | The password for mail, calendar and contact programs. Delete it and restart to get a new one. |
 | `tls_ca.pem`, `tls_key.pem` | Only after using `-tls`: the certificate for programs to trust, and the private key. Delete both to get new ones |
-| `trusted_devices` | One trusted key per line, with a name. Removing a line stops new links from that device; restart to end a current one. |
+| `trusted_devices` | One trusted key per line, with a name. Use `remove` to remove a device: a line that is only deleted here comes back when your other devices still vouch for it. |
+| `device_name` | What other devices call this one |
+| `log`, `log.old` | Messages of the graphical application, from this run and the last |
 | `self/` | Your synced files, unencrypted |
 | `mailserver/` | The mail server's own copy of your mail, unencrypted. While the program is stopped it can be deleted; it is filled again |
 | `sync/` | What has been synced. If you delete `self/` on purpose, delete this too |

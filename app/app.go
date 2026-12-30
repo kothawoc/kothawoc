@@ -61,6 +61,8 @@ type Options struct {
 	// Changed, if set, is called when State would be different. It must return
 	// quickly, and may be called at any time until Stop returns.
 	Changed func()
+	// Show, if set, brings the window to the front.
+	Show func()
 	// Networks replaces the device's own list of its addresses. Android does not
 	// let programs ask for it.
 	Networks func() []netip.Prefix
