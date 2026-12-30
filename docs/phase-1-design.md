@@ -1,7 +1,7 @@
 # Phase 1 design: the Self Group foundation (draft 3)
 
 Scope: `brief-pt-1-of-3.txt` plus later clarifications. Parts 2 and 3 have not been read or designed for.
-Status: steps 1 and 2 of section 10 are built. Everything else is design only. Code sources and licences are in `CREDITS.md`.
+Status: steps 1 to 3 of section 10 are built. Everything else is design only. Code sources and licences are in `CREDITS.md`.
 
 ## 1. Principles
 
@@ -18,62 +18,58 @@ Status: steps 1 and 2 of section 10 are built. Everything else is design only. C
 
 ## 2. Data model
 
-```
-self/                                synced between the user's own devices
-|-- members/<device-id>              name, who introduced it, revoked or not (signed)
-|-- config/<service>/                server settings
-|-- secrets/<account>                mail credentials
-|-- calendars/<collection>/          events, todos and notes, one .ics file each
-|-- contacts/<collection>/           one .vcf file each (also the LDAP view)
-|-- mail/<account>/
-|   |-- messages/<id>.eml            exactly as received, never changed
-|   |-- state/<id>                   mailbox and flags
-|   `-- outbox/<id>                  waiting to send, and which device sends it
-|-- .versions/                       one small version record per file
-|-- .history/                        recent versions, used for merging
-`-- .conflicts/                      losing versions, kept so they can be restored
+The syncing described here is built, in `store/` and `filesync/`. What goes in each folder is still a plan.
 
-local/                               never synced
-|-- device key
-|-- mox mail store                   rebuilt from self/mail
-`-- search indexes, sync progress
+```
+<profile>/
+|-- device_key, trusted_devices, tor/     never synced
+|-- sync/index                            never synced: versions, and how far each device has got
+`-- self/                                 synced between the user's own devices
+    |-- members/<device-id>               name, who introduced it, revoked or not
+    |-- config/<service>/                 server settings
+    |-- secrets/<account>                 mail credentials
+    |-- calendars/<collection>/           events, todos and notes, one .ics file each
+    |-- contacts/<collection>/            one .vcf file each (also the LDAP view)
+    |-- mail/<account>/                   messages, their state, and the outbox
+    |-- .conflicts/                       losing versions, synced like everything else
+    `-- .sync/                            not synced: temporary files, and shows that the folder is really there
 ```
 
 One file per item matches the existing "vdir" convention for calendars and contacts, used by tools such as
-vdirsyncer. File names are encoded so that they are safe on every platform. Secrets and the device
-key need protection at rest; the method is not decided yet.
+vdirsyncer. Secrets and the device key need protection at rest; the method is not decided yet.
 
-### Version record
+### Records
 
-```
-path, content hash, deleted marker
-version    one counter per device that has changed the file, e.g. {laptop: 3, phone: 1}
-modified   time and device
-signature  by the device that made the change
-```
-
-Comparing the counters shows whether one version simply follows another or both changed separately. A
-timestamp alone cannot show that.
+Each file, including deleted ones, has a record: path, content hash, size, when and by which device it was
+changed, and one counter per device that has changed it. The counters show whether one version follows another or
+both changed separately, without relying on clocks. Records are kept in an index, which can be rebuilt from the files.
 
 ### When devices meet
 
 | Situation | Result |
 |---|---|
 | Only one side changed the file | Take the newer version |
-| Both changed it, in different places | Three-way merge against the last shared version |
-| Both changed the same detail | Latest wins; the other goes to `.conflicts/` |
-| One deleted it, one edited it | Keep the edit, record the conflict |
-| The last shared version is no longer available | Latest wins; the other goes to `.conflicts/` |
+| Both changed it | Latest wins; the other goes to `.conflicts/`. Calendar and contact files will be merged first (step 4) |
+| Both made the same change | Nothing to do |
+| One deleted it, one edited it | Keep the edit |
+| A file on one side is a folder on the other | Keep the folder; the file goes to `.conflicts/` |
 
-Rules that make this safe:
+- **Order does not matter.** Every device reaches the same result whatever route changes take. Merging calendar and
+  contact files must keep to this: the same inputs must give the same bytes everywhere.
+- **Files are replaced whole.** Content is checked against its hash in a temporary file, then moved into place.
+- **A missing or unreadable folder is not a deletion.** Syncing stops if `self/.sync` is missing.
+- **Clocks** only choose between separate changes, and the loser is always kept.
+- **Not signed yet.** Records are trusted because they come from a trusted device. Signatures are needed before
+  sharing with other people, or to ignore changes passed on from a revoked device.
+- **Not synced:** empty folders, symbolic links, permissions and names other systems cannot store.
+- **Deletions** are remembered for good at the moment. They are small, and can be cleaned up later.
 
-- **Merging must be repeatable.** Given the same inputs, every device must produce the same bytes. Otherwise two
-  devices that merge the same conflict create another one.
-- **Merge by meaning.** Calendar and contact files merge property by property. Long text, such as a note
-  body, can merge by line. No existing library for this was found, so this part is ours to write.
-- **Deletions are remembered** until every current member has seen them. A device that is gone for good must be
-  revoked, or it holds up the cleanup.
-- **Bad clocks.** Time only decides true conflicts. Dates far in the future are not trusted.
+### Protocol
+
+Each device pulls from the others. It asks for records after the last one it saw, using `changes@selfgroup.v1`, and leaves
+that open to hear about new changes. It fetches missing content with `content@selfgroup.v1`, up to 32 files at once
+because each takes a round trip over Tor. An interrupted file starts again from its beginning. Changes also pass
+through devices in between, so two devices that are never online together still catch up.
 
 ### Todos and notes
 
@@ -284,8 +280,8 @@ no global state. Each folder is locked while in use, and each profile needs its 
 
 | Need | Best candidate | Plan |
 |---|---|---|
-| File scanning, safe writes, reconcile logic | Mutagen (MIT) | Adapt parts of its `core` and `filesystem` packages. It syncs two sides, not a mesh, so version counters are still needed. Never take anything from its `sspl` directory. |
-| Multi-device version tracking | dtsync (BSD) | Unmaintained since 2017. Use as a reference for our small version. |
+| File scanning and safe writes | Go's `os.Root`, fsnotify (BSD) | **Used.** Mutagen (MIT) was considered, but its code is tied to syncing two sides, permissions and symbolic links. |
+| Multi-device version tracking | Our own, small | **Built** in `store/`. |
 | Merging long text | diff3 (MIT) | Use as a library. |
 | Calendar and contact serving | tokidoki, go-webdav (MIT) | Adapt tokidoki's file storage. |
 | IMAP server | mox (MIT) | Trial first; go-imap (MIT) is the fallback. |
@@ -314,8 +310,8 @@ no global state. Each folder is locked while in use, and each profile needs its 
 
 1. **(Done)** Git repository, licence checks, profiles, device keys, SSH links and channels, tested with fixed local addresses
 2. **(Done)** Tor, then moving to the LAN
-3. Synced files: versions, merging, deletions, offline and conflict tests
-4. Calendars, todos, notes and contacts, then LDAP
+3. **(Done)** Synced files: versions, deletions, conflicts and offline changes
+4. Calendars, todos, notes and contacts, including merging separate edits, then LDAP
 5. Mail, starting with the mox trial
 6. QR pairing, introductions and revocation
 7. Android library, then the Qt GUI

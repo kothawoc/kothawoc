@@ -130,6 +130,26 @@ func (n *Node) Links() []*Link {
 // Open asks a device for a service over the best link to it. Tor is the
 // slowest, so it is used only when nothing else works.
 func (n *Node) Open(peer identity.ID, service string, extra []byte) (Channel, error) {
+	err := ErrNotLinked
+	for _, l := range n.byPreference(peer) {
+		var ch Channel
+		ch, err = l.Open(service, extra)
+		if err == nil || errors.Is(err, ErrRefused) {
+			return ch, err
+		}
+	}
+	return nil, err
+}
+
+// Best returns the link Open would try first, or nil.
+func (n *Node) Best(peer identity.ID) *Link {
+	if ls := n.byPreference(peer); len(ls) > 0 {
+		return ls[0]
+	}
+	return nil
+}
+
+func (n *Node) byPreference(peer identity.ID) []*Link {
 	var direct, viaTor []*Link
 	for _, l := range n.Links() {
 		switch {
@@ -140,15 +160,7 @@ func (n *Node) Open(peer identity.ID, service string, extra []byte) (Channel, er
 			direct = append(direct, l)
 		}
 	}
-	err := ErrNotLinked
-	for _, l := range append(direct, viaTor...) {
-		var ch Channel
-		ch, err = l.Open(service, extra)
-		if err == nil || errors.Is(err, ErrRefused) {
-			return ch, err
-		}
-	}
-	return nil, err
+	return append(direct, viaTor...)
 }
 
 // Linked reports whether there is a link to peer over the named transport.

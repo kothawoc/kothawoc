@@ -1,5 +1,5 @@
-// Command selfgroup links devices that trust each other. This is an early
-// version: it connects and pings, and does not sync anything yet.
+// Command selfgroup links devices that trust each other. and keeps the
+// files in their "self" folders the same.
 package main
 
 import (
@@ -18,10 +18,12 @@ import (
 	"syscall"
 	"time"
 
+	"selfgroup/filesync"
 	"selfgroup/identity"
 	"selfgroup/lan"
 	"selfgroup/link"
 	"selfgroup/profile"
+	"selfgroup/store"
 	"selfgroup/transport/tcp"
 	"selfgroup/transport/tor"
 )
@@ -31,7 +33,8 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
   id                     show this device's public key and onion address
   trust 'KEY' [NAME]     trust another device, using the key its "id" shows
   peers                  list trusted devices
-  run [options]          stay connected to trusted devices
+  run [options]          stay connected to trusted devices and sync the
+                         "self" folder in the profile
       -tor=false         do not use Tor
       -lan=false         do not move to the local network when possible
       -listen HOST:PORT  also accept direct TCP connections
@@ -147,7 +150,16 @@ func daemon(p *profile.Profile, args []string) error {
 	if *useLAN {
 		node.Services[lan.Name] = direct.Handle
 	}
+	files, err := store.Open(p.Dir, p.ID, log)
+	if err != nil {
+		return err
+	}
+	defer files.Close()
+	syncer := &filesync.Service{Node: node, Store: files, Log: log}
+	syncer.Register()
+	log.Info("syncing", "folder", files.Folder())
 	node.OnLink = func(l *link.Link) {
+		syncer.OnLink(ctx, l)
 		ping(l, log)
 		if *useLAN && l.Via == "tor" {
 			direct.Keep(ctx, l)
@@ -171,6 +183,12 @@ func daemon(p *profile.Profile, args []string) error {
 	var wg sync.WaitGroup
 	defer wg.Wait()
 	defer stop() // runs before wg.Wait, also when returning an error
+	wg.Go(func() {
+		if err := syncer.Run(ctx); err != nil && ctx.Err() == nil {
+			log.Error("sync stopped", "err", err)
+			stop()
+		}
+	})
 	if *listen != "" {
 		ln, err := t.Listen(ctx)
 		if err != nil {

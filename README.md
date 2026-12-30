@@ -3,7 +3,7 @@
 Private, peer-to-peer syncing between your own devices, with no central server.
 
 **Early version.** Devices can trust each other, link over Tor, move to the local network when they
-share one, and ping. Nothing is synced yet.
+share one, and keep a folder of files the same on each. Keep backups: this is new code.
 See `docs/phase-1-design.md` for the plan and `docs/CREDITS.md` for the projects this builds on.
 
 ## Build
@@ -39,12 +39,22 @@ To try two devices on one machine, give each its own folder with `-profile`:
     bin/selfgroup -profile profiles/a id
     bin/selfgroup -profile profiles/b id
 
+## Synced files
+
+Everything in the profile's `self/` folder is kept the same on all your devices. `run` prints where it is. By default that is
+`~/.config/selfgroup/default/self/`.
+
+If two devices change the same file while apart, the latest version wins. The other is saved in `self/.conflicts/`,
+which is synced too. Copy back anything you want from it, and delete the rest.
+
 ## Files in a profile
 
 | File | Contents |
 |---|---|
 | `device_key` | This device's private key, unencrypted. Never copy it to another device. |
 | `trusted_devices` | One trusted key per line, with a name. Removing a line stops new links from that device; restart to end a current one. |
+| `self/` | Your synced files |
+| `sync/` | What has been synced. If you delete `self/` on purpose, delete this too |
 | `tor/` | Tor's own state |
 
 ## Licence

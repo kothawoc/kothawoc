@@ -13,6 +13,7 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [gliderlabs/ssh](https://github.com/gliderlabs/ssh) | BSD-3-Clause | 2016 Glider Labs | Accepting SSH links (`link`) | [909fa952d4](https://github.com/gliderlabs/ssh/tree/909fa952d4e4cea072e860c61ecdd365764b4dce), newer than release 0.3.8 because we need its handshake timeout |
 | [golang.org/x/crypto](https://cs.opensource.google/go/x/crypto) | BSD-3-Clause | 2009 The Go Authors | SSH protocol | v0.62.0 |
 | [gofrs/flock](https://github.com/gofrs/flock) | BSD-3-Clause | See `LICENSES/` | Locking a profile | v0.13.0 |
+| [fsnotify](https://github.com/fsnotify/fsnotify) | BSD-3-Clause | See `LICENSES/` | Noticing file changes (`filesync`) | v1.10.1 |
 
 Indirect: [go-shlex](https://github.com/anmitsu/go-shlex) (MIT, through gliderlabs/ssh), `golang.org/x/net` and
 `golang.org/x/sys` (BSD-3-Clause). go-arti also links Arti and its Rust dependencies; their licence texts still need
@@ -30,7 +31,6 @@ collecting before any release.
 | [go-imap](https://github.com/emersion/go-imap) | MIT | 2013 The Go-IMAP Authors; 2016 Proton Technologies AG; 2023 Simon Ser | Fetching mail; fallback IMAP server | [f882fa5249](https://github.com/emersion/go-imap/tree/f882fa52492f44fbc6a1e8986432f3d8b5f25257) | Planned |
 | [go-smtp](https://github.com/emersion/go-smtp) | MIT | 2010 The Go Authors; 2014 Gleez Technologies; 2016 emersion; 2016 Proton Technologies AG | Accepting and relaying mail | [eb903bcc09](https://github.com/emersion/go-smtp/tree/eb903bcc09670a2b04a7b5f210c29c465289df1a) | Planned |
 | [go-pop3](https://github.com/knadh/go-pop3) | MIT | 2021, Kailash Nadh | Fetching mail over POP3 | [50ad9a769b](https://github.com/knadh/go-pop3/tree/50ad9a769b158ef280997a03217ed32d4103b3ac) | Planned |
-| [mutagen](https://github.com/mutagen-io/mutagen) | MIT, except `sspl/` | 2016-present Docker, Inc | File scanning, safe writes, reconcile logic (`pkg/synchronization/core/`, `pkg/filesystem/`) | [6ccfeaaf4d](https://github.com/mutagen-io/mutagen/tree/6ccfeaaf4dfd261e59ef9aac56e3c157b62e605b) | Planned, to adapt |
 | [diff3](https://github.com/epiclabs-io/diff3) | MIT | 2024 epic labs | Merging long text | [3b1669897f](https://github.com/epiclabs-io/diff3/tree/3b1669897fb1aa7c1fb2699a3c6a45bbb46e9ec1) | Planned |
 | [gldap](https://github.com/jimlambrt/gldap) | MIT | 2022 Jim Lambert | LDAP server | [8f791d94f5](https://github.com/jimlambrt/gldap/tree/8f791d94f5d2790fe09352ee834506ed07e6c099) | Planned |
 | [go-qrcode](https://github.com/skip2/go-qrcode) | MIT | 2014 Tom Harwood | Pairing codes | [da1b656868](https://github.com/skip2/go-qrcode/tree/da1b6568686e89143e94f980a98bc2dbd5537f13) | Planned |
@@ -42,6 +42,7 @@ Used for ideas. Move to the code log below if any code is taken.
 | Project | Licence | Copyright | Intended use | Version checked | Status |
 |---|---|---|---|---|---|
 | [hydroxide](https://codeberg.org/emersion/hydroxide) | MIT | 2017 emersion | Structure for mapping protocols to a store | [02b3b6c8af](https://codeberg.org/emersion/hydroxide/src/commit/02b3b6c8aff726d2404b6ed5f6ba1b7937e1f30e) | Reference |
+| [mutagen](https://github.com/mutagen-io/mutagen) | MIT, except `sspl/` | 2016-present Docker, Inc | File scanning, safe writes, reconcile logic (`pkg/synchronization/core/`, `pkg/filesystem/`) | [6ccfeaaf4d](https://github.com/mutagen-io/mutagen/tree/6ccfeaaf4dfd261e59ef9aac56e3c157b62e605b) | Reference |
 | [dtsync](https://github.com/aykevl/dtsync) | BSD-2-Clause | 2016, Ayke van Laethem | Version tracking across devices | [be7858c7dc](https://github.com/aykevl/dtsync/tree/be7858c7dc735c67f5511c59b773d682cab1c194) | Reference |
 | [vdirsyncer](https://github.com/pimutils/vdirsyncer) | BSD-3-Clause | 2014-2020 by Markus Unterwaditzer & contributors | One-file-per-item layout | [f8328610e4](https://github.com/pimutils/vdirsyncer/tree/f8328610e458fbcdb92e20c14412911afc1d974c) | Reference |
 

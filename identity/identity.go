@@ -7,6 +7,7 @@ import (
 	"crypto/sha3"
 	"crypto/sha512"
 	"encoding/base32"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"strings"
@@ -68,4 +69,21 @@ func TorKey(k ed25519.PrivateKey) []byte {
 	h[31] &= 63
 	h[31] |= 64
 	return h[:]
+}
+
+// MarshalText encodes the ID compactly, for use in JSON.
+func (id ID) MarshalText() ([]byte, error) {
+	return []byte(base64.RawStdEncoding.EncodeToString(id[:])), nil
+}
+
+func (id *ID) UnmarshalText(b []byte) error {
+	raw, err := base64.RawStdEncoding.Strict().DecodeString(string(b))
+	if err != nil {
+		return err
+	}
+	if len(raw) != len(id) {
+		return errors.New("wrong device ID length")
+	}
+	copy(id[:], raw)
+	return nil
 }
