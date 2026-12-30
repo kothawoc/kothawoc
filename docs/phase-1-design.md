@@ -1,7 +1,7 @@
 # Phase 1 design: the Self Group foundation (draft 4)
 
 Scope: `brief-pt-1-of-3.txt` plus later clarifications. Parts 2 and 3 have not been read or designed for.
-Status: steps 1 to 3 of section 10 are built, and step 4 except LDAP. Everything else is design only. Code sources and licences are in `CREDITS.md`.
+Status: steps 1 to 4 of section 10 are built. Everything else is design only. Code sources and licences are in `CREDITS.md`.
 
 ## 1. Principles
 
@@ -120,6 +120,19 @@ App support for `VJOURNAL` is patchy and needs testing. An IMAP notes folder is 
 - go-vcard damaged some contacts when rewriting them: `CATEGORIES:a,b` became one category. `third_party/go-vcard` has
   a small fix, which should be offered to that project.
 - Missing: scheduling (sending invitations) and `sync-collection`, so programs list everything on each refresh.
+
+### LDAP
+
+`ldap/` offers the same contacts, read only, at `ldap://127.0.0.1:5389/` under `dc=selfgroup`, with an `ou` for each address
+book. It uses the same password, and only this device can connect. CardDAV is the better choice where a program has both,
+because it can also make changes and work offline.
+
+- Tested with `ldapsearch` and Thunderbird 153: searching the address book, and completing addresses when writing mail.
+- Names follow `inetOrgPerson`, plus the ones Thunderbird uses for home addresses and second email addresses.
+- Contacts are kept in memory once read, because programs search on every key press.
+- glauth/ldap shortened filters such as `a*b` to `a*`, and dropped the connection for text with brackets.
+  `third_party/glauth-ldap` has a fix, which should be offered to that project.
+- Missing: photos, contact groups, a schema for programs that ask for one, and encryption (not needed on one device).
 
 ## 3. Mail
 
@@ -293,7 +306,7 @@ no global state. Each folder is locked while in use, and each profile needs its 
  |  For standard apps                         To outside providers     |
  |  +-----------+ +---------+ +-------------+ +---------------------+  |
  |  | IMAP      | | LDAP    | | CalDAV and  | | fetch: go-imap,     |  |
- |  | mox trial | | gldap   | | CardDAV     | |        go-pop3      |  |
+ |  | mox trial | | (built) | | CardDAV     | |        go-pop3      |  |
  |  | SMTP      | |         | | (built)     | | send:  go-smtp      |  |
  |  | go-smtp   | |         | | go-webdav   | |                     |  |
  |  +-----+-----+ +----+----+ +------+------+ +----------+----------+  |
@@ -327,7 +340,7 @@ no global state. Each folder is locked while in use, and each profile needs its 
 | Merging long text | diff3 (MIT) | **Used.** |
 | Calendar and contact serving | go-webdav, go-ical, go-vcard (MIT) | **Used.** tokidoki (MIT) was a guide to the structure; its file storage does not cover syncing or creating calendars. |
 | IMAP server | mox (MIT) | Trial first; go-imap (MIT) is the fallback. |
-| LDAP | gldap (MIT) | Use as a library. |
+| LDAP | glauth/ldap (BSD), from GLAuth | **Used**, with a small fix. GLAuth and authentik (both MIT) were checked: their gateways are mostly logins and groups, which are not needed. gldap (MIT) has had no changes since 2024 and leaves filtering to us. |
 | QR codes | go-qrcode (MIT) | Old (2020) but small. |
 | Clipboard and notifications, later | kcd (MIT) | Go KDE Connect daemon; look at its desktop integration. |
 
@@ -353,8 +366,8 @@ no global state. Each folder is locked while in use, and each profile needs its 
 1. **(Done)** Git repository, licence checks, profiles, device keys, SSH links and channels, tested with fixed local addresses
 2. **(Done)** Tor, then moving to the LAN
 3. **(Done)** Synced files: versions, deletions, conflicts and offline changes
-4. **(Done)** Calendars, todos, notes and contacts, including merging separate edits. **Next:** LDAP
-5. Mail, starting with the mox trial
+4. **(Done)** Calendars, todos, notes and contacts, including merging separate edits, and LDAP
+5. **(Next)** Mail, starting with the mox trial
 6. QR pairing, introductions and revocation
 7. Android library, then the Qt GUI
 

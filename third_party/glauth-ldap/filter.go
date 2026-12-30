@@ -1,0 +1,524 @@
+// Copyright 2011 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+package ldap
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"unicode/utf8"
+
+	ber "github.com/go-asn1-ber/asn1-ber"
+)
+
+const (
+	FilterAnd             = 0
+	FilterOr              = 1
+	FilterNot             = 2
+	FilterEqualityMatch   = 3
+	FilterSubstrings      = 4
+	FilterGreaterOrEqual  = 5
+	FilterLessOrEqual     = 6
+	FilterPresent         = 7
+	FilterApproxMatch     = 8
+	FilterExtensibleMatch = 9
+)
+
+var FilterMap = map[ber.Tag]string{
+	FilterAnd:             "And",
+	FilterOr:              "Or",
+	FilterNot:             "Not",
+	FilterEqualityMatch:   "Equality Match",
+	FilterSubstrings:      "Substrings",
+	FilterGreaterOrEqual:  "Greater Or Equal",
+	FilterLessOrEqual:     "Less Or Equal",
+	FilterPresent:         "Present",
+	FilterApproxMatch:     "Approx Match",
+	FilterExtensibleMatch: "Extensible Match",
+}
+
+const (
+	FilterSubstringsInitial = 0
+	FilterSubstringsAny     = 1
+	FilterSubstringsFinal   = 2
+)
+
+func parseExtensibleMatchParts(left string) (string, string, bool, error) {
+	hasLeadingColon := strings.HasPrefix(left, ":")
+	if hasLeadingColon {
+		left = strings.TrimPrefix(left, ":")
+	}
+	if left == "" {
+		return "", "", false, errors.New("ldap: extensible match missing attribute/matchingRule")
+	}
+
+	parts := strings.Split(left, ":")
+	var attrType string
+	var matchingRule string
+	dnAttributes := false
+
+	for _, part := range parts {
+		if part == "" {
+			continue
+		}
+		if part == "dn" {
+			dnAttributes = true
+			continue
+		}
+		if !hasLeadingColon && attrType == "" {
+			attrType = part
+			continue
+		}
+		if matchingRule == "" {
+			matchingRule = part
+			continue
+		}
+		return "", "", false, errors.New("ldap: extensible match has too many components")
+	}
+	if attrType == "" && matchingRule == "" {
+		return "", "", false, errors.New("ldap: extensible match missing attribute/matchingRule")
+	}
+	return attrType, matchingRule, dnAttributes, nil
+}
+
+func appendExtensibleMatch(packet *ber.Packet, left, matchValue string) error {
+	attrType, matchingRule, dnAttributes, err := parseExtensibleMatchParts(left)
+	if err != nil {
+		return err
+	}
+	if matchValue == "" {
+		return errors.New("ldap: extensible match missing match value")
+	}
+	if matchingRule != "" {
+		packet.AppendChild(ber.NewString(ber.ClassContext, ber.TypePrimitive, 1, matchingRule, "Matching Rule"))
+	}
+	if attrType != "" {
+		packet.AppendChild(ber.NewString(ber.ClassContext, ber.TypePrimitive, 2, attrType, "Type"))
+	}
+	packet.AppendChild(ber.NewString(ber.ClassContext, ber.TypePrimitive, 3, matchValue, "Match Value"))
+	if dnAttributes {
+		packet.AppendChild(ber.NewBoolean(ber.ClassContext, ber.TypePrimitive, 4, true, "DN Attributes"))
+	}
+	return nil
+}
+
+func CompileFilter(filter string) (*ber.Packet, error) {
+	if len(filter) == 0 || filter[0] != '(' {
+		return nil, NewError(ErrorFilterCompile, errors.New("ldap: filter does not start with an '('"))
+	}
+	packet, pos, err := compileFilter(filter, 1)
+	if err != nil {
+		return nil, err
+	}
+	if pos != len(filter) {
+		return nil, NewError(ErrorFilterCompile, errors.New("ldap: finished compiling filter with extra at end: "+fmt.Sprint(filter[pos:])))
+	}
+	return packet, nil
+}
+
+func DecompileFilter(packet *ber.Packet) (ret string, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = NewError(ErrorFilterDecompile, errors.New("ldap: error decompiling filter"))
+		}
+	}()
+	var out strings.Builder
+	if err = decompileFilter(packet, &out); err != nil {
+		return "", err
+	}
+	return out.String(), nil
+}
+
+func decompileFilter(packet *ber.Packet, out *strings.Builder) error {
+	out.WriteString("(")
+
+	switch packet.Tag {
+	case FilterAnd:
+		out.WriteString("&")
+		for _, child := range packet.Children {
+			if err := decompileFilter(child, out); err != nil {
+				return err
+			}
+		}
+	case FilterOr:
+		out.WriteString("|")
+		for _, child := range packet.Children {
+			if err := decompileFilter(child, out); err != nil {
+				return err
+			}
+		}
+	case FilterNot:
+		out.WriteString("!")
+		if err := decompileFilter(packet.Children[0], out); err != nil {
+			return err
+		}
+
+	case FilterSubstrings:
+		out.WriteString(ber.DecodeString(packet.Children[0].Data.Bytes()))
+		out.WriteString("=")
+		switch packet.Children[1].Children[0].Tag {
+		case FilterSubstringsInitial:
+			out.WriteString(ber.DecodeString(packet.Children[1].Children[0].Data.Bytes()) + "*")
+		case FilterSubstringsAny:
+			out.WriteString("*" + ber.DecodeString(packet.Children[1].Children[0].Data.Bytes()) + "*")
+		case FilterSubstringsFinal:
+			out.WriteString("*" + ber.DecodeString(packet.Children[1].Children[0].Data.Bytes()))
+		}
+	case FilterEqualityMatch:
+		out.WriteString(ber.DecodeString(packet.Children[0].Data.Bytes()))
+		out.WriteString("=")
+		out.WriteString(ber.DecodeString(packet.Children[1].Data.Bytes()))
+	case FilterGreaterOrEqual:
+		out.WriteString(ber.DecodeString(packet.Children[0].Data.Bytes()))
+		out.WriteString(">=")
+		out.WriteString(ber.DecodeString(packet.Children[1].Data.Bytes()))
+	case FilterLessOrEqual:
+		out.WriteString(ber.DecodeString(packet.Children[0].Data.Bytes()))
+		out.WriteString("<=")
+		out.WriteString(ber.DecodeString(packet.Children[1].Data.Bytes()))
+	case FilterPresent:
+		out.WriteString(ber.DecodeString(packet.Data.Bytes()))
+		out.WriteString("=*")
+	case FilterApproxMatch:
+		out.WriteString(ber.DecodeString(packet.Children[0].Data.Bytes()))
+		out.WriteString("~=")
+		out.WriteString(ber.DecodeString(packet.Children[1].Data.Bytes()))
+	case FilterExtensibleMatch:
+		var matchingRule string
+		var attrType string
+		var matchValue string
+		dnAttributes := false
+		for _, child := range packet.Children {
+			switch child.Tag {
+			case 1:
+				matchingRule = ber.DecodeString(child.Data.Bytes())
+			case 2:
+				attrType = ber.DecodeString(child.Data.Bytes())
+			case 3:
+				matchValue = ber.DecodeString(child.Data.Bytes())
+			case 4:
+				if child.Value != nil {
+					dnAttributes = child.Value.(bool)
+				}
+			}
+		}
+		left := ""
+		if attrType != "" {
+			left = attrType
+		}
+		if dnAttributes {
+			if left == "" {
+				left = ":dn"
+			} else {
+				left += ":dn"
+			}
+		}
+		if matchingRule != "" {
+			if left == "" {
+				left = ":" + matchingRule
+			} else {
+				left += ":" + matchingRule
+			}
+		}
+		out.WriteString(left)
+		out.WriteString(":=")
+		out.WriteString(matchValue)
+	}
+
+	out.WriteString(")")
+	return nil
+}
+
+func compileFilterSet(filter string, pos int, parent *ber.Packet) (int, error) {
+	for pos < len(filter) && filter[pos] == '(' {
+		child, newPos, err := compileFilter(filter, pos+1)
+		if err != nil {
+			return pos, err
+		}
+		pos = newPos
+		parent.AppendChild(child)
+	}
+	if pos == len(filter) {
+		return pos, NewError(ErrorFilterCompile, errors.New("ldap: unexpected end of filter"))
+	}
+
+	return pos + 1, nil
+}
+
+func compileFilter(filter string, pos int) (*ber.Packet, int, error) {
+	var packet *ber.Packet
+	var err error
+
+	defer func() {
+		if r := recover(); r != nil {
+			err = NewError(ErrorFilterCompile, errors.New("ldap: error compiling filter"))
+		}
+	}()
+
+	newPos := pos
+	switch filter[pos] {
+	case '(':
+		packet, newPos, err = compileFilter(filter, pos+1)
+		newPos++
+		return packet, newPos, err
+	case '&':
+		packet = ber.Encode(ber.ClassContext, ber.TypeConstructed, FilterAnd, nil, FilterMap[FilterAnd])
+		newPos, err = compileFilterSet(filter, pos+1, packet)
+		return packet, newPos, err
+	case '|':
+		packet = ber.Encode(ber.ClassContext, ber.TypeConstructed, FilterOr, nil, FilterMap[FilterOr])
+		newPos, err = compileFilterSet(filter, pos+1, packet)
+		return packet, newPos, err
+	case '!':
+		packet = ber.Encode(ber.ClassContext, ber.TypeConstructed, FilterNot, nil, FilterMap[FilterNot])
+		var child *ber.Packet
+		child, newPos, err = compileFilter(filter, pos+1)
+		packet.AppendChild(child)
+		return packet, newPos, err
+	default:
+		var attributeText, conditionText strings.Builder
+
+		for w := 0; newPos < len(filter) && filter[newPos] != ')'; newPos += w {
+			char, width := utf8.DecodeRuneInString(filter[newPos:])
+			w = width
+			switch {
+			case packet != nil:
+				conditionText.WriteRune(char)
+			case filter[newPos] == '=':
+				packet = ber.Encode(ber.ClassContext, ber.TypeConstructed, FilterEqualityMatch, nil, FilterMap[FilterEqualityMatch])
+			case filter[newPos] == '>' && filter[newPos+1] == '=':
+				packet = ber.Encode(ber.ClassContext, ber.TypeConstructed, FilterGreaterOrEqual, nil, FilterMap[FilterGreaterOrEqual])
+				newPos++
+			case filter[newPos] == '<' && filter[newPos+1] == '=':
+				packet = ber.Encode(ber.ClassContext, ber.TypeConstructed, FilterLessOrEqual, nil, FilterMap[FilterLessOrEqual])
+				newPos++
+			case filter[newPos] == '~' && filter[newPos+1] == '=':
+				// TODO Revert FilterMap to FilterLessOrEqual... I suspect it's a shortcut for lack of implementation
+				packet = ber.Encode(ber.ClassContext, ber.TypeConstructed, FilterApproxMatch, nil, FilterMap[FilterApproxMatch])
+				newPos++
+			case filter[newPos] == ':' && filter[newPos+1] == '=':
+				packet = ber.Encode(ber.ClassContext, ber.TypeConstructed, FilterExtensibleMatch, nil, FilterMap[FilterExtensibleMatch])
+				newPos++
+			case packet == nil:
+				attributeText.WriteRune(rune(filter[newPos]))
+			}
+		}
+		attribute, condition := attributeText.String(), conditionText.String()
+		if newPos == len(filter) {
+			err = NewError(ErrorFilterCompile, errors.New("ldap: unexpected end of filter"))
+			return packet, newPos, err
+		}
+		if packet == nil {
+			err = NewError(ErrorFilterCompile, errors.New("ldap: error parsing filter"))
+			return packet, newPos, err
+		}
+		// Handle FilterEqualityMatch as a separate case (is primitive, not constructed like the other filters)
+		if packet.Tag == FilterEqualityMatch && condition == "*" {
+			packet.TagType = ber.TypePrimitive
+			packet.Tag = FilterPresent
+			packet.Description = FilterMap[packet.Tag]
+			packet.Data.WriteString(attribute)
+			return packet, newPos + 1, nil
+		}
+		if packet.Tag == FilterExtensibleMatch {
+			err = appendExtensibleMatch(packet, attribute, condition)
+			if err != nil {
+				return packet, newPos, err
+			}
+			newPos++
+			return packet, newPos, err
+		}
+		packet.AppendChild(ber.NewString(ber.ClassUniversal, ber.TypePrimitive, ber.TagOctetString, attribute, "Attribute"))
+		switch {
+		case packet.Tag == FilterEqualityMatch && condition[0] == '*' && condition[len(condition)-1] == '*':
+			// Any
+			packet.Tag = FilterSubstrings
+			packet.Description = FilterMap[packet.Tag]
+			seq := ber.Encode(ber.ClassUniversal, ber.TypeConstructed, ber.TagSequence, nil, "Substrings")
+			seq.AppendChild(ber.NewString(ber.ClassContext, ber.TypePrimitive, FilterSubstringsAny, condition[1:len(condition)-1], "Any Substring"))
+			packet.AppendChild(seq)
+		case packet.Tag == FilterEqualityMatch && condition[0] == '*':
+			// Final
+			packet.Tag = FilterSubstrings
+			packet.Description = FilterMap[packet.Tag]
+			seq := ber.Encode(ber.ClassUniversal, ber.TypeConstructed, ber.TagSequence, nil, "Substrings")
+			seq.AppendChild(ber.NewString(ber.ClassContext, ber.TypePrimitive, FilterSubstringsFinal, condition[1:], "Final Substring"))
+			packet.AppendChild(seq)
+		case packet.Tag == FilterEqualityMatch && condition[len(condition)-1] == '*':
+			// Initial
+			packet.Tag = FilterSubstrings
+			packet.Description = FilterMap[packet.Tag]
+			seq := ber.Encode(ber.ClassUniversal, ber.TypeConstructed, ber.TagSequence, nil, "Substrings")
+			seq.AppendChild(ber.NewString(ber.ClassContext, ber.TypePrimitive, FilterSubstringsInitial, condition[:len(condition)-1], "Initial Substring"))
+			packet.AppendChild(seq)
+		default:
+			packet.AppendChild(ber.NewString(ber.ClassUniversal, ber.TypePrimitive, ber.TagOctetString, condition, "Condition"))
+		}
+		newPos++
+		return packet, newPos, err
+	}
+}
+
+func ServerApplyFilter(f *ber.Packet, entry *Entry) (bool, LDAPResultCode) {
+	switch FilterMap[f.Tag] {
+	default:
+		//log.Fatalf("Unknown LDAP filter code: %d", f.Tag)
+		return false, LDAPResultOperationsError
+	case "Equality Match":
+		if len(f.Children) != 2 {
+			return false, LDAPResultOperationsError
+		}
+		attribute := f.Children[0].Value.(string)
+		value := f.Children[1].Value.(string)
+		if strings.ToLower(attribute) == "dn" {
+			if strings.EqualFold(entry.DN, value) {
+				return true, LDAPResultSuccess
+			}
+		}
+		for _, a := range entry.Attributes {
+			if strings.EqualFold(a.Name, attribute) {
+				for _, v := range a.Values {
+					if strings.EqualFold(v, value) {
+						return true, LDAPResultSuccess
+					}
+				}
+			}
+		}
+	case "Present":
+		for _, a := range entry.Attributes {
+			if strings.EqualFold(a.Name, f.Data.String()) {
+				return true, LDAPResultSuccess
+			}
+		}
+	case "And":
+		for _, child := range f.Children {
+			ok, exitCode := ServerApplyFilter(child, entry)
+			if exitCode != LDAPResultSuccess {
+				return false, exitCode
+			}
+			if !ok {
+				return false, LDAPResultSuccess
+			}
+		}
+		return true, LDAPResultSuccess
+	case "Or":
+		anyOk := false
+		for _, child := range f.Children {
+			ok, exitCode := ServerApplyFilter(child, entry)
+			if exitCode != LDAPResultSuccess {
+				return false, exitCode
+			} else if ok {
+				anyOk = true
+			}
+		}
+		if anyOk {
+			return true, LDAPResultSuccess
+		}
+	case "Not":
+		if len(f.Children) != 1 {
+			return false, LDAPResultOperationsError
+		}
+		ok, exitCode := ServerApplyFilter(f.Children[0], entry)
+		if exitCode != LDAPResultSuccess {
+			return false, exitCode
+		} else if !ok {
+			return true, LDAPResultSuccess
+		}
+	case "Substrings":
+		if len(f.Children) != 2 {
+			return false, LDAPResultOperationsError
+		}
+		attribute := f.Children[0].Value.(string)
+		valueBytes := f.Children[1].Children[0].Data.Bytes()
+		valueLower := strings.ToLower(string(valueBytes[:]))
+		for _, a := range entry.Attributes {
+			if strings.EqualFold(a.Name, attribute) {
+				for _, v := range a.Values {
+					vLower := strings.ToLower(v)
+					switch f.Children[1].Children[0].Tag {
+					case FilterSubstringsInitial:
+						if strings.HasPrefix(vLower, valueLower) {
+							return true, LDAPResultSuccess
+						}
+					case FilterSubstringsAny:
+						if strings.Contains(vLower, valueLower) {
+							return true, LDAPResultSuccess
+						}
+					case FilterSubstringsFinal:
+						if strings.HasSuffix(vLower, valueLower) {
+							return true, LDAPResultSuccess
+						}
+					}
+				}
+			}
+		}
+	case "Greater Or Equal": // TODO
+		return false, LDAPResultOperationsError
+	case "Less Or Equal": // TODO
+		return false, LDAPResultOperationsError
+	case "Approx Match": // TODO
+		return false, LDAPResultOperationsError
+	case "Extensible Match":
+		// We don't implement extensible matching server-side; defer to backend results.
+		return true, LDAPResultSuccess
+	}
+
+	return false, LDAPResultSuccess
+}
+
+func GetFilterObjectClass(filter string) (string, error) {
+	f, err := CompileFilter(filter)
+	if err != nil {
+		return "", err
+	}
+	return parseFilterObjectClass(f)
+}
+func parseFilterObjectClass(f *ber.Packet) (string, error) {
+	objectClass := ""
+	switch FilterMap[f.Tag] {
+	case "Equality Match":
+		if len(f.Children) != 2 {
+			return "", errors.New("equality match must have only two children")
+		}
+		attribute := strings.ToLower(f.Children[0].Value.(string))
+		value := f.Children[1].Value.(string)
+		if attribute == "objectclass" {
+			objectClass = strings.ToLower(value)
+		}
+	case "And":
+		for _, child := range f.Children {
+			subType, err := parseFilterObjectClass(child)
+			if err != nil {
+				return "", err
+			}
+			if len(subType) > 0 {
+				objectClass = subType
+			}
+		}
+	case "Or":
+		for _, child := range f.Children {
+			subType, err := parseFilterObjectClass(child)
+			if err != nil {
+				return "", err
+			}
+			if len(subType) > 0 {
+				objectClass = subType
+			}
+		}
+	case "Not":
+		if len(f.Children) != 1 {
+			return "", errors.New("not filter must have only one child")
+		}
+		subType, err := parseFilterObjectClass(f.Children[0])
+		if err != nil {
+			return "", err
+		}
+		if len(subType) > 0 {
+			objectClass = subType
+		}
+
+	}
+	return strings.ToLower(objectClass), nil
+}

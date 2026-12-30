@@ -53,7 +53,7 @@ which is synced too. Copy back anything you want from it, and delete the rest.
 While `run` is going, programs on the same device can use these through CalDAV and CardDAV. To see the address, user
 name and password:
 
-    bin/selfgroup dav
+    bin/selfgroup apps
 
 In Thunderbird, choose New Calendar, On the Network, and enter that user name and address. For contacts, choose New
 Address Book, Add CardDAV Address Book. Other CalDAV and CardDAV programs should work too, but only Thunderbird has been tried.
@@ -61,8 +61,11 @@ Address Book, Add CardDAV Address Book. Other CalDAV and CardDAV programs should
 Different changes to the same event or contact on two devices are combined. If both changed the same detail, the
 latest wins and the other version is saved in `self/.conflicts/`.
 
-Only programs on this device can connect. A second profile running at the same time needs its own address, such as
-`run -dav 127.0.0.1:5234`.
+Programs that only support LDAP can look up contacts that way, but not change them. In Thunderbird use CardDAV, or
+choose New Address Book, Add LDAP Address Book, and enter the host `127.0.0.1`, port 5389, and the base DN and bind DN shown.
+
+Only programs on this device can connect. A second profile running at the same time needs its own addresses, such as
+`run -dav 127.0.0.1:5234 -ldap 127.0.0.1:5390`.
 
 ## Files in a profile
 

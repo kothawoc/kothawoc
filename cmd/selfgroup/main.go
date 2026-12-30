@@ -24,6 +24,7 @@ import (
 	"selfgroup/filesync"
 	"selfgroup/identity"
 	"selfgroup/lan"
+	"selfgroup/ldap"
 	"selfgroup/link"
 	"selfgroup/pim"
 	"selfgroup/profile"
@@ -37,13 +38,15 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
   id                     show this device's public key and onion address
   trust 'KEY' [NAME]     trust another device, using the key its "id" shows
   peers                  list trusted devices
-  dav                    show how calendar and contact programs can connect
+  apps                   show how calendar and contact programs can connect
   run [options]          stay connected to trusted devices and sync the
                          "self" folder in the profile
       -tor=false         do not use Tor
       -lan=false         do not move to the local network when possible
       -dav HOST:PORT     where calendar and contact programs connect, on this
                          device only (default 127.0.0.1:5233, "" for none)
+      -ldap HOST:PORT    where programs can look up contacts with LDAP, on this
+                         device only (default 127.0.0.1:5389, "" for none)
       -listen HOST:PORT  also accept direct TCP connections
       -connect NAME=HOST:PORT
                          also reach a device directly over TCP (repeatable)
@@ -76,7 +79,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "trust", "peers", "dav", "run":
+	case "id", "trust", "peers", "apps", "run":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -105,12 +108,22 @@ func run(args []string) error {
 		for _, q := range peers {
 			fmt.Printf("%s\t%s\t%s\n", q.Name, q.ID.Fingerprint(), q.ID.Onion())
 		}
-	case "dav":
+	case "apps":
 		pass, err := p.AppPassword()
 		if err != nil {
 			return err
 		}
-		fmt.Printf("address   http://%s/ (unless changed with run -dav)\nuser      %s\npassword  %s\n", defaultDAV, dav.User, pass)
+		fmt.Printf(`Calendars, todos, notes and contacts (CalDAV and CardDAV)
+  address    http://%s/
+  user       %s
+Contacts, read only (LDAP)
+  address    ldap://%s/
+  base DN    %s
+  bind DN    %s
+The addresses may differ if run was given -dav or -ldap.
+
+password     %s
+`, defaultDAV, dav.User, defaultLDAP, ldap.Base, ldap.User, pass)
 	case "run":
 		return daemon(p, args)
 	}
@@ -122,6 +135,7 @@ func daemon(p *profile.Profile, args []string) error {
 	useTor := fs.Bool("tor", true, "use Tor")
 	useLAN := fs.Bool("lan", true, "link directly on the local network when possible")
 	davAddr := fs.String("dav", defaultDAV, "local address for calendar and contact programs")
+	ldapAddr := fs.String("ldap", defaultLDAP, "local address for looking up contacts")
 	listen := fs.String("listen", "", "TCP address to accept direct connections on")
 	addrs := map[string]string{}
 	fs.Func("connect", "NAME=HOST:PORT", func(s string) error {
@@ -154,6 +168,7 @@ func daemon(p *profile.Profile, args []string) error {
 	defer stop()
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	slog.SetDefault(log) // the LDAP library uses the standard log
 	node := &link.Node{
 		Signer:   signer,
 		Trusted:  p.Trusted,
@@ -203,24 +218,42 @@ func daemon(p *profile.Profile, args []string) error {
 			stop()
 		}
 	})
-	if *davAddr != "" {
-		chosen := false
-		fs.Visit(func(f *flag.Flag) { chosen = chosen || f.Name == "dav" })
-		ln, err := listenLocal(*davAddr)
-		switch {
-		case err != nil && chosen:
-			return fmt.Errorf("-dav: %w", err)
-		case err != nil: // such as another profile running
-			log.Warn("no calendars and contacts, choose another address with -dav", "err", err)
-		default:
-			pass, err := p.AppPassword()
-			if err != nil {
-				ln.Close()
-				return err
-			}
-			log.Info("calendars and contacts ready", "url", "http://"+ln.Addr().String()+"/")
-			wg.Go(func() { serveDAV(ctx, ln, (&dav.Server{Store: files, Log: log}).Handler(pass), log) })
+	pass, err := p.AppPassword()
+	if err != nil {
+		return err
+	}
+	// forPrograms starts a service for programs on this device.
+	forPrograms := func(option, addr string, serve func(net.Listener)) error {
+		if addr == "" {
+			return nil
 		}
+		chosen := false
+		fs.Visit(func(f *flag.Flag) { chosen = chosen || f.Name == option })
+		ln, err := listenLocal(addr)
+		if err != nil {
+			if chosen {
+				return fmt.Errorf("-%s: %w", option, err)
+			}
+			// Such as another profile running.
+			log.Warn("not available to programs, choose another address with -"+option, "err", err)
+			return nil
+		}
+		log.Info("ready for programs", "service", option, "addr", ln.Addr())
+		wg.Go(func() { serve(ln) })
+		return nil
+	}
+	err = errors.Join(
+		forPrograms("dav", *davAddr, func(ln net.Listener) {
+			serveDAV(ctx, ln, (&dav.Server{Store: files, Log: log}).Handler(pass), log)
+		}),
+		forPrograms("ldap", *ldapAddr, func(ln net.Listener) {
+			if err := (&ldap.Server{Store: files}).Serve(ln, pass, ctx.Done()); err != nil {
+				log.Error("ldap stopped", "err", err)
+			}
+		}),
+	)
+	if err != nil {
+		return err
 	}
 	if *listen != "" {
 		ln, err := t.Listen(ctx)
@@ -252,7 +285,10 @@ func daemon(p *profile.Profile, args []string) error {
 	return nil
 }
 
-const defaultDAV = "127.0.0.1:5233"
+const (
+	defaultDAV  = "127.0.0.1:5233"
+	defaultLDAP = "127.0.0.1:5389"
+)
 
 // listenLocal only accepts addresses that other devices cannot reach, because
 // the password is sent unencrypted.

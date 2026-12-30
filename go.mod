@@ -11,7 +11,9 @@ require (
 	github.com/emersion/go-webdav v0.8.2
 	github.com/epiclabs-io/diff3 v0.0.0-20260520111523-3b1669897fb1
 	github.com/fsnotify/fsnotify v1.10.1
+	github.com/glauth/ldap v0.0.0-20261226211036-a3afdd19db09
 	github.com/gliderlabs/ssh v0.3.9-0.20250127223818-909fa952d4e4
+	github.com/go-asn1-ber/asn1-ber v1.5.5
 	github.com/gofrs/flock v0.13.0
 	golang.org/x/crypto v0.62.0
 )
@@ -24,3 +26,5 @@ require (
 )
 
 replace github.com/emersion/go-vcard => ./third_party/go-vcard
+
+replace github.com/glauth/ldap => ./third_party/glauth-ldap
