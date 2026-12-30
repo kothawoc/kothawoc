@@ -2,7 +2,8 @@
 
 Private, peer-to-peer syncing between your own devices, with no central server.
 
-**Early version.** Devices can trust each other, link over Tor or TCP, and ping. Nothing is synced yet.
+**Early version.** Devices can trust each other, link over Tor, move to the local network when they
+share one, and ping. Nothing is synced yet.
 See `docs/phase-1-design.md` for the plan and `docs/CREDITS.md` for the projects this builds on.
 
 ## Build
@@ -29,6 +30,9 @@ Then on both:
 
 The first start over Tor can take several minutes, and each link often takes 30 seconds or more. "Not reachable yet" is
 normal while the other device is starting; it keeps trying. Look for `ping answered` in the output.
+
+If both devices are on the same local network, they then connect directly as well, shown as `via=lan`. A firewall may
+need to allow incoming connections on high ports on at least one of them. Use `run -lan=false` to turn this off.
 
 To try two devices on one machine, give each its own folder with `-profile`:
 

@@ -42,6 +42,8 @@ var (
 	ErrRefused = errors.New("refused by the other device")
 	// ErrDuplicate means the devices are already linked over this transport.
 	ErrDuplicate = errors.New("already linked")
+	// ErrNotLinked means there is no link to the device at the moment.
+	ErrNotLinked = errors.New("not linked to this device")
 )
 
 const (
@@ -123,6 +125,30 @@ func (n *Node) Links() []*Link {
 		out = append(out, l)
 	}
 	return out
+}
+
+// Open asks a device for a service over the best link to it. Tor is the
+// slowest, so it is used only when nothing else works.
+func (n *Node) Open(peer identity.ID, service string, extra []byte) (Channel, error) {
+	var direct, viaTor []*Link
+	for _, l := range n.Links() {
+		switch {
+		case l.Peer != peer:
+		case l.Via == "tor":
+			viaTor = append(viaTor, l)
+		default:
+			direct = append(direct, l)
+		}
+	}
+	err := ErrNotLinked
+	for _, l := range append(direct, viaTor...) {
+		var ch Channel
+		ch, err = l.Open(service, extra)
+		if err == nil || errors.Is(err, ErrRefused) {
+			return ch, err
+		}
+	}
+	return nil, err
 }
 
 // Linked reports whether there is a link to peer over the named transport.
@@ -270,15 +296,42 @@ func (n *Node) Connect(ctx context.Context, t Transport, peer identity.ID) (*Lin
 	return l, nil
 }
 
-// Serve accepts links from trusted devices until ctx ends or ln fails.
+// Serve accepts links from trusted devices until ctx ends or ln fails. It
+// closes the links it accepted when it returns.
 func (n *Node) Serve(ctx context.Context, via string, ln net.Listener) error {
+	srv := n.server(via, handshakeTimeout, n.Trusted)
+	stop := context.AfterFunc(ctx, func() { srv.Close() })
+	defer stop()
+	defer srv.Close()
+	err := srv.Serve(ln)
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return err
+}
+
+// ServeOne accepts links from one trusted device only, until ln is closed.
+// Unlike with Serve, links stay up after it returns.
+func (n *Node) ServeOne(via string, ln net.Listener, peer identity.ID, handshake time.Duration) {
+	srv := n.server(via, handshake, func(id identity.ID) bool { return id == peer && n.Trusted(id) })
+	for {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		go srv.HandleConn(c)
+	}
+}
+
+// server sets up the accepting side of the SSH protocol.
+func (n *Node) server(via string, handshake time.Duration, allowed func(identity.ID) bool) *ssh.Server {
 	type linkContextKey struct{}
-	srv := &ssh.Server{
+	return &ssh.Server{
 		HostSigners:      []ssh.Signer{n.Signer},
-		HandshakeTimeout: handshakeTimeout,
+		HandshakeTimeout: handshake,
 		PublicKeyHandler: func(_ ssh.Context, k ssh.PublicKey) bool {
 			id, err := identity.FromSSH(k)
-			return err == nil && n.Trusted(id)
+			return err == nil && allowed(id)
 		},
 		ConnectionFailedCallback: func(c net.Conn, err error) {
 			if !errors.Is(err, io.EOF) {
@@ -321,12 +374,4 @@ func (n *Node) Serve(ctx context.Context, via string, ln net.Listener) error {
 			},
 		},
 	}
-	stop := context.AfterFunc(ctx, func() { srv.Close() })
-	defer stop()
-	defer srv.Close()
-	err := srv.Serve(ln)
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
-	return err
 }

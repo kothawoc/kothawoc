@@ -1,7 +1,7 @@
 # Phase 1 design: the Self Group foundation (draft 3)
 
 Scope: `brief-pt-1-of-3.txt` plus later clarifications. Parts 2 and 3 have not been read or designed for.
-Status: step 1 of section 10 is built, along with Tor links from step 2. Everything else is design only. Code sources and licences are in `CREDITS.md`.
+Status: steps 1 and 2 of section 10 are built. Everything else is design only. Code sources and licences are in `CREDITS.md`.
 
 ## 1. Principles
 
@@ -137,22 +137,31 @@ type Transport interface {
 
 ### Moving to the LAN
 
+Built in `lan/`.
+
 ```
-   Device A                                       Device B
+   Device A (dialled over Tor)                    Device B
         |<============ trusted link over Tor =============>|
-        |----- open "lan@v1": my LAN addresses ----------->|
+        |----- open "lan@selfgroup.v1" ------------------->|
         |                                                  | opens a random high port
         |<---- my LAN addresses and that port -------------|
         |                                                  |
         |===== direct LAN connection =====================>|
         |<==== SSH: both prove their keys again ==========>|
-        |                                                  | closes the listening port
-        |<==== new channels use the LAN link =============>|
+        |----- done -------------------------------------->| closes the port
+        |                                                  |
+        |  If that fails, A opens a port and B connects:   |
+        |----- my LAN addresses and port ----------------->|
+        |<==== direct LAN connection ======================|
+        |<---- done, or no direct route -------------------|
 ```
 
-- Either device can ask. If one cannot be reached, for example because of a firewall, they swap roles and try again.
-- The port accepts only the expected device and closes after a short wait. If the LAN attempt fails, Tor carries on.
-- A session cannot move between sockets, so this is a second session. The Tor session can stay open as a fallback.
+- The port accepts only the expected device, only from this device's own networks, and closes afterwards.
+- Offered addresses are tried only if they are on one of the device's own networks, so a direct link never goes out
+  over the internet. Networks joined by a router are therefore not used yet.
+- The Tor link stays open. New channels prefer the direct link and fall back to Tor.
+- If the direct link drops, or never worked, A tries again after 30 seconds, then less often, up to every 5 minutes. It tries
+  at once if its own network changes.
 - **Limit:** with no internet there is no Tor, so two devices on the same LAN cannot find each other. Remembering
   the last address and port, or a manually entered address, could cover this later.
 
@@ -304,7 +313,7 @@ no global state. Each folder is locked while in use, and each profile needs its 
 ## 10. Proposed build order
 
 1. **(Done)** Git repository, licence checks, profiles, device keys, SSH links and channels, tested with fixed local addresses
-2. Tor **(done)**, then moving to the LAN
+2. **(Done)** Tor, then moving to the LAN
 3. Pairing, introductions and revocation
 4. Synced files: versions, merging, deletions, offline and conflict tests
 5. Calendars, todos, notes and contacts, then LDAP

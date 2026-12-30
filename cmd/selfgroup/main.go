@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"selfgroup/identity"
+	"selfgroup/lan"
 	"selfgroup/link"
 	"selfgroup/profile"
 	"selfgroup/transport/tcp"
@@ -32,6 +33,7 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
   peers                  list trusted devices
   run [options]          stay connected to trusted devices
       -tor=false         do not use Tor
+      -lan=false         do not move to the local network when possible
       -listen HOST:PORT  also accept direct TCP connections
       -connect NAME=HOST:PORT
                          also reach a device directly over TCP (repeatable)
@@ -102,14 +104,15 @@ func run(args []string) error {
 func daemon(p *profile.Profile, args []string) error {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	useTor := fs.Bool("tor", true, "use Tor")
+	useLAN := fs.Bool("lan", true, "link directly on the local network when possible")
 	listen := fs.String("listen", "", "TCP address to accept direct connections on")
-	direct := map[string]string{}
+	addrs := map[string]string{}
 	fs.Func("connect", "NAME=HOST:PORT", func(s string) error {
 		name, addr, ok := strings.Cut(s, "=")
 		if !ok {
 			return errors.New("expected NAME=HOST:PORT")
 		}
-		direct[name] = addr
+		addrs[name] = addr
 		return nil
 	})
 	fs.Parse(args)
@@ -139,11 +142,20 @@ func daemon(p *profile.Profile, args []string) error {
 		Trusted:  p.Trusted,
 		Log:      log,
 		Services: map[string]link.Handler{pingService: servePing},
-		OnLink:   func(l *link.Link) { ping(l, log) },
+	}
+	direct := &lan.Service{Node: node, Log: log}
+	if *useLAN {
+		node.Services[lan.Name] = direct.Handle
+	}
+	node.OnLink = func(l *link.Link) {
+		ping(l, log)
+		if *useLAN && l.Via == "tor" {
+			direct.Keep(ctx, l)
+		}
 	}
 
 	t := &tcp.Transport{ListenAddr: *listen}
-	for name, addr := range direct {
+	for name, addr := range addrs {
 		found := false
 		for _, q := range peers {
 			if q.Name == name {
@@ -167,9 +179,9 @@ func daemon(p *profile.Profile, args []string) error {
 		log.Info("listening", "addr", ln.Addr())
 		wg.Go(func() { node.Serve(ctx, t.Name(), ln) })
 	}
-	if len(direct) > 0 {
+	if len(addrs) > 0 {
 		wg.Go(func() {
-			keepLinked(ctx, node, t, log, func(q profile.Peer) bool { return direct[q.Name] != "" }, p)
+			keepLinked(ctx, node, t, log, func(q profile.Peer) bool { return addrs[q.Name] != "" }, p)
 		})
 	}
 	if *useTor {

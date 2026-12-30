@@ -258,3 +258,48 @@ func TestConnectStopsWithContext(t *testing.T) {
 		t.Fatal("did not stop promptly")
 	}
 }
+
+// named gives a transport another name.
+type named struct {
+	*tcp.Transport
+	name string
+}
+
+func (n named) Name() string { return n.name }
+
+func TestOpenPrefersDirectLink(t *testing.T) {
+	a, b := newDevice(t, 1, idOf(t, 2)), newDevice(t, 2, idOf(t, 1))
+	used := make(chan string, 1)
+	b.Services["which@v1"] = func(l *link.Link, _ link.Channel, _ []byte) { used <- l.Via }
+	if _, err := a.Open(b.id, "which@v1", nil); !errors.Is(err, link.ErrNotLinked) {
+		t.Fatalf("got %v, want ErrNotLinked", err)
+	}
+	links := map[string]*link.Link{}
+	for _, via := range []string{"tor", "lan"} {
+		ln, err := b.tcp.Listen(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		go b.ServeOne(via, ln, a.id, time.Second)
+		defer ln.Close()
+		a.tcp.SetAddr(b.id, ln.Addr().String())
+		l, err := a.Connect(t.Context(), named{a.tcp, via}, b.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer l.Close()
+		links[via] = l
+	}
+	for _, want := range []string{"lan", "tor"} {
+		ch, err := a.Open(b.id, "which@v1", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ch.Close()
+		if got := <-used; got != want {
+			t.Fatalf("used %s, want %s", got, want)
+		}
+		links["lan"].Close() // the second round must fall back to Tor
+		<-links["lan"].Done()
+	}
+}
