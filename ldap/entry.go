@@ -14,6 +14,7 @@ import (
 type entry struct {
 	dn    string
 	name  []string // the DN in a form that can be compared
+	path  string   // the contact's file, if it is one
 	attrs []*ldap.EntryAttribute
 }
 

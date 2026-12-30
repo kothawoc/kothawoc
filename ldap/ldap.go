@@ -1,5 +1,5 @@
-// Package ldap is a read-only LDAP view of the contacts in the store, for
-// programs that look up addresses that way.
+// Package ldap is an LDAP view of the contacts in the store, for programs that
+// look up addresses that way. Contacts can be deleted, but not added or edited.
 //
 //	dc=selfgroup
 //	  ou=<address book>
@@ -12,6 +12,8 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"crypto/subtle"
+	"errors"
+	"io/fs"
 	"net"
 	"path"
 	"slices"
@@ -50,6 +52,7 @@ func (s *Server) Serve(ln net.Listener, password string, stop <-chan struct{}) e
 	srv.MaxRequestSizeAuthenticated = 64 << 10
 	srv.BindFunc("", s)
 	srv.SearchFunc("", s)
+	srv.DeleteFunc("", s)
 	quit := make(chan bool)
 	srv.QuitChannel(quit)
 	go func() {
@@ -106,6 +109,31 @@ func (s *Server) Search(bound string, req ldap.SearchRequest, _ net.Conn) (ldap.
 	return ldap.ServerSearchResult{Entries: out, ResultCode: ldap.LDAPResultSuccess}, nil
 }
 
+// Delete removes one contact, on all devices. Whole address books are refused,
+// as LDAP requires for anything that is not empty.
+func (s *Server) Delete(bound, dn string, _ net.Conn) (ldap.LDAPResultCode, error) {
+	if bound == "" {
+		return ldap.LDAPResultInsufficientAccessRights, nil
+	}
+	name := parseDN(dn)
+	for _, e := range s.entries() {
+		if !slices.Equal(e.name, name) {
+			continue
+		}
+		if e.path == "" {
+			return ldap.LDAPResultNotAllowedOnNonLeaf, nil
+		}
+		switch err := s.Store.Remove(e.path, nil); {
+		case errors.Is(err, fs.ErrNotExist):
+			return ldap.LDAPResultNoSuchObject, nil
+		case err != nil:
+			return ldap.LDAPResultOperationsError, err
+		}
+		return ldap.LDAPResultSuccess, nil
+	}
+	return ldap.LDAPResultNoSuchObject, nil
+}
+
 func inScope(name, base []string, scope int) bool {
 	above := len(name) - len(base)
 	if above < 0 || !slices.Equal(name[above:], base) {
@@ -152,6 +180,9 @@ func (s *Server) entries() []*entry {
 			if card, err := vcard.NewDecoder(bytes.NewReader(b)).Decode(); err == nil {
 				id := strings.TrimSuffix(parts[2], ext)
 				c.entry = fromCard("uid="+escapeDN(id)+","+dn, id, card, now.Modified)
+				if c.entry != nil {
+					c.entry.path = r.Path
+				}
 			}
 		}
 		next[r.Path] = c

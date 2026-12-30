@@ -116,7 +116,7 @@ func run(args []string) error {
 		fmt.Printf(`Calendars, todos, notes and contacts (CalDAV and CardDAV)
   address    http://%s/
   user       %s
-Contacts, read only (LDAP)
+Contacts, to look up or delete (LDAP)
   address    ldap://%s/
   base DN    %s
   bind DN    %s

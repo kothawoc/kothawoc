@@ -110,6 +110,33 @@ func TestAccess(t *testing.T) {
 	}
 }
 
+func TestDelete(t *testing.T) {
+	e := start(t)
+	s := &Server{Store: e.store}
+	const bob = "uid=bob,ou=personal," + Base
+	for _, x := range []struct {
+		bound, dn string
+		want      ldap.LDAPResultCode
+	}{
+		{"", bob, ldap.LDAPResultInsufficientAccessRights},
+		{User, "ou=personal," + Base, ldap.LDAPResultNotAllowedOnNonLeaf},
+		{User, "uid=nobody,ou=personal," + Base, ldap.LDAPResultNoSuchObject},
+		{User, bob, ldap.LDAPResultSuccess},
+		{User, bob, ldap.LDAPResultNoSuchObject},
+		{User, `UID=zoe\,1, ou=personal,` + Base, ldap.LDAPResultSuccess},
+	} {
+		if got, err := s.Delete(x.bound, x.dn, nil); got != x.want || err != nil {
+			t.Errorf("%q deleting %q: got %d, %v", x.bound, x.dn, got, err)
+		}
+	}
+	if l := e.store.List("contacts/personal"); len(l) != 0 {
+		t.Errorf("left %v", l)
+	}
+	if l := e.store.List("contacts/work"); len(l) != 4 {
+		t.Errorf("deleted something else, left %v", l)
+	}
+}
+
 func TestSearch(t *testing.T) {
 	e := start(t)
 	c, err := e.dial(User, "secret")

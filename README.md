@@ -61,7 +61,7 @@ Address Book, Add CardDAV Address Book. Other CalDAV and CardDAV programs should
 Different changes to the same event or contact on two devices are combined. If both changed the same detail, the
 latest wins and the other version is saved in `self/.conflicts/`.
 
-Programs that only support LDAP can look up contacts that way, but not change them. In Thunderbird use CardDAV, or
+Programs that only support LDAP can look up and delete contacts that way, but not add or edit them. In Thunderbird use CardDAV, or
 choose New Address Book, Add LDAP Address Book, and enter the host `127.0.0.1`, port 5389, and the base DN and bind DN shown.
 
 Only programs on this device can connect. A second profile running at the same time needs its own addresses, such as

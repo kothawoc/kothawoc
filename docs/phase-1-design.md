@@ -123,7 +123,7 @@ App support for `VJOURNAL` is patchy and needs testing. An IMAP notes folder is 
 
 ### LDAP
 
-`ldap/` offers the same contacts, read only, at `ldap://127.0.0.1:5389/` under `dc=selfgroup`, with an `ou` for each address
+`ldap/` offers the same contacts, to look up or delete, at `ldap://127.0.0.1:5389/` under `dc=selfgroup`, with an `ou` for each address
 book. It uses the same password, and only this device can connect. CardDAV is the better choice where a program has both,
 because it can also make changes and work offline.
 
@@ -132,7 +132,8 @@ because it can also make changes and work offline.
 - Contacts are kept in memory once read, because programs search on every key press.
 - glauth/ldap shortened filters such as `a*b` to `a*`, and dropped the connection for text with brackets.
   `third_party/glauth-ldap` has a fix, which should be offered to that project.
-- Missing: photos, contact groups, a schema for programs that ask for one, and encryption (not needed on one device).
+- Every search and deletion needs the password. Without it, a program can only see that this is an LDAP server.
+- Missing: adding and editing (Thunderbird cannot do either over LDAP), photos, contact groups, a schema for programs that ask for one, and encryption (not needed on one device).
 
 ## 3. Mail
 
