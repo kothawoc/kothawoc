@@ -314,13 +314,13 @@ no global state. Each folder is locked while in use, and each profile needs its 
 
 1. **(Done)** Git repository, licence checks, profiles, device keys, SSH links and channels, tested with fixed local addresses
 2. **(Done)** Tor, then moving to the LAN
-3. Pairing, introductions and revocation
-4. Synced files: versions, merging, deletions, offline and conflict tests
-5. Calendars, todos, notes and contacts, then LDAP
-6. Mail, starting with the mox trial
+3. Synced files: versions, merging, deletions, offline and conflict tests
+4. Calendars, todos, notes and contacts, then LDAP
+5. Mail, starting with the mox trial
+6. QR pairing, introductions and revocation
 7. Android library, then the Qt GUI
 
-Until step 3, devices are trusted by copying public keys by hand. Tor comes early because pairing and LAN links both
+Until step 6, devices are trusted by copying public keys by hand. Tor comes early because LAN links and pairing both
 depend on it. It has not been tested on Android, behind a restrictive network, or between separate machines.
 
 ## 11. Decisions
