@@ -21,10 +21,13 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [glauth/ldap](https://github.com/glauth/ldap) | BSD-3-Clause | 2012 The Go Authors | LDAP protocol (`ldap`) | [a3afdd19db](https://github.com/glauth/ldap/tree/a3afdd19db09), with a fix: see the code log |
 | [mox](https://github.com/mjl-/mox) | MIT, with parts under MPL-2.0 | 2021 Mechiel Lukkien | Local IMAP server and its message store (`mail/moxserver`) | [774d3e0521](https://github.com/mjl-/mox/tree/774d3e0521c70a2298412cb9204decfcd95e58f2), unmodified |
 | [bstore](https://github.com/mjl-/bstore) | MIT | 2022 Mechiel Lukkien | Reading and changing mox's database (`mail/moxserver`) | v0.0.12 |
+| [go-imap](https://github.com/emersion/go-imap) | MIT | 2013 The Go-IMAP Authors; 2016 Proton Technologies AG; 2023 Simon Ser | Fetching mail (`mail/fetch`), and tests. Its server is the fallback for mox | [f882fa5249](https://github.com/emersion/go-imap/tree/f882fa52492f44fbc6a1e8986432f3d8b5f25257) |
+| [go-pop3](https://github.com/knadh/go-pop3) | MIT | 2021, Kailash Nadh | Fetching mail over POP3 (`mail/fetch`) | v1.0.2 |
+| [golang.org/x/term](https://cs.opensource.google/go/x/term) | BSD-3-Clause | 2009 The Go Authors | Asking for a password | See `go.mod` |
 
 Indirect: [go-shlex](https://github.com/anmitsu/go-shlex) (MIT, through gliderlabs/ssh), [rrule-go](https://github.com/teambition/rrule-go) (MIT, through go-ical), [asn1-ber](https://github.com/go-asn1-ber/asn1-ber) (MIT, through
 glauth/ldap), `golang.org/x/net` and
-`golang.org/x/sys` (BSD-3-Clause). mox brings in bbolt, xxhash, perks,
+`golang.org/x/sys` (BSD-3-Clause). go-imap and go-pop3 bring in go-message and go-sasl (MIT). mox brings in bbolt, xxhash, perks,
 sconf and xfmt (MIT), adns, autocert, flate, `golang.org/x/text` and protobuf (BSD-3-Clause), and Prometheus client
 libraries and golang_protobuf_extensions (Apache-2.0). The only MPL-2.0 part of mox is the Public Suffix List, a data file used
 unchanged. go-arti also links Arti and its Rust dependencies; their licence texts still need
@@ -34,9 +37,7 @@ collecting before any release.
 
 | Project | Licence | Copyright | Intended use | Version checked | Status |
 |---|---|---|---|---|---|
-| [go-imap](https://github.com/emersion/go-imap) | MIT | 2013 The Go-IMAP Authors; 2016 Proton Technologies AG; 2023 Simon Ser | Fetching mail; already used by the tests of `mail/moxserver` | [f882fa5249](https://github.com/emersion/go-imap/tree/f882fa52492f44fbc6a1e8986432f3d8b5f25257) | Planned |
 | [go-smtp](https://github.com/emersion/go-smtp) | MIT | 2010 The Go Authors; 2014 Gleez Technologies; 2016 emersion; 2016 Proton Technologies AG | Accepting and relaying mail | [eb903bcc09](https://github.com/emersion/go-smtp/tree/eb903bcc09670a2b04a7b5f210c29c465289df1a) | Planned |
-| [go-pop3](https://github.com/knadh/go-pop3) | MIT | 2021, Kailash Nadh | Fetching mail over POP3 | [50ad9a769b](https://github.com/knadh/go-pop3/tree/50ad9a769b158ef280997a03217ed32d4103b3ac) | Planned |
 | [go-qrcode](https://github.com/skip2/go-qrcode) | MIT | 2014 Tom Harwood | Pairing codes | [da1b656868](https://github.com/skip2/go-qrcode/tree/da1b6568686e89143e94f980a98bc2dbd5537f13) | Planned |
 | [truststore](https://github.com/smallstep/truststore) | Apache-2.0 | 2018 The truststore Authors; 2018 The mkcert Authors | Trusting certificates for local programs | [0a81611e0d](https://github.com/smallstep/truststore/tree/0a81611e0d1699b823092f8f6aa737d95d609a95) | Planned |
 

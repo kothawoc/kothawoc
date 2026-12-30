@@ -1,0 +1,276 @@
+package fetch
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/emersion/go-imap/v2"
+	"github.com/emersion/go-imap/v2/imapclient"
+	"github.com/emersion/go-sasl"
+
+	"selfgroup/mail"
+)
+
+const (
+	// idleFor is how long to wait for news before looking in every folder.
+	idleFor = 10 * time.Minute
+
+	headerBatch = 200
+	bodyBatch   = 50
+	bodyBytes   = 8 << 20
+)
+
+func (f *Fetcher) connect(ctx context.Context, a Account, news func()) (*imapclient.Client, error) {
+	conn, conf, err := f.dial(ctx, a)
+	if err != nil {
+		return nil, err
+	}
+	o := &imapclient.Options{TLSConfig: conf, UnilateralDataHandler: &imapclient.UnilateralDataHandler{
+		Mailbox: func(d *imapclient.UnilateralDataMailbox) {
+			if d.NumMessages != nil {
+				news()
+			}
+		},
+	}}
+	var c *imapclient.Client
+	if a.Security == "starttls" {
+		if c, err = imapclient.NewStartTLS(conn, o); err != nil {
+			conn.Close()
+			return nil, err
+		}
+	} else {
+		c = imapclient.New(conn, o)
+		if err := c.WaitGreeting(); err != nil {
+			c.Close()
+			return nil, err
+		}
+	}
+	if caps := c.Caps(); caps.Has(imap.CapLoginDisabled) || !caps.Has(imap.CapIMAP4rev1) && caps.Has(imap.AuthCap(sasl.Plain)) {
+		err = c.Authenticate(sasl.NewPlainClient("", a.User, a.password))
+	} else {
+		err = c.Login(a.User, a.password).Wait()
+	}
+	if err != nil {
+		c.Close()
+		var no *imap.Error
+		if errors.As(err, &no) && no.Type == imap.StatusResponseTypeNo && no.Code != imap.ResponseCodeUnavailable {
+			err = fmt.Errorf("%w: %w", errLogin, err)
+		}
+		return nil, err
+	}
+	return c, nil
+}
+
+func (f *Fetcher) imap(ctx context.Context, a Account, p *progress, log *slog.Logger) error {
+	news := make(chan struct{}, 1)
+	c, err := f.connect(ctx, a, func() {
+		select {
+		case news <- struct{}{}:
+		default:
+		}
+	})
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	defer context.AfterFunc(ctx, func() { c.Close() })()
+
+	for {
+		var failed error
+		// The first folder last, as that is the one to wait in.
+		for _, folder := range slices.Backward(a.Folders) {
+			select {
+			case <-news:
+			default:
+			}
+			if err := f.folder(c, a, folder, p, log); err != nil {
+				var no *imap.Error
+				if !errors.As(err, &no) {
+					return err // the connection is of no more use
+				}
+				failed = errors.Join(failed, fmt.Errorf("folder %s: %w", folder.Remote, err))
+			}
+		}
+		if failed != nil {
+			return failed
+		}
+		if !c.Caps().Has(imap.CapIdle) && !c.Caps().Has(imap.CapIMAP4rev2) {
+			return c.Logout().Wait() // keep comes back later
+		}
+		idle, err := c.Idle()
+		if err != nil {
+			return err
+		}
+		timer := time.NewTimer(min(idleFor, max(f.every(), time.Second)))
+		select {
+		case <-ctx.Done():
+		case <-c.Closed():
+			timer.Stop()
+			return errors.New("the server closed the connection")
+		case <-news:
+		case <-timer.C:
+		}
+		timer.Stop()
+		if err := errors.Join(idle.Close(), idle.Wait()); err != nil {
+			return err
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+	}
+}
+
+// folder fetches what is new in one folder.
+func (f *Fetcher) folder(c *imapclient.Client, a Account, folder Folder, p *progress, log *slog.Logger) error {
+	sel, err := c.Select(folder.Remote, &imap.SelectOptions{ReadOnly: true}).Wait()
+	if err != nil {
+		return err
+	}
+	pos := p.Folders[folder.Remote]
+	if pos.Validity != sel.UIDValidity || pos.Next == 0 {
+		pos = position{Validity: sel.UIDValidity, Next: 1}
+	}
+	if sel.NumMessages == 0 {
+		return nil
+	}
+	found, err := c.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{{{Start: imap.UID(pos.Next), Stop: 0}}}}, nil).Wait()
+	if err != nil {
+		return err
+	}
+	// "N:*" always includes the last message, even if that is before N.
+	uids := slices.DeleteFunc(found.AllUIDs(), func(u imap.UID) bool { return uint32(u) < pos.Next })
+	slices.Sort(uids)
+	added := 0
+	defer func() {
+		if added > 0 {
+			log.Info("fetched mail", "folder", folder.Local, "messages", added)
+		}
+	}()
+	for part := range slices.Chunk(uids, headerBatch) {
+		n, err := f.batch(c, a, folder, part, log)
+		added += n
+		if err != nil {
+			return err
+		}
+		pos.Next = uint32(part[len(part)-1]) + 1
+		p.Folders[folder.Remote] = pos
+		if err := f.save(a, p); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// batch fetches the messages that are not known yet. It looks at the headers
+// first, as another device may already have fetched them.
+func (f *Fetcher) batch(c *imapclient.Client, a Account, folder Folder, uids []imap.UID, log *slog.Logger) (added int, err error) {
+	header := &imap.FetchItemBodySection{Specifier: imap.PartSpecifierHeader, Peek: true}
+	list, err := c.Fetch(imap.UIDSetNum(uids...), &imap.FetchOptions{
+		UID: true, Flags: true, InternalDate: true, RFC822Size: true, BodySection: []*imap.FetchItemBodySection{header},
+	}).Collect()
+	if err != nil {
+		return 0, err
+	}
+	type item struct {
+		key string
+		*imapclient.FetchMessageBuffer
+	}
+	var want []item
+	for _, m := range list {
+		if !slices.Contains(uids, m.UID) {
+			continue // news about another message
+		}
+		h := m.FindBodySection(header)
+		if len(strings.TrimSpace(string(h))) == 0 {
+			h = fmt.Appendf(nil, "no header %d %d", m.InternalDate.Unix(), m.RFC822Size)
+		}
+		key := a.key(folder.Remote, h)
+		if f.Files.Known(key) {
+			continue
+		}
+		if m.RFC822Size > largest {
+			log.Warn("message too large, left on the server", "folder", folder.Remote, "bytes", m.RFC822Size)
+			continue
+		}
+		want = append(want, item{key, m})
+	}
+	whole := &imap.FetchItemBodySection{Peek: true}
+	for len(want) > 0 {
+		n, size := 0, int64(0)
+		byUID := map[imap.UID]item{}
+		var set imap.UIDSet
+		for n < len(want) && n < bodyBatch && (n == 0 || size+want[n].RFC822Size <= bodyBytes) {
+			size += want[n].RFC822Size
+			byUID[want[n].UID] = want[n]
+			set.AddNum(want[n].UID)
+			n++
+		}
+		want = want[n:]
+		bodies, err := c.Fetch(set, &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{whole}}).Collect()
+		if err != nil {
+			return added, err
+		}
+		for _, b := range bodies {
+			m, ok := byUID[b.UID]
+			content := b.FindBodySection(whole)
+			if !ok || content == nil {
+				continue
+			}
+			delete(byUID, b.UID)
+			flags := make([]string, len(m.Flags))
+			for i, fl := range m.Flags {
+				flags[i] = string(fl)
+			}
+			ok, err := mail.Deliver(f.Files, m.key, content, mail.State{Folder: folder.Local, Flags: flags, Received: m.InternalDate})
+			if err != nil {
+				return added, err
+			}
+			if ok {
+				added++
+			}
+		}
+		if len(byUID) > 0 {
+			// Deleted meanwhile, or the server failed. Look again to find out.
+			left, err := c.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{set}}, nil).Wait()
+			if err != nil {
+				return added, err
+			}
+			for _, u := range left.AllUIDs() {
+				if _, ok := byUID[u]; ok {
+					return added, fmt.Errorf("the server did not send message %d", u)
+				}
+			}
+		}
+	}
+	return added, nil
+}
+
+func (f *Fetcher) checkIMAP(ctx context.Context, a Account) (out []string, err error) {
+	c, err := f.connect(ctx, a, func() {})
+	if err != nil {
+		return nil, err
+	}
+	defer c.Close()
+	defer context.AfterFunc(ctx, func() { c.Close() })()
+	list, err := c.List("", "*", nil).Collect()
+	if err != nil {
+		return nil, err
+	}
+	for _, l := range list {
+		if slices.Contains(l.Attrs, imap.MailboxAttrNoSelect) || slices.Contains(l.Attrs, imap.MailboxAttrNonExistent) {
+			continue
+		}
+		s, err := c.Status(l.Mailbox, &imap.StatusOptions{NumMessages: true}).Wait()
+		if err != nil || s.NumMessages == nil {
+			out = append(out, l.Mailbox)
+			continue
+		}
+		out = append(out, fmt.Sprintf("%s (%d messages)", l.Mailbox, *s.NumMessages))
+	}
+	return out, c.Logout().Wait()
+}

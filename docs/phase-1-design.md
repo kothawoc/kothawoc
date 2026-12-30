@@ -30,7 +30,7 @@ in use, and so is `mail/`, except the outbox; the other folders are still a plan
 `-- self/                                 synced between the user's own devices
     |-- members/<device-id>               name, who introduced it, revoked or not
     |-- config/<service>/                 server settings
-    |-- secrets/<account>                 mail credentials
+    |-- secrets/<service>/                mail credentials
     |-- calendars/<collection>/           events, todos and notes, one .ics file each
     |-- contacts/<collection>/            one .vcf file each (also the LDAP view)
     |-- mail/<account>/                   messages, their state, and the outbox
@@ -195,7 +195,22 @@ doubled; mox against the same checks over IMAP; ten sudden stops; and Thunderbir
 10 s, the second device had everything in 26 s, one flag crossed in 0.2 s, and memory was about 73 MB.
 What is left to do is in `TODO.md`.
 
-**Fetching and sending.** `go-imap` for IMAP accounts, `go-pop3` for POP3, `go-smtp` to send through existing providers.
+**Fetching** (`mail/fetch`) copies mail from IMAP and POP3 accounts, and never changes them. Accounts are in `config/mail/`,
+passwords in `secrets/mail/`, both synced, so any device can fetch.
+
+- **Several devices fetch the same mail.** A message is named after its account, folder and headers, not the server's
+  numbering. Each device creates exactly the same first version of it (`store.Import`). Whatever was done with it since
+  counts as newer, so a device that was off does not bring back what was moved or deleted elsewhere.
+- Headers are looked at first. A message another device already brought is not downloaded again.
+- IMAP servers tell when there is new mail in the first folder (IDLE). Everything is also checked at least every 5
+  minutes.
+- TLS is required, except to 127.0.0.1. After a refused login it waits 30 minutes, as accounts can get locked.
+
+Tested on 2026-12-30 with mox as the provider and two devices: 1,500 messages with four sudden stops while fetching, a device
+that was off, and a provider that went away; also a test IMAP server with TLS and STARTTLS, and a small POP3 one. Not
+tried with a real provider.
+
+**Sending** is next: `go-smtp`, through the existing providers.
 
 ## 4. Transport interface
 
@@ -402,7 +417,7 @@ no global state. Each folder is locked while in use, and each profile needs its 
 2. **(Done)** Tor, then moving to the LAN
 3. **(Done)** Synced files: versions, deletions, conflicts and offline changes
 4. **(Done)** Calendars, todos, notes and contacts, including merging separate edits, and LDAP
-5. **(Next)** Mail. Done: synced mail and the local IMAP server. Next: fetching, then sending and signing. TLS for local
+5. **(Next)** Mail. Done: synced mail, the local IMAP server and fetching. Next: sending and signing. TLS for local
    programs can be added at any point
 6. QR pairing, introductions and revocation
 7. Android library, then the Qt GUI

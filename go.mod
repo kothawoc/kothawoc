@@ -8,6 +8,7 @@ require (
 	github.com/bounce-chat/go-arti v0.0.0-00010101000000-000000000000
 	github.com/emersion/go-ical v0.0.0-20261223184706-a50ced66ec10
 	github.com/emersion/go-imap/v2 v2.0.0-beta.10.0.20261227115829-f882fa52492f
+	github.com/emersion/go-sasl v0.0.0-20241020182733-b788ff22d5a6
 	github.com/emersion/go-vcard v0.1.0
 	github.com/emersion/go-webdav v0.8.2
 	github.com/epiclabs-io/diff3 v0.0.0-20260520111523-3b1669897fb1
@@ -16,8 +17,10 @@ require (
 	github.com/gliderlabs/ssh v0.3.9-0.20250127223818-909fa952d4e4
 	github.com/go-asn1-ber/asn1-ber v1.5.5
 	github.com/gofrs/flock v0.13.0
+	github.com/knadh/go-pop3 v1.0.2
 	github.com/mjl-/mox v0.0.19-0.20261224171911-774d3e0521c7
 	golang.org/x/crypto v0.62.0
+	golang.org/x/term v0.49.0
 	xmjl.nl/bstore v0.0.12
 )
 
@@ -26,7 +29,6 @@ require (
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.2.0 // indirect
 	github.com/emersion/go-message v0.18.2 // indirect
-	github.com/emersion/go-sasl v0.0.0-20241020182733-b788ff22d5a6 // indirect
 	github.com/matttproud/golang_protobuf_extensions/v2 v2.0.0 // indirect
 	github.com/mjl-/adns v0.0.0-20260809141028-22f885debe71 // indirect
 	github.com/mjl-/autocert v0.0.0-20260807073006-86291c3fc55e // indirect

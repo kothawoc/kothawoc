@@ -85,6 +85,10 @@ func Open(dir string, addr *net.TCPAddr, password string) (_ *Server, err error)
 	); err != nil {
 		return nil, err
 	}
+	// Only meant for mox's own tests, but on unless switched off. It ends the
+	// process if a message file is left over from a crash, which is harmless.
+	store.CheckConsistencyOnClose = false
+	store.MsgFilesPerDirShiftSet(13) // as mox itself does
 	log := mlog.New("selfgroup", nil)
 	ctx := context.Background()
 	if errs := moxconfig.LoadConfig(ctx, log, false, false); len(errs) > 0 {

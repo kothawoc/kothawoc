@@ -219,3 +219,35 @@ func TestRandomMerges(t *testing.T) {
 	}
 	t.Logf("%d of %d histories needed no conflict copy; %d copies in all", clean, rounds, copies)
 }
+
+func TestImportedEverywhere(t *testing.T) {
+	a, b, c := newDev(t, 1), newDev(t, 2), newDev(t, 3)
+	when := time.UnixMilli(1e12)
+	add := func(d *dev, p string) bool {
+		t.Helper()
+		ok, err := d.Import(p, []byte("same"), when)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	for _, p := range []string{"deleted", "changed", "kept"} {
+		if !add(a, p) || add(a, p) {
+			t.Fatal("import once")
+		}
+	}
+	a.del("deleted")
+	a.edit("changed", "new")
+	if add(a, "deleted") || !a.Known("deleted") || a.Known("other") {
+		t.Fatal("a deleted file is still known")
+	}
+	// The others were away and import the same later.
+	for _, d := range []*dev{b, c} {
+		for _, p := range []string{"deleted", "changed", "kept"} {
+			add(d, p)
+		}
+	}
+	settleAll(t, a, b, c)
+	same(t, a, b, c)
+	expect(t, c, map[string]string{"changed": "new", "kept": "same"})
+}

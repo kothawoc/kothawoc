@@ -32,6 +32,18 @@ With 2 or 3 the server could read messages from the synced files, so that each i
 - Only one mail server per process, as mox keeps its settings in global variables.
 - Try more than 4,000 messages, Android, and a slow link.
 
+### Fetching
+
+- Try it with real providers.
+- OAuth, which Outlook.com and some others need.
+- Passwords are synced unencrypted. A choice to keep one on a single device could be added.
+- If a message is deleted on one device, while another that was off fetches it with a mark set at the provider (such as
+  read), it comes back. A change beats a deletion.
+- An option to fetch only recent mail, and one to fetch through Tor.
+- Moving, reading and deleting are not sent back to the provider.
+- Messages over 100 MB are left there, with a warning.
+- Deleted mail is recognised by the remembered deletions, so those cannot simply be cleaned up later.
+
 ## Everything else
 
 - Deletions are remembered for good, and cannot be undone.

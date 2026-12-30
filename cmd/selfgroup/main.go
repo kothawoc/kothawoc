@@ -23,12 +23,14 @@ import (
 	"time"
 
 	"selfgroup/dav"
+	"selfgroup/disk"
 	"selfgroup/filesync"
 	"selfgroup/identity"
 	"selfgroup/lan"
 	"selfgroup/ldap"
 	"selfgroup/link"
 	"selfgroup/mail"
+	"selfgroup/mail/fetch"
 	"selfgroup/mail/moxserver"
 	"selfgroup/pim"
 	"selfgroup/profile"
@@ -43,6 +45,18 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
   trust 'KEY' [NAME]     trust another device, using the key its "id" shows
   peers                  list trusted devices
   apps                   show how mail, calendar and contact programs can connect
+  mail                   list the accounts that mail is fetched from
+  mail add [options] NAME USER HOST[:PORT]
+                         fetch from another account; asks for the password.
+                         Nothing is changed or deleted there. The account and
+                         its password are synced to your devices, unencrypted
+      -pop3              use POP3 instead of IMAP
+      -starttls          start unencrypted, then switch to TLS (IMAP)
+      -plain             no encryption, only for 127.0.0.1
+      -folder REMOTE[=LOCAL]
+                         fetch this folder (repeatable, IMAP; default INBOX)
+  mail check NAME        log in and list the folders, fetch nothing
+  mail remove NAME       stop fetching; mail that was fetched stays
   run [options]          stay connected to trusted devices and sync the
                          "self" folder in the profile
       -tor=false         do not use Tor
@@ -53,6 +67,7 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
                          device only (default 127.0.0.1:5389, "" for none)
       -imap HOST:PORT    where mail programs connect, on this device only
                          (default 127.0.0.1:5143, "" for none)
+      -fetch=false       do not fetch mail on this device
       -listen HOST:PORT  also accept direct TCP connections
       -connect NAME=HOST:PORT
                          also reach a device directly over TCP (repeatable)
@@ -85,7 +100,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "trust", "peers", "apps", "run":
+	case "id", "trust", "peers", "apps", "mail", "run":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -133,6 +148,8 @@ The addresses may differ if run was given -imap, -dav or -ldap.
 
 password     %s
 `, defaultIMAP, moxserver.User, defaultDAV, dav.User, defaultLDAP, ldap.Base, ldap.User, pass)
+	case "mail":
+		return mailCommand(p, args)
 	case "run":
 		return daemon(p, args)
 	}
@@ -146,6 +163,7 @@ func daemon(p *profile.Profile, args []string) error {
 	davAddr := fs.String("dav", defaultDAV, "local address for calendar and contact programs")
 	ldapAddr := fs.String("ldap", defaultLDAP, "local address for looking up contacts")
 	imapAddr := fs.String("imap", defaultIMAP, "local address for mail programs")
+	fetching := fs.Bool("fetch", true, "fetch mail from other accounts")
 	listen := fs.String("listen", "", "TCP address to accept direct connections on")
 	addrs := map[string]string{}
 	fs.Func("connect", "NAME=HOST:PORT", func(s string) error {
@@ -269,6 +287,19 @@ func daemon(p *profile.Profile, args []string) error {
 	)
 	if err != nil {
 		return err
+	}
+	if *fetching {
+		progress, err := disk.Plain(filepath.Join(p.Dir, "sync"))
+		if err != nil {
+			return err
+		}
+		defer progress.Close()
+		done := make(chan struct{})
+		wg.Go(func() {
+			defer close(done)
+			(&fetch.Fetcher{Files: files, Progress: progress, Log: log}).Run(ctx)
+		})
+		defer func() { stop(); <-done }()
 	}
 	if *listen != "" {
 		ln, err := t.Listen(ctx)

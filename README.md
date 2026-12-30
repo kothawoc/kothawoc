@@ -4,7 +4,7 @@ Private, peer-to-peer syncing between your own devices, with no central server.
 
 **Early version.** Devices can trust each other, link over Tor, move to the local network when they
 share one, and keep a folder of files the same on each. Ordinary programs can use the calendars, todos, notes,
-contacts and mail in it. Mail cannot be fetched or sent yet. Keep backups: this is new code.
+contacts and mail in it. Mail can be fetched from other accounts, but not sent yet. Keep backups: this is new code.
 See `docs/phase-1-design.md` for the plan, `docs/TODO.md` for known gaps and `docs/CREDITS.md` for the projects this builds on.
 
 ## Build
@@ -73,8 +73,24 @@ While `run` is going, mail programs on the same device can read and file mail th
 server, user name and password. Choose no encryption: the connection stays on this device. Folders, flags, moves and
 deletions are the same on all your devices.
 
-Fetching mail from your existing accounts, and sending, are not there yet. For now mail gets in by copying it
-there with a mail program. Only Thunderbird has been tried. A second profile needs its own address: `run -imap 127.0.0.1:5144`.
+Sending is not there yet. Only Thunderbird has been tried. A second profile needs its own address: `run -imap 127.0.0.1:5144`.
+
+### Fetching from other accounts
+
+    bin/selfgroup mail add work ann@example.org imap.example.org
+    bin/selfgroup mail check work
+
+This asks for the password, then logs in and lists the folders without fetching anything. While `run` is going, all mail in the
+inbox is copied, and new mail as it arrives. Add folders with `-folder 'Sent Items=Sent'` (then also `-folder INBOX`). For POP3 add `-pop3`.
+
+- **Nothing changes at the provider.** Mail is not deleted or marked as read there, and what you do with it here is not
+  sent back. Some providers do their own thing after POP3 access; check their settings.
+- **The account and password are synced** to all your devices and stored unencrypted in `self/`. Every running device fetches;
+  a message is still stored once. Use `run -fetch=false` on a device that should not.
+- **Many providers need an app password**, made in their settings. Those that only accept their own login page (OAuth), such as
+  Outlook.com, do not work yet.
+- **Connections go directly** to the provider, not through Tor.
+- Only tested with local test servers so far, not with any real provider.
 
 ## Files in a profile
 

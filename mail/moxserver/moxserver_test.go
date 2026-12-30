@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -183,4 +185,16 @@ func TestServer(t *testing.T) {
 		t.Error("second server:", err)
 	}
 	mailtest.Run(t, s, program{addr.String()})
+
+	// A file left over from a crash must not matter.
+	left := s.acc.MessagePath(1 << 20)
+	if err := errors.Join(os.MkdirAll(filepath.Dir(left), 0o700), os.WriteFile(left, []byte("x"), 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if _, err := (program{addr.String()}).View(); err != nil {
+			t.Error(err)
+		}
+	}
+	os.Remove(left)
 }

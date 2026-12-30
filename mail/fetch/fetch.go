@@ -1,0 +1,241 @@
+package fetch
+
+import (
+	"context"
+	"crypto/tls"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"log/slog"
+	"math/rand/v2"
+	"net"
+	"path"
+	"reflect"
+	"strings"
+	"sync"
+	"time"
+
+	"selfgroup/disk"
+	"selfgroup/mail"
+	"selfgroup/store"
+)
+
+// Fetcher fetches for all accounts.
+type Fetcher struct {
+	Files *store.Store
+	// Progress is a folder for how far each account has been read. It only
+	// saves time: known messages are recognised without it.
+	Progress disk.FS
+	Log      *slog.Logger
+	// Every is how often to look. Default 5 minutes. Most IMAP servers also
+	// tell at once when there is new mail in the first folder.
+	Every time.Duration
+	TLS   *tls.Config // for tests
+}
+
+const (
+	largest   = 100 << 20 // bytes; larger messages are left where they are
+	quiet     = 2 * time.Minute
+	loginWait = 30 * time.Minute // repeated wrong passwords can lock an account
+)
+
+var errLogin = errors.New("login refused")
+
+// Run fetches until ctx ends, also for accounts that are added or changed.
+func (f *Fetcher) Run(ctx context.Context) {
+	type running struct {
+		Account
+		stop func()
+	}
+	now := map[string]running{}
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	warned := map[string]string{}
+	for {
+		changed := f.Files.Changed()
+		want := map[string]Account{}
+		for _, r := range f.Files.List(configs) {
+			name, ok := strings.CutSuffix(path.Base(r.Path), ".json")
+			if !ok || path.Dir(r.Path) != configs {
+				continue
+			}
+			a, err := load(name, func(p string) ([]byte, error) {
+				b, _, err := f.Files.Read(p)
+				return b, err
+			})
+			msg := fmt.Sprint(err)
+			if err != nil && warned[name] != msg {
+				f.Log.Warn("cannot use mail account", "account", name, "err", err)
+			}
+			warned[name] = msg
+			if err == nil {
+				want[name] = a
+			}
+		}
+		for name, r := range now {
+			if a, ok := want[name]; !ok || !reflect.DeepEqual(a, r.Account) {
+				r.stop()
+				delete(now, name)
+			}
+		}
+		for name, a := range want {
+			if _, ok := now[name]; !ok {
+				actx, stop := context.WithCancel(ctx)
+				now[name] = running{a, stop}
+				wg.Go(func() { f.keep(actx, a) })
+			}
+		}
+		select {
+		case <-ctx.Done():
+			for _, r := range now {
+				r.stop()
+			}
+			return
+		case <-changed:
+			wait(ctx, time.Second) // an account is two files
+		}
+	}
+}
+
+func wait(ctx context.Context, d time.Duration) {
+	select {
+	case <-ctx.Done():
+	case <-time.After(d):
+	}
+}
+
+func (f *Fetcher) every() time.Duration {
+	if f.Every > 0 {
+		return f.Every
+	}
+	return 5 * time.Minute
+}
+
+// keep fetches for one account again and again.
+func (f *Fetcher) keep(ctx context.Context, a Account) {
+	log := f.Log.With("account", a.Name)
+	const first = 15 * time.Second
+	pause := first
+	for ctx.Err() == nil {
+		began := time.Now()
+		err := f.session(ctx, a, log)
+		if ctx.Err() != nil {
+			return
+		}
+		next := f.every()
+		if err != nil {
+			if time.Since(began) > 5*time.Minute {
+				pause = first // it worked for a while
+			}
+			next = pause
+			pause = min(pause*2, 15*time.Minute)
+			if errors.Is(err, errLogin) {
+				next = loginWait
+			}
+			log.Warn("cannot fetch mail, will try again", "in", next, "err", err)
+		} else {
+			pause = first
+		}
+		// The random part stops devices asking at the same moment.
+		wait(ctx, next+rand.N(next/10+1))
+	}
+}
+
+func (f *Fetcher) session(ctx context.Context, a Account, log *slog.Logger) error {
+	p, err := f.load(a)
+	if err != nil {
+		return err
+	}
+	if a.Protocol == "pop3" {
+		return f.pop3(ctx, a, p, log)
+	}
+	return f.imap(ctx, a, p, log)
+}
+
+// Check logs in and describes what is there, without fetching anything.
+func Check(ctx context.Context, a Account) ([]string, error) {
+	f := &Fetcher{}
+	if a.Protocol == "pop3" {
+		return f.checkPOP3(ctx, a)
+	}
+	return f.checkIMAP(ctx, a)
+}
+
+// dial connects, with TLS if that comes first.
+func (f *Fetcher) dial(ctx context.Context, a Account) (net.Conn, *tls.Config, error) {
+	host, _, err := net.SplitHostPort(a.Server)
+	if err != nil {
+		return nil, nil, err
+	}
+	conf := &tls.Config{}
+	if f.TLS != nil {
+		conf = f.TLS.Clone()
+	}
+	conf.ServerName = host
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	var conn net.Conn
+	if a.Security == "tls" {
+		conn, err = (&tls.Dialer{Config: conf}).DialContext(ctx, "tcp", a.Server)
+	} else {
+		conn, err = (&net.Dialer{}).DialContext(ctx, "tcp", a.Server)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return &limited{conn}, conf, nil
+}
+
+// limited never waits forever for a server that has gone away.
+type limited struct{ net.Conn }
+
+func (c *limited) SetReadDeadline(t time.Time) error {
+	if t.IsZero() {
+		t = time.Now().Add(idleFor + quiet)
+	}
+	return c.Conn.SetReadDeadline(t)
+}
+
+// progress is how far an account has been read.
+type progress struct {
+	Folders map[string]position `json:"folders,omitempty"` // IMAP
+	Seen    map[string]bool     `json:"seen,omitempty"`    // POP3: the server's message IDs
+}
+
+type position struct {
+	Validity uint32 `json:"validity"`
+	Next     uint32 `json:"next"`
+}
+
+func progressFile(a Account) string { return "fetched-" + a.id() + ".json" }
+
+func (f *Fetcher) load(a Account) (*progress, error) {
+	p := &progress{}
+	b, err := disk.ReadFile(f.Progress, progressFile(a))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	if err == nil && json.Unmarshal(b, p) != nil {
+		p = &progress{} // damaged; starting again is safe
+	}
+	if p.Folders == nil {
+		p.Folders = map[string]position{}
+	}
+	if p.Seen == nil {
+		p.Seen = map[string]bool{}
+	}
+	return p, nil
+}
+
+func (f *Fetcher) save(a Account, p *progress) error {
+	b, err := json.Marshal(p)
+	if err != nil {
+		return err
+	}
+	return put(f.Progress, ".", progressFile(a), b)
+}
+
+func (a Account) key(remote string, header []byte) string {
+	return mail.Incoming(a.source()+"\n"+remote, header)
+}

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"selfgroup/disk"
+	"selfgroup/identity"
 )
 
 const (
@@ -290,6 +291,45 @@ func (s *Store) Write(p string, b []byte, allow func(*Record) error) (Record, er
 		return Record{}, err
 	}
 	return r, s.replace(tmp, r)
+}
+
+// origin stands for "no device in particular" in versions. It is not a usable
+// key.
+var origin = identity.ID(sha256.Sum256([]byte("selfgroup: the same on every device")))
+
+// Known reports whether there is, or ever was, a file at p.
+func (s *Store) Known(p string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.index[p] != nil
+}
+
+// Import creates a file that other devices may create too, from the same
+// outside source. If they do so with the same content and time, it is the same
+// version, not a separate change. So whatever any device did with the file
+// since, such as deleting it, counts as newer. Import does nothing and reports
+// false if the file is or was already known.
+func (s *Store) Import(p string, b []byte, modified time.Time) (bool, error) {
+	if err := checkPath(p); err != nil {
+		return false, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, err := s.prepare(p, nil); err != nil || s.index[p] != nil {
+		return false, err
+	}
+	r := Record{
+		Path: p, Hash: sha256.Sum256(b), Size: int64(len(b)),
+		By: origin, Version: Version{origin: 1}, Modified: modified.UnixMilli(),
+	}
+	if err := s.clearParents(p); err != nil {
+		return false, err
+	}
+	tmp, err := s.saveTemp(bytes.NewReader(b), r)
+	if err != nil {
+		return false, err
+	}
+	return true, s.replace(tmp, r)
 }
 
 // Remove deletes a file. allow works as in Write.
