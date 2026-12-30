@@ -1,0 +1,64 @@
+
+
+I have updated the prompts to include the Windows and macOS targets in Phase 3. I also added a specific **Licensing and Modularization** requirement. This ensures the AI designs the system as a permissive core library (MIT) that is imported by a separate GUI layer (GPL), preventing the GPL license of Qt from "leaking" into the core logic and allowing other developers to build their own permissive implementations.
+
+***
+
+### Prompt 1: Phase 1 (The "Self Group" Foundation)
+
+**Prompt for Claude:**
+
+I am architecting a decentralized, local-first, privacy-focused synchronization ecosystem in Go. The goal is a permissive-license alternative to KDE Connect, functioning as a private, peer-to-peer productivity network without central servers. This is fundamentally a **state-synchronization app** for a single identity across multiple nodes, which then extends to sharing data with other identities.
+
+**Licensing and Modularization Strategy:**
+The project must be split into a strict modular architecture. The **Core Logic** (identity, transport, CRDT synchronization, and protocol adapters) must be developed under a permissive license (e.g., MIT). The **GUI layer** (implemented in Qt) will be a separate consumer of the core library. This ensures that the core logic remains available for other permissive implementations, even though the final GUI binary may be GPL.
+
+**The Technical Stack (Strictly permissive libraries):**
+Use the following repositories as the primary reference for implementation. Analyze their patterns and use them for direct usage, modification, or rewriting—whichever is the fastest path to a working implementation.
+
+- **Transport Routing:** `github.com/bounce-chat/go-arti` (Tor Onion Services).
+- **Distributed State:** `sr.ht/~sircmpwn/tokidoki` (CRDT-backed eventually consistent database).
+- **Mail Orchestration:** `github.com/mjl-/mox` (for SMTP/IMAP logic).
+- **Low-level Mail/Data:** `github.com/emersion/go-imap`, `github.com/emersion/go-smtp`, `github.com/emersion/go-vcard`, and `github.com/emersion/go-ical`.
+- **Protocol Glue:** `codeberg.org/emersion/hydroxide` (as the mandatory pattern for mapping protocol commands to the underlying data store).
+- **Identity/Auth:** SSH-style public key authentication and channel multiplexing.
+
+**Client Targets:**
+- **Android:** Go core (via gomobile) integrating with native ContentProviders.
+- **Linux Desktop:** Qt-based GUI.
+- **Linux Headless:** System daemon.
+
+**Core Architectural Requirements:**
+1. **Transport Layering:** The system must treat SSH as the primary session and identity layer. Tor (`go-arti`) and LAN TCP are interchangeable routing backends that feed into the SSH session. Implement a `Transport` interface that abstracts whether the underlying connection is a Tor circuit or a direct socket.
+2. **Symmetric Peer Model:** Do not use a Client/Server dichotomy. Once an SSH tunnel is established, either peer must be able to initiate a channel request for synchronization, port tunneling, or notifications, and the other peer must be able to accept/deny those requests.
+3. **Identity-Based Networking:** The public key is the sole identifier. Tor v3 onion addresses are derived directly from the public key. 
+4. **Trust Bootstrapping:** Initial matchmaking uses QR codes. For non-camera devices, a QR code contains the `.onion` address and a one-time secret.
+5. **Consistency:** All data uses an eventually consistent model with Last-Write-Wins (LWW) and logical clocks via `tokidoki`.
+6. **The "Self Group" Boundary:** Define a special replication boundary containing the public keys of all nodes owned by the user. This boundary governs the sync of private data and server configurations.
+7. **Mail System of Record (Internal):**
+    - Treat SMTP/IMAP as network interfaces to the `tokidoki` store.
+    - **Signed Objects:** Every mail object in the store must include the raw content, a sanitized version (subject lines stripped of gateway tags like `[External]` or `[Scanned]`), and an identity block.
+    - **Identity Signing:** Implement a signing layer that injects the sender's public key into a custom header. The signature must cover the body and the `From`, `To`, `Date`, and `Subject` fields to prevent metadata tampering.
+8. **External Client Integration (The Importers):**
+    - **IMAP/POP3 Fetchers:** Implement logic to connect to external providers, pull mail, sanitize it, and inject it into the `tokidoki` store.
+    - **Authorized SMTP Relaying:** Integrate with external SMTP gateways to send mail using existing credentials.
+9. **Calendar/Contacts Core:** Use `tokidoki` CalDAV/CardDAV servers, modified to support multiple named collections per account.
+10. **Identity Core:** A thin LDAP server layer acting as a read/write view of the `tokidoki` address book.
+
+**Current Priority Task: Phase 1 Deliverables**
+Please provide:
+
+1. **Data Model:** A proposed hierarchy for `tokidoki` that handles the "Self" group, signed/sanitized mail objects, and named collections for CalDAV/CardDAV.
+2. **Transport Interface:** A Go snippet showing the `Transport` interface and how it abstracts the shift from Tor to LAN TCP while maintaining the SSH session.
+3. **Symmetric SSH Flow:** A concise ASCII sequence diagram of the peer-to-peer handshake, including how either side can open new channels for different services.
+4. **Bootstrapping Flow:** An ASCII sequence diagram of the QR-code-to-SSH-handshake process.
+5. **Architecture Map:** An ASCII map showing the interaction between `mox`, `tokidoki`, `go-arti`, and the three client types.
+
+**Constraints:**
+- NO GPL/AGPL libraries in the Core Logic.
+- NO central coordinators.
+- Optimize for high latency during circuit establishment (Tor), ensuring the UI remains non-blocking.
+- Use ASCII for all diagrams.
+
+***
+

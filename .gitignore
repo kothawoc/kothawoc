@@ -1,0 +1,4 @@
+/bin/
+/profiles/
+# Claude Code installer, not part of this project
+/install.sh

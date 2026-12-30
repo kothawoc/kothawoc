@@ -1,0 +1,295 @@
+// Command selfgroup links devices that trust each other. This is an early
+// version: it connects and pings, and does not sync anything yet.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"math/rand/v2"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"selfgroup/identity"
+	"selfgroup/link"
+	"selfgroup/profile"
+	"selfgroup/transport/tcp"
+	"selfgroup/transport/tor"
+)
+
+const usage = `usage: selfgroup [-profile DIR] COMMAND
+
+  id                     show this device's public key and onion address
+  trust 'KEY' [NAME]     trust another device, using the key its "id" shows
+  peers                  list trusted devices
+  run [options]          stay connected to trusted devices
+      -tor=false         do not use Tor
+      -listen HOST:PORT  also accept direct TCP connections
+      -connect NAME=HOST:PORT
+                         also reach a device directly over TCP (repeatable)
+`
+
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "selfgroup:", err)
+		os.Exit(1)
+	}
+}
+
+func defaultProfile() string {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "profile"
+	}
+	return filepath.Join(dir, "selfgroup", "default")
+}
+
+func run(args []string) error {
+	top := flag.NewFlagSet("selfgroup", flag.ExitOnError)
+	top.Usage = func() { fmt.Fprint(os.Stderr, usage) }
+	dir := top.String("profile", defaultProfile(), "profile folder")
+	top.Parse(args)
+	args = top.Args()
+	if len(args) == 0 {
+		top.Usage()
+		os.Exit(2)
+	}
+	cmd, args := args[0], args[1:]
+	switch cmd {
+	case "id", "trust", "peers", "run":
+	default:
+		return fmt.Errorf("unknown command %q", cmd)
+	}
+	p, err := profile.Open(*dir)
+	if err != nil {
+		return err
+	}
+	switch cmd {
+	case "id":
+		fmt.Println(p.ID)
+		fmt.Println(p.ID.Onion())
+	case "trust":
+		if len(args) == 0 {
+			return errors.New("trust needs a key")
+		}
+		peer, err := profile.ParsePeer(strings.Join(args, " "))
+		if err != nil {
+			return err
+		}
+		return p.Trust(peer)
+	case "peers":
+		peers, err := p.Peers()
+		if err != nil {
+			return err
+		}
+		for _, q := range peers {
+			fmt.Printf("%s\t%s\t%s\n", q.Name, q.ID.Fingerprint(), q.ID.Onion())
+		}
+	case "run":
+		return daemon(p, args)
+	}
+	return nil
+}
+
+func daemon(p *profile.Profile, args []string) error {
+	fs := flag.NewFlagSet("run", flag.ExitOnError)
+	useTor := fs.Bool("tor", true, "use Tor")
+	listen := fs.String("listen", "", "TCP address to accept direct connections on")
+	direct := map[string]string{}
+	fs.Func("connect", "NAME=HOST:PORT", func(s string) error {
+		name, addr, ok := strings.Cut(s, "=")
+		if !ok {
+			return errors.New("expected NAME=HOST:PORT")
+		}
+		direct[name] = addr
+		return nil
+	})
+	fs.Parse(args)
+	if fs.NArg() > 0 {
+		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
+	}
+
+	unlock, err := p.Lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	signer, err := p.Signer()
+	if err != nil {
+		return err
+	}
+	peers, err := p.Peers()
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	node := &link.Node{
+		Signer:   signer,
+		Trusted:  p.Trusted,
+		Log:      log,
+		Services: map[string]link.Handler{pingService: servePing},
+		OnLink:   func(l *link.Link) { ping(l, log) },
+	}
+
+	t := &tcp.Transport{ListenAddr: *listen}
+	for name, addr := range direct {
+		found := false
+		for _, q := range peers {
+			if q.Name == name {
+				t.SetAddr(q.ID, addr)
+				found = true
+			}
+		}
+		if !found {
+			return fmt.Errorf("-connect: no trusted device is named %q", name)
+		}
+	}
+
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	defer stop() // runs before wg.Wait, also when returning an error
+	if *listen != "" {
+		ln, err := t.Listen(ctx)
+		if err != nil {
+			return err
+		}
+		log.Info("listening", "addr", ln.Addr())
+		wg.Go(func() { node.Serve(ctx, t.Name(), ln) })
+	}
+	if len(direct) > 0 {
+		wg.Go(func() {
+			keepLinked(ctx, node, t, log, func(q profile.Peer) bool { return direct[q.Name] != "" }, p)
+		})
+	}
+	if *useTor {
+		tr, err := tor.Open(filepath.Join(p.Dir, "tor"), p.Key)
+		if err != nil {
+			return err
+		}
+		defer tr.Close()
+		// Tor is slow to start, so nothing else waits for it.
+		wg.Go(func() {
+			if err := runTor(ctx, node, tr, p, log); err != nil && ctx.Err() == nil {
+				log.Error("tor stopped", "err", err)
+			}
+		})
+	}
+	<-ctx.Done()
+	return nil
+}
+
+func runTor(ctx context.Context, node *link.Node, tr *tor.Transport, p *profile.Profile, log *slog.Logger) error {
+	last := -1
+	err := tr.Bootstrap(ctx, func(s tor.Status) {
+		if s.Progress != last {
+			last = s.Progress
+			log.Info("tor starting", "percent", s.Progress, "status", s.Summary, "problem", s.Problem)
+		}
+	})
+	if err != nil {
+		return err
+	}
+	ln, err := tr.Listen(ctx)
+	if err != nil {
+		return err
+	}
+	log.Info("tor ready", "address", p.ID.Onion())
+	go keepLinked(ctx, node, tr, log, func(profile.Peer) bool { return true }, p)
+	return node.Serve(ctx, tr.Name(), ln)
+}
+
+// keepLinked keeps trying to link to every trusted device that want accepts,
+// including ones added while running.
+func keepLinked(ctx context.Context, node *link.Node, t link.Transport, log *slog.Logger, want func(profile.Peer) bool, p *profile.Profile) {
+	started := map[identity.ID]bool{}
+	for {
+		peers, err := p.Peers()
+		if err != nil {
+			log.Error("cannot read trusted devices", "err", err)
+		}
+		for _, q := range peers {
+			if want(q) && !started[q.ID] {
+				started[q.ID] = true
+				go keepOne(ctx, node, t, log.With("name", q.Name, "via", t.Name()), q.ID)
+			}
+		}
+		if !sleep(ctx, 5*time.Second) {
+			return
+		}
+	}
+}
+
+func keepOne(ctx context.Context, node *link.Node, t link.Transport, log *slog.Logger, peer identity.ID) {
+	const first, most = 2 * time.Second, 2 * time.Minute
+	wait := first
+	for ctx.Err() == nil {
+		if node.Linked(peer, t.Name()) || !node.Trusted(peer) {
+			wait = first
+			sleep(ctx, first)
+			continue
+		}
+		dctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		_, err := node.Connect(dctx, t, peer)
+		cancel()
+		if err == nil || errors.Is(err, link.ErrDuplicate) {
+			continue
+		}
+		if ctx.Err() == nil {
+			log.Info("not reachable yet", "retry", wait, "err", err)
+		}
+		// The random part stops two devices retrying in step.
+		sleep(ctx, wait+rand.N(wait/2))
+		wait = min(wait*2, most)
+	}
+}
+
+func sleep(ctx context.Context, d time.Duration) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(d):
+		return true
+	}
+}
+
+// The ping service sends back what it receives. It shows that either side can
+// open a channel.
+const pingService = "ping@selfgroup.v1"
+
+func servePing(_ *link.Link, ch link.Channel, _ []byte) {
+	io.Copy(ch, io.LimitReader(ch, 1024))
+}
+
+func ping(l *link.Link, log *slog.Logger) {
+	log = log.With("peer", l.Peer.Fingerprint(), "via", l.Via)
+	start := time.Now()
+	ch, err := l.Open(pingService, nil)
+	if err != nil {
+		select {
+		case <-l.Done(): // ended, often because it was a duplicate
+		case <-time.After(time.Second):
+			log.Warn("ping failed", "err", err)
+		}
+		return
+	}
+	defer ch.Close()
+	const msg = "ping"
+	ch.Write([]byte(msg))
+	ch.CloseWrite()
+	if b, err := io.ReadAll(io.LimitReader(ch, 1024)); err != nil || string(b) != msg {
+		log.Warn("ping failed", "got", string(b), "err", err)
+		return
+	}
+	log.Info("ping answered", "took", time.Since(start).Round(time.Millisecond))
+}

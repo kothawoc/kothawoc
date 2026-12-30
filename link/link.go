@@ -1,0 +1,331 @@
+// Package link connects two devices over SSH. Once a link is up neither side
+// is the server: both use the same methods to open channels, and both decide
+// which services they answer.
+package link
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"sync"
+	"time"
+
+	"github.com/gliderlabs/ssh"
+	gossh "golang.org/x/crypto/ssh"
+
+	"selfgroup/identity"
+)
+
+// Transport moves bytes. It proves nothing about who is at the other end; the
+// SSH layer above it does that.
+type Transport interface {
+	Name() string // "tcp", "tor"
+	// Dial connects to a device. It can take a minute over Tor and must stop
+	// when ctx ends.
+	Dial(ctx context.Context, peer identity.ID) (net.Conn, error)
+	Listen(ctx context.Context) (net.Listener, error)
+}
+
+// Channel is a two-way stream for one use of one service.
+type Channel = gossh.Channel
+
+// Handler serves one channel opened by the other device. The channel is closed
+// when it returns. extra is whatever the opener sent with the request.
+type Handler func(l *Link, ch Channel, extra []byte)
+
+var (
+	// ErrRefused means the other device does not offer the service. The link
+	// is still usable.
+	ErrRefused = errors.New("refused by the other device")
+	// ErrDuplicate means the devices are already linked over this transport.
+	ErrDuplicate = errors.New("already linked")
+)
+
+const (
+	helloRequest     = "hello@selfgroup.v1"
+	keepaliveRequest = "keepalive@selfgroup.v1"
+	handshakeTimeout = 60 * time.Second
+)
+
+// Node is this device's end of all its links. Set the fields before use.
+type Node struct {
+	Signer gossh.Signer
+	// Trusted decides who may connect, in either direction.
+	Trusted func(identity.ID) bool
+	// Services maps a name such as "ping@v1" to its handler. Anything else is
+	// refused.
+	Services map[string]Handler
+	// OnLink, if set, is called in its own goroutine for each new link.
+	OnLink func(*Link)
+	Log    *slog.Logger
+	// Keepalive is how often to check that the other device is there. A link
+	// that misses one for twice as long is closed. Default 30 seconds.
+	Keepalive time.Duration
+
+	mu    sync.Mutex
+	links map[linkKey]*Link
+}
+
+type linkKey struct {
+	peer identity.ID
+	via  string
+}
+
+// Link is a live connection to a trusted device.
+type Link struct {
+	Peer identity.ID
+	Via  string // transport name
+	// Outgoing records who dialled. It only matters for removing duplicates.
+	Outgoing bool
+
+	conn gossh.Conn
+	done chan struct{}
+}
+
+// Open asks the other device for a service.
+func (l *Link) Open(service string, extra []byte) (Channel, error) {
+	ch, reqs, err := l.conn.OpenChannel(service, extra)
+	if err != nil {
+		var refused *gossh.OpenChannelError
+		if errors.As(err, &refused) {
+			return nil, fmt.Errorf("%s: %w: %s", service, ErrRefused, refused.Message)
+		}
+		return nil, fmt.Errorf("%s: %w", service, err)
+	}
+	go gossh.DiscardRequests(reqs)
+	return ch, nil
+}
+
+func (l *Link) Close() error { return l.conn.Close() }
+
+// Done is closed when the link has ended.
+func (l *Link) Done() <-chan struct{} { return l.done }
+
+func (n *Node) id() (identity.ID, error) { return identity.FromSSH(n.Signer.PublicKey()) }
+
+func (n *Node) log() *slog.Logger {
+	if n.Log == nil {
+		return slog.New(slog.DiscardHandler)
+	}
+	return n.Log
+}
+
+// Links returns the current links.
+func (n *Node) Links() []*Link {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	out := make([]*Link, 0, len(n.links))
+	for _, l := range n.links {
+		out = append(out, l)
+	}
+	return out
+}
+
+// Linked reports whether there is a link to peer over the named transport.
+func (n *Node) Linked(peer identity.ID, via string) bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.links[linkKey{peer, via}] != nil
+}
+
+// add registers a link, or returns ErrDuplicate if an existing one is better.
+func (n *Node) add(l *Link) error {
+	self, err := n.id()
+	if err != nil {
+		return err
+	}
+	key := linkKey{l.Peer, l.Via}
+	n.mu.Lock()
+	if old := n.links[key]; old != nil {
+		// If both devices dialled at once, both keep the link dialled by the
+		// device with the lower ID, so they agree without asking. If the same
+		// device dialled again, its old link must be dead: use the new one.
+		selfLower := string(self[:]) < string(l.Peer[:])
+		if old.Outgoing != l.Outgoing && old.Outgoing == selfLower {
+			n.mu.Unlock()
+			return ErrDuplicate
+		}
+		defer old.Close()
+	}
+	if n.links == nil {
+		n.links = map[linkKey]*Link{}
+	}
+	n.links[key] = l
+	n.mu.Unlock()
+
+	go n.watch(key, l)
+	if n.OnLink != nil {
+		go n.OnLink(l)
+	}
+	return nil
+}
+
+// watch checks the link is alive and forgets it when it ends.
+func (n *Node) watch(key linkKey, l *Link) {
+	log := n.log().With("peer", l.Peer.Fingerprint(), "via", l.Via)
+	log.Info("link up", "outgoing", l.Outgoing)
+	go func() {
+		l.conn.Wait()
+		close(l.done)
+	}()
+	every := n.Keepalive
+	if every <= 0 {
+		every = 30 * time.Second
+	}
+	tick := time.NewTicker(every)
+	defer tick.Stop()
+	for alive := true; alive; {
+		select {
+		case <-l.done:
+			alive = false
+		case <-tick.C:
+			timer := time.AfterFunc(2*every, func() {
+				log.Warn("no reply, closing link")
+				l.Close()
+			})
+			l.conn.SendRequest(keepaliveRequest, true, nil)
+			timer.Stop()
+		}
+	}
+	n.mu.Lock()
+	if n.links[key] == l {
+		delete(n.links, key)
+	}
+	n.mu.Unlock()
+	log.Info("link down")
+}
+
+// serve answers one request for a service.
+func (n *Node) serve(l *Link, nc gossh.NewChannel) {
+	h := n.Services[nc.ChannelType()]
+	if h == nil {
+		nc.Reject(gossh.UnknownChannelType, "unknown service")
+		return
+	}
+	ch, reqs, err := nc.Accept()
+	if err != nil {
+		return
+	}
+	defer ch.Close()
+	go gossh.DiscardRequests(reqs)
+	h(l, ch, nc.ExtraData())
+}
+
+// Connect dials a trusted device and links to it.
+func (n *Node) Connect(ctx context.Context, t Transport, peer identity.ID) (*Link, error) {
+	if !n.Trusted(peer) {
+		return nil, errors.New("not a trusted device")
+	}
+	nc, err := t.Dial(ctx, peer)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, handshakeTimeout)
+	defer cancel()
+	stop := context.AfterFunc(ctx, func() { nc.Close() })
+	fail := func(err error) (*Link, error) {
+		nc.Close()
+		return nil, errors.Join(ctx.Err(), err)
+	}
+
+	conn, chans, reqs, err := gossh.NewClientConn(nc, t.Name(), &gossh.ClientConfig{
+		User:              "device",
+		Auth:              []gossh.AuthMethod{gossh.PublicKeys(n.Signer)},
+		HostKeyAlgorithms: []string{gossh.KeyAlgoED25519},
+		HostKeyCallback:   gossh.FixedHostKey(peer.SSH()),
+	})
+	if err != nil {
+		return fail(err)
+	}
+	l := &Link{Peer: peer, Via: t.Name(), Outgoing: true, conn: conn, done: make(chan struct{})}
+	go func() {
+		for r := range reqs {
+			r.Reply(r.Type == keepaliveRequest, nil)
+		}
+	}()
+	go func() {
+		for c := range chans {
+			go n.serve(l, c)
+		}
+	}()
+	// The listening side registers the link when it gets this, which also
+	// tells us it is ready.
+	ok, _, err := conn.SendRequest(helloRequest, true, nil)
+	if err != nil {
+		return fail(err)
+	}
+	if !ok {
+		return fail(ErrDuplicate)
+	}
+	if !stop() {
+		return fail(errors.New("timed out"))
+	}
+	if err := n.add(l); err != nil {
+		return fail(err)
+	}
+	return l, nil
+}
+
+// Serve accepts links from trusted devices until ctx ends or ln fails.
+func (n *Node) Serve(ctx context.Context, via string, ln net.Listener) error {
+	type linkContextKey struct{}
+	srv := &ssh.Server{
+		HostSigners:      []ssh.Signer{n.Signer},
+		HandshakeTimeout: handshakeTimeout,
+		PublicKeyHandler: func(_ ssh.Context, k ssh.PublicKey) bool {
+			id, err := identity.FromSSH(k)
+			return err == nil && n.Trusted(id)
+		},
+		ConnectionFailedCallback: func(c net.Conn, err error) {
+			if !errors.Is(err, io.EOF) {
+				n.log().Info("connection refused", "via", via, "from", c.RemoteAddr(), "reason", err)
+			}
+		},
+		RequestHandlers: map[string]ssh.RequestHandler{
+			helloRequest: func(c ssh.Context, _ *ssh.Server, _ *gossh.Request) (bool, []byte) {
+				if c.Value(linkContextKey{}) != nil {
+					return false, nil // already said hello
+				}
+				k, _ := c.Value(ssh.ContextKeyPublicKey).(ssh.PublicKey)
+				conn, _ := c.Value(ssh.ContextKeyConn).(*gossh.ServerConn)
+				if k == nil || conn == nil {
+					return false, nil
+				}
+				id, err := identity.FromSSH(k)
+				if err != nil {
+					return false, nil
+				}
+				l := &Link{Peer: id, Via: via, conn: conn, done: make(chan struct{})}
+				if n.add(l) != nil {
+					return false, nil
+				}
+				c.SetValue(linkContextKey{}, l)
+				return true, nil
+			},
+			keepaliveRequest: func(ssh.Context, *ssh.Server, *gossh.Request) (bool, []byte) {
+				return true, nil
+			},
+		},
+		ChannelHandlers: map[string]ssh.ChannelHandler{
+			"default": func(_ *ssh.Server, _ *gossh.ServerConn, nc gossh.NewChannel, c ssh.Context) {
+				l, _ := c.Value(linkContextKey{}).(*Link)
+				if l == nil {
+					nc.Reject(gossh.Prohibited, "no hello")
+					return
+				}
+				n.serve(l, nc)
+			},
+		},
+	}
+	stop := context.AfterFunc(ctx, func() { srv.Close() })
+	defer stop()
+	defer srv.Close()
+	err := srv.Serve(ln)
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return err
+}

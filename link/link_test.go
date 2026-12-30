@@ -1,0 +1,260 @@
+package link_test
+
+import (
+	"context"
+	"crypto/ed25519"
+	"errors"
+	"io"
+	"net"
+	"testing"
+	"time"
+
+	gossh "golang.org/x/crypto/ssh"
+
+	"selfgroup/identity"
+	"selfgroup/link"
+	"selfgroup/transport/tcp"
+)
+
+type device struct {
+	*link.Node
+	id    identity.ID
+	tcp   *tcp.Transport
+	links chan *link.Link
+}
+
+func echo(_ *link.Link, ch link.Channel, _ []byte) { io.Copy(ch, ch) }
+
+func newDevice(t *testing.T, seed byte, trusts ...identity.ID) *device {
+	t.Helper()
+	s := make([]byte, ed25519.SeedSize)
+	s[0] = seed
+	signer, err := gossh.NewSignerFromKey(ed25519.NewKeyFromSeed(s))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := identity.FromSSH(signer.PublicKey())
+	d := &device{id: id, tcp: &tcp.Transport{ListenAddr: "127.0.0.1:0"}, links: make(chan *link.Link, 16)}
+	d.Node = &link.Node{
+		Signer: signer,
+		Trusted: func(p identity.ID) bool {
+			for _, q := range trusts {
+				if p == q {
+					return true
+				}
+			}
+			return false
+		},
+		Services: map[string]link.Handler{"echo@v1": echo},
+		OnLink:   func(l *link.Link) { d.links <- l },
+	}
+	return d
+}
+
+func idOf(t *testing.T, seed byte) identity.ID { return newDevice(t, seed).id }
+
+func (d *device) listen(t *testing.T) string {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	ln, err := d.tcp.Listen(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() { d.Serve(ctx, "tcp", ln); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	return ln.Addr().String()
+}
+
+func next(t *testing.T, d *device) *link.Link {
+	t.Helper()
+	select {
+	case l := <-d.links:
+		return l
+	case <-time.After(5 * time.Second):
+		t.Fatal("no link")
+		return nil
+	}
+}
+
+func checkEcho(t *testing.T, l *link.Link) {
+	t.Helper()
+	ch, err := l.Open("echo@v1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch.Write([]byte("hello"))
+	ch.CloseWrite()
+	if b, err := io.ReadAll(ch); string(b) != "hello" || err != nil {
+		t.Fatalf("got %q, %v", b, err)
+	}
+}
+
+func pair(t *testing.T) (a, b *device) {
+	a, b = newDevice(t, 1, idOf(t, 2)), newDevice(t, 2, idOf(t, 1))
+	a.tcp.SetAddr(b.id, b.listen(t))
+	b.tcp.SetAddr(a.id, a.listen(t))
+	return
+}
+
+func TestBothSidesOpenAndRefuse(t *testing.T) {
+	a, b := pair(t)
+	if _, err := a.Connect(t.Context(), a.tcp, b.id); err != nil {
+		t.Fatal(err)
+	}
+	la, lb := next(t, a), next(t, b)
+	if la.Peer != b.id || lb.Peer != a.id || !la.Outgoing || lb.Outgoing {
+		t.Fatal("wrong link details")
+	}
+	for _, l := range []*link.Link{la, lb} {
+		checkEcho(t, l)
+		if _, err := l.Open("clipboard@v1", nil); !errors.Is(err, link.ErrRefused) {
+			t.Fatalf("got %v, want ErrRefused", err)
+		}
+		checkEcho(t, l) // a refusal must not harm the link
+	}
+}
+
+func TestStrangersAreRefused(t *testing.T) {
+	b := newDevice(t, 2, idOf(t, 1))
+	addr := b.listen(t)
+
+	stranger := newDevice(t, 3, b.id)
+	stranger.tcp.SetAddr(b.id, addr)
+	if _, err := stranger.Connect(t.Context(), stranger.tcp, b.id); err == nil {
+		t.Error("stranger was accepted")
+	}
+	// The right address with the wrong device behind it.
+	a := newDevice(t, 1, idOf(t, 4))
+	a.tcp.SetAddr(idOf(t, 4), addr)
+	if _, err := a.Connect(t.Context(), a.tcp, idOf(t, 4)); err == nil {
+		t.Error("accepted the wrong device")
+	}
+	// Never dial a device we do not trust.
+	a.tcp.SetAddr(b.id, addr)
+	if _, err := a.Connect(t.Context(), a.tcp, b.id); err == nil {
+		t.Error("dialled an untrusted device")
+	}
+	if len(b.Links()) != 0 {
+		t.Error("a refused connection became a link")
+	}
+}
+
+func waitFor(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+		if ok() {
+			return
+		}
+	}
+	t.Fatal("timed out waiting for " + what)
+}
+
+func TestSimultaneousDialLeavesOneLink(t *testing.T) {
+	for range 20 {
+		a, b := pair(t)
+		done := make(chan struct{}, 2)
+		go func() { a.Connect(t.Context(), a.tcp, b.id); done <- struct{}{} }()
+		go func() { b.Connect(t.Context(), b.tcp, a.id); done <- struct{}{} }()
+		<-done
+		<-done
+		// Both must settle on the same, working link.
+		waitFor(t, "one shared link", func() bool {
+			la, lb := a.Links(), b.Links()
+			return len(la) == 1 && len(lb) == 1 && la[0].Outgoing != lb[0].Outgoing
+		})
+		checkEcho(t, a.Links()[0])
+		checkEcho(t, b.Links()[0])
+	}
+}
+
+func TestReconnectReplacesOldLink(t *testing.T) {
+	a, b := pair(t)
+	first, err := a.Connect(t.Context(), a.tcp, b.id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := a.Connect(t.Context(), a.tcp, b.id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-first.Done()
+	checkEcho(t, second)
+	waitFor(t, "one link each", func() bool { return len(a.Links()) == 1 && len(b.Links()) == 1 })
+}
+
+func TestLinkEndIsNoticed(t *testing.T) {
+	a, b := pair(t)
+	l, err := a.Connect(t.Context(), a.tcp, b.id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Close()
+	waitFor(t, "both sides to forget the link", func() bool { return !a.Linked(b.id, "tcp") && !b.Linked(a.id, "tcp") })
+}
+
+// stallable stops delivering data without closing, like a lost network.
+type stallable struct {
+	net.Conn
+	stalled chan struct{}
+}
+
+func (s stallable) Read(p []byte) (int, error) {
+	n, err := s.Conn.Read(p)
+	select {
+	case <-s.stalled:
+		if err == nil {
+			return s.Read(p) // drop it
+		}
+	default:
+	}
+	return n, err
+}
+
+type stallTransport struct {
+	*tcp.Transport
+	stalled chan struct{}
+}
+
+func (s stallTransport) Dial(ctx context.Context, p identity.ID) (net.Conn, error) {
+	c, err := s.Transport.Dial(ctx, p)
+	return stallable{c, s.stalled}, err
+}
+
+func TestKeepaliveClosesDeadLink(t *testing.T) {
+	a, b := pair(t)
+	a.Keepalive = 50 * time.Millisecond
+	tr := stallTransport{a.tcp, make(chan struct{})}
+	l, err := a.Connect(t.Context(), tr, b.id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(300 * time.Millisecond) // several keepalives
+	checkEcho(t, l)
+	close(tr.stalled)
+	select {
+	case <-l.Done():
+	case <-time.After(3 * time.Second):
+		t.Fatal("dead link was not closed")
+	}
+}
+
+func TestConnectStopsWithContext(t *testing.T) {
+	// Accepts connections but never speaks SSH.
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	a := newDevice(t, 1, idOf(t, 2))
+	a.tcp.SetAddr(idOf(t, 2), ln.Addr().String())
+	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if _, err := a.Connect(ctx, a.tcp, idOf(t, 2)); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("got %v", err)
+	}
+	if time.Since(start) > 3*time.Second {
+		t.Fatal("did not stop promptly")
+	}
+}

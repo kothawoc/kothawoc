@@ -1,0 +1,325 @@
+# Phase 1 design: the Self Group foundation (draft 3)
+
+Scope: `brief-pt-1-of-3.txt` plus later clarifications. Parts 2 and 3 have not been read or designed for.
+Status: step 1 of section 10 is built, along with Tor links from step 2. Everything else is design only. Code sources and licences are in `CREDITS.md`.
+
+## 1. Principles
+
+- **A device is its key.** The device's public key is its identity, and its Tor address comes from that key.
+- **Links are peer to peer.** Once connected, neither side is the server. Each service gets its own channel.
+- **Refuse by default.** Unknown devices are rejected unless a pairing code is being shown. Unknown services
+  are refused without dropping the link.
+- **Files are the truth.** Synced data is ordinary files. Databases are only local copies that can be rebuilt.
+- **Reuse first.** Search for suitable code before writing each part, and record it in `CREDITS.md`.
+- **Park, don't discard.** Ideas set aside go in section 9 with the reason.
+- **Core is MIT.** No GPL or AGPL code. Unmodified MPL-2.0 dependencies are accepted, because MPL covers only its own
+  files. The GUI is a separate program. Linux and Android come first, but
+  portable choices are preferred where they cost nothing.
+
+## 2. Data model
+
+```
+self/                                synced between the user's own devices
+|-- members/<device-id>              name, who introduced it, revoked or not (signed)
+|-- config/<service>/                server settings
+|-- secrets/<account>                mail credentials
+|-- calendars/<collection>/          events, todos and notes, one .ics file each
+|-- contacts/<collection>/           one .vcf file each (also the LDAP view)
+|-- mail/<account>/
+|   |-- messages/<id>.eml            exactly as received, never changed
+|   |-- state/<id>                   mailbox and flags
+|   `-- outbox/<id>                  waiting to send, and which device sends it
+|-- .versions/                       one small version record per file
+|-- .history/                        recent versions, used for merging
+`-- .conflicts/                      losing versions, kept so they can be restored
+
+local/                               never synced
+|-- device key
+|-- mox mail store                   rebuilt from self/mail
+`-- search indexes, sync progress
+```
+
+One file per item matches the existing "vdir" convention for calendars and contacts, used by tools such as
+vdirsyncer. File names are encoded so that they are safe on every platform. Secrets and the device
+key need protection at rest; the method is not decided yet.
+
+### Version record
+
+```
+path, content hash, deleted marker
+version    one counter per device that has changed the file, e.g. {laptop: 3, phone: 1}
+modified   time and device
+signature  by the device that made the change
+```
+
+Comparing the counters shows whether one version simply follows another or both changed separately. A
+timestamp alone cannot show that.
+
+### When devices meet
+
+| Situation | Result |
+|---|---|
+| Only one side changed the file | Take the newer version |
+| Both changed it, in different places | Three-way merge against the last shared version |
+| Both changed the same detail | Latest wins; the other goes to `.conflicts/` |
+| One deleted it, one edited it | Keep the edit, record the conflict |
+| The last shared version is no longer available | Latest wins; the other goes to `.conflicts/` |
+
+Rules that make this safe:
+
+- **Merging must be repeatable.** Given the same inputs, every device must produce the same bytes. Otherwise two
+  devices that merge the same conflict create another one.
+- **Merge by meaning.** Calendar and contact files merge property by property. Long text, such as a note
+  body, can merge by line. No existing library for this was found, so this part is ours to write.
+- **Deletions are remembered** until every current member has seen them. A device that is gone for good must be
+  revoked, or it holds up the cleanup.
+- **Bad clocks.** Time only decides true conflicts. Dates far in the future are not trusted.
+
+### Todos and notes
+
+Both use CalDAV, like events: todos are `VTODO` and notes are `VJOURNAL`. `go-ical` reads and writes both, and
+`go-webdav` lets a collection say which types it accepts. If none are listed, it advertises events only, so our storage
+must list them. Calendar creation in tokidoki is unfinished (`panic("TODO")`), so that is also ours to add.
+
+App support for `VJOURNAL` is patchy and needs testing. An IMAP notes folder is a possible addition.
+
+## 3. Mail
+
+- **Stored as received.** Tags such as `[External]` stay in the stored and displayed message.
+- **Signing.** The sending device signs with its own key: a version label, `From`, `To`, `Date`, `Subject` and a
+  hash of the body. The label stops a mail signature being reused in another protocol.
+- **Checking.** Known gateway tags are removed from a temporary copy of the subject. The signer applies
+  the same rule before signing, so a subject that really begins with a tag still verifies.
+- **Limits.** A gateway that changes the body, for example by adding a footer, breaks the signature. This is
+  shown as "changed", not hidden.
+- **Master key (optional).** It signs the user's device keys, so contacts see several devices as one person
+  and a lost device can be revoked.
+- **Accepted trade-off.** Recipients can work out the sending device's Tor address. Strangers are still refused, but
+  may be able to tell when it is online.
+
+**IMAP: try mox first.** Two functions in its source make this look practical:
+`imapserver.ServeConnPreauth` serves IMAP on any connection that is already authenticated, and
+`store.OpenAccountDB` opens an account store from a directory. However, mox's comments say the second is only meant for
+its own maintenance commands, and the server finds accounts through mox's configuration, so some adapting is
+likely. The trial must show that:
+
+1. they work without a full mox setup;
+2. new mail, flags, moves and deletions copy correctly both ways between mox's store and `self/mail`;
+3. rebuilding the store does not confuse mail apps.
+
+If it fails, use the `go-imap` server. Each device numbers its messages for IMAP separately, so
+a mail app should stay connected to the same device.
+
+**Fetching and sending.** `go-imap` for IMAP accounts, `go-pop3` for POP3, `go-smtp` to send through existing providers.
+
+## 4. Transport interface
+
+Built in `link/`, `transport/tcp/` and `transport/tor/`. Tested between two copies on one machine, over local TCP and
+over the real Tor network. Accepting links uses `gliderlabs/ssh`; dialling uses the library it wraps, because it
+only covers the accepting side.
+
+```go
+type Transport interface {
+	Name() string // "tcp", "tor"
+	Dial(ctx context.Context, peer identity.ID) (net.Conn, error)
+	Listen(ctx context.Context) (net.Listener, error)
+}
+```
+
+- **Hello:** the dialling side sends a short hello once connected. This gives the accepting side its handle on
+  the link, so that it can open channels too.
+- **Lost connections:** each side checks the other every 30 seconds and closes a link that stops answering.
+- **Tor:** `Dial` turns the device ID into an onion address and uses go-arti. `Listen` returns its onion service.
+- **One key for both:** the SSH key, converted to Tor's format, gives the same public key and so a fixed address.
+- **LAN:** arranged over the Tor link, as shown below. Nothing is announced on the local network.
+- **Both dial at once:** keep the session dialled by the device with the lower ID.
+- **Slow Tor:** the interface reads local files and never waits for the network.
+
+### Moving to the LAN
+
+```
+   Device A                                       Device B
+        |<============ trusted link over Tor =============>|
+        |----- open "lan@v1": my LAN addresses ----------->|
+        |                                                  | opens a random high port
+        |<---- my LAN addresses and that port -------------|
+        |                                                  |
+        |===== direct LAN connection =====================>|
+        |<==== SSH: both prove their keys again ==========>|
+        |                                                  | closes the listening port
+        |<==== new channels use the LAN link =============>|
+```
+
+- Either device can ask. If one cannot be reached, for example because of a firewall, they swap roles and try again.
+- The port accepts only the expected device and closes after a short wait. If the LAN attempt fails, Tor carries on.
+- A session cannot move between sockets, so this is a second session. The Tor session can stay open as a fallback.
+- **Limit:** with no internet there is no Tor, so two devices on the same LAN cannot find each other. Remembering
+  the last address and port, or a manually entered address, could cover this later.
+
+## 5. Peer link and channels
+
+```
+   Device A (dialled)                             Device B (listened)
+        |                                                  |
+        |===== Tor circuit or LAN connection =============>|
+        |<---- B proves its key ---------------------------|  A: is this who I dialled?
+        |----- A proves its key -------------------------->|  B: is this a trusted device?
+        |<=========== encrypted link, now equal ==========>|
+        |                                                  |
+        |----- open "sync@v1" ---------------------------->|
+        |<---- accept -------------------------------------|
+        |<==== compare versions, exchange changes ========>|
+        |                                                  |
+        |<---- open "notify@v1" ---------------------------|
+        |----- accept ------------------------------------>|
+        |                                                  |
+        |<---- open "tunnel@v1" ---------------------------|
+        |----- refuse: not allowed ----------------------->|
+        |                                                  |
+        |----- open "clipboard@v1" ----------------------->|
+        |<---- refuse: unknown service --------------------|  link stays up
+```
+
+Each device has a rule for every peer and service. New services, such as clipboard sharing, need a new
+channel name and a handler, not a change to the link. Channels share one connection, so large transfers
+are sent in small pieces to keep others responsive.
+
+## 6. Pairing and introductions
+
+The code holds a version, the device's `.onion` address and a random one-time secret. It expires after 5 minutes or one
+use. Either device may show it, and either may be the existing member.
+
+```
+  Desktop (shows QR)                               Phone (scans)
+        |                                                  |
+        | pairing mode on                                  |
+        | . . . . . . . . . camera . . . . . . . . . . . .>|
+        |<============ connect over Tor ===================|
+        |----- proves key -------------------------------->|  must match the QR code
+        |<---- proves key ---------------------------------|
+        | unknown device: may only open "pair@v1"          |
+        |<---- proof that it knows the secret -------------|
+        |----- proof in return --------------------------->|
+        | secret destroyed, pairing mode off               |
+        |<========= each records the other's key =========>|
+        |                                                  |
+        |<==== member shares its list of trusted devices =>|
+        |<=================== first sync =================>|
+
+
+  Phone (now a member)        Laptop (new)         Desktop            Raspberry Pi
+        |<==== pair as above ====>|                    |                    |
+        |-- trusted devices ----->|                    |                    |
+        |-- signed "laptop joined" ------------------->|                    |
+        |                         |                    |    (was offline)   |
+        |                         |                    |-- passes it on --->|
+        |                         |<=== can connect ==>|                    |
+        |                         |<================ can connect ==========>|
+```
+
+- Introductions are signed by an existing member, so any member can pass them on.
+- No camera on either device: show the same details as text to copy.
+- **Risk:** any member can introduce others, so a stolen, unlocked device can too, until it is revoked.
+  A master key could later be required for introductions or revocations.
+- **Already in different groups:** nothing is shared automatically. The user is warned that merging exposes each group's
+  data to the other. A large **REJECT** button is the default, and merging needs a deliberate choice on both devices.
+
+### Profiles
+
+A profile is one data folder with its own device key, Tor address, group and data. Running a second copy with a
+different folder gives a second, separate identity. The core must therefore take its folder as a setting and keep
+no global state. Each folder is locked while in use, and each profile needs its own local ports for mail and calendar apps.
+
+## 7. Architecture map
+
+```
+ +----------------+  +----------------+  +----------------------------+
+ | Linux desktop  |  | Linux headless |  | Android                    |
+ | Qt GUI         |  | command line   |  | app + ContentProviders     |
+ +-------+--------+  +-------+--------+  +-------------+--------------+
+         | local socket      | local socket            | gomobile
+         +---------+---------+                         |
+                   v                                   v
+ +---------------------------------------------------------------------+
+ | CORE (MIT, Go): daemon on Linux, library on Android                  |
+ |                                                                     |
+ |  For standard apps                         To outside providers     |
+ |  +-----------+ +---------+ +-------------+ +---------------------+  |
+ |  | IMAP      | | LDAP    | | CalDAV and  | | fetch: go-imap,     |  |
+ |  | mox trial | | gldap   | | CardDAV     | |        go-pop3      |  |
+ |  | SMTP      | |         | | tokidoki,   | | send:  go-smtp      |  |
+ |  | go-smtp   | |         | | go-webdav   | |                     |  |
+ |  +-----+-----+ +----+----+ +------+------+ +----------+----------+  |
+ |        |            |             |                   |             |
+ |  +-----+-----+      |             |                   |             |
+ |  | mox store |      |             |                   |             |
+ |  | (local)   |      |             |                   |             |
+ |  +-----+-----+      |             |                   |             |
+ |        v            v             v                   v             |
+ |  +---------------------------------------------------------------+  |
+ |  | Synced files + version records + merging                      |  |
+ |  +-------------------------------+-------------------------------+  |
+ |  +-------------------------------+-------------------------------+  |
+ |  | Channels: sync | notify | tunnel | pair | later: clipboard... |  |
+ |  +-------------------------------+-------------------------------+  |
+ |  +-------------------------------+-------------------------------+  |
+ |  | SSH link: identity, encryption, channels (x/crypto/ssh)       |  |
+ |  +---------------+-------------------------------+---------------+  |
+ |  | Tor: go-arti                  | LAN: TCP, arranged over Tor   |  |
+ +--+---------------+---------------+---------------+---------------+--+
+                    v                               v
+                      the user's other devices
+```
+
+## 8. Shortlist: what to reuse
+
+| Need | Best candidate | Plan |
+|---|---|---|
+| File scanning, safe writes, reconcile logic | Mutagen (MIT) | Adapt parts of its `core` and `filesystem` packages. It syncs two sides, not a mesh, so version counters are still needed. Never take anything from its `sspl` directory. |
+| Multi-device version tracking | dtsync (BSD) | Unmaintained since 2017. Use as a reference for our small version. |
+| Merging long text | diff3 (MIT) | Use as a library. |
+| Calendar and contact serving | tokidoki, go-webdav (MIT) | Adapt tokidoki's file storage. |
+| IMAP server | mox (MIT) | Trial first; go-imap (MIT) is the fallback. |
+| LDAP | gldap (MIT) | Use as a library. |
+| QR codes | go-qrcode (MIT) | Old (2020) but small. |
+| Clipboard and notifications, later | kcd (MIT) | Go KDE Connect daemon; look at its desktop integration. |
+
+**Not usable as code:** jsync (GPL-3.0). **Avoid:** Syncthing (MPL-2.0, but useful for design ideas).
+
+## 9. Parked ideas
+
+| Idea | Why parked | Look again when |
+|---|---|---|
+| SQLite as the synced store | Files are easier to inspect, back up and merge | Many small files prove slow, especially on Android |
+| `go-ds-crdt` | Brings in much of the IPFS stack | Our own sync proves inadequate |
+| `go-imap` as the IMAP server | mox is more complete | The mox trial fails |
+| Separate mail-signing key | Device keys as identity are intended | Exposing device addresses becomes a problem |
+| Storing a cleaned copy of each mail | Only needed while checking | Checking proves slow |
+| Short typed pairing codes (`go-codepair`, `cpace`) | A QR code holds a strong secret already | Pairing without cameras is awkward |
+| mox `smtpclient` and `dkim` | Sending goes through existing providers | Direct delivery is wanted |
+| LAN discovery with `zeroconf` | Devices swap LAN addresses over Tor instead | Syncing on a LAN without internet is wanted |
+| Requiring a master key to add or revoke devices | Optional; not in the first version | Protection from stolen devices is needed |
+| Windows and macOS | Not a current target | Before a public release |
+
+## 10. Proposed build order
+
+1. **(Done)** Git repository, licence checks, profiles, device keys, SSH links and channels, tested with fixed local addresses
+2. Tor **(done)**, then moving to the LAN
+3. Pairing, introductions and revocation
+4. Synced files: versions, merging, deletions, offline and conflict tests
+5. Calendars, todos, notes and contacts, then LDAP
+6. Mail, starting with the mox trial
+7. Android library, then the Qt GUI
+
+Until step 3, devices are trusted by copying public keys by hand. Tor comes early because pairing and LAN links both
+depend on it. It has not been tested on Android, behind a restrictive network, or between separate machines.
+
+## 11. Decisions
+
+| Question | Decision |
+|---|---|
+| MPL-2.0 dependencies | Accepted, as long as the project's own code stays permissive |
+| Project licence | MIT for now; Apache-2.0 is also acceptable |
+| Pairing devices from different groups | Optional, with REJECT as the default |
+| Separate identities | Profiles: one folder each |
+| Master key for adding or revoking devices | Not at first; may be added later |

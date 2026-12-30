@@ -1,0 +1,50 @@
+
+### Prompt 3: Phase 3 (The "Internet Bridge" & Platform Expansion)
+
+**Prompt for Claude:**
+
+We are now implementing the final layer: the "Internet Bridge" and Platform Expansion. This transforms the system from a private P2P ecosystem into a fully capable mail gateway and a cross-platform application.
+
+**1. Cross-Platform GUI Expansion**
+The core logic is now a stable permissive library. Expand the GUI reach to all major platforms using Qt.
+- **Targets:** Implement GUI clients for **Windows** and **macOS**, alongside the existing Linux and Android targets.
+- **Architecture:** Ensure the GUI remains a thin wrapper that imports the Core Logic library, maintaining the separation between the MIT-licensed core and the GPL-licensed Qt binary.
+
+**2. Full SMTP/IMAP Gateway**
+The goal is to allow a node to act as a full-fledged mail server for the open internet.
+- **Server Implementation:** Build a public-facing SMTP/IMAP server.
+- **Internet Standards:** Implement full support for MX record handling, SPF, DKIM, and DMARC signing to ensure high deliverability and authenticity for outbound mail.
+- **Multi-Domain Support:** The gateway must be capable of managing and routing mail for multiple distinct domains.
+
+**3. The Ingestion Pipeline**
+This is the bridge between the open internet and the P2P core.
+- **Raw $\rightarrow$ Signed:** When the gateway receives a standard internet email, it must:
+    1. Strip automated gateway tags (e.g., `[External]`, `[Scanned]`).
+    2. Verify any existing identity signatures.
+    3. Wrap the mail into the signed/sanitized `tokidoki` mail object defined in Phase 1.
+    4. Inject it into the appropriate `tokidoki` collection for sync across the Self Group.
+
+**4. Advanced Filtering & Policy**
+- **Custom Spam Filtering:** Implement a pluggable spam filtering system (e.g., using Rspamd or custom regex/Bayesian filters) that evaluates mail at the gateway level before it is ever injected into the internal sync.
+- **Policy Engine:** Allow users to define rules for how different domains are handled (e.g., "Domain A goes to the 'Work' collection, Domain B is filtered for spam").
+
+**5. Routing Decision Tree**
+Refine the final routing logic for all outbound communication:
+- `Recipient is Trusted Peer?` $\rightarrow$ `Direct-to-Tor via SSH tunnel`.
+- `Recipient is External Email?` $\rightarrow$ `Route through the SMTP Gateway` $\rightarrow$ `Internet`.
+
+**Current Priority Task: Phase 3 Deliverables**
+Please provide:
+
+1. **Gateway Architecture:** An ASCII map showing the flow of an incoming internet email from the `TCP 25` port, through the spam filter and sanitization pipeline, into the `tokidoki` store.
+2. **DNS/Security Specification:** A list of the required DNS records (MX, SPF, DKIM, DMARC) and the logic the server must implement to satisfy these checks.
+3. **Multi-Domain Router:** A Go implementation sketch for the routing logic that determines whether a message should be sent via the internal P2P SSH channel or the external SMTP gateway.
+4. **Platform Implementation Plan:** A brief strategy for packaging the Core Logic library for Windows and macOS so that the Qt GUI can import it efficiently.
+
+**Constraints:**
+- Maintain the permissive license (MIT) for the Core Logic repository.
+- Ensure the gateway is isolated such that a compromise of the public-facing SMTP port does not grant access to the `tokidoki` root keys.
+- Use ASCII for all diagrams.
+
+
+

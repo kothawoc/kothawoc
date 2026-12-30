@@ -1,0 +1,94 @@
+# Credits and licence log
+
+**Some libraries are now in use, but no third-party code has been copied into our own files.** This lists what is used,
+what has been checked and how it is expected to be used. Licences were read from each project's own files on 2026-12-30.
+
+## In use
+
+Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencies.
+
+| Project | Licence | Copyright | Used for | Version |
+|---|---|---|---|---|
+| [go-arti](https://github.com/bounce-chat/go-arti) | MIT | 2026 Hayden Parker | Tor (`transport/tor`) | [276c07a983](https://github.com/bounce-chat/go-arti/tree/276c07a983156ac522a2494d4137cf3bcb89e088), submodule |
+| [gliderlabs/ssh](https://github.com/gliderlabs/ssh) | BSD-3-Clause | 2016 Glider Labs | Accepting SSH links (`link`) | [909fa952d4](https://github.com/gliderlabs/ssh/tree/909fa952d4e4cea072e860c61ecdd365764b4dce), newer than release 0.3.8 because we need its handshake timeout |
+| [golang.org/x/crypto](https://cs.opensource.google/go/x/crypto) | BSD-3-Clause | 2009 The Go Authors | SSH protocol | v0.62.0 |
+| [gofrs/flock](https://github.com/gofrs/flock) | BSD-3-Clause | See `LICENSES/` | Locking a profile | v0.13.0 |
+
+Indirect: [go-shlex](https://github.com/anmitsu/go-shlex) (MIT, through gliderlabs/ssh), `golang.org/x/net` and
+`golang.org/x/sys` (BSD-3-Clause). go-arti also links Arti and its Rust dependencies; their licence texts still need
+collecting before any release.
+
+## Expected to be used
+
+| Project | Licence | Copyright | Intended use | Version checked | Status |
+|---|---|---|---|---|---|
+| [tokidoki](https://git.sr.ht/~sircmpwn/tokidoki) | MIT | 2022 Migadu-Mail GmbH | CalDAV/CardDAV file storage (`storage/`) | [8085f6878f](https://git.sr.ht/~sircmpwn/tokidoki/tree/8085f6878f950f4b18740ffea98b72c3800296f6) | Planned, to adapt |
+| [go-webdav](https://github.com/emersion/go-webdav) | MIT | 2020 Simon Ser | CalDAV/CardDAV protocol | [14ed67689d](https://github.com/emersion/go-webdav/tree/14ed67689d7e2fe610c3612f852f66f71c6e84b7) | Planned |
+| [go-ical](https://github.com/emersion/go-ical) | MIT | 2020 Simon Ser | Events, todos, notes | [a50ced66ec](https://github.com/emersion/go-ical/tree/a50ced66ec1045e81d5cf2c317cb58922efb888c) | Planned |
+| [go-vcard](https://github.com/emersion/go-vcard) | MIT | 2017 emersion | Contacts | [3f59d540ed](https://github.com/emersion/go-vcard/tree/3f59d540edef42a9cdc14301fae19a6f48a3aa61) | Planned |
+| [mox](https://github.com/mjl-/mox) | MIT | 2021 Mechiel Lukkien | IMAP server trial (`imapserver/`, `store/`) | [774d3e0521](https://github.com/mjl-/mox/tree/774d3e0521c70a2298412cb9204decfcd95e58f2) | Trial |
+| [go-imap](https://github.com/emersion/go-imap) | MIT | 2013 The Go-IMAP Authors; 2016 Proton Technologies AG; 2023 Simon Ser | Fetching mail; fallback IMAP server | [f882fa5249](https://github.com/emersion/go-imap/tree/f882fa52492f44fbc6a1e8986432f3d8b5f25257) | Planned |
+| [go-smtp](https://github.com/emersion/go-smtp) | MIT | 2010 The Go Authors; 2014 Gleez Technologies; 2016 emersion; 2016 Proton Technologies AG | Accepting and relaying mail | [eb903bcc09](https://github.com/emersion/go-smtp/tree/eb903bcc09670a2b04a7b5f210c29c465289df1a) | Planned |
+| [go-pop3](https://github.com/knadh/go-pop3) | MIT | 2021, Kailash Nadh | Fetching mail over POP3 | [50ad9a769b](https://github.com/knadh/go-pop3/tree/50ad9a769b158ef280997a03217ed32d4103b3ac) | Planned |
+| [mutagen](https://github.com/mutagen-io/mutagen) | MIT, except `sspl/` | 2016-present Docker, Inc | File scanning, safe writes, reconcile logic (`pkg/synchronization/core/`, `pkg/filesystem/`) | [6ccfeaaf4d](https://github.com/mutagen-io/mutagen/tree/6ccfeaaf4dfd261e59ef9aac56e3c157b62e605b) | Planned, to adapt |
+| [diff3](https://github.com/epiclabs-io/diff3) | MIT | 2024 epic labs | Merging long text | [3b1669897f](https://github.com/epiclabs-io/diff3/tree/3b1669897fb1aa7c1fb2699a3c6a45bbb46e9ec1) | Planned |
+| [gldap](https://github.com/jimlambrt/gldap) | MIT | 2022 Jim Lambert | LDAP server | [8f791d94f5](https://github.com/jimlambrt/gldap/tree/8f791d94f5d2790fe09352ee834506ed07e6c099) | Planned |
+| [go-qrcode](https://github.com/skip2/go-qrcode) | MIT | 2014 Tom Harwood | Pairing codes | [da1b656868](https://github.com/skip2/go-qrcode/tree/da1b6568686e89143e94f980a98bc2dbd5537f13) | Planned |
+
+## Reference only
+
+Used for ideas. Move to the code log below if any code is taken.
+
+| Project | Licence | Copyright | Intended use | Version checked | Status |
+|---|---|---|---|---|---|
+| [hydroxide](https://codeberg.org/emersion/hydroxide) | MIT | 2017 emersion | Structure for mapping protocols to a store | [02b3b6c8af](https://codeberg.org/emersion/hydroxide/src/commit/02b3b6c8aff726d2404b6ed5f6ba1b7937e1f30e) | Reference |
+| [dtsync](https://github.com/aykevl/dtsync) | BSD-2-Clause | 2016, Ayke van Laethem | Version tracking across devices | [be7858c7dc](https://github.com/aykevl/dtsync/tree/be7858c7dc735c67f5511c59b773d682cab1c194) | Reference |
+| [vdirsyncer](https://github.com/pimutils/vdirsyncer) | BSD-3-Clause | 2014-2020 by Markus Unterwaditzer & contributors | One-file-per-item layout | [f8328610e4](https://github.com/pimutils/vdirsyncer/tree/f8328610e458fbcdb92e20c14412911afc1d974c) | Reference |
+
+## Parked
+
+| Project | Licence | Copyright | Intended use | Version checked | Status |
+|---|---|---|---|---|---|
+| [kcd](https://github.com/bethropolis/kcd) | MIT | 2026 bethropolis | Clipboard and notifications, later | [19d6f96f3c](https://github.com/bethropolis/kcd/tree/19d6f96f3cd019a9e23f3dfb8323dc9fa72fb9fd) | Parked |
+| [zeroconf](https://github.com/libp2p/zeroconf) | MIT | 2016 Stefan Smarzly; 2014 Oleksandr Lobunets | Finding devices on the LAN | [d8a283ca8e](https://github.com/libp2p/zeroconf/tree/d8a283ca8ee6ed027dbb38b51b53a0a5b28977fd) | Parked |
+| [gonnect](https://github.com/blennster/gonnect) | BSD-3-Clause | 2024 Emil Blennow | Clipboard, later | [ebb1a7081e](https://github.com/blennster/gonnect/tree/ebb1a7081ec4ac16732dec88ae0694d6620668ee) | Parked |
+| [go-codepair](https://github.com/Totative/go-codepair) | Apache-2.0 | 2026 Damon Blais | Short typed pairing codes | [f4a6b5d607](https://github.com/Totative/go-codepair/tree/f4a6b5d60777de848c1e2c87f75da27a6ea6313a) | Parked |
+| [go-cpace-ristretto255](https://github.com/FiloSottile/go-cpace-ristretto255) | BSD-3-Clause | 2019 Google LLC | Short typed pairing codes | [24d601e2e4](https://github.com/FiloSottile/go-cpace-ristretto255/tree/24d601e2e469f9754e5b9cc3cb5b484cf9695003) | Parked |
+| [go-ds-crdt](https://github.com/ipfs/go-ds-crdt) | MIT or Apache-2.0 | 2020. Protocol Labs, Inc | Alternative sync layer | [1108fa07bc](https://github.com/ipfs/go-ds-crdt/tree/1108fa07bc2ee1ebb4d98f3741520e25d4154478) | Parked |
+
+## Do not copy from
+
+| Project | Licence | Note |
+|---|---|---|
+| [Mutagen `sspl/`](https://github.com/mutagen-io/mutagen/tree/master/sspl) | SSPL | The rest of Mutagen is MIT or otherwise non-copyleft. Check the comment at the top of every file used. |
+| [jsync](https://github.com/marck1391/jsync) | GPL-3.0 | |
+| [Syncthing](https://github.com/syncthing/syncthing) | MPL-2.0 | Copied files would stay MPL. |
+| [vjeantet/ldapserver](https://github.com/vjeantet/ldapserver) | Unclear | Sources disagree between MIT and GPL. |
+
+## Indirect dependencies to watch
+
+MPL-2.0 is accepted here. It covers only its own files, so this project's code stays MIT. Keep these files
+unmodified, and tell people where to get their source in releases.
+
+| Dependency | Licence | Comes from |
+|---|---|---|
+| `option-ext` (Rust) | MPL-2.0 | go-arti, through Arti |
+| Public Suffix List | MPL-2.0 | mox: used by `imapserver`, `store`, `dkim` and `smtpserver` |
+
+Indirect Go dependencies of the projects not yet in use have not all been checked.
+
+## Code log
+
+Add a row whenever code is copied or adapted.
+
+| Our file | Source file and commit | Licence | What changed | Date |
+|---|---|---|---|---|
+| *(none yet)* | | | | |
+
+## Rules
+
+1. Record the source here in the same commit that adds the code.
+2. Keep the original copyright and licence notice at the top of the copied file.
+3. Put the full licence text in `LICENSES/`, and include it in releases.
+4. Apache-2.0 code also needs its `NOTICE` file, if any, and a note of what was changed.
+5. Check the licence again at the exact version being used.

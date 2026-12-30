@@ -1,0 +1,51 @@
+
+
+### Prompt 2: Phase 2 (The "Trust Graph" Expansion)
+
+**Prompt for Claude:**
+
+Following the foundation in Phase 1, we are now implementing the secondary layer: P2P expansion, the NNTP-inspired groupware system, and transport-layer policy.
+
+**Additional Technical Stack:**
+- **NNTP Reference:** `github.com/kothawoc` (Blueprint for peer, account, group, and signed control-message management).
+- **Identity Projection:** Use the existing `tokidoki` address book and SSH identity layer.
+
+**1. The Address Book as Policy Engine**
+The address book is no longer just a list; it is the source of truth for the transport layer.
+- **Trusted vs. Known:** Implement flags for each contact. A direct SSH connection should be attempted if and only if the target's public key is marked as "Trusted."
+- **Connection Trigger:** If a public key is known but not "Trusted," the system must rely on relayed delivery. Once the "Trusted" box is ticked, the system should automatically attempt to establish a direct SSH tunnel via the key's derived `.onion` address.
+
+**2. Relayed Trust & NNTP Groupware**
+Implement a decentralized "News" and "Chat" system based on the trust graph.
+- **Relayed Trust Model:** For public groups, data replication must follow the trust graph. Peers only synchronize group data with nodes they have an explicit trust relationship with.
+- **FoAF Logic (Friend of a Friend):** Nodes act as gateways. Node A receives a signed post from Node C via Node B. Node A verifies Node C's signature but maintains no direct connection to Node C.
+- **Protocol Adapter:** Implement an NNTP server layer that maps commands (group creation, posting) to `tokidoki` CRDT operations.
+- **Replication Model:** 
+    - **Private Groups:** Replicated only among a specific set of public keys via ACLs.
+    - **Public Groups:** Open for replication across any connected peer in the trust graph.
+    - **Granular Device Filters:** Allow users to exclude specific groups (e.g., "Media") from replicating to specific devices (e.g., mobile on cellular).
+
+**3. P2P Mail & Chat (Direct Routing)**
+- **Routing Dichotomy:** 
+    - **Public/Group data** $\rightarrow$ Relayed via the trust graph.
+    - **Private/Direct data** (1:1 Chat, P2P Mail) $\rightarrow$ Must bypass all relays and operate exclusively over a direct SSH tunnel between trusted peers.
+- **Trust Promotion:** The flow for moving a contact from "Relayed/FoAF" to "Trusted/Friend" via the address book state change.
+
+**4. External Client Integration (Projection)**
+Allow users to use Matrix or XMPP clients by projecting the internal state.
+- **Identity Projection:** Map the `tokidoki` address book and contacts directly to the client's contact list using hashes and names. The external client acts as a GUI for the existing SSH/Identity core.
+
+**Current Priority Task: Phase 2 Deliverables**
+Please provide:
+
+1. **NNTP Data Model:** A proposed `tokidoki` hierarchy for newsgroups, including signed control messages for group management and "Per-Device Filter" flags.
+2. **Trust Promotion Flow:** A concise ASCII sequence diagram showing: `Receive Relayed Post` $\rightarrow$ `User marks as Trusted` $\rightarrow$ `Transport Layer triggers Direct SSH Handshake`.
+3. **Integration Logic:** A Go implementation sketch for the "Identity Projector" that maps the `tokidoki` address book to a format consumable by Matrix/XMPP clients.
+4. **Relay Logic:** An explanation of how to adapt `kothawoc` logic to ensure that public group posts are delivered via trusted peers rather than direct connections to strangers.
+
+**Constraints:**
+- NO GPL/AGPL libraries in the Core Logic.
+- NO central coordinators.
+- Use ASCII for all diagrams.
+- Maintain the "Self Group" replication boundary for private configurations.
+

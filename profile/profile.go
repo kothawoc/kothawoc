@@ -1,0 +1,211 @@
+// Package profile manages a profile: one folder holding one device identity,
+// the devices it trusts, and its data. Separate folders are separate identities.
+package profile
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/pem"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/gofrs/flock"
+	"golang.org/x/crypto/ssh"
+
+	"selfgroup/identity"
+)
+
+// ErrInUse means another process is running with this profile.
+var ErrInUse = errors.New("profile is already in use")
+
+const (
+	keyFile   = "device_key"
+	peersFile = "trusted_devices"
+	lockFile  = "lock"
+)
+
+type Profile struct {
+	Dir string
+	Key ed25519.PrivateKey
+	ID  identity.ID
+}
+
+// Peer is a trusted device.
+type Peer struct {
+	ID   identity.ID
+	Name string
+}
+
+// Open loads the profile in dir, creating the folder and key if needed.
+func Open(dir string) (*Profile, error) {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	p := &Profile{Dir: dir}
+	p.Key, err = p.loadKey()
+	if errors.Is(err, fs.ErrNotExist) {
+		if err = p.createKey(); err == nil {
+			p.Key, err = p.loadKey()
+		}
+	}
+	if err != nil {
+		return nil, fmt.Errorf("device key: %w", err)
+	}
+	copy(p.ID[:], p.Key.Public().(ed25519.PublicKey))
+	return p, nil
+}
+
+func (p *Profile) path(name string) string { return filepath.Join(p.Dir, name) }
+
+func (p *Profile) loadKey() (ed25519.PrivateKey, error) {
+	b, err := os.ReadFile(p.path(keyFile))
+	if err != nil {
+		return nil, err
+	}
+	k, err := ssh.ParseRawPrivateKey(b)
+	if err != nil {
+		return nil, err
+	}
+	ek, ok := k.(*ed25519.PrivateKey)
+	if !ok {
+		return nil, errors.New("not an ed25519 key")
+	}
+	return *ek, nil
+}
+
+// createKey writes a complete key file, never replacing an existing one.
+func (p *Profile) createKey() error {
+	_, k, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		return err
+	}
+	block, err := ssh.MarshalPrivateKey(k, "")
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(p.Dir, keyFile+".*") // created with mode 0600
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.Write(pem.EncodeToMemory(block))
+	if err = errors.Join(err, tmp.Sync(), tmp.Close()); err != nil {
+		return err
+	}
+	// Link fails if the key exists, so two processes starting at once agree.
+	if err := os.Link(tmp.Name(), p.path(keyFile)); err != nil && !errors.Is(err, fs.ErrExist) {
+		return err
+	}
+	return nil
+}
+
+// Signer returns the device key for use with SSH.
+func (p *Profile) Signer() (ssh.Signer, error) { return ssh.NewSignerFromKey(p.Key) }
+
+// Lock claims the profile for a running program until unlock is called.
+func (p *Profile) Lock() (unlock func() error, err error) {
+	l := flock.New(p.path(lockFile))
+	ok, err := l.TryLock()
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, ErrInUse
+	}
+	return l.Unlock, nil
+}
+
+// Peers reads the trusted devices. The file uses the authorized_keys format,
+// one "ssh-ed25519 KEY name" per line. It is read every time so that changes
+// apply to a running program. A bad line is an error rather than ignored.
+func (p *Profile) Peers() ([]Peer, error) {
+	b, err := os.ReadFile(p.path(peersFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var peers []Peer
+	for i, line := range bytes.Split(b, []byte("\n")) {
+		line = bytes.TrimSpace(line)
+		if len(line) == 0 || line[0] == '#' {
+			continue
+		}
+		peer, err := ParsePeer(string(line))
+		if err != nil {
+			return nil, fmt.Errorf("%s line %d: %w", peersFile, i+1, err)
+		}
+		peers = append(peers, peer)
+	}
+	return peers, nil
+}
+
+// ParsePeer parses "ssh-ed25519 KEY name".
+func ParsePeer(line string) (Peer, error) {
+	k, name, opts, rest, err := ssh.ParseAuthorizedKey([]byte(line))
+	if err != nil {
+		return Peer{}, err
+	}
+	if len(opts) > 0 || len(bytes.TrimSpace(rest)) > 0 {
+		return Peer{}, errors.New("expected only a key and a name")
+	}
+	id, err := identity.FromSSH(k)
+	return Peer{ID: id, Name: name}, err
+}
+
+// Trusted reports whether id is a trusted device. It refuses if in doubt.
+func (p *Profile) Trusted(id identity.ID) bool {
+	peers, err := p.Peers()
+	if err != nil {
+		return false
+	}
+	for _, q := range peers {
+		if q.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// Trust adds a device.
+func (p *Profile) Trust(peer Peer) error {
+	if peer.ID == p.ID {
+		return errors.New("that is this device's own key")
+	}
+	if strings.ContainsAny(peer.Name, "\r\n") {
+		return errors.New("name must be a single line")
+	}
+	peers, err := p.Peers()
+	if err != nil {
+		return err
+	}
+	for _, q := range peers {
+		if q.ID == peer.ID {
+			return fmt.Errorf("already trusted as %q", q.Name)
+		}
+	}
+	f, err := os.OpenFile(p.path(peersFile), os.O_APPEND|os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return err
+	}
+	line := strings.TrimSpace(peer.ID.String()+" "+peer.Name) + "\n"
+	// A hand-edited file may lack a final newline.
+	if st, serr := f.Stat(); serr == nil && st.Size() > 0 {
+		last := make([]byte, 1)
+		if _, rerr := f.ReadAt(last, st.Size()-1); rerr == nil && last[0] != '\n' {
+			line = "\n" + line
+		}
+	}
+	_, err = f.WriteString(line)
+	return errors.Join(err, f.Close())
+}
