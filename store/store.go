@@ -86,11 +86,30 @@ type Options struct {
 
 // Merger combines two versions of a file that were changed separately. win is
 // the one to prefer where they clash. exact is false if anything in lose had to
-// be dropped. The result must depend only on the arguments, so that every
+// be dropped. base is the last version both were made from, or nil if that is not
+// known; an error then keeps both versions. The result must depend only on the arguments, so that every
 // device gets the same.
 type Merger interface {
 	Handles(path string) bool
 	Merge(path string, base, win, lose []byte) (merged []byte, exact bool, err error)
+}
+
+// Mergers uses the first Merger that handles a file.
+type Mergers []Merger
+
+func (l Mergers) find(path string) Merger {
+	for _, m := range l {
+		if m.Handles(path) {
+			return m
+		}
+	}
+	return nil
+}
+
+func (l Mergers) Handles(path string) bool { return l.find(path) != nil }
+
+func (l Mergers) Merge(path string, base, win, lose []byte) ([]byte, bool, error) {
+	return l.find(path).Merge(path, base, win, lose)
 }
 
 // Open tracks the folder "self" in the profile folder dir, creating it the

@@ -147,9 +147,6 @@ func (s *Store) mergeContent(win, lose, have, got Record, tmp string) (bool, err
 		return false, nil
 	}
 	base := s.base(have, got)
-	if base == nil {
-		return false, nil
-	}
 	mine, err := disk.ReadFile(s.disk, have.Path)
 	if err != nil {
 		return false, err
@@ -225,6 +222,17 @@ func (s *Store) List(dir string) []Record {
 	}
 	slices.SortFunc(out, func(a, b Record) int { return bytes.Compare([]byte(a.Path), []byte(b.Path)) })
 	return out
+}
+
+// Stat returns a file's record as last seen, without looking at the file. It
+// reports false if there is no such file.
+func (s *Store) Stat(p string) (Record, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if e := s.index[p]; e != nil && !e.Deleted {
+		return e.Record, true
+	}
+	return Record{}, false
 }
 
 // Read returns a file and its record, which match. The error is

@@ -25,6 +25,7 @@ import (
 )
 
 type device struct {
+	files *store.Store
 	t     *testing.T
 	id    identity.ID
 	node  *link.Node
@@ -49,7 +50,7 @@ func start(t *testing.T, seed byte, dir string) *device {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	d := &device{t: t, id: id, dir: dir, tcp: &tcp.Transport{ListenAddr: "127.0.0.1:0"}}
+	d := &device{files: files, t: t, id: id, dir: dir, tcp: &tcp.Transport{ListenAddr: "127.0.0.1:0"}}
 	d.node = &link.Node{Signer: signer, Trusted: func(identity.ID) bool { return true }, Services: map[string]link.Handler{}}
 	s := &Service{Node: d.node, Store: files, Retry: 20 * time.Millisecond}
 	s.Register()
@@ -320,7 +321,8 @@ func TestSeparateEditsToOneEventMerge(t *testing.T) {
 	a, b := start(t, 1, t.TempDir()), start(t, 2, t.TempDir())
 	a.write(p, ev("SUMMARY:s\r\n"))
 	l := a.connect(b)
-	settled(t, func() bool { return b.tree()[p] != "" })
+	// Recorded, not just there: until then an edit cannot be merged.
+	settled(t, func() bool { _, ok := b.files.Stat(p); return ok })
 	l.Close()
 	a.write(p, ev("LOCATION:here\r\nSUMMARY:s\r\n"))
 	b.write(p, ev("SUMMARY:new\r\n"))

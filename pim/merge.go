@@ -29,6 +29,9 @@ func (Merger) Handles(p string) bool {
 }
 
 func (Merger) Merge(p string, base, win, lose []byte) ([]byte, bool, error) {
+	if base == nil {
+		return nil, false, errors.New("no shared version")
+	}
 	var in [3]*node
 	for i, b := range [][]byte{base, win, lose} {
 		n, err := parse(b)

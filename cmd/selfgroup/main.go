@@ -4,6 +4,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -26,6 +28,8 @@ import (
 	"selfgroup/lan"
 	"selfgroup/ldap"
 	"selfgroup/link"
+	"selfgroup/mail"
+	"selfgroup/mail/moxserver"
 	"selfgroup/pim"
 	"selfgroup/profile"
 	"selfgroup/store"
@@ -38,7 +42,7 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
   id                     show this device's public key and onion address
   trust 'KEY' [NAME]     trust another device, using the key its "id" shows
   peers                  list trusted devices
-  apps                   show how calendar and contact programs can connect
+  apps                   show how mail, calendar and contact programs can connect
   run [options]          stay connected to trusted devices and sync the
                          "self" folder in the profile
       -tor=false         do not use Tor
@@ -47,6 +51,8 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
                          device only (default 127.0.0.1:5233, "" for none)
       -ldap HOST:PORT    where programs can look up contacts with LDAP, on this
                          device only (default 127.0.0.1:5389, "" for none)
+      -imap HOST:PORT    where mail programs connect, on this device only
+                         (default 127.0.0.1:5143, "" for none)
       -listen HOST:PORT  also accept direct TCP connections
       -connect NAME=HOST:PORT
                          also reach a device directly over TCP (repeatable)
@@ -113,17 +119,20 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Printf(`Calendars, todos, notes and contacts (CalDAV and CardDAV)
+		fmt.Printf(`Mail (IMAP; reading and filing only, sending is not there yet)
+  server     %s, no encryption (it stays on this device)
+  user       %s
+Calendars, todos, notes and contacts (CalDAV and CardDAV)
   address    http://%s/
   user       %s
 Contacts, to look up or delete (LDAP)
   address    ldap://%s/
   base DN    %s
   bind DN    %s
-The addresses may differ if run was given -dav or -ldap.
+The addresses may differ if run was given -imap, -dav or -ldap.
 
 password     %s
-`, defaultDAV, dav.User, defaultLDAP, ldap.Base, ldap.User, pass)
+`, defaultIMAP, moxserver.User, defaultDAV, dav.User, defaultLDAP, ldap.Base, ldap.User, pass)
 	case "run":
 		return daemon(p, args)
 	}
@@ -136,6 +145,7 @@ func daemon(p *profile.Profile, args []string) error {
 	useLAN := fs.Bool("lan", true, "link directly on the local network when possible")
 	davAddr := fs.String("dav", defaultDAV, "local address for calendar and contact programs")
 	ldapAddr := fs.String("ldap", defaultLDAP, "local address for looking up contacts")
+	imapAddr := fs.String("imap", defaultIMAP, "local address for mail programs")
 	listen := fs.String("listen", "", "TCP address to accept direct connections on")
 	addrs := map[string]string{}
 	fs.Func("connect", "NAME=HOST:PORT", func(s string) error {
@@ -179,7 +189,7 @@ func daemon(p *profile.Profile, args []string) error {
 	if *useLAN {
 		node.Services[lan.Name] = direct.Handle
 	}
-	files, err := store.Open(p.Dir, p.ID, store.Options{Log: log, Merge: pim.Merger{}})
+	files, err := store.Open(p.Dir, p.ID, store.Options{Log: log, Merge: store.Mergers{pim.Merger{}, mail.Merger{}}})
 	if err != nil {
 		return err
 	}
@@ -251,6 +261,11 @@ func daemon(p *profile.Profile, args []string) error {
 				log.Error("ldap stopped", "err", err)
 			}
 		}),
+		forPrograms("imap", *imapAddr, func(ln net.Listener) {
+			if err := serveMail(ctx, ln, p, files, pass, log); err != nil {
+				log.Error("mail stopped", "err", err)
+			}
+		}),
 	)
 	if err != nil {
 		return err
@@ -288,6 +303,7 @@ func daemon(p *profile.Profile, args []string) error {
 const (
 	defaultDAV  = "127.0.0.1:5233"
 	defaultLDAP = "127.0.0.1:5389"
+	defaultIMAP = "127.0.0.1:5143"
 )
 
 // listenLocal only accepts addresses that other devices cannot reach, because
@@ -301,6 +317,39 @@ func listenLocal(addr string) (net.Listener, error) {
 		return nil, fmt.Errorf("%s can be reached by other devices, use 127.0.0.1", addr)
 	}
 	return net.ListenTCP("tcp", a)
+}
+
+// serveMail runs the local mail server. Its folder is only a copy of the synced
+// mail, and is filled again if it is deleted.
+func serveMail(ctx context.Context, ln net.Listener, p *profile.Profile, files *store.Store, pass string, log *slog.Logger) error {
+	addr := ln.Addr().(*net.TCPAddr)
+	ln.Close() // the mail server opens it itself
+	server, err := moxserver.Open(filepath.Join(p.Dir, "mailserver"), addr, pass)
+	if err != nil {
+		return err
+	}
+	defer server.Close()
+	fp := sha256.Sum256(p.ID[:])
+	sync := &mail.Syncer{Files: files, Server: server, Device: hex.EncodeToString(fp[:4]), Log: log}
+	// Programs can connect once everything is there.
+	for {
+		if err = files.Scan(ctx); err == nil {
+			err = sync.Sync()
+		}
+		if err == nil {
+			break
+		}
+		if ctx.Err() == nil {
+			log.Error("mail not ready, will try again", "err", err)
+		}
+		if !sleep(ctx, 10*time.Second) {
+			return nil
+		}
+	}
+	server.Serve()
+	log.Info("mail ready", "addr", addr)
+	sync.Run(ctx)
+	return nil
 }
 
 func serveDAV(ctx context.Context, ln net.Listener, h http.Handler, log *slog.Logger) {

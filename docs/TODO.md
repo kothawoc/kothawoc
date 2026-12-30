@@ -1,0 +1,42 @@
+# To do later
+
+Known gaps and ideas that were put off on purpose. The next steps are in `phase-1-design.md`, section 10.
+
+## Encrypting the mail server's copy
+
+mox reads and writes its own files, so it goes around our `disk` layer. If the synced files are encrypted
+later, mox's copy of all mail in `mailserver/` would still be readable. Options, from least to most work:
+
+1. Put the profile in an encrypted folder (gocryptfs, fscrypt or LUKS). No changes, also covers Tor's files, but depends on
+   the system.
+2. Change mox to use a file layer. Estimated from reading the code, not tried: about 300 lines.
+   - Message files, 100 to 150 lines: `store.CreateMessageTemp`, `moxio.LinkOrCopy`, `store.MsgReader` and the places that
+     remove files.
+   - Database, about 150 lines in bbolt: it maps its file into memory. Load and decrypt it into memory instead, and encrypt
+     pages in `db.ops.writeAt`. The whole index is then in memory; measure that with a large mailbox.
+   - The junk filter has its own files. It is off.
+   - These changes would have to be carried along with every mox update. Offer them to the project.
+3. Write another `mail.Server` on go-imap's server and our own files. Storage, search and threading would be ours to write.
+
+With 2 or 3 the server could read messages from the synced files, so that each is stored once instead of twice.
+
+## Mail
+
+- Thunderbird did not show new mail by itself within 15 s in 2 of about 20 test runs, right after moving a message.
+  Another IMAP program is told in 0.1 s. Not explained: it did not happen again with Thunderbird's log on.
+- Whole messages are read into memory, so very large attachments use a lot of it.
+- Renaming a large folder writes one small file for each message in it.
+- If a message is deleted on one device, and changed on another whose mail server copy is then lost, a small state file
+  without a message stays behind.
+- Unsubscribing from a folder is not synced.
+- Only one mail server per process, as mox keeps its settings in global variables.
+- Try more than 4,000 messages, Android, and a slow link.
+
+## Everything else
+
+- Deletions are remembered for good, and cannot be undone.
+- Records are not signed. The device key is not encrypted.
+- Large files start again if a transfer is interrupted.
+- Notes have not been tried in a real program, and nothing between two separate machines.
+- Collect the licences of the Rust libraries before a release.
+- Offer our fixes to go-vcard and glauth/ldap.

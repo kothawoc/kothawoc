@@ -19,12 +19,13 @@ Status: steps 1 to 4 of section 10 are built. Everything else is design only. Co
 ## 2. Data model
 
 The syncing described here is built, in `store/` and `filesync/`. `calendars/` and `contacts/` are
-in use; the other folders are still a plan.
+in use, and so is `mail/`, except the outbox; the other folders are still a plan.
 
 ```
 <profile>/
 |-- device_key, trusted_devices, tor/     never synced
 |-- app_password                          never synced: for calendar and contact programs on this device
+|-- mailserver/                           never synced: the mail server's copy, can be deleted
 |-- sync/index                            never synced: versions, and how far each device has got
 `-- self/                                 synced between the user's own devices
     |-- members/<device-id>               name, who introduced it, revoked or not
@@ -163,38 +164,36 @@ certificates; getting them trusted is the harder part, and has been solved befor
 - **Accepted trade-off.** Recipients can work out the sending device's Tor address. Strangers are still refused, but
   may be able to tell when it is online.
 
-**IMAP: mox works.** A trial on 2026-12-30 ran mox's IMAP server on two linked devices, with a bridge of about 400 lines
-between its local store and our synced files. mox itself was not changed.
+**Built so far:** mail as synced files, and a local IMAP server. The files are the truth. Below `self/mail/main/`:
 
-- **Synced:** `messages/<hash>.eml`, which never changes, and `state/<id>.json` with the folder, flags and arrival time.
-  Separate changes to one message's state are merged.
-- **Not synced:** mox's store. It can be deleted and is rebuilt from the synced files. Its record of what has been
-  synced is kept in the same database, so both change together.
+- `messages/<xx>/<hash>.eml`: a message exactly as received. It never changes, and is deleted with its last copy.
+- `state/<id>.json`: folder, flags and arrival time. Separate changes to one message are combined.
+- `folders/<id>.json`: a folder and what it is for (sent, trash and so on). The id follows from the name.
 
-| Checked | Result |
+**The IMAP server is mox, unmodified, and can be replaced.** Its database is only a local copy in `<profile>/mailserver/`. Delete that
+and it is filled again from the files; mail programs then download the mail again.
+
+| Part | Knows about |
 |---|---|
-| Works without a full mox setup | Yes: two small settings files, one account, local address only |
-| New mail, flags, moves, copies and deletions, both ways | Yes, typically in about 0.1 s. Message bytes are unchanged |
-| Read on one device, starred and moved on the other while apart | All three kept |
-| Store deleted and rebuilt | Same mail, mail apps are told to start afresh, other devices see no change |
-| Stopped suddenly (10 times) | Nothing lost or doubled, both devices the same |
-| Thunderbird 153 | Finds folders, reads, stars, moves, and shows new mail from the other device within 2 s |
-| Cost | 42 to 44 MB of memory with 600 messages; starts in under half a second |
+| `mail` | Files, and two small interfaces: `mail.Server` and `mail.Tx` (one all-or-nothing update). Not mox or any database |
+| `mail/moxserver` | mox and its database. The only package that does |
+| `mail/mailtest` | A server in memory, and `Run`: the checks that any server must pass |
 
-Still to solve when building it:
+To use another server or database, write another `mail.Server`, pass `mailtest.Run`, and change one line in
+`cmd/selfgroup`. Synced mail stays as it is.
 
-- **Encryption at rest.** mox reads and writes its own files directly, so it cannot use our `disk` layer. Its store holds a
-  second, readable copy of all mail. Changing the message files is possible; the database (bbolt) is harder.
-- Empty folders, folder renames, subscriptions and which folder is Sent or Trash are not synced yet.
-- A move made on one device looks like a delete and a new message to mail apps on the others.
-- After a rebuild, messages should be added in order of arrival; the trial used the order of file names.
-- Each message is stored twice on disk.
-- mox keeps its settings in global variables, so each running profile needs its own process, as now.
-- Not tested: large mailboxes (600 messages at most were checked in full), Android, or a slow link.
+How changes behave:
 
-Each device numbers its messages for IMAP separately, so a mail app should stay connected to the same device. The
-`go-imap` server remains the fallback. It would let us use the `disk` layer throughout, but storage, searching and
-threading would be ours to write.
+- What mail programs did is copied to the files first, then the files to the server, in one update. A crash repeats it safely.
+- A message changed on one device and deleted on another is kept.
+- Renaming a folder changes the state of every message in it. Other devices see their mail move.
+- A new message in a folder that was deleted elsewhere brings the folder back.
+- Each device numbers its messages separately, so a mail program should stay with the same device.
+
+Checked on 2026-12-30: 400 random histories on three devices with failures and lost servers, where no message was lost or
+doubled; mox against the same checks over IMAP; ten sudden stops; and Thunderbird 153. With 4,000 messages the server filled in
+10 s, the second device had everything in 26 s, one flag crossed in 0.2 s, and memory was about 73 MB.
+What is left to do is in `TODO.md`.
 
 **Fetching and sending.** `go-imap` for IMAP accounts, `go-pop3` for POP3, `go-smtp` to send through existing providers.
 
@@ -374,7 +373,7 @@ no global state. Each folder is locked while in use, and each profile needs its 
 | Multi-device version tracking | Our own, small | **Built** in `store/`. |
 | Merging long text | diff3 (MIT) | **Used.** |
 | Calendar and contact serving | go-webdav, go-ical, go-vcard (MIT) | **Used.** tokidoki (MIT) was a guide to the structure; its file storage does not cover syncing or creating calendars. |
-| IMAP server | mox (MIT) | **Trial passed**; go-imap (MIT) is the fallback. |
+| IMAP server | mox (MIT) | In use behind `mail.Server`; go-imap (MIT) is the fallback. |
 | Trusting local certificates | smallstep/truststore (Apache-2.0) | Use as a library. mkcert (BSD) is the original. |
 | LDAP | glauth/ldap (BSD), from GLAuth | **Used**, with a small fix. GLAuth and authentik (both MIT) were checked: their gateways are mostly logins and groups, which are not needed. gldap (MIT) has had no changes since 2024 and leaves filtering to us. |
 | QR codes | go-qrcode (MIT) | Old (2020) but small. |
@@ -403,7 +402,8 @@ no global state. Each folder is locked while in use, and each profile needs its 
 2. **(Done)** Tor, then moving to the LAN
 3. **(Done)** Synced files: versions, deletions, conflicts and offline changes
 4. **(Done)** Calendars, todos, notes and contacts, including merging separate edits, and LDAP
-5. **(Next)** Mail. The mox trial is done: see section 3. TLS for local programs can be added at any point
+5. **(Next)** Mail. Done: synced mail and the local IMAP server. Next: fetching, then sending and signing. TLS for local
+   programs can be added at any point
 6. QR pairing, introductions and revocation
 7. Android library, then the Qt GUI
 

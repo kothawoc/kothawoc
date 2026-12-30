@@ -3,9 +3,9 @@
 Private, peer-to-peer syncing between your own devices, with no central server.
 
 **Early version.** Devices can trust each other, link over Tor, move to the local network when they
-share one, and keep a folder of files the same on each. Ordinary programs can use the calendars, todos, notes and
-contacts in it. Keep backups: this is new code.
-See `docs/phase-1-design.md` for the plan and `docs/CREDITS.md` for the projects this builds on.
+share one, and keep a folder of files the same on each. Ordinary programs can use the calendars, todos, notes,
+contacts and mail in it. Mail cannot be fetched or sent yet. Keep backups: this is new code.
+See `docs/phase-1-design.md` for the plan, `docs/TODO.md` for known gaps and `docs/CREDITS.md` for the projects this builds on.
 
 ## Build
 
@@ -67,14 +67,24 @@ choose New Address Book, Add LDAP Address Book, and enter the host `127.0.0.1`, 
 Only programs on this device can connect. A second profile running at the same time needs its own addresses, such as
 `run -dav 127.0.0.1:5234 -ldap 127.0.0.1:5390`.
 
+## Mail
+
+While `run` is going, mail programs on the same device can read and file mail through IMAP. `bin/selfgroup apps` shows the
+server, user name and password. Choose no encryption: the connection stays on this device. Folders, flags, moves and
+deletions are the same on all your devices.
+
+Fetching mail from your existing accounts, and sending, are not there yet. For now mail gets in by copying it
+there with a mail program. Only Thunderbird has been tried. A second profile needs its own address: `run -imap 127.0.0.1:5144`.
+
 ## Files in a profile
 
 | File | Contents |
 |---|---|
 | `device_key` | This device's private key, unencrypted. Never copy it to another device. |
-| `app_password` | The password for calendar and contact programs. Delete it and restart to get a new one. |
+| `app_password` | The password for mail, calendar and contact programs. Delete it and restart to get a new one. |
 | `trusted_devices` | One trusted key per line, with a name. Removing a line stops new links from that device; restart to end a current one. |
 | `self/` | Your synced files, unencrypted |
+| `mailserver/` | The mail server's own copy of your mail, unencrypted. While the program is stopped it can be deleted; it is filled again |
 | `sync/` | What has been synced. If you delete `self/` on purpose, delete this too |
 | `tor/` | Tor's own state |
 
