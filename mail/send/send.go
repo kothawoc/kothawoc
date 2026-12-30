@@ -1,0 +1,444 @@
+package send
+
+import (
+	"bytes"
+	"context"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log/slog"
+	"mime"
+	"net"
+	"path"
+	"reflect"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/emersion/go-sasl"
+	"github.com/emersion/go-smtp"
+
+	"selfgroup/identity"
+	"selfgroup/mail"
+	"selfgroup/mail/account"
+	"selfgroup/mail/sign"
+	"selfgroup/store"
+)
+
+// Sender sends what is in the outbox.
+type Sender struct {
+	Files *store.Store
+	Self  identity.ID
+	Sign  func(message []byte) ([]byte, error)
+	Log   *slog.Logger
+	// Name describes a device to the user.
+	Name func(identity.ID) string
+
+	TLS   *tls.Config                   // for tests
+	Pause func(tries int) time.Duration // for tests
+
+	mu   sync.Mutex
+	busy map[string]bool    // accounts
+	next map[string]attempt // messages that wait for another try
+	kick chan struct{}
+}
+
+type attempt struct {
+	at      time.Time
+	account account.Account // if this changes there is no need to wait
+}
+
+const (
+	giveUp     = 3 * 24 * time.Hour
+	unfinished = 10 * time.Minute // enough for adding a message
+	tellAfter  = time.Hour        // that something could not be sent yet
+)
+
+var errLogin = errors.New("login refused")
+
+func pause(tries int) time.Duration {
+	l := []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute, time.Hour, 2 * time.Hour}
+	return l[min(max(tries, 1), len(l))-1]
+}
+
+// Run sends until ctx ends.
+func (s *Sender) Run(ctx context.Context) {
+	s.mu.Lock()
+	s.busy, s.next = map[string]bool{}, map[string]attempt{}
+	s.kick = make(chan struct{}, 1)
+	s.mu.Unlock()
+	if s.Pause == nil {
+		s.Pause = pause
+	}
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	for {
+		changed := s.Files.Changed()
+		wait := s.look(ctx, &wg)
+		timer := time.NewTimer(wait)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return
+		case <-changed:
+			select { // more often follows
+			case <-ctx.Done():
+			case <-time.After(50 * time.Millisecond):
+			}
+		case <-s.kick:
+		case <-timer.C:
+		}
+		timer.Stop()
+	}
+}
+
+// look starts what is due, and returns when to look again.
+func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
+	wait := 10 * time.Minute
+	s.tidy()
+	list := fromStore(s.Files)
+	if len(list) == 0 {
+		return wait
+	}
+	accounts := account.All(s.Files, func(string, error) {}) // fetch tells about bad ones
+	due := map[string][]Entry{}
+	plans := map[string]Plan{}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, e := range list {
+		p := e.Plan(accounts)
+		written := e.Device == s.Self
+		mine := p.Device == s.Self || p.Device == identity.ID{} && written
+		if e.Answer.Drop {
+			// Only whoever would send it can be sure that it is not being sent.
+			if mine && !s.busy[p.Account.Name] {
+				s.Log.Info("mail dropped", "id", e.ID)
+				s.done(e.ID)
+			}
+			continue
+		}
+		if p.Ask != "" {
+			// The device that knows tells the user, on all of them.
+			if mine {
+				s.ask(e, p)
+			}
+			continue
+		}
+		if written && e.Answer.Account == "" && !s.busy[p.Account.Name] {
+			// Changing it later is only safe if it was for this device to send.
+			if want := route(p.Account, e.Item); want != e.Route && mine {
+				if _, err := s.Files.Write(path.Join(Outbox, e.ID+".route"), encode(want), nil); err != nil {
+					s.Log.Error("cannot save mail route", "err", err)
+					continue
+				}
+				p.Device = want.Device
+			}
+		}
+		if p.Device != s.Self {
+			if written && time.Since(e.Created) > tellAfter {
+				s.tell(e, "late", "Mail is waiting to be sent: "+e.Subject,
+					fmt.Sprintf("It is sent by %s, which has not done so yet. It may be switched off.\n\n"+
+						"To let another device send it, change that with \"selfgroup mail via\" and then:\n\n    selfgroup mail send %s %s\n",
+						s.Name(p.Device), e.ID, p.Account.Name))
+			}
+			continue
+		}
+		if n, ok := s.next[e.ID]; ok && reflect.DeepEqual(n.account, p.Account) && !e.answered() {
+			if left := time.Until(n.at); left > 0 {
+				wait = min(wait, left)
+				continue
+			}
+		}
+		if !s.busy[p.Account.Name] {
+			due[p.Account.Name] = append(due[p.Account.Name], e)
+			plans[p.Account.Name] = p
+		}
+	}
+	for name, l := range due {
+		s.busy[name] = true
+		wg.Go(func() {
+			s.send(ctx, plans[name].Account, l)
+			s.mu.Lock()
+			s.busy[name] = false
+			s.mu.Unlock()
+			select {
+			case s.kick <- struct{}{}:
+			default:
+			}
+		})
+	}
+	return wait
+}
+
+// send sends messages with one account, over one connection.
+func (s *Sender) send(ctx context.Context, a account.Account, list []Entry) {
+	log := s.Log.With("account", a.Name)
+	c, err := s.connect(ctx, a)
+	if err == nil {
+		defer c.Close()
+		defer context.AfterFunc(ctx, func() { c.Close() })()
+	}
+	for _, e := range list {
+		// The outbox may have changed while others were sent.
+		if !s.exists(path.Join(Outbox, e.ID+".json")) {
+			continue
+		}
+		left, refused, serr := e.Status.To, []string(nil), err
+		if err == nil {
+			var b []byte
+			b, _, serr = s.Files.Read(path.Join(Outbox, e.ID+".eml"))
+			if errors.Is(serr, fs.ErrNotExist) {
+				continue // still on its way from the other device
+			}
+			if serr == nil {
+				if a.Send.Unsigned {
+					b = sign.Strip(b)
+				}
+				left, refused, serr = transmit(c, e.Envelope, e.Status.To, b)
+			}
+			if serr != nil && c.Reset() != nil {
+				err = serr // the connection is of no more use
+			}
+		}
+		if ctx.Err() != nil && len(left) == len(e.Status.To) {
+			return // stopping, not a failure. It is sent after the next start
+		}
+		if len(left)+len(refused) == 0 {
+			log.Info("mail sent", "id", e.ID, "recipients", len(e.Status.To))
+			s.mu.Lock()
+			s.done(e.ID)
+			s.mu.Unlock()
+			continue
+		}
+		st := Status{To: append(slices.Clone(refused), left...), Tries: e.Status.Tries + 1, Reason: serr.Error(), Answer: e.Answer.Time}
+		st.Failed = len(left) == 0 || time.Since(later(e.Created, e.Answer.Time)) > giveUp
+		if len(refused) > 0 && len(left) > 0 {
+			// Keep trying the others first. The refused ones will be refused again.
+			st.Reason = "some recipients were refused: " + st.Reason
+		}
+		if _, err := s.Files.Write(path.Join(Outbox, e.ID+".status"), encode(st), nil); err != nil {
+			log.Error("cannot save mail status", "err", err)
+		}
+		again := s.Pause(st.Tries)
+		if errors.Is(serr, errLogin) {
+			again = max(again, s.Pause(4)) // repeated attempts can lock an account
+		}
+		log.Warn("mail not sent", "id", e.ID, "again", !st.Failed, "err", serr)
+		s.mu.Lock()
+		s.next[e.ID] = attempt{time.Now().Add(again), a}
+		s.mu.Unlock()
+		if !st.Failed && (errors.Is(serr, errLogin) || time.Since(e.Created) > tellAfter) {
+			s.tell(e, "wait", "Mail is waiting to be sent: "+e.Subject,
+				fmt.Sprintf("Account %s: %s\nIt is tried again for up to 3 days.", a.Name, st.Reason))
+		}
+	}
+	if err == nil {
+		c.Quit()
+	}
+}
+
+func later(a, b time.Time) time.Time {
+	if b.After(a) {
+		return b
+	}
+	return a
+}
+
+// done removes a message and what the user was told about it. Call with mu
+// held.
+func (s *Sender) done(id string) {
+	delete(s.next, id)
+	if err := s.forget(id); err != nil {
+		s.Log.Error("cannot remove mail from the outbox", "id", id, "err", err)
+	}
+	kinds := []string{"late", "wait"}
+	for i := range 20 {
+		kinds = append(kinds, askKind(i))
+	}
+	for _, kind := range kinds {
+		if key := noticeKey(id, kind); s.exists(key) {
+			s.Files.Remove(key, nil)
+		}
+	}
+}
+
+// transmit sends one message. left are the recipients to try again later, and
+// refused the ones it is no use for. If both are empty all is done.
+func transmit(c *smtp.Client, from string, to []string, message []byte) (left, refused []string, err error) {
+	o := &smtp.MailOptions{Size: int64(len(message))}
+	if has, _ := c.Extension("8BITMIME"); has && slices.ContainsFunc(message, func(b byte) bool { return b >= 0x80 }) {
+		o.Body = smtp.Body8BitMIME
+	}
+	if strings.ContainsFunc(from+strings.Join(to, ""), func(r rune) bool { return r >= 0x80 }) {
+		o.UTF8 = true
+	}
+	all := func(err error) ([]string, []string, error) {
+		if final(err) {
+			return nil, to, err
+		}
+		return to, nil, err
+	}
+	if err := c.Mail(from, o); err != nil {
+		return all(err)
+	}
+	var accepted []string
+	var problems []error
+	for _, r := range to {
+		if err := c.Rcpt(r, nil); err == nil {
+			accepted = append(accepted, r)
+		} else if problems = append(problems, fmt.Errorf("%s: %w", r, err)); final(err) {
+			refused = append(refused, r)
+		} else {
+			left = append(left, r)
+		}
+	}
+	if len(accepted) == 0 {
+		return left, refused, errors.Join(problems...)
+	}
+	w, err := c.Data()
+	if err == nil {
+		_, err = io.Copy(w, bytes.NewReader(message))
+		if err == nil {
+			err = w.Close()
+		}
+		// If writing failed the message must not be ended properly, or half
+		// of it would be sent. The connection is closed instead.
+		if err != nil {
+			var no *smtp.SMTPError
+			if !errors.As(err, &no) {
+				c.Close()
+			}
+		}
+	}
+	if err != nil {
+		if final(err) {
+			refused = append(refused, accepted...)
+		} else {
+			left = append(left, accepted...)
+		}
+		problems = append(problems, err)
+	}
+	return left, refused, errors.Join(problems...)
+}
+
+func final(err error) bool {
+	var no *smtp.SMTPError
+	return errors.As(err, &no) && no.Code >= 500
+}
+
+func (s *Sender) connect(ctx context.Context, a account.Account) (*smtp.Client, error) {
+	host, _, err := net.SplitHostPort(a.Send.Server)
+	if err != nil {
+		return nil, err
+	}
+	conf := &tls.Config{}
+	if s.TLS != nil {
+		conf = s.TLS.Clone()
+	}
+	conf.ServerName = host
+	dctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	var conn net.Conn
+	if a.Send.Security == "tls" {
+		conn, err = (&tls.Dialer{Config: conf}).DialContext(dctx, "tcp", a.Send.Server)
+	} else {
+		conn, err = (&net.Dialer{}).DialContext(dctx, "tcp", a.Send.Server)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer context.AfterFunc(ctx, func() { conn.Close() })()
+	var c *smtp.Client
+	if a.Send.Security == "starttls" {
+		if c, err = smtp.NewClientStartTLS(conn, conf); err != nil {
+			conn.Close()
+			return nil, err
+		}
+	} else {
+		c = smtp.NewClient(conn)
+	}
+	var how sasl.Client = sasl.NewPlainClient("", a.User, a.Password)
+	if !c.SupportsAuth(sasl.Plain) && c.SupportsAuth(sasl.Login) {
+		how = sasl.NewLoginClient(a.User, a.Password)
+	}
+	if err := c.Auth(how); err != nil {
+		c.Close()
+		if final(err) {
+			// Not the message's fault, so it must not count as final.
+			err = fmt.Errorf("%w: %v", errLogin, err)
+		}
+		return nil, err
+	}
+	return c, nil
+}
+
+// Check logs in without sending anything.
+func Check(ctx context.Context, a account.Account) error {
+	c, err := (&Sender{}).connect(ctx, a)
+	if err != nil {
+		return err
+	}
+	return c.Quit()
+}
+
+func (s *Sender) ask(e Entry, p Plan) {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Reason: %s\nFrom: %s\nTo: %s\nSubject: %s\n\n", p.Ask, e.From, strings.Join(e.Status.To, ", "), e.Subject)
+	if e.Status.Failed {
+		b.WriteString("To try again, also with another account:\n")
+	} else {
+		b.WriteString("It has not been sent. To choose the account to send it with:\n")
+	}
+	likely := p.Likely
+	if len(likely) == 0 {
+		likely = []string{"ACCOUNT"}
+	}
+	for _, name := range likely {
+		fmt.Fprintf(&b, "\n    selfgroup mail send %s %s\n", e.ID, name)
+	}
+	if !e.Status.Failed {
+		b.WriteString("\nAdd -always to use that account for this address from now on.\n")
+	}
+	fmt.Fprintf(&b, "\nNot to send it at all:\n\n    selfgroup mail drop %s\n\nThis works on any of your devices.\n", e.ID)
+	s.tell(e, askKind(e.Status.Tries), "Mail not sent: "+e.Subject, b.String())
+}
+
+// askKind makes that the user is told again after another try.
+func askKind(tries int) string { return fmt.Sprint("ask", tries) }
+
+func (s *Sender) exists(p string) bool { _, ok := s.Files.Stat(p); return ok }
+
+func noticeKey(id, kind string) string {
+	return mail.Incoming("selfgroup outbox", []byte(id+" "+kind))
+}
+
+// tell puts a message for the user in the inbox, once.
+func (s *Sender) tell(e Entry, kind, title, text string) {
+	key := noticeKey(e.ID, kind)
+	if s.Files.Known(key) {
+		return
+	}
+	now := time.Now()
+	b := fmt.Sprintf("From: selfgroup <me@selfgroup>\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s.%s@selfgroup>\r\n"+
+		"MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\nAuto-Submitted: auto-generated\r\n\r\n%s",
+		"me@selfgroup", mime.QEncoding.Encode("utf-8", title), now.Format(time.RFC1123Z), e.ID, kind,
+		strings.ReplaceAll(text, "\n", "\r\n"))
+	if _, err := mail.Deliver(s.Files, key, []byte(b), mail.State{Folder: "Inbox", Received: now}); err != nil {
+		s.Log.Error("cannot tell the user about mail", "err", err)
+	}
+	s.Log.Warn("mail held", "id", e.ID, "about", title)
+}
+
+func subject(v string) string {
+	if d, err := new(mime.WordDecoder).DecodeHeader(v); err == nil {
+		v = d
+	}
+	v = strings.Join(strings.Fields(v), " ")
+	if v == "" {
+		return "(no subject)"
+	}
+	return v
+}

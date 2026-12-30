@@ -4,7 +4,7 @@ Private, peer-to-peer syncing between your own devices, with no central server.
 
 **Early version.** Devices can trust each other, link over Tor, move to the local network when they
 share one, and keep a folder of files the same on each. Ordinary programs can use the calendars, todos, notes,
-contacts and mail in it. Mail can be fetched from other accounts, but not sent yet. Keep backups: this is new code.
+contacts and mail in it. Mail can be fetched from and sent through other accounts, but has not been tried with a real provider yet. Keep backups: this is new code.
 See `docs/phase-1-design.md` for the plan, `docs/TODO.md` for known gaps and `docs/CREDITS.md` for the projects this builds on.
 
 ## Build
@@ -69,11 +69,11 @@ Only programs on this device can connect. A second profile running at the same t
 
 ## Mail
 
-While `run` is going, mail programs on the same device can read and file mail through IMAP. `bin/selfgroup apps` shows the
+While `run` is going, mail programs on the same device can read and file mail through IMAP, and send through SMTP. `bin/selfgroup apps` shows the
 server, user name and password. Choose no encryption: the connection stays on this device. Folders, flags, moves and
 deletions are the same on all your devices.
 
-Sending is not there yet. Only Thunderbird has been tried. A second profile needs its own address: `run -imap 127.0.0.1:5144`.
+Only Thunderbird has been tried. A second profile needs its own address: `run -imap 127.0.0.1:5144 -smtp 127.0.0.1:5588`.
 
 ### Fetching from other accounts
 
@@ -91,6 +91,35 @@ inbox is copied, and new mail as it arrives. Add folders with `-folder 'Sent Ite
   Outlook.com, do not work yet.
 - **Connections go directly** to the provider, not through Tor.
 - Only tested with local test servers so far, not with any real provider.
+
+### Sending
+
+Add `-smtp` to an account, and say which addresses it is for. Repeat this for each provider:
+
+    bin/selfgroup mail add -smtp smtp.example.org -address ann@example.org work ann@example.org imap.example.org
+    bin/selfgroup mail add -smtp smtp.example.net -address '*@ann.example' own ann
+
+The first also fetches; the second only sends. The sender address (From) of each message decides which account is used. `ann+shop@`,
+`ann-shop@` and `ann_shop@` count as `ann@`.
+
+If no account fits, or several do, the message is held. A note in the inbox on all your devices says what to type, and any of
+them can answer:
+
+    bin/selfgroup mail outbox
+    bin/selfgroup mail send -always ID work    # -always remembers it for this address
+    bin/selfgroup mail drop ID
+
+Mail normally leaves from the device it was written on. To let it always leave from one device, such as a desktop at home:
+
+    bin/selfgroup mail via desktop             # for all accounts, or name some; "any" undoes it
+
+`desktop` is a name that `peers` shows. Mail written elsewhere then waits until that device is on and connected.
+
+- **Mail is signed with the device's key.** The signature contains that device's Tor address. Anyone who gets mail from
+  two of your addresses can see that both come from the same device. Use `-unsigned` for accounts where that matters.
+- `selfgroup mail verify FILE` checks a saved message. Mail programs do not show the result yet.
+- Mail that cannot be sent is tried again for 3 days. You are told if it is refused.
+- If the program is stopped at just the wrong moment, a message can be sent twice, but it is not lost.
 
 ## Files in a profile
 

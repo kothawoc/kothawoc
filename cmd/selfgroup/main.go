@@ -32,6 +32,8 @@ import (
 	"selfgroup/mail"
 	"selfgroup/mail/fetch"
 	"selfgroup/mail/moxserver"
+	"selfgroup/mail/send"
+	"selfgroup/mail/sign"
 	"selfgroup/pim"
 	"selfgroup/profile"
 	"selfgroup/store"
@@ -45,22 +47,39 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
   trust 'KEY' [NAME]     trust another device, using the key its "id" shows
   peers                  list trusted devices
   apps                   show how mail, calendar and contact programs can connect
-  mail                   list the accounts that mail is fetched from
-  mail add [options] NAME USER HOST[:PORT]
-                         fetch from another account; asks for the password.
-                         Nothing is changed or deleted there. The account and
-                         its password are synced to your devices, unencrypted
+  mail                   list the mail accounts
+  mail add [options] NAME USER [HOST[:PORT]]
+                         add an account; asks for the password. Mail is fetched
+                         from HOST, where nothing is changed or deleted. The
+                         account and its password are synced to your devices,
+                         unencrypted
+      -smtp HOST[:PORT]  send with this account, through this server
+      -address ADDRESS   which From address to use it for (repeatable; default
+                         USER). *@DOMAIN stands for all in a domain
+      -unsigned          do not sign its mail with the device key
       -pop3              use POP3 instead of IMAP
-      -starttls          start unencrypted, then switch to TLS (IMAP)
+      -starttls          start unencrypted, then switch to TLS. This is
+                         the default for ports 143 and 587
       -plain             no encryption, only for 127.0.0.1
       -folder REMOTE[=LOCAL]
                          fetch this folder (repeatable, IMAP; default INBOX)
-  mail check NAME        log in and list the folders, fetch nothing
-  mail remove NAME       stop fetching; mail that was fetched stays
+  mail check NAME        log in and list the folders; fetch and send nothing
+  mail remove NAME       forget an account; mail that was fetched stays
+  mail via DEVICE [NAME...]
+                         always send from one device: "this", "any" (where it
+                         was written) or a name that peers shows
+  mail outbox            list mail that is not sent yet
+  mail send [-always] ID NAME
+                         send held mail with this account; -always uses it for
+                         that From address from now on
+  mail drop ID           do not send it
+  mail verify [FILE]     show which device signed a message
   run [options]          stay connected to trusted devices and sync the
                          "self" folder in the profile
       -tor=false         do not use Tor
       -lan=false         do not move to the local network when possible
+      -smtp HOST:PORT    where mail programs send, on this device only
+                         (default 127.0.0.1:5587, "" for none)
       -dav HOST:PORT     where calendar and contact programs connect, on this
                          device only (default 127.0.0.1:5233, "" for none)
       -ldap HOST:PORT    where programs can look up contacts with LDAP, on this
@@ -134,8 +153,9 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Printf(`Mail (IMAP; reading and filing only, sending is not there yet)
-  server     %s, no encryption (it stays on this device)
+		fmt.Printf(`Mail (both without encryption, as it stays on this device)
+  incoming   %s (IMAP)
+  outgoing   %s (SMTP)
   user       %s
 Calendars, todos, notes and contacts (CalDAV and CardDAV)
   address    http://%s/
@@ -144,10 +164,10 @@ Contacts, to look up or delete (LDAP)
   address    ldap://%s/
   base DN    %s
   bind DN    %s
-The addresses may differ if run was given -imap, -dav or -ldap.
+The addresses may differ if run was given -imap, -smtp, -dav or -ldap.
 
 password     %s
-`, defaultIMAP, moxserver.User, defaultDAV, dav.User, defaultLDAP, ldap.Base, ldap.User, pass)
+`, defaultIMAP, defaultSMTP, moxserver.User, defaultDAV, dav.User, defaultLDAP, ldap.Base, ldap.User, pass)
 	case "mail":
 		return mailCommand(p, args)
 	case "run":
@@ -163,6 +183,7 @@ func daemon(p *profile.Profile, args []string) error {
 	davAddr := fs.String("dav", defaultDAV, "local address for calendar and contact programs")
 	ldapAddr := fs.String("ldap", defaultLDAP, "local address for looking up contacts")
 	imapAddr := fs.String("imap", defaultIMAP, "local address for mail programs")
+	smtpAddr := fs.String("smtp", defaultSMTP, "local address for sending mail")
 	fetching := fs.Bool("fetch", true, "fetch mail from other accounts")
 	listen := fs.String("listen", "", "TCP address to accept direct connections on")
 	addrs := map[string]string{}
@@ -270,7 +291,19 @@ func daemon(p *profile.Profile, args []string) error {
 		wg.Go(func() { serve(ln) })
 		return nil
 	}
+	sender := &send.Sender{
+		Files: files, Self: p.ID, Log: log,
+		Sign: func(message []byte) ([]byte, error) { return sign.Sign(message, p.Key) },
+		Name: func(id identity.ID) string { return deviceName(p, id) },
+	}
+	wg.Go(func() { sender.Run(ctx) })
 	err = errors.Join(
+		forPrograms("smtp", *smtpAddr, func(ln net.Listener) {
+			defer context.AfterFunc(ctx, func() { ln.Close() })()
+			if err := sender.Serve(ln, moxserver.User, pass); err != nil && ctx.Err() == nil {
+				log.Error("accepting mail stopped", "err", err)
+			}
+		}),
 		forPrograms("dav", *davAddr, func(ln net.Listener) {
 			serveDAV(ctx, ln, (&dav.Server{Store: files, Log: log}).Handler(pass), log)
 		}),
@@ -335,6 +368,7 @@ const (
 	defaultDAV  = "127.0.0.1:5233"
 	defaultLDAP = "127.0.0.1:5389"
 	defaultIMAP = "127.0.0.1:5143"
+	defaultSMTP = "127.0.0.1:5587"
 )
 
 // listenLocal only accepts addresses that other devices cannot reach, because

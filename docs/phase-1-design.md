@@ -153,8 +153,9 @@ certificates; getting them trusted is the harder part, and has been solved befor
 ## 3. Mail
 
 - **Stored as received.** Tags such as `[External]` stay in the stored and displayed message.
-- **Signing.** The sending device signs with its own key: a version label, `From`, `To`, `Date`, `Subject` and a
-  hash of the body. The label stops a mail signature being reused in another protocol.
+- **Signing.** The device a message is written on signs it with its own key, in the format of DKIM but in a header of its
+  own, `X-Selfgroup-Signature`. The domain is the onion address, which is the public key. It covers the sender,
+  recipients, date, subject, type and body. What is signed always begins with `from:`, so it cannot be reused in SSH.
 - **Checking.** Known gateway tags are removed from a temporary copy of the subject. The signer applies
   the same rule before signing, so a subject that really begins with a tag still verifies.
 - **Limits.** A gateway that changes the body, for example by adding a footer, breaks the signature. This is
@@ -210,7 +211,24 @@ Tested on 2026-12-30 with mox as the provider and two devices: 1,500 messages wi
 that was off, and a provider that went away; also a test IMAP server with TLS and STARTTLS, and a small POP3 one. Not
 tried with a real provider.
 
-**Sending** is next: `go-smtp`, through the existing providers.
+**Sending** (`mail/send`, `mail/account`, `mail/sign`). Programs hand mail to a local SMTP server, which puts it in a synced
+outbox before it says yes.
+
+- **Which provider.** The From address decides: an exact match, then the address without what follows `+`, `-`, `_` or `=`,
+  then a whole domain (`*@example.org`). If none or several fit, the message is held and the user is asked through a
+  message in the inbox on all devices. A graphical program can ask with the same files later.
+- **Which device.** The one it was written on, or a fixed one for that account.
+- **Never two devices.** Settings reach devices at different times, so they could disagree on who sends. The writing device
+  therefore records the account and device in a `.route` file, and only the device named there sends. An answer from the user
+  replaces it.
+- **Failures.** Each recipient is tracked separately. Temporary failures are tried again for 3 days, refusals are reported.
+- **At least once.** SMTP cannot tell whether a message was taken if the connection or program stops right then, so it is
+  sent again, with the same Message-ID.
+- Mail for an account that always leaves from one device is still signed by the device it was written on.
+
+Tested on 2026-12-30 with two mox providers and two devices: choosing, asking on one and answering on the other, a fixed device
+that was off, a provider that was away, and Thunderbird 153 sending. In each of four runs with 100
+messages and 28 sudden stops, none were lost and at most two were sent twice.
 
 ## 4. Transport interface
 
@@ -417,7 +435,7 @@ no global state. Each folder is locked while in use, and each profile needs its 
 2. **(Done)** Tor, then moving to the LAN
 3. **(Done)** Synced files: versions, deletions, conflicts and offline changes
 4. **(Done)** Calendars, todos, notes and contacts, including merging separate edits, and LDAP
-5. **(Next)** Mail. Done: synced mail, the local IMAP server and fetching. Next: sending and signing. TLS for local
+5. **(Next)** Mail. Done: synced mail, the local IMAP server, fetching, sending and signing. TLS for local
    programs can be added at any point
 6. QR pairing, introductions and revocation
 7. Android library, then the Qt GUI

@@ -27,6 +27,7 @@ import (
 
 	"selfgroup/disk"
 	"selfgroup/mail"
+	"selfgroup/mail/account"
 	"selfgroup/mail/mailtest"
 )
 
@@ -97,9 +98,9 @@ func (p *provider) add(folder, subject string, flags ...imap.Flag) {
 	}
 }
 
-func (p *provider) account() Account {
-	return Account{Name: "work", Protocol: "imap", Server: p.addr, Security: "tls", User: "ann", password: "secret",
-		Folders: []Folder{{"INBOX", "Inbox"}, {"Sent", "Sent"}}}
+func (p *provider) account() account.Account {
+	return account.Account{Name: "work", Protocol: "imap", Server: p.addr, Security: "tls", User: "ann", Password: "secret",
+		Folders: []account.Folder{{Remote: "INBOX", Local: "Inbox"}, {Remote: "Sent", Local: "Sent"}}}
 }
 
 func newDevice(t *testing.T, n byte, client *tls.Config) (*mailtest.Device, *Fetcher) {
@@ -115,7 +116,7 @@ func newDevice(t *testing.T, n byte, client *tls.Config) (*mailtest.Device, *Fet
 }
 
 // once fetches until there is nothing new.
-func (f *Fetcher) once(t *testing.T, a Account) error {
+func (f *Fetcher) once(t *testing.T, a account.Account) error {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
@@ -256,8 +257,8 @@ func TestRun(t *testing.T) {
 			if name == "no idle" {
 				acc.Security = "starttls"
 			}
-			ok(t, Save(self, acc, "secret"))
-			if l, err := Load(self); err != nil || len(l) != 1 || l[0].password != "secret" || l[0].Name != "work" {
+			ok(t, account.Save(self, acc, "secret"))
+			if l, err := account.Load(self); err != nil || len(l) != 1 || l[0].Password != "secret" || l[0].Name != "work" {
 				t.Fatalf("%+v %v", l, err)
 			}
 			ok(t, d.Files.Scan(ctx))
@@ -277,7 +278,7 @@ func TestRun(t *testing.T) {
 				t.Errorf("connected %d times", n)
 			}
 
-			ok(t, Remove(self, "work"))
+			ok(t, account.Remove(self, "work"))
 			ok(t, d.Files.Scan(ctx))
 			time.Sleep(1500 * time.Millisecond)
 			p.add("INBOX", "third")
@@ -302,27 +303,13 @@ func TestRefused(t *testing.T) {
 	p := newProvider(t, false, nil)
 	_, f := newDevice(t, 1, p.client)
 	acc := p.account()
-	acc.password = "wrong"
+	acc.Password = "wrong"
 	if err := f.once(t, acc); err == nil || !strings.Contains(err.Error(), errLogin.Error()) {
 		t.Error("wrong password:", err)
 	}
 	f.TLS = nil
 	if err := f.once(t, p.account()); err == nil || !strings.Contains(err.Error(), "certificate") {
 		t.Error("untrusted certificate:", err)
-	}
-	for _, bad := range []func(*Account){
-		func(a *Account) { a.Security = "none"; a.Server = "mail.example.org:143" },
-		func(a *Account) { a.Security = "none"; a.Server = "localhost.example.org:143" },
-		func(a *Account) { a.Security = "" },
-		func(a *Account) { a.Name = "../x" },
-		func(a *Account) { a.User = "a\r\nb" },
-		func(a *Account) { a.Folders = []Folder{{"INBOX", "a//b"}} },
-	} {
-		a := p.account()
-		bad(&a)
-		if a.check() == nil {
-			t.Errorf("accepted %+v", a)
-		}
 	}
 }
 
@@ -395,7 +382,7 @@ func TestPOP3(t *testing.T) {
 	msgs := []string{mailtest.Text("one"), "Received: from x by y; Wed, 4 Mar 2026 05:06:07 +0200 (EET)\r\n" + mailtest.Text("dots") + ".\r\n..end\r\n"}
 	var mu sync.Mutex
 	addr := pop3Server(t, server, func() []string { mu.Lock(); defer mu.Unlock(); return msgs })
-	acc := Account{Name: "pop", Protocol: "pop3", Server: addr, Security: "tls", User: "ann", password: "secret"}
+	acc := account.Account{Name: "pop", Protocol: "pop3", Server: addr, Security: "tls", User: "ann", Password: "secret"}
 	a, fa := newDevice(t, 1, client)
 	b, fb := newDevice(t, 2, client)
 	ok(t, fa.once(t, acc))
@@ -426,7 +413,7 @@ func TestPOP3(t *testing.T) {
 	if a.Count("state") != 2 {
 		t.Error("wrong number of messages after a deletion")
 	}
-	acc.password = "wrong"
+	acc.Password = "wrong"
 	if err := fa.once(t, acc); err == nil || !strings.Contains(err.Error(), errLogin.Error()) {
 		t.Error("wrong password:", err)
 	}

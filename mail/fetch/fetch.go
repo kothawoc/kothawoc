@@ -1,3 +1,5 @@
+// Package fetch copies mail from accounts elsewhere into the synced files. It
+// never changes anything on the other server.
 package fetch
 
 import (
@@ -5,19 +7,17 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io/fs"
 	"log/slog"
 	"math/rand/v2"
 	"net"
-	"path"
 	"reflect"
-	"strings"
 	"sync"
 	"time"
 
 	"selfgroup/disk"
 	"selfgroup/mail"
+	"selfgroup/mail/account"
 	"selfgroup/store"
 )
 
@@ -45,7 +45,7 @@ var errLogin = errors.New("login refused")
 // Run fetches until ctx ends, also for accounts that are added or changed.
 func (f *Fetcher) Run(ctx context.Context) {
 	type running struct {
-		Account
+		account.Account
 		stop func()
 	}
 	now := map[string]running{}
@@ -54,23 +54,16 @@ func (f *Fetcher) Run(ctx context.Context) {
 	warned := map[string]string{}
 	for {
 		changed := f.Files.Changed()
-		want := map[string]Account{}
-		for _, r := range f.Files.List(configs) {
-			name, ok := strings.CutSuffix(path.Base(r.Path), ".json")
-			if !ok || path.Dir(r.Path) != configs {
-				continue
-			}
-			a, err := load(name, func(p string) ([]byte, error) {
-				b, _, err := f.Files.Read(p)
-				return b, err
-			})
-			msg := fmt.Sprint(err)
-			if err != nil && warned[name] != msg {
+		want := map[string]account.Account{}
+		for _, a := range account.All(f.Files, func(name string, err error) {
+			if msg := err.Error(); warned[name] != msg {
 				f.Log.Warn("cannot use mail account", "account", name, "err", err)
+				warned[name] = msg
 			}
-			warned[name] = msg
-			if err == nil {
-				want[name] = a
+		}) {
+			delete(warned, a.Name)
+			if a.Protocol != "" {
+				want[a.Name] = a
 			}
 		}
 		for name, r := range now {
@@ -113,7 +106,7 @@ func (f *Fetcher) every() time.Duration {
 }
 
 // keep fetches for one account again and again.
-func (f *Fetcher) keep(ctx context.Context, a Account) {
+func (f *Fetcher) keep(ctx context.Context, a account.Account) {
 	log := f.Log.With("account", a.Name)
 	const first = 15 * time.Second
 	pause := first
@@ -142,7 +135,7 @@ func (f *Fetcher) keep(ctx context.Context, a Account) {
 	}
 }
 
-func (f *Fetcher) session(ctx context.Context, a Account, log *slog.Logger) error {
+func (f *Fetcher) session(ctx context.Context, a account.Account, log *slog.Logger) error {
 	p, err := f.load(a)
 	if err != nil {
 		return err
@@ -154,7 +147,7 @@ func (f *Fetcher) session(ctx context.Context, a Account, log *slog.Logger) erro
 }
 
 // Check logs in and describes what is there, without fetching anything.
-func Check(ctx context.Context, a Account) ([]string, error) {
+func Check(ctx context.Context, a account.Account) ([]string, error) {
 	f := &Fetcher{}
 	if a.Protocol == "pop3" {
 		return f.checkPOP3(ctx, a)
@@ -163,7 +156,7 @@ func Check(ctx context.Context, a Account) ([]string, error) {
 }
 
 // dial connects, with TLS if that comes first.
-func (f *Fetcher) dial(ctx context.Context, a Account) (net.Conn, *tls.Config, error) {
+func (f *Fetcher) dial(ctx context.Context, a account.Account) (net.Conn, *tls.Config, error) {
 	host, _, err := net.SplitHostPort(a.Server)
 	if err != nil {
 		return nil, nil, err
@@ -208,9 +201,9 @@ type position struct {
 	Next     uint32 `json:"next"`
 }
 
-func progressFile(a Account) string { return "fetched-" + a.id() + ".json" }
+func progressFile(a account.Account) string { return "fetched-" + a.ID() + ".json" }
 
-func (f *Fetcher) load(a Account) (*progress, error) {
+func (f *Fetcher) load(a account.Account) (*progress, error) {
 	p := &progress{}
 	b, err := disk.ReadFile(f.Progress, progressFile(a))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -228,14 +221,14 @@ func (f *Fetcher) load(a Account) (*progress, error) {
 	return p, nil
 }
 
-func (f *Fetcher) save(a Account, p *progress) error {
+func (f *Fetcher) save(a account.Account, p *progress) error {
 	b, err := json.Marshal(p)
 	if err != nil {
 		return err
 	}
-	return put(f.Progress, ".", progressFile(a), b)
+	return disk.Put(f.Progress, ".", progressFile(a), b)
 }
 
-func (a Account) key(remote string, header []byte) string {
-	return mail.Incoming(a.source()+"\n"+remote, header)
+func key(a account.Account, remote string, header []byte) string {
+	return mail.Incoming(a.Source()+"\n"+remote, header)
 }

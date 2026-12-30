@@ -1,0 +1,184 @@
+// Package sign signs mail with a device key, and checks such signatures.
+//
+// A signature has the format of DKIM (RFC 6376, with ed25519 from RFC 8463), but
+// is in a header field of its own so that mail servers do not try to check it.
+// The domain is the device's onion address, which contains the key.
+package sign
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"mime"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/emersion/go-msgauth/dkim"
+
+	"selfgroup/identity"
+	"selfgroup/mail"
+)
+
+const (
+	// Field is the header field with the signature.
+	Field    = "X-Selfgroup-Signature"
+	dkimName = "DKIM-Signature"
+	selector = "device"
+)
+
+// signed are the header fields that count. From comes first: what is signed
+// then begins with "from:", which nothing else that uses the device key does.
+// Message-ID is left out because some providers replace it.
+var signed = []string{"From", "To", "Cc", "Reply-To", "Date", "Subject", "Content-Type", "Content-Transfer-Encoding"}
+
+// Sign returns the message with a signature added.
+func Sign(message []byte, key ed25519.PrivateKey) ([]byte, error) {
+	message = Strip(message)
+	b, err := prepare(message)
+	if err != nil {
+		return nil, err
+	}
+	var id identity.ID
+	copy(id[:], key.Public().(ed25519.PublicKey))
+	s, err := dkim.NewSigner(&dkim.SignOptions{
+		Domain: id.Onion(), Selector: selector, Signer: key, HeaderKeys: signed,
+		HeaderCanonicalization: dkim.CanonicalizationRelaxed, BodyCanonicalization: dkim.CanonicalizationRelaxed,
+	})
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.Write(b)
+	if err = errors.Join(err, s.Close()); err != nil {
+		return nil, err
+	}
+	v, ok := strings.CutPrefix(s.Signature(), dkimName+":")
+	if !ok {
+		return nil, errors.New("unexpected signature format")
+	}
+	return append([]byte(Field+":"+v), message...), nil
+}
+
+// Strip removes signatures.
+func Strip(message []byte) []byte {
+	fields, body := mail.SplitHeader(message)
+	n := len(fields)
+	fields = slices.DeleteFunc(fields, func(f string) bool { return mail.FieldIs(f, Field) })
+	if len(fields) == n {
+		return message
+	}
+	return mail.JoinHeader(fields, body)
+}
+
+var (
+	// ErrNone means that a message has no signature.
+	ErrNone = errors.New("not signed")
+	// ErrChanged means that a message is not as it was signed. A mailing
+	// list or company mail server that adds a footer also causes this.
+	ErrChanged = errors.New("changed after it was signed, or a forgery")
+)
+
+// Check returns the device that signed a message, and when. This only shows
+// that the owner of that key signed it. Whether that is someone you know is
+// for the caller to find out.
+func Check(message []byte) (by identity.ID, at time.Time, err error) {
+	fields, body := mail.SplitHeader(message)
+	var signature string
+	fields = slices.DeleteFunc(fields, func(f string) bool {
+		if mail.FieldIs(f, Field) {
+			if signature != "" {
+				err = errors.New("more than one signature")
+			}
+			signature = f
+			return true
+		}
+		return mail.FieldIs(f, dkimName) // the providers'
+	})
+	if err != nil {
+		return by, at, err
+	}
+	if signature == "" {
+		return by, at, ErrNone
+	}
+	b, err := prepare(mail.JoinHeader(fields, body))
+	if err != nil {
+		return by, at, err
+	}
+	_, value, _ := strings.Cut(signature, ":")
+	b = append([]byte(dkimName+":"+value), b...)
+	list, err := dkim.VerifyWithOptions(bytes.NewReader(b), &dkim.VerifyOptions{MaxVerifications: 1, LookupTXT: func(name string) ([]string, error) {
+		onion, ok := strings.CutPrefix(name, selector+"._domainkey.")
+		if !ok {
+			return nil, errors.New("not a device signature")
+		}
+		id, err := identity.ParseOnion(onion)
+		if err != nil {
+			return nil, err
+		}
+		by = id
+		return []string{"k=ed25519; p=" + base64.StdEncoding.EncodeToString(id[:])}, nil
+	}})
+	if err != nil {
+		return identity.ID{}, at, err
+	}
+	if len(list) != 1 {
+		return identity.ID{}, at, errors.New("unusable signature")
+	}
+	if err := list[0].Err; err != nil {
+		return identity.ID{}, at, fmt.Errorf("%w (%v)", ErrChanged, err)
+	}
+	for _, k := range signed {
+		if !slices.ContainsFunc(list[0].HeaderKeys, func(h string) bool { return strings.EqualFold(h, k) }) {
+			return identity.ID{}, at, fmt.Errorf("%s is not covered by the signature", k)
+		}
+	}
+	return by, list[0].Time, nil
+}
+
+// prepare makes the copy that is signed or checked: without what gateways add
+// to subjects.
+func prepare(message []byte) ([]byte, error) {
+	fields, body := mail.SplitHeader(message)
+	seen := map[string]bool{}
+	for i, f := range fields {
+		for _, k := range signed {
+			if !mail.FieldIs(f, k) {
+				continue
+			}
+			// Programs differ in which one they show.
+			if seen[k] {
+				return nil, fmt.Errorf("more than one %s field", k)
+			}
+			seen[k] = true
+			if k == "Subject" {
+				_, v, _ := strings.Cut(f, ":")
+				fields[i] = "Subject: " + plainSubject(v) + "\r\n"
+			}
+		}
+	}
+	if !seen["From"] {
+		return nil, errors.New("no From field")
+	}
+	return mail.JoinHeader(fields, body), nil
+}
+
+// tag is what mail gateways are known to put in front of subjects.
+var tag = regexp.MustCompile(`(?i)^(\[(ext|extern|external|externe|externo|caution|warning|spam|suspected spam)([ :-]+(e-?mail|mail|sender|message))?\]|` +
+	`\*+ ?(ext|external|spam)( (e-?mail|sender))? ?\*+|(external|caution) ?:|\((ext|external)\))[ :-]*`)
+
+func plainSubject(v string) string {
+	v = strings.Join(strings.Fields(v), " ")
+	if d, err := new(mime.WordDecoder).DecodeHeader(v); err == nil {
+		v = strings.Join(strings.Fields(d), " ")
+	}
+	for {
+		s := tag.ReplaceAllString(v, "")
+		if s == v {
+			return v
+		}
+		v = s
+	}
+}

@@ -15,6 +15,7 @@ import (
 	"github.com/knadh/go-pop3"
 
 	"selfgroup/mail"
+	"selfgroup/mail/account"
 )
 
 // connected hands over a connection that is already there.
@@ -30,7 +31,7 @@ func (c busy) Read(b []byte) (int, error) {
 	return c.Conn.Read(b)
 }
 
-func (f *Fetcher) connectPOP3(ctx context.Context, a Account) (*pop3.Conn, net.Conn, error) {
+func (f *Fetcher) connectPOP3(ctx context.Context, a account.Account) (*pop3.Conn, net.Conn, error) {
 	conn, _, err := f.dial(ctx, a)
 	if err != nil {
 		return nil, nil, err
@@ -40,7 +41,7 @@ func (f *Fetcher) connectPOP3(ctx context.Context, a Account) (*pop3.Conn, net.C
 		conn.Close()
 		return nil, nil, err
 	}
-	if err := c.Auth(a.User, a.password); err != nil {
+	if err := c.Auth(a.User, a.Password); err != nil {
 		conn.Close()
 		var lost net.Error
 		if !errors.As(err, &lost) && !errors.Is(err, io.EOF) && !strings.Contains(err.Error(), "[IN-USE]") {
@@ -51,7 +52,7 @@ func (f *Fetcher) connectPOP3(ctx context.Context, a Account) (*pop3.Conn, net.C
 	return c, conn, nil
 }
 
-func (f *Fetcher) pop3(ctx context.Context, a Account, p *progress, log *slog.Logger) error {
+func (f *Fetcher) pop3(ctx context.Context, a account.Account, p *progress, log *slog.Logger) error {
 	c, conn, err := f.connectPOP3(ctx, a)
 	if err != nil {
 		return err
@@ -109,7 +110,7 @@ func (f *Fetcher) pop3(ctx context.Context, a Account, p *progress, log *slog.Lo
 	return c.Quit() // nothing was marked for deletion
 }
 
-func (f *Fetcher) popMessage(c *pop3.Conn, a Account, id int) (bool, error) {
+func (f *Fetcher) popMessage(c *pop3.Conn, a account.Account, id int) (bool, error) {
 	get := func(cmd string, args ...any) ([]byte, error) {
 		b, err := c.Cmd(cmd, true, args...)
 		if err != nil {
@@ -117,14 +118,14 @@ func (f *Fetcher) popMessage(c *pop3.Conn, a Account, id int) (bool, error) {
 		}
 		return bytes.TrimPrefix(b.Bytes(), []byte("\xef\xbb\xbf")), nil // some servers add this
 	}
-	if h, err := get("TOP", id, 0); err == nil && f.Files.Known(a.key("INBOX", h)) {
+	if h, err := get("TOP", id, 0); err == nil && f.Files.Known(key(a, "INBOX", h)) {
 		return false, nil
 	}
 	b, err := get("RETR", id)
 	if err != nil {
 		return false, err
 	}
-	return mail.Deliver(f.Files, a.key("INBOX", b), b, mail.State{Folder: "Inbox", Received: received(b)})
+	return mail.Deliver(f.Files, key(a, "INBOX", b), b, mail.State{Folder: "Inbox", Received: received(b)})
 }
 
 // received works out when a message arrived. POP3 does not say, and it must be
@@ -143,7 +144,7 @@ func received(b []byte) time.Time {
 	return time.Unix(0, 0)
 }
 
-func (f *Fetcher) checkPOP3(ctx context.Context, a Account) ([]string, error) {
+func (f *Fetcher) checkPOP3(ctx context.Context, a account.Account) ([]string, error) {
 	c, conn, err := f.connectPOP3(ctx, a)
 	if err != nil {
 		return nil, err

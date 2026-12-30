@@ -8,7 +8,9 @@ require (
 	github.com/bounce-chat/go-arti v0.0.0-00010101000000-000000000000
 	github.com/emersion/go-ical v0.0.0-20261223184706-a50ced66ec10
 	github.com/emersion/go-imap/v2 v2.0.0-beta.10.0.20261227115829-f882fa52492f
+	github.com/emersion/go-msgauth v0.7.3
 	github.com/emersion/go-sasl v0.0.0-20241020182733-b788ff22d5a6
+	github.com/emersion/go-smtp v0.26.0
 	github.com/emersion/go-vcard v0.1.0
 	github.com/emersion/go-webdav v0.8.2
 	github.com/epiclabs-io/diff3 v0.0.0-20260520111523-3b1669897fb1

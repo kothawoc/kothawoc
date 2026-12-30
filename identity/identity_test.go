@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"crypto/elliptic"
 	"crypto/rand"
+	"strings"
 	"testing"
 
 	"golang.org/x/crypto/ssh"
@@ -50,5 +51,17 @@ func TestRejectsOtherKeyTypes(t *testing.T) {
 	}
 	if _, err := FromSSH(k); err == nil {
 		t.Fatal("accepted an ECDSA key")
+	}
+}
+
+func TestParseOnion(t *testing.T) {
+	id := ID{1, 2, 3}
+	if got, err := ParseOnion(strings.ToUpper(id.Onion()[:56]) + ".onion"); err != nil || got != id {
+		t.Error(got, err)
+	}
+	for _, bad := range []string{"", ".onion", "x.onion", id.Onion()[:56], "b" + id.Onion()[1:], id.Onion()[1:]} {
+		if _, err := ParseOnion(bad); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
 	}
 }

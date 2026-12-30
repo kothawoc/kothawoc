@@ -1,9 +1,8 @@
-// Package fetch copies mail from accounts elsewhere into the synced files. It
-// never changes anything on the other server.
-package fetch
+// Package account keeps the settings of mail accounts elsewhere: where to
+// fetch from, and how to send.
+package account
 
 import (
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -17,19 +16,40 @@ import (
 	"strings"
 
 	"selfgroup/disk"
+	"selfgroup/identity"
 	"selfgroup/mail"
+	"selfgroup/store"
 )
 
 // Account is a mail account elsewhere. It is kept in a synced file, so that
-// every device can fetch. The password is in a file of its own.
+// every device can use it. The password is in a file of its own.
 type Account struct {
-	Name     string   `json:"-"`
-	Protocol string   `json:"protocol"` // "imap" or "pop3"
-	Server   string   `json:"server"`   // host:port
-	Security string   `json:"security"` // "tls", "starttls", or "none" on this device only
-	User     string   `json:"user"`
-	Folders  []Folder `json:"folders,omitempty"` // IMAP only
-	password string
+	Name string `json:"-"`
+	User string `json:"user"`
+
+	// For fetching. Without a protocol the account is only for sending.
+	Protocol string   `json:"protocol,omitempty"` // "imap" or "pop3"
+	Server   string   `json:"server,omitempty"`   // host:port
+	Security string   `json:"security,omitempty"` // "tls", "starttls", or "none" on this device only
+	Folders  []Folder `json:"folders,omitempty"`  // IMAP only
+
+	// For sending. Without a server the account is only for fetching.
+	Send Send `json:"send,omitzero"`
+	// Addresses are the ones to send from with this account. "*@example.org"
+	// stands for all in a domain.
+	Addresses []string `json:"addresses,omitempty"`
+
+	Password string `json:"-"`
+}
+
+// Send says how to send.
+type Send struct {
+	Server   string `json:"server"`
+	Security string `json:"security"`
+	Unsigned bool   `json:"unsigned,omitempty"` // do not sign with the device key
+	// Device is the only one that sends for this account, such as a desktop at
+	// home. If empty, mail leaves from the device it was written on.
+	Device identity.ID `json:"device,omitzero"`
 }
 
 // Folder says where the mail in a folder goes.
@@ -39,32 +59,39 @@ type Folder struct {
 }
 
 const (
-	configs = "config/mail"
+	// Configs is the folder with a file for each account.
+	Configs = "config/mail"
 	secrets = "secrets/mail"
 )
 
 var goodName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
 
 func (a Account) check() error {
-	host, _, err := net.SplitHostPort(a.Server)
-	ip, _ := netip.ParseAddr(host)
 	switch {
 	case !goodName.MatchString(a.Name):
 		return fmt.Errorf("account name %q: use up to 40 lower-case letters, digits, - and _", a.Name)
-	case err != nil || host == "":
-		return fmt.Errorf("server %q must be HOST:PORT", a.Server)
-	case a.User == "" || strings.ContainsAny(a.User+a.password, "\r\n\x00"):
+	case a.User == "" || strings.ContainsAny(a.User+a.Password, "\r\n\x00"):
 		return errors.New("bad user name or password")
-	case a.Protocol != "imap" && a.Protocol != "pop3":
+	case a.Protocol == "" && a.Send.Server == "":
+		return errors.New("neither for fetching nor for sending")
+	case a.Protocol != "" && a.Protocol != "imap" && a.Protocol != "pop3":
 		return fmt.Errorf("unknown protocol %q", a.Protocol)
 	case a.Protocol == "pop3" && a.Security == "starttls":
 		return errors.New("STARTTLS is not supported with POP3")
-	case a.Security == "none" && !ip.IsLoopback():
-		return errors.New("the password would be sent unencrypted; that is only allowed to 127.0.0.1")
-	case a.Security != "none" && a.Security != "tls" && a.Security != "starttls":
-		return fmt.Errorf("unknown security %q", a.Security)
 	case a.Protocol == "imap" && len(a.Folders) == 0:
 		return errors.New("no folders")
+	case a.Send.Server != "" && len(a.Addresses) == 0:
+		return errors.New("no address to send from")
+	}
+	if a.Protocol != "" {
+		if err := checkServer(a.Server, a.Security); err != nil {
+			return err
+		}
+	}
+	if a.Send.Server != "" {
+		if err := checkServer(a.Send.Server, a.Send.Security); err != nil {
+			return err
+		}
 	}
 	for _, f := range a.Folders {
 		if f.Remote == "" {
@@ -74,24 +101,44 @@ func (a Account) check() error {
 			return err
 		}
 	}
+	for _, s := range a.Addresses {
+		if _, _, ok := split(s); !ok {
+			return fmt.Errorf("bad address %q", s)
+		}
+	}
 	return nil
 }
 
-// source identifies the account in the names of messages. It does not depend
+func checkServer(server, security string) error {
+	host, _, err := net.SplitHostPort(server)
+	ip, _ := netip.ParseAddr(host)
+	switch {
+	case err != nil || host == "":
+		return fmt.Errorf("server %q must be HOST:PORT", server)
+	case security == "none" && !ip.IsLoopback():
+		return errors.New("the password would be sent unencrypted; that is only allowed to 127.0.0.1")
+	case security != "none" && security != "tls" && security != "starttls":
+		return fmt.Errorf("unknown security %q", security)
+	}
+	return nil
+}
+
+// Source identifies the account in the names of messages. It does not depend
 // on the name, so that adding it again does not fetch everything twice.
-func (a Account) source() string {
+func (a Account) Source() string {
 	host, _, _ := net.SplitHostPort(a.Server)
 	return strings.ToLower(a.User + "\n" + host)
 }
 
-func (a Account) id() string {
-	h := sha256.Sum256([]byte(a.Protocol + "\n" + a.source()))
+// ID is short and does not change with the settings.
+func (a Account) ID() string {
+	h := sha256.Sum256([]byte(a.Protocol + "\n" + a.Source()))
 	return hex.EncodeToString(h[:8])
 }
 
-// load reads one account.
-func load(name string, read func(string) ([]byte, error)) (a Account, err error) {
-	b, err := read(path.Join(configs, name+".json"))
+// Read reads one account. read returns a file's content.
+func Read(name string, read func(string) ([]byte, error)) (a Account, err error) {
+	b, err := read(path.Join(Configs, name+".json"))
 	if err != nil {
 		return a, err
 	}
@@ -102,17 +149,17 @@ func load(name string, read func(string) ([]byte, error)) (a Account, err error)
 	if err != nil {
 		return a, fmt.Errorf("password: %w", err)
 	}
-	a.Name, a.password = name, strings.TrimRight(string(b), "\r\n")
+	a.Name, a.Password = name, strings.TrimRight(string(b), "\r\n")
 	return a, a.check()
 }
 
-// The functions below are for changing accounts from outside. A running
+// Load, Save and Remove work on the synced folder from outside. A running
 // program notices the changed files.
 
-// Load reads the accounts in the synced folder. Ones that cannot be used are
+// Load reads all accounts. Ones that cannot be used are
 // in err.
 func Load(d disk.FS) (list []Account, err error) {
-	files, err := d.ReadDir(configs)
+	files, err := d.ReadDir(Configs)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -121,7 +168,7 @@ func Load(d disk.FS) (list []Account, err error) {
 		if !ok {
 			continue
 		}
-		a, e := load(name, func(p string) ([]byte, error) { return disk.ReadFile(d, p) })
+		a, e := Read(name, func(p string) ([]byte, error) { return disk.ReadFile(d, p) })
 		if e != nil {
 			err = errors.Join(err, fmt.Errorf("account %s: %w", name, e))
 			continue
@@ -133,7 +180,7 @@ func Load(d disk.FS) (list []Account, err error) {
 
 // Save adds or replaces an account.
 func Save(d disk.FS, a Account, password string) error {
-	a.password = password
+	a.Password = password
 	if password == "" {
 		return errors.New("no password")
 	}
@@ -145,8 +192,8 @@ func Save(d disk.FS, a Account, password string) error {
 		return err
 	}
 	return errors.Join(
-		put(d, ".sync", path.Join(secrets, a.Name), []byte(password+"\n")), // first, so that it is there for the other
-		put(d, ".sync", path.Join(configs, a.Name+".json"), append(b, '\n')))
+		disk.Put(d, ".sync", path.Join(secrets, a.Name), []byte(password+"\n")), // first, so that it is there for the other
+		disk.Put(d, ".sync", path.Join(Configs, a.Name+".json"), append(b, '\n')))
 }
 
 // Remove forgets an account. Mail that was fetched stays.
@@ -154,25 +201,26 @@ func Remove(d disk.FS, name string) error {
 	if !goodName.MatchString(name) {
 		return fs.ErrNotExist
 	}
-	return errors.Join(d.Remove(path.Join(configs, name+".json")), d.Remove(path.Join(secrets, name)))
+	return errors.Join(d.Remove(path.Join(Configs, name+".json")), d.Remove(path.Join(secrets, name)))
 }
 
-// put writes a file in one go. tmp is a folder for the unfinished file.
-func put(d disk.FS, tmp, name string, b []byte) (err error) {
-	if err := d.MkdirAll(path.Dir(name)); err != nil {
-		return err
+// All reads the accounts from a running store. bad is called for ones that
+// cannot be used.
+func All(files *store.Store, bad func(name string, err error)) (list []Account) {
+	for _, r := range files.List(Configs) {
+		name, ok := strings.CutSuffix(path.Base(r.Path), ".json")
+		if !ok || path.Dir(r.Path) != Configs {
+			continue
+		}
+		a, err := Read(name, func(p string) ([]byte, error) {
+			b, _, err := files.Read(p)
+			return b, err
+		})
+		if err != nil {
+			bad(name, err)
+			continue
+		}
+		list = append(list, a)
 	}
-	t := path.Join(tmp, "new-"+rand.Text())
-	f, err := d.Create(t)
-	if err != nil {
-		return err
-	}
-	_, err = f.Write(b)
-	if err = errors.Join(err, f.Sync(), f.Close()); err == nil {
-		err = d.Rename(t, name)
-	}
-	if err != nil {
-		d.Remove(t)
-	}
-	return err
+	return list
 }

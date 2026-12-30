@@ -4,9 +4,12 @@
 package disk
 
 import (
+	"crypto/rand"
+	"errors"
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"time"
 )
@@ -111,4 +114,24 @@ func ReadFile(d FS, name string) ([]byte, error) {
 	}
 	defer f.Close()
 	return io.ReadAll(f)
+}
+
+// Put writes a file in one go. tmp is a folder for the unfinished file.
+func Put(d FS, tmp, name string, b []byte) (err error) {
+	if err := d.MkdirAll(path.Dir(name)); err != nil {
+		return err
+	}
+	t := path.Join(tmp, "new-"+rand.Text())
+	f, err := d.Create(t)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(b)
+	if err = errors.Join(err, f.Sync(), f.Close()); err == nil {
+		err = d.Rename(t, name)
+	}
+	if err != nil {
+		d.Remove(t)
+	}
+	return err
 }

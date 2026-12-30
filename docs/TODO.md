@@ -44,6 +44,19 @@ With 2 or 3 the server could read messages from the synced files, so that each i
 - Messages over 100 MB are left there, with a warning.
 - Deleted mail is recognised by the remembered deletions, so those cannot simply be cleaned up later.
 
+### Sending and signing
+
+- Try it with real providers.
+- Ask in a graphical program instead of by mail and command line.
+- Show in mail programs whether a signature is good. A header field added on delivery, or a mark, are options.
+- Some servers convert 8-bit text on the way, which breaks the signature. Encoding it before signing would avoid that.
+- One key signs for all accounts, which links them. A separate key for each account would not, but contacts would have to
+  learn each of them.
+- A master key that signs the device keys, and revoking a lost device.
+- If the device that always sends is lost, held mail has to be released by hand (`mail via`, then `mail send`).
+- Sending through Tor, or directly between devices that know each other without a provider.
+- The list of tags that gateways add is short. Extend it when others turn up.
+
 ## Everything else
 
 - Deletions are remembered for good, and cannot be undone.

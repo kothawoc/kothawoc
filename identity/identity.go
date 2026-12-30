@@ -61,6 +61,21 @@ func (id ID) Onion() string {
 	return strings.ToLower(base32.StdEncoding.EncodeToString(raw)) + ".onion"
 }
 
+// ParseOnion is the reverse of Onion.
+func ParseOnion(s string) (ID, error) {
+	var id ID
+	name, ok := strings.CutSuffix(strings.ToLower(s), ".onion")
+	raw, err := base32.StdEncoding.DecodeString(strings.ToUpper(name))
+	if !ok || err != nil || len(raw) != len(id)+3 {
+		return id, errors.New("not an onion address")
+	}
+	copy(id[:], raw)
+	if id.Onion() != name+".onion" {
+		return ID{}, errors.New("damaged onion address")
+	}
+	return id, nil
+}
+
 // TorKey expands a device key into the 64-byte form Tor uses for onion
 // services. It has the same public half, so the onion address is ID.Onion.
 func TorKey(k ed25519.PrivateKey) []byte {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
 
@@ -47,25 +48,7 @@ func Deliver(files *store.Store, key string, content []byte, s State) (bool, err
 	if err != nil || !added {
 		return false, err
 	}
-	flags = slices.DeleteFunc(lower(flags), func(f string) bool {
-		return !slices.Contains([]string{`\seen`, `\answered`, `\flagged`, `\draft`, `$forwarded`}, f)
-	})
-	if len(flags) == 0 {
-		return true, nil
-	}
-	// Flags can differ by when a device looks, so they are a change of their own.
-	before := s.encode()
-	s.Flags = flags
-	_, err = files.Write(key, []byte(s.encode()), func(r *store.Record) error {
-		if r == nil || r.Size != int64(len(before)) {
-			return errChanged
-		}
-		return nil
-	})
-	if errors.Is(err, errChanged) {
-		err = nil
-	}
-	return true, err
+	return true, Mark(files, key, flags)
 }
 
 var errChanged = errors.New("already changed")
@@ -82,4 +65,39 @@ func CheckFolder(name string) error {
 		return fmt.Errorf("folder name %q cannot be used", name)
 	}
 	return nil
+}
+
+// Mark sets the flags that a delivered message has elsewhere, unless it was
+// changed since it was delivered. Deliver does this too, but the program may be
+// stopped before it can. So it has to be called for messages that are known.
+func Mark(files *store.Store, key string, flags []string) error {
+	flags = slices.DeleteFunc(lower(flags), func(f string) bool {
+		return !slices.Contains([]string{`\seen`, `\answered`, `\flagged`, `\draft`, `$forwarded`}, f)
+	})
+	if len(flags) == 0 {
+		return nil
+	}
+	b, r, err := files.Read(key)
+	if errors.Is(err, fs.ErrNotExist) || err == nil && !r.Imported() {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	s, err := parseState(string(b))
+	if err != nil {
+		return err
+	}
+	// Flags can differ by when a device looks, so they are a change of their own.
+	s.Flags = flags
+	_, err = files.Write(key, []byte(s.encode()), func(r *store.Record) error {
+		if r == nil || !r.Imported() {
+			return errChanged
+		}
+		return nil
+	})
+	if errors.Is(err, errChanged) {
+		return nil
+	}
+	return err
 }

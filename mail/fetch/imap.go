@@ -14,6 +14,7 @@ import (
 	"github.com/emersion/go-sasl"
 
 	"selfgroup/mail"
+	"selfgroup/mail/account"
 )
 
 const (
@@ -25,7 +26,7 @@ const (
 	bodyBytes   = 8 << 20
 )
 
-func (f *Fetcher) connect(ctx context.Context, a Account, news func()) (*imapclient.Client, error) {
+func (f *Fetcher) connect(ctx context.Context, a account.Account, news func()) (*imapclient.Client, error) {
 	conn, conf, err := f.dial(ctx, a)
 	if err != nil {
 		return nil, err
@@ -51,9 +52,9 @@ func (f *Fetcher) connect(ctx context.Context, a Account, news func()) (*imapcli
 		}
 	}
 	if caps := c.Caps(); caps.Has(imap.CapLoginDisabled) || !caps.Has(imap.CapIMAP4rev1) && caps.Has(imap.AuthCap(sasl.Plain)) {
-		err = c.Authenticate(sasl.NewPlainClient("", a.User, a.password))
+		err = c.Authenticate(sasl.NewPlainClient("", a.User, a.Password))
 	} else {
-		err = c.Login(a.User, a.password).Wait()
+		err = c.Login(a.User, a.Password).Wait()
 	}
 	if err != nil {
 		c.Close()
@@ -66,7 +67,7 @@ func (f *Fetcher) connect(ctx context.Context, a Account, news func()) (*imapcli
 	return c, nil
 }
 
-func (f *Fetcher) imap(ctx context.Context, a Account, p *progress, log *slog.Logger) error {
+func (f *Fetcher) imap(ctx context.Context, a account.Account, p *progress, log *slog.Logger) error {
 	news := make(chan struct{}, 1)
 	c, err := f.connect(ctx, a, func() {
 		select {
@@ -126,7 +127,7 @@ func (f *Fetcher) imap(ctx context.Context, a Account, p *progress, log *slog.Lo
 }
 
 // folder fetches what is new in one folder.
-func (f *Fetcher) folder(c *imapclient.Client, a Account, folder Folder, p *progress, log *slog.Logger) error {
+func (f *Fetcher) folder(c *imapclient.Client, a account.Account, folder account.Folder, p *progress, log *slog.Logger) error {
 	sel, err := c.Select(folder.Remote, &imap.SelectOptions{ReadOnly: true}).Wait()
 	if err != nil {
 		return err
@@ -168,7 +169,7 @@ func (f *Fetcher) folder(c *imapclient.Client, a Account, folder Folder, p *prog
 
 // batch fetches the messages that are not known yet. It looks at the headers
 // first, as another device may already have fetched them.
-func (f *Fetcher) batch(c *imapclient.Client, a Account, folder Folder, uids []imap.UID, log *slog.Logger) (added int, err error) {
+func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.Folder, uids []imap.UID, log *slog.Logger) (added int, err error) {
 	header := &imap.FetchItemBodySection{Specifier: imap.PartSpecifierHeader, Peek: true}
 	list, err := c.Fetch(imap.UIDSetNum(uids...), &imap.FetchOptions{
 		UID: true, Flags: true, InternalDate: true, RFC822Size: true, BodySection: []*imap.FetchItemBodySection{header},
@@ -189,8 +190,11 @@ func (f *Fetcher) batch(c *imapclient.Client, a Account, folder Folder, uids []i
 		if len(strings.TrimSpace(string(h))) == 0 {
 			h = fmt.Appendf(nil, "no header %d %d", m.InternalDate.Unix(), m.RFC822Size)
 		}
-		key := a.key(folder.Remote, h)
+		key := key(a, folder.Remote, h)
 		if f.Files.Known(key) {
+			if err := mail.Mark(f.Files, key, names(m.Flags)); err != nil {
+				return added, err
+			}
 			continue
 		}
 		if m.RFC822Size > largest {
@@ -222,11 +226,7 @@ func (f *Fetcher) batch(c *imapclient.Client, a Account, folder Folder, uids []i
 				continue
 			}
 			delete(byUID, b.UID)
-			flags := make([]string, len(m.Flags))
-			for i, fl := range m.Flags {
-				flags[i] = string(fl)
-			}
-			ok, err := mail.Deliver(f.Files, m.key, content, mail.State{Folder: folder.Local, Flags: flags, Received: m.InternalDate})
+			ok, err := mail.Deliver(f.Files, m.key, content, mail.State{Folder: folder.Local, Flags: names(m.Flags), Received: m.InternalDate})
 			if err != nil {
 				return added, err
 			}
@@ -250,7 +250,7 @@ func (f *Fetcher) batch(c *imapclient.Client, a Account, folder Folder, uids []i
 	return added, nil
 }
 
-func (f *Fetcher) checkIMAP(ctx context.Context, a Account) (out []string, err error) {
+func (f *Fetcher) checkIMAP(ctx context.Context, a account.Account) (out []string, err error) {
 	c, err := f.connect(ctx, a, func() {})
 	if err != nil {
 		return nil, err
@@ -273,4 +273,11 @@ func (f *Fetcher) checkIMAP(ctx context.Context, a Account) (out []string, err e
 		out = append(out, fmt.Sprintf("%s (%d messages)", l.Mailbox, *s.NumMessages))
 	}
 	return out, c.Logout().Wait()
+}
+
+func names(flags []imap.Flag) (l []string) {
+	for _, f := range flags {
+		l = append(l, string(f))
+	}
+	return l
 }
