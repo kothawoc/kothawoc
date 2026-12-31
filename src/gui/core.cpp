@@ -196,6 +196,8 @@ void Core::call(const QString &what, const QVariantMap &arguments, const QJSValu
     sg_call(encode(r).data());
 }
 
+void Core::input(const QString &device, const QVariantMap &event) { sg_input(device.toUtf8().data(), encode(event).data()); }
+
 void Core::copy(const QString &text) { QGuiApplication::clipboard()->setText(text); }
 QString Core::pasted() const { return QGuiApplication::clipboard()->text(); }
 

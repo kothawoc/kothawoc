@@ -8,11 +8,15 @@ import (
 
 	"personalsync/app"
 	"personalsync/clipboard"
+	"personalsync/remote"
 )
 
 // desk connects the clipboard: the desktop's manager, or else the window
 // system's by way of Qt, which tells about changes with "clipboard.changed".
 func desk(o *app.Options) {
+	if remote.Possible() {
+		o.Remote = remote.Open
+	}
 	o.WatchClipboard, o.GetClipboard = clipboard.Watch, clipboard.Get
 	o.SetClipboard = func(text string) error {
 		err := clipboard.Set(text)

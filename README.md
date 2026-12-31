@@ -130,6 +130,16 @@ The clipboard is shared only with devices you choose, and only if it is switched
 copy on a computer then goes there at once. Android does not let apps see what you copy, so the phone has "Send clipboard" instead; text from other
 devices arrives by itself. On Wayland this needs KDE's clipboard manager. What password managers mark as secret is not sent.
 
+## Remote control
+
+A phone, or another computer, can be the touchpad and keyboard of a computer. Switch it on at the computer that is to be
+controlled: open the menu on the device's card and tick "Let it control this computer", or `control DEVICE on`. Then
+press "Remote control" on the other device.
+
+It uses what the desktop offers: XTEST on X11, and the RemoteDesktop portal on Wayland (KDE and GNOME have it; sway and other
+wlroots desktops do not so far). A Wayland desktop asks for permission the first time. A notification appears when it starts, and the
+card has a button to stop it. Switching it off ends it at once.
+
 ## Switching things off
 
 Each device can do as much or as little as you want. The window has this under Settings, or:

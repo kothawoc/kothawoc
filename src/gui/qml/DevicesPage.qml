@@ -101,6 +101,13 @@ ScrollView {
                     }
                 }
                 RowLayout {
+                    visible: card.modelData.controls === true
+                    Note { Layout.fillWidth: true; font.bold: true; text: qsTr("It controls this computer now.") }
+                    Button { text: qsTr("Stop"); onClicked: window.ask("control.stop", { id: card.modelData.id }) }
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
                     visible: card.linked
                     Button { text: qsTr("Send files"); Accessible.name: qsTr("Send files to %1").arg(card.modelData.name); onClicked: core.pickFiles(card.modelData.id) }
                     Button {
@@ -109,6 +116,7 @@ ScrollView {
                         Accessible.name: qsTr("Send the clipboard to %1").arg(card.modelData.name)
                         onClicked: window.ask("clipboard.send", { id: card.modelData.id, text: core.pasted() }, () => window.say(qsTr("Sent")))
                     }
+                    Button { text: qsTr("Remote control"); Accessible.name: qsTr("Control %1").arg(card.modelData.name); onClicked: window.control(card.modelData) }
                 }
             }
         }
@@ -167,6 +175,14 @@ ScrollView {
                 checked: about.device.muted !== true
                 onToggled: window.ask("mute", { id: about.device.id, yes: !checked })
             }
+            CheckBox {
+                visible: core.desktop
+                Layout.fillWidth: true
+                text: qsTr("Let it control this computer")
+                checked: about.device.mayControl === true
+                onToggled: window.ask("control.allow", { id: about.device.id, yes: checked })
+            }
+            Note { visible: core.desktop; Layout.fillWidth: true; minor: true; text: qsTr("It can then use the pointer and keyboard, as if somebody sat here. Your desktop may also ask, the first time.") }
             CheckBox {
                 Layout.fillWidth: true
                 text: qsTr("Share the clipboard with it")

@@ -35,7 +35,7 @@ type Keys struct {
 }
 
 // secrets are the profile's files that a vault encrypts.
-var secrets = []string{keyFile, passFile, "tls_key.pem", "notes_waiting"}
+var secrets = []string{keyFile, passFile, "tls_key.pem", "notes_waiting", "remote_token"}
 
 // unlock opens the vault, or makes one if that is wanted.
 func (p *Profile) unlock() error {

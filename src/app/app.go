@@ -23,6 +23,7 @@ import (
 	"personalsync/phone"
 	"personalsync/pim"
 	"personalsync/profile"
+	"personalsync/remote"
 	"personalsync/store"
 	"personalsync/transport/tcp"
 	"personalsync/transport/tor"
@@ -68,6 +69,8 @@ type Options struct {
 	// ends, and GetClipboard reads it. That is only done if it is shared.
 	WatchClipboard func(ctx context.Context, changed func())
 	GetClipboard   func() (string, error)
+	// Remote, if set, lets other devices control this one, if the user allows it.
+	Remote func(context.Context, remote.Tokens) (remote.Device, error)
 	// Free tells how much space there is, instead of the system, for tests.
 	Free func() (int64, error)
 	// Show, if set, brings the window to the front.
@@ -124,8 +127,11 @@ type App struct {
 	space    Space
 	moving   []*moving // files on their way
 	lastMove int
-	clip     [32]byte      // hash of the last text on the clipboard
-	look     chan struct{} // for inPhone to look for changes
+	// Who controls this device now, by onion address, and what this one controls.
+	controlled map[link.Channel]controller
+	controls   map[string]*controlling
+	clip       [32]byte      // hash of the last text on the clipboard
+	look       chan struct{} // for inPhone to look for changes
 }
 
 // Start runs a profile until Stop.
@@ -133,7 +139,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, look: make(chan struct{}, 1), space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]controller{}, controls: map[string]*controlling{}, look: make(chan struct{}, 1), space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -166,6 +172,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.node.Services[leftService] = a.sendLeft
 	a.node.Services[deletedService], a.node.Services[restoreService] = a.sendDeleted, a.receiveRestore
 	a.node.Services[notifyService] = a.receiveNote
+	a.node.Services[controlService] = a.receiveControl
 	a.node.Services[fileService], a.node.Services[clipService] = a.receiveFile, a.receiveClip
 	a.node.Services[tunnel.Name] = tunnel.Handler(a.ctx, a.mayReach, a.log)
 	a.node.Services[lan.Name] = func(l *link.Link, ch link.Channel, b []byte) {

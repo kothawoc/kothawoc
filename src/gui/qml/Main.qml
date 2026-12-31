@@ -164,7 +164,9 @@ ApplicationWindow {
     Component { id: pairPage; PairPage {} }
     Component { id: accountPage; AccountPage {} }
     Component { id: tunnelPage; TunnelPage {} }
+    Component { id: remotePage; RemotePage {} }
 
+    function control(device) { stack.push(remotePage, { device: device }) }
     function tunnels() { stack.push(tunnelPage) }
     function elsewhere(folder) { stack.push(elsewherePage, { folder: folder || "" }) }
     function deleted() { stack.push(deletedPage) }

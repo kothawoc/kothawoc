@@ -23,6 +23,7 @@ import (
 
 	"personalsync/app"
 	"personalsync/profile"
+	"personalsync/remote"
 	"personalsync/vault"
 )
 
@@ -338,6 +339,22 @@ func sg_call(request *C.char) {
 			deliver(a.CallJSON(b))
 		}
 	}()
+}
+
+// sg_input passes on what the user does to control another device: its id, and
+// a remote.Event. It returns at once, and keeps the order.
+//
+//export sg_input
+func sg_input(id, event *C.char) {
+	var e remote.Event
+	if json.Unmarshal([]byte(C.GoString(event)), &e) != nil || !mu.TryLock() {
+		return // while it starts or stops there is nothing to control
+	}
+	a := running
+	mu.Unlock()
+	if a != nil {
+		a.Input(C.GoString(id), e)
+	}
 }
 
 // sg_stop ends everything, and waits for it. The receiver is not called again.

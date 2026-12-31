@@ -13,7 +13,8 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [gliderlabs/ssh](https://github.com/gliderlabs/ssh) | BSD-3-Clause | 2016 Glider Labs | Accepting SSH links (`link`) | [909fa952d4](https://github.com/gliderlabs/ssh/tree/909fa952d4e4cea072e860c61ecdd365764b4dce), newer than release 0.3.8 because we need its handshake timeout |
 | [golang.org/x/crypto](https://cs.opensource.google/go/x/crypto) | BSD-3-Clause | 2009 The Go Authors | SSH protocol | v0.62.0 |
 | [go-keyring](https://github.com/zalando/go-keyring) | MIT | 2016 Zalando SE | The system's key store (`vault`) | v0.2.9 |
-| [godbus](https://github.com/godbus/dbus) | BSD-2-Clause | See `LICENSES/` | Finding out whether KWallet is used (`vault`), and go-keyring | v5.2.2 |
+| [godbus](https://github.com/godbus/dbus) | BSD-2-Clause | See `LICENSES/` | D-Bus: KWallet (`vault`), go-keyring, KDE's clipboard, the RemoteDesktop portal | v5.2.2 |
+| [xgb](https://github.com/jezek/xgb) | BSD-3-Clause | See `LICENSES/` | Remote control on X11 (`remote`) | v1.1.1 |
 | [golang.org/x/net](https://cs.opensource.google/go/x/net) | BSD-3-Clause | 2009 The Go Authors | WebDAV access to files (`dav`) | See `go.mod` |
 | [bbolt](https://github.com/etcd-io/bbolt) | MIT | 2013 Ben Johnson | mox's database, and encrypting it (`mail/moxserver`) | With changes: see the code log |
 | [gofrs/flock](https://github.com/gofrs/flock) | BSD-3-Clause | See `LICENSES/` | Locking a profile | v0.13.0 |

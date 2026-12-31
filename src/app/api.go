@@ -48,7 +48,10 @@ type Device struct {
 	Fingerprint string   `json:"fingerprint"`
 	Via         []string `json:"via"` // how it is linked now, if it is
 	Muted       bool     `json:"muted"`
-	Clipboard   bool     `json:"clipboard"` // shared with it
+	Clipboard   bool     `json:"clipboard"`  // shared with it
+	MayControl  bool     `json:"mayControl"` // this device
+	Controls    bool     `json:"controls"`   // this device, now
+	Controlled  bool     `json:"controlled"` // by this device, now
 }
 
 // State is what the main window shows.
@@ -98,6 +101,12 @@ func (a *App) State() (State, error) {
 	defer a.mu.Unlock()
 	for i := range s.Devices {
 		s.Devices[i].Muted = slices.Contains(a.rules.Muted, s.Devices[i].ID)
+		id := s.Devices[i].ID
+		s.Devices[i].MayControl = slices.Contains(a.rules.Control, id)
+		for _, c := range a.controlled {
+			s.Devices[i].Controls = s.Devices[i].Controls || c.by == id
+		}
+		s.Devices[i].Controlled = a.controls[id] != nil && a.controls[id].isReady()
 		s.Devices[i].Clipboard = slices.Contains(a.rules.Clipboard, s.Devices[i].ID)
 	}
 	s.Transfers = []Transfer{}
@@ -222,6 +231,16 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.SendClip(r.ID, r.Text)
 	case "clipboard.changed":
 		a.ClipChanged(r.Text)
+		return nil, nil
+	case "control.allow":
+		return nil, a.allowControl(r.ID, r.Yes)
+	case "control.stop": // what others do here
+		a.stopControl(r.ID)
+		return nil, nil
+	case "control.start":
+		return nil, a.Control(r.ID)
+	case "control.end":
+		a.EndControl(r.ID)
 		return nil, nil
 	case "tunnel.add":
 		return nil, a.addTunnel(r.Listen, r.ID, r.Target)

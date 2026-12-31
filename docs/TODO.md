@@ -74,8 +74,11 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 
 ## Device features (as KDE Connect, and more)
 
-Done: notifications, sending files, clipboard. Each new one must be allowed per device, and be off at first if it could be abused.
+Done: notifications, sending files, clipboard, remote control (touchpad, keyboard, media keys). Each new one must be allowed per device, and be off at first if it could be abused.
 
+- Remote control: only tried with KDE and X11; GNOME is untested, and wlroots desktops need their own protocols (virtual-pointer,
+  virtual-keyboard). KDE 6.3 types only characters that the keyboard layout has. Presenting slides. Later the same service can share a computer's
+  own mouse and keyboard (InputCapture portal).
 - Clipboard: Wayland desktops other than KDE (wlr or ext data-control; GNOME has nothing for it), pictures, and a button in Android's notification.
 - Phone as a remote: touchpad, keyboard, media keys (MPRIS), volume, slides. On Wayland input goes through the RemoteDesktop portal, which asks the
   user, or uinput, which needs a udev rule. X11 has XTEST.

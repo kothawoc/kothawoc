@@ -25,6 +25,7 @@ import (
 	"personalsync/localtls"
 	"personalsync/mail/moxserver"
 	"personalsync/profile"
+	"personalsync/remote"
 	"personalsync/vault"
 )
 
@@ -42,6 +43,7 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   send DEVICE FILE...    give files to a device, which puts them with its downloads (*)
   clipboard DEVICE on|off
                          share the clipboard with a device; needed on both (*)
+  control DEVICE on|off  let a device use the pointer and keyboard of this one (*)
   mute DEVICE            do not show those of a device here (*); see unmute
   tunnel                 list tunnels, and what other devices may reach (*)
   tunnel allow ADDRESS DEVICE|all
@@ -163,7 +165,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -264,6 +266,8 @@ password     %s
 		return collections(p, cmd, args)
 	case "send":
 		return sendFiles(p, args)
+	case "control":
+		return allowControl(p, args)
 	case "clipboard":
 		return shareClipboard(p, args)
 	case "deleted":
@@ -312,6 +316,9 @@ func daemon(p *profile.Profile, args []string) error {
 	defer stop()
 	o.Notify = desktopNotes()
 	o.Inbox = app.Downloads()
+	if remote.Possible() {
+		o.Remote = remote.Open
+	}
 	if vault.HasSession() {
 		o.SetClipboard, o.WatchClipboard, o.GetClipboard = clipboard.Set, clipboard.Watch, clipboard.Get
 	}
