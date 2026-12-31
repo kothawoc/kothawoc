@@ -388,7 +388,7 @@ switch it on, and Android asks for permission. Entries can then be added and cha
 Thunderbird; Settings shows how to connect it.
 
 They can be shared with a person, on the page about them under People, or with all members of a private group, on the page of that group.
-A calendar can be shared with only the times when you are busy. If you own the group, whoever you add gets it too; in a group of somebody
+A calendar can be shared with only the times when you are busy, and so can all of yours together. If you own the group, whoever you add gets it too; in a group of somebody
 else you are asked about each new member first. It only goes to people whom you are connected to directly.
 
 To give a friend one contact, press "+" in the conversation with them. You see what is in it before it goes; your notes about that

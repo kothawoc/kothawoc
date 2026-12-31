@@ -474,6 +474,8 @@ func (a *App) Call(r Request) (any, error) {
 		return a.accounts(), nil
 	case "account.add":
 		return nil, a.addAccount(r)
+	case "account.check":
+		return a.checkAccount(r.Name)
 	case "account.remove":
 		return nil, a.outside(func(d disk.FS) error { return account.Remove(d, r.Name) })
 	case "account.via":
@@ -699,17 +701,46 @@ func (a *App) addAccount(r Request) error {
 	}
 	ctx, cancel := context.WithTimeout(a.ctx, limit)
 	defer cancel()
+	if c := a.tryAccount(ctx, x); c.Fetching != "" {
+		return errors.New("fetching: " + c.Fetching)
+	} else if c.Sending != "" {
+		return errors.New("sending: " + c.Sending)
+	}
+	return a.outside(func(d disk.FS) error { return account.Save(d, x, x.Password) })
+}
+
+// AccountCheck is what came of logging in with an account. Without a problem,
+// Fetching and Sending are empty.
+type AccountCheck struct {
+	Folders  []string `json:"folders"`
+	Fetching string   `json:"fetching"`
+	Sending  string   `json:"sending"`
+}
+
+func (a *App) tryAccount(ctx context.Context, x account.Account) (c AccountCheck) {
 	if x.Protocol != "" {
-		if _, err := fetch.Check(ctx, x, a.dialTor); err != nil {
-			return fmt.Errorf("fetching: %w", err)
+		folders, err := fetch.Check(ctx, x, a.dialTor)
+		if c.Folders = folders; err != nil {
+			c.Fetching = err.Error()
 		}
 	}
 	if x.Send.Server != "" {
 		if err := send.Check(ctx, x, a.dialTor); err != nil {
-			return fmt.Errorf("sending: %w", err)
+			c.Sending = err.Error()
 		}
 	}
-	return a.outside(func(d disk.FS) error { return account.Save(d, x, x.Password) })
+	return c
+}
+
+func (a *App) checkAccount(name string) (AccountCheck, error) {
+	for _, x := range account.All(a.files, func(string, error) {}) {
+		if x.Name == name {
+			ctx, cancel := context.WithTimeout(a.ctx, 5*time.Minute)
+			defer cancel()
+			return a.tryAccount(ctx, x), nil
+		}
+	}
+	return AccountCheck{}, fmt.Errorf("no usable account %q", name)
 }
 
 func (a *App) sendVia(name, device string) error {

@@ -322,3 +322,41 @@ func TestShareTwoDevices(t *testing.T) {
 		}
 	}
 }
+
+// The times of all own calendars together, but not of those that others share.
+func TestShareAllCalendars(t *testing.T) {
+	anna, ben, carl := somebody(t, "Anna"), somebody(t, "Ben"), somebody(t, "Carl")
+	befriended(t, anna, ben)
+	befriended(t, anna, carl)
+	day := time.Now().UTC().AddDate(0, 0, 3).Format("20060102")
+	carl.put("calendars/c/displayname", "Carl's\n")
+	carl.put("calendars/c/x.ics", anEvent("x", "Of Carl", day+"T200000Z"))
+	carl.share(anna, "calendars/c", dav.Read)
+	until(t, "Anna has that of Carl", func() bool { return len(anna.from(carl.me().String())) == 1 })
+	anna.put("calendars/personal/a.ics", anEvent("a", "Doctor", day+"T100000Z"))
+	anna.put("calendars/work/displayname", "Work\n")
+	anna.put("calendars/work/b.ics", anEvent("b", "Plan", day+"T103000Z")) // at the same time in part
+	anna.put("calendars/work/c.ics", anEvent("c", "Lunch", day+"T120000Z"))
+	if _, err := anna.Call(Request{Do: "person.share", ID: ben.me().String(), Folder: "calendars", Kind: dav.Read}); err == nil {
+		t.Error("shared all of all")
+	}
+	anna.share(ben, "calendars", dav.Busy)
+	from := anna.me().String()
+	busy := func(n int) func() bool {
+		return func() bool { l := ben.from(from); return len(l) == 1 && l[0].Items == n }
+	}
+	until(t, "two times", busy(2))
+	if c := ben.from(from)[0]; c.Name != "All calendars (Anna)" || c.Level != dav.Busy || ben.titles(c.ID) != "Busy,Busy" {
+		t.Errorf("%+v", c)
+	}
+	anna.put("calendars/new/d.ics", anEvent("d", "Dinner", day+"T180000Z"))
+	until(t, "a new calendar", busy(3))
+	anna.call(Request{Do: "collection.remove", ID: "calendars/work"})
+	until(t, "a calendar less", busy(2))
+	carl.put("calendars/c/y.ics", anEvent("y", "Of Carl", day+"T220000Z"))
+	until(t, "Anna has it", func() bool { return anna.from(carl.me().String())[0].Items == 2 })
+	time.Sleep(1500 * time.Millisecond)
+	if !busy(2)() {
+		t.Error("the times of Carl went to Ben")
+	}
+}

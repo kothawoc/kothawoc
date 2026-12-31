@@ -43,7 +43,7 @@ func shares(p *profile.Profile, cmd string, args []string) error {
 	var ids, names []string
 	switch cmd {
 	case "shares":
-		for _, c := range mine {
+		for _, c := range append(mine, dav.Collection{ID: dav.Calendars, Name: "All calendars"}) {
 			if l := f.Gives[c.ID]; l != "" {
 				fmt.Printf("you share\t%s\t%s\t%s\n", c.Name, path.Dir(c.ID), l)
 			}
@@ -57,6 +57,7 @@ func shares(p *profile.Profile, cmd string, args []string) error {
 		}
 		return nil
 	case "share":
+		ids, names = append(ids, dav.Calendars), append(names, "all calendars")
 		for _, c := range mine {
 			if c.Level == "" || c.Level == dav.Ended {
 				ids, names = append(ids, c.ID), append(names, c.Name)

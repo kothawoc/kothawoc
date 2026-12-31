@@ -68,7 +68,7 @@ func mailCommand(p *profile.Profile, args []string) error {
 		if err != nil {
 			return err
 		}
-		return checkAccount(a)
+		return checkAccount(p, a)
 	case cmd == "remove" && len(args) == 1:
 		return account.Remove(d, args[0])
 	case cmd == "via" && len(args) >= 1:
@@ -134,9 +134,29 @@ func mailCommand(p *profile.Profile, args []string) error {
 	return errors.New("usage: mail [add | check | remove | via | outbox | send | drop | verify], see personalsync -h")
 }
 
-func checkAccount(a account.Account) error {
+// checkAccount logs in. For one that is only used through Tor, the running program
+// does it, as that has the connection.
+func checkAccount(p *profile.Profile, a account.Account) error {
 	if a.Tor {
-		return errors.New("it is only used through Tor, which this command cannot do. See the messages of run")
+		var c app.AccountCheck
+		if err := app.Ask(p, app.Request{Do: "account.check", Name: a.Name}, &c); err != nil {
+			return err
+		}
+		var failed error
+		if c.Fetching != "" {
+			failed = errors.New("fetching: " + c.Fetching)
+		} else if a.Protocol != "" {
+			fmt.Println("Fetching: logged in through Tor. Folders:")
+			for _, f := range c.Folders {
+				fmt.Println("  " + f)
+			}
+		}
+		if c.Sending != "" {
+			failed = errors.Join(failed, errors.New("sending: "+c.Sending))
+		} else if a.Send.Server != "" {
+			fmt.Println("Sending: logged in through Tor.")
+		}
+		return failed
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()

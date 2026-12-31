@@ -18,7 +18,6 @@ How things are and will stay for now is in `limits.md`.
 - [ ] A separate signing key for an account, as a choice
 - [ ] Keep an account's password on one device only, as a choice
 - [ ] Take over waiting mail when the device that always sends is off for long
-- [ ] `mail check` for accounts used only through Tor
 - [ ] Send moving, reading and deleting back to the provider, as a choice
 - [ ] Sync unsubscribing from a folder
 - [ ] Do not read whole messages into memory; try more than 4,000 messages, and a slow link
@@ -26,7 +25,6 @@ How things are and will stay for now is in `limits.md`.
 
 ## Friends and groups
 
-- [ ] Free/busy of all calendars together
 - [ ] Editor for Markdown; Matrix and XMPP gateways (later)
 
 ## Files and encryption

@@ -24,7 +24,7 @@ ScrollView {
         load()
         if (now.kind === "private")
             core.call("collections", { kind: "calendars" }, a => core.call("collections", { kind: "contacts" }, b => {
-                collections = (a || []).concat(b || []).filter(c => !c.level || c.level === "ended")
+                collections = [{ id: "calendars", name: qsTr("All my calendars together") }].concat(a || [], b || []).filter(c => !c.level || c.level === "ended")
             }))
     }
     Timer { id: soon; interval: 300; onTriggered: page.load() }
@@ -72,25 +72,12 @@ ScrollView {
             }
             Repeater {
                 model: page.collections
-                RowLayout {
-                    id: give
+                ShareRow {
                     required property var modelData
-                    readonly property bool calendar: modelData.id.startsWith("calendars/")
-                    readonly property var levels: calendar ? ["", "busy", "read", "full"] : ["", "read", "full"]
-                    readonly property int level: Math.max(0, levels.indexOf((page.now.gives || {})[modelData.id] || ""))
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: give.modelData.name }
-                        Note { minor: true; text: give.calendar ? qsTr("Calendar") : qsTr("Address book") }
-                    }
-                    ComboBox {
-                        Layout.preferredWidth: 190
-                        Accessible.name: qsTr("How %1 is shared").arg(give.modelData.name)
-                        model: give.calendar ? [qsTr("Not shared"), qsTr("Only when I am busy"), qsTr("To read"), qsTr("To read and change")] : [qsTr("Not shared"), qsTr("To read"), qsTr("To read and change")]
-                        currentIndex: give.level
-                        onActivated: i => { window.ask("group.share", { id: page.group.id, folder: give.modelData.id, kind: give.levels[i] }); currentIndex = Qt.binding(() => give.level) }
-                    }
+                    Layout.fillWidth: true
+                    collection: modelData
+                    gives: page.now.gives
+                    onChosen: level => window.ask("group.share", { id: page.group.id, folder: modelData.id, kind: level })
                 }
             }
         }

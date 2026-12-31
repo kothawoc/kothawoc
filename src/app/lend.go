@@ -114,6 +114,34 @@ func extension(kind string) string {
 	return ".ics"
 }
 
+// allCalendars stands for all of the user's own calendars together, of which only
+// the times can be shared. It is the folder that has them.
+const allCalendars = dav.Calendars
+
+func kindOf(dir string) string {
+	if dir == allCalendars {
+		return dav.Calendars
+	}
+	return path.Dir(dir)
+}
+
+// lentRecords are the files of what is shared, with deleted ones, by collection.
+func (a *App) lentRecords(dir string) map[string][]store.Record {
+	if dir != allCalendars {
+		return map[string][]store.Record{dir: a.files.Records(dir)}
+	}
+	out := map[string][]store.Record{}
+	for _, r := range a.files.Records(dir) {
+		out[path.Dir(r.Path)] = append(out[path.Dir(r.Path)], r)
+	}
+	for c := range out { // what others share is not for the user to give
+		if _, shared := dav.SharedIn(a.files, c); shared {
+			delete(out, c)
+		}
+	}
+	return out
+}
+
 // items are the calendar or contact files of a collection, by name.
 func items(dir string, l []store.Record) map[string]store.Record {
 	out := map[string]store.Record{}
@@ -174,6 +202,12 @@ func (a *App) give(id person.ID, dir, level string) error {
 }
 
 func (a *App) mayGive(dir, level string) error {
+	if dir == allCalendars {
+		if level != dav.Busy {
+			return errors.New("of all calendars together, only the times can be shared")
+		}
+		return nil
+	}
 	kind := path.Dir(dir)
 	all, err := dav.Collections(a.files, kind)
 	if err != nil {
@@ -202,6 +236,7 @@ func (a *App) offers(to person.ID) offers {
 			there[c.ID] = c
 		}
 	}
+	there[allCalendars] = dav.Collection{ID: allCalendars, Name: "All calendars"}
 	for _, dir := range slices.Sorted(maps.Keys(l)) {
 		level := l[dir]
 		c, ok := there[dir]
@@ -216,7 +251,7 @@ func (a *App) offers(to person.ID) offers {
 		if x, shared := dav.SharedIn(a.files, dir); shared && x.Level != dav.Ended {
 			continue
 		}
-		o := offer{ID: id, Kind: path.Dir(dir), Name: c.Name, Color: c.Color, Level: level}
+		o := offer{ID: id, Kind: kindOf(dir), Name: c.Name, Color: c.Color, Level: level}
 		if level == dav.Busy {
 			o.Components = "VEVENT"
 		} else {
@@ -261,22 +296,25 @@ func today() time.Time {
 
 // busyTimes makes the calendar that has only times.
 func (a *App) busyTimes(dir string) (map[string]busy.Period, int64) {
-	l := a.files.Records(dir)
 	var files [][]byte
-	for _, r := range items(dir, l) {
-		if r.Deleted {
-			continue
-		}
-		if b, _, err := a.files.Read(r.Path); err == nil {
-			files = append(files, b)
+	day := today()
+	last := day.UnixMilli()
+	for c, l := range a.lentRecords(dir) {
+		last = max(last, newest(l))
+		for _, r := range items(c, l) {
+			if r.Deleted {
+				continue
+			}
+			if b, _, err := a.files.Read(r.Path); err == nil {
+				files = append(files, b)
+			}
 		}
 	}
-	day := today()
 	out := map[string]busy.Period{}
 	for _, p := range busy.Of(files, day.AddDate(0, 0, -busyBefore), day.AddDate(0, 0, busyAfter)) {
 		out[p.Name()+".ics"] = p
 	}
-	return out, max(newest(l), day.UnixMilli())
+	return out, last
 }
 
 func (a *App) lend(l *link.Link, ch link.Channel, extra []byte) {
@@ -883,8 +921,11 @@ func (a *App) watchShared() {
 			if l, set := a.given(id); set > 0 {
 				s := fmt.Sprint(set)
 				for _, dir := range slices.Sorted(maps.Keys(l)) {
-					r := a.files.Records(dir)
-					s += fmt.Sprint(" ", dir, len(r), newest(r))
+					n, last := 0, int64(0)
+					for _, r := range a.lentRecords(dir) {
+						n, last = n+len(r), max(last, newest(r))
+					}
+					s += fmt.Sprint(" ", dir, n, last)
 					if l[dir] == dav.Busy {
 						s += today().String()
 					}

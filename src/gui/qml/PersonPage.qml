@@ -19,7 +19,7 @@ ScrollView {
     property var collections: []
     function load() {
         core.call("collections", { kind: "calendars" }, a => core.call("collections", { kind: "contacts" }, b => {
-            collections = (a || []).concat(b || []).filter(c => !c.level || c.level === "ended")
+            collections = [{ id: "calendars", name: qsTr("All my calendars together") }].concat(a || [], b || []).filter(c => !c.level || c.level === "ended")
         }))
     }
     Component.onCompleted: load()
@@ -130,25 +130,12 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; textFormat: Text.PlainText; text: qsTr("%1 can keep a copy of what they see. If you stop, they get nothing new, but what they have stays with them.").arg(page.title) }
             Repeater {
                 model: page.collections
-                RowLayout {
-                    id: give
+                ShareRow {
                     required property var modelData
-                    readonly property bool calendar: modelData.id.startsWith("calendars/")
-                    readonly property var levels: calendar ? ["", "busy", "read", "full"] : ["", "read", "full"]
-                    readonly property int level: Math.max(0, levels.indexOf((page.person.gives || {})[modelData.id] || ""))
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: give.modelData.name }
-                        Note { minor: true; text: give.calendar ? qsTr("Calendar") : qsTr("Address book") }
-                    }
-                    ComboBox {
-                        Layout.preferredWidth: 190
-                        Accessible.name: qsTr("How %1 is shared").arg(give.modelData.name)
-                        model: give.calendar ? [qsTr("Not shared"), qsTr("Only when I am busy"), qsTr("To read"), qsTr("To read and change")] : [qsTr("Not shared"), qsTr("To read"), qsTr("To read and change")]
-                        currentIndex: give.level
-                        onActivated: i => { window.ask("person.share", { id: page.personId, folder: give.modelData.id, kind: give.levels[i] }); currentIndex = Qt.binding(() => give.level) }
-                    }
+                    Layout.fillWidth: true
+                    collection: modelData
+                    gives: page.person.gives
+                    onChosen: level => window.ask("person.share", { id: page.personId, folder: modelData.id, kind: level })
                 }
             }
             Repeater {
