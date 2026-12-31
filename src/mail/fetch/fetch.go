@@ -31,7 +31,8 @@ type Fetcher struct {
 	// Every is how often to look. Default 5 minutes. Most IMAP servers also
 	// tell at once when there is new mail in the first folder.
 	Every time.Duration
-	TLS   *tls.Config // for tests
+	Tor   account.Dialer // for accounts that want it
+	TLS   *tls.Config    // for tests
 }
 
 const (
@@ -147,33 +148,16 @@ func (f *Fetcher) session(ctx context.Context, a account.Account, log *slog.Logg
 }
 
 // Check logs in and describes what is there, without fetching anything.
-func Check(ctx context.Context, a account.Account) ([]string, error) {
-	f := &Fetcher{}
+func Check(ctx context.Context, a account.Account, tor account.Dialer) ([]string, error) {
+	f := &Fetcher{Tor: tor}
 	if a.Protocol == "pop3" {
 		return f.checkPOP3(ctx, a)
 	}
 	return f.checkIMAP(ctx, a)
 }
 
-// dial connects, with TLS if that comes first.
 func (f *Fetcher) dial(ctx context.Context, a account.Account) (net.Conn, *tls.Config, error) {
-	host, _, err := net.SplitHostPort(a.Server)
-	if err != nil {
-		return nil, nil, err
-	}
-	conf := &tls.Config{}
-	if f.TLS != nil {
-		conf = f.TLS.Clone()
-	}
-	conf.ServerName = host
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	var conn net.Conn
-	if a.Security == "tls" {
-		conn, err = (&tls.Dialer{Config: conf}).DialContext(ctx, "tcp", a.Server)
-	} else {
-		conn, err = (&net.Dialer{}).DialContext(ctx, "tcp", a.Server)
-	}
+	conn, conf, err := a.Dial(ctx, a.Server, a.Security, f.TLS, f.Tor)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -194,6 +178,7 @@ func (c *limited) SetReadDeadline(t time.Time) error {
 type progress struct {
 	Folders map[string]position `json:"folders,omitempty"` // IMAP
 	Seen    map[string]bool     `json:"seen,omitempty"`    // POP3: the server's message IDs
+	Days    int                 `json:"days,omitempty"`    // the limit that was used
 }
 
 type position struct {
@@ -212,6 +197,12 @@ func (f *Fetcher) load(a account.Account) (*progress, error) {
 	if err == nil && json.Unmarshal(b, p) != nil {
 		p = &progress{} // damaged; starting again is safe
 	}
+	if p.Days != a.Days {
+		if p.Days != 0 && (a.Days == 0 || a.Days > p.Days) {
+			p = &progress{} // older mail is wanted now
+		}
+		p.Days = a.Days
+	}
 	if p.Folders == nil {
 		p.Folders = map[string]position{}
 	}
@@ -227,6 +218,14 @@ func (f *Fetcher) save(a account.Account, p *progress) error {
 		return err
 	}
 	return disk.Put(f.Progress, ".", progressFile(a), b)
+}
+
+// since is the time from which mail is wanted.
+func since(a account.Account) time.Time {
+	if a.Days == 0 {
+		return time.Time{}
+	}
+	return time.Now().AddDate(0, 0, -a.Days)
 }
 
 func key(a account.Account, remote string, header []byte) string {

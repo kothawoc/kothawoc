@@ -221,6 +221,9 @@ func (g *Group) changed() {
 // Removed reports whether the group has removed this device.
 func (g *Group) Removed() bool { return g.latest()[g.Profile.ID].Removed }
 
+// Gone reports whether the group has removed a device.
+func (g *Group) Gone(id identity.ID) bool { return g.latest()[id].Removed }
+
 // Apply does what statements by others say.
 func (g *Group) Apply() error {
 	any := false

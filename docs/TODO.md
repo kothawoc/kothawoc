@@ -4,7 +4,7 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 
 ## Encryption
 
-- The mail index is kept in memory as a whole. Measured with a few thousand messages; try it with 100,000.
+- The list of files is kept in memory as a whole: 60 to 100 MB for 100,000 files, which are checked in 0.7 s (measured on a desktop).
 - Show encrypted files as an ordinary folder with FUSE. WebDAV needs a file manager or program that knows it.
 - Tor's state (which relays it uses) and the log are not encrypted.
 - Protection against older copies being put back, and against changes to the mail index.
@@ -29,7 +29,7 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 - Passwords are synced to all devices. A choice to keep one on a single device could be added.
 - If a message is deleted on one device, while another that was off fetches it with a mark set at the provider (such as
   read), it comes back. A change beats a deletion.
-- An option to fetch only recent mail, and one to fetch through Tor.
+- `mail check` cannot try an account that is only used through Tor.
 - Moving, reading and deleting are not sent back to the provider.
 - Messages over 100 MB are left there, with a warning.
 - Deleted mail is recognised by the remembered deletions, so those cannot simply be cleaned up later.
@@ -38,12 +38,13 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 
 - Try it with real providers.
 - Show in mail programs whether a signature is good. A header field added on delivery, or a mark, are options.
-- Some servers convert 8-bit text on the way, which breaks the signature. Encoding it before signing would avoid that.
 - Offer a separate signing key for an account, besides the device key. One key for all links them. Decided on 2026-12-30: both
   are to be possible, the device key comes first. Contacts have to learn each key.
 - A master key that signs the device keys, and revoking a lost device.
-- If the device that always sends is lost, held mail has to be released by hand (`mail via`, then `mail send`).
-- Sending through Tor, or directly between devices that know each other without a provider.
+- If the device that always sends is only switched off, mail that waits for it has to be released by hand (`mail via`, then
+  `mail send`). If it was removed from the group, another takes over. A removed device could still send what it has, so
+  a message may go out twice.
+- Sending directly between devices that know each other without a provider.
 - The list of tags that gateways add is short. Extend it when others turn up.
 
 ## Everything else

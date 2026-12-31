@@ -32,6 +32,11 @@ type Account struct {
 	Server   string   `json:"server,omitempty"`   // host:port
 	Security string   `json:"security,omitempty"` // "tls", "starttls", or "none" on this device only
 	Folders  []Folder `json:"folders,omitempty"`  // IMAP only
+	// Days limits fetching to mail that is not older. 0 is no limit.
+	Days int `json:"days,omitempty"`
+
+	// Tor connects through it, for both, and not at all without it.
+	Tor bool `json:"tor,omitempty"`
 
 	// For sending. Without a server the account is only for fetching.
 	Send Send `json:"send,omitzero"`
@@ -81,6 +86,10 @@ func (a Account) Check() error {
 		return errors.New("STARTTLS is not supported with POP3")
 	case a.Protocol == "imap" && len(a.Folders) == 0:
 		return errors.New("no folders")
+	case a.Days < 0:
+		return errors.New("the number of days cannot be negative")
+	case a.Tor && (a.Security == "none" || a.Send.Security == "none"):
+		return errors.New("Tor cannot reach a server on this device")
 	case a.Send.Server != "" && len(a.Addresses) == 0:
 		return errors.New("no address to send from")
 	}

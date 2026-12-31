@@ -90,6 +90,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
       -starttls          start unencrypted, then switch to TLS. This is
                          the default for ports 143 and 587
       -plain             no encryption, only for 127.0.0.1
+      -days N            fetch only mail of the last N days
+      -tor               connect to the servers only through Tor. Some refuse that
       -folder REMOTE[=LOCAL]
                          fetch this folder (repeatable, IMAP; default INBOX)
   mail check NAME        log in and list the folders; fetch and send nothing

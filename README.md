@@ -184,7 +184,8 @@ inbox is copied, and new mail as it arrives. Add folders with `-folder 'Sent Ite
   a message is still stored once. Use `run -fetch=false` on a device that should not.
 - **Many providers need an app password**, made in their settings. Those that only accept their own login page (OAuth), such as
   Outlook.com, do not work yet.
-- **Connections go directly** to the provider, not through Tor.
+- **Connections go directly** to the provider, unless you add `-tor`. Then they only go through Tor, which some providers refuse.
+- `-days 90` fetches only mail of the last 90 days. Leave it out later to get the rest.
 - Only tested with local test servers so far, not with any real provider.
 
 ### Sending

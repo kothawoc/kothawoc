@@ -16,6 +16,7 @@ import (
 	"personalsync/ldap"
 	"personalsync/link"
 	"personalsync/localtls"
+	"personalsync/mail/account"
 	"personalsync/mail/fetch"
 	"personalsync/mail/moxserver"
 	"personalsync/mail/send"
@@ -80,6 +81,7 @@ func (a *App) startFeatures() (err error) {
 		Files: a.files, Self: a.Profile.ID, Log: a.log,
 		Sign: func(message []byte) ([]byte, error) { return sign.Sign(message, a.Profile.Key) },
 		Name: func(id identity.ID) string { return DeviceName(a.Profile, id) },
+		Gone: a.group.Gone, Devices: a.devices, Tor: a.dialTor,
 	}
 	a.wg.Go(func() { a.sender.Run(a.ctx) })
 	a.switching.Lock()
@@ -249,7 +251,7 @@ func (a *App) runPart(name string, p *part) error {
 		}
 		p.wg.Go(func() {
 			defer progress.Close()
-			(&fetch.Fetcher{Files: a.files, Progress: progress, Log: a.log}).Run(p.ctx)
+			(&fetch.Fetcher{Files: a.files, Progress: progress, Log: a.log, Tor: a.dialTor}).Run(p.ctx)
 		})
 	case "phone":
 		return a.startPhone(p)
@@ -273,6 +275,27 @@ func (a *App) runPart(name string, p *part) error {
 		})
 	}
 	return nil
+}
+
+// dialTor connects to a mail server.
+func (a *App) dialTor(ctx context.Context, addr string) (net.Conn, error) {
+	a.mu.Lock()
+	t, ok := a.torReady.(*tor.Transport)
+	a.mu.Unlock()
+	if !ok {
+		return nil, account.ErrNoTor
+	}
+	return t.DialHost(ctx, addr)
+}
+
+// devices are those in the group, with this one.
+func (a *App) devices() []identity.ID {
+	out := []identity.ID{a.Profile.ID}
+	peers, _ := a.Profile.Peers()
+	for _, p := range peers {
+		out = append(out, p.ID)
+	}
+	return out
 }
 
 // serve starts a service for programs on this device.

@@ -139,7 +139,7 @@ func (f *Fetcher) folder(c *imapclient.Client, a account.Account, folder account
 	if sel.NumMessages == 0 {
 		return nil
 	}
-	found, err := c.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{{{Start: imap.UID(pos.Next), Stop: 0}}}}, nil).Wait()
+	found, err := c.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{{{Start: imap.UID(pos.Next), Stop: 0}}}, Since: since(a)}, nil).Wait()
 	if err != nil {
 		return err
 	}

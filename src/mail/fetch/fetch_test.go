@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -416,5 +417,71 @@ func TestPOP3(t *testing.T) {
 	acc.Password = "wrong"
 	if err := fa.once(t, acc); err == nil || !strings.Contains(err.Error(), errLogin.Error()) {
 		t.Error("wrong password:", err)
+	}
+}
+
+func TestOnlyRecent(t *testing.T) {
+	p := newProvider(t, false, nil)
+	p.add("INBOX", "old one")
+	recent := func(s string) {
+		_, err := p.user.Append("INBOX", strings.NewReader(mailtest.Text(s)), &imap.AppendOptions{Time: time.Now().Add(-time.Hour)})
+		ok(t, err)
+	}
+	recent("new one")
+	a, fa := newDevice(t, 1, p.client)
+	acc := p.account()
+	acc.Days = 30
+	ok(t, fa.once(t, acc))
+	if n := a.Count("state"); n != 1 {
+		t.Fatal(n, "messages")
+	}
+	recent("newer")
+	ok(t, fa.once(t, acc))
+	if n := a.Count("state"); n != 2 {
+		t.Fatal(n, "messages")
+	}
+	acc.Days = 7
+	ok(t, fa.once(t, acc))
+	acc.Days = 0
+	ok(t, fa.once(t, acc))
+	if n := a.Count("state"); n != 3 {
+		t.Fatal(n, "messages after asking for all")
+	}
+
+	server, client := certificate(t)
+	now := time.Now().Add(-time.Hour).Format(time.RFC1123Z)
+	msgs := []string{"Received: by x; Wed, 4 Mar 2020 05:06:07 +0200\r\n" + mailtest.Text("old"), "Received: by x; " + now + "\r\n" + mailtest.Text("new")}
+	addr := pop3Server(t, server, func() []string { return msgs })
+	pop := account.Account{Name: "pop", Protocol: "pop3", Server: addr, Security: "tls", User: "ann", Password: "secret", Days: 30}
+	b, fb := newDevice(t, 2, client)
+	ok(t, fb.once(t, pop))
+	if n := b.Count("state"); n != 1 {
+		t.Fatal(n, "messages by POP3")
+	}
+	pop.Days = 0
+	ok(t, fb.once(t, pop))
+	if n := b.Count("state"); n != 2 {
+		t.Fatal(n, "messages by POP3 after asking for all")
+	}
+}
+
+func TestThroughTor(t *testing.T) {
+	p := newProvider(t, false, nil)
+	p.add("INBOX", "one")
+	a, fa := newDevice(t, 1, p.client)
+	acc := p.account()
+	real := acc.Server
+	acc.Tor = true
+	if err := fa.once(t, acc); !errors.Is(err, account.ErrNoTor) || p.logins.Load() != 0 {
+		t.Fatal("connected without Tor", err)
+	}
+	var asked string
+	fa.Tor = func(ctx context.Context, addr string) (net.Conn, error) {
+		asked = addr
+		return (&net.Dialer{}).DialContext(ctx, "tcp", real)
+	}
+	ok(t, fa.once(t, acc))
+	if asked != acc.Server || a.Count("state") != 1 {
+		t.Error(asked)
 	}
 }

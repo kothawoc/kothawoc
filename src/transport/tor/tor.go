@@ -68,6 +68,12 @@ func (t *Transport) Dial(ctx context.Context, peer identity.ID) (net.Conn, error
 	return t.client.DialContext(ctx, "tcp", fmt.Sprintf("%s:%d", peer.Onion(), port))
 }
 
+// DialHost connects to an ordinary server through Tor. The name is looked up
+// there too.
+func (t *Transport) DialHost(ctx context.Context, addr string) (net.Conn, error) {
+	return t.client.DialContext(ctx, "tcp", addr)
+}
+
 // Listen starts this device's onion service. It returns at once, but it can be
 // some minutes before other devices can reach it.
 func (t *Transport) Listen(ctx context.Context) (net.Listener, error) {

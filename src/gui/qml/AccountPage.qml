@@ -26,10 +26,19 @@ ScrollView {
             TextField { id: password; Layout.fillWidth: true; echoMode: TextInput.Password; inputMethodHints: Qt.ImhSensitiveData }
             Label { text: qsTr("Incoming mail (IMAP server)") }
             TextField { id: fetch; Layout.fillWidth: true; placeholderText: "imap.example.org"; inputMethodHints: Qt.ImhUrlCharactersOnly }
+            ComboBox {
+                id: days
+                Layout.fillWidth: true
+                readonly property var values: [0, 30, 90, 365]
+                model: [qsTr("Fetch all mail"), qsTr("Only of the last 30 days"), qsTr("Only of the last 90 days"), qsTr("Only of the last year")]
+                visible: fetch.text !== ""
+                Accessible.name: qsTr("How much mail to fetch")
+            }
             Label { text: qsTr("Outgoing mail (SMTP server)") }
             TextField { id: send; Layout.fillWidth: true; placeholderText: "smtp.example.org"; inputMethodHints: Qt.ImhUrlCharactersOnly }
             Label { text: qsTr("Addresses to send from, if other than the user name") }
             TextField { id: addresses; Layout.fillWidth: true; placeholderText: "ann@example.org, *@ann.example"; inputMethodHints: Qt.ImhEmailCharactersOnly }
+            CheckBox { id: tor; text: qsTr("Connect only through Tor (some providers refuse that)") }
         }
         Note { Layout.fillWidth: true; Layout.margins: 16; Layout.topMargin: 0; minor: true; text: qsTr("The password is synced to all your devices and stored there without encryption.") }
         RowLayout {
@@ -41,7 +50,7 @@ ScrollView {
                 onClicked: {
                     page.busy = true
                     core.call("account.add", { name: name.text, user: user.text, password: password.text, fetch: fetch.text, send: send.text,
-                                               addresses: addresses.text.split(",") }, (r, error) => {
+                                               addresses: addresses.text.split(","), days: days.values[days.currentIndex], tor: tor.checked }, (r, error) => {
                         page.busy = false
                         if (error)
                             window.say(error)

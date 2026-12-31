@@ -118,12 +118,19 @@ func (f *Fetcher) popMessage(c *pop3.Conn, a account.Account, id int) (bool, err
 		}
 		return bytes.TrimPrefix(b.Bytes(), []byte("\xef\xbb\xbf")), nil // some servers add this
 	}
-	if h, err := get("TOP", id, 0); err == nil && f.Files.Known(key(a, "INBOX", h)) {
+	old := func(b []byte) bool {
+		at := received(b)
+		return a.Days > 0 && at.Unix() != 0 && at.Before(since(a))
+	}
+	if h, err := get("TOP", id, 0); err == nil && (f.Files.Known(key(a, "INBOX", h)) || old(h)) {
 		return false, nil
 	}
 	b, err := get("RETR", id)
 	if err != nil {
 		return false, err
+	}
+	if old(b) { // the server may not know TOP
+		return false, nil
 	}
 	return mail.Deliver(f.Files, key(a, "INBOX", b), b, mail.State{Folder: "Inbox", Received: received(b)})
 }

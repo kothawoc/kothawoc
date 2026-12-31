@@ -132,6 +132,8 @@ type Request struct {
 	Fetch     string   `json:"fetch"`
 	Send      string   `json:"send"`
 	Addresses []string `json:"addresses"`
+	Days      int      `json:"days"` // fetch only what is not older
+	Tor       bool     `json:"tor"`
 }
 
 // Call does what the user interface asks for. It can take a while, so it must
@@ -386,7 +388,7 @@ func (a *App) accounts() []Account {
 
 // addAccount logs in first, so that mistakes show at once.
 func (a *App) addAccount(r Request) error {
-	x := account.Account{Name: r.Name, User: strings.TrimSpace(r.User), Password: r.Password}
+	x := account.Account{Name: r.Name, User: strings.TrimSpace(r.User), Password: r.Password, Days: r.Days, Tor: r.Tor}
 	// Without encryption only works to this device itself, for testing.
 	security := func(s string) string {
 		if strings.HasPrefix(s, "127.0.0.1:") {
@@ -417,15 +419,19 @@ func (a *App) addAccount(r Request) error {
 	if err := x.Check(); err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(a.ctx, time.Minute)
+	limit := time.Minute
+	if x.Tor {
+		limit = 5 * time.Minute
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, limit)
 	defer cancel()
 	if x.Protocol != "" {
-		if _, err := fetch.Check(ctx, x); err != nil {
+		if _, err := fetch.Check(ctx, x, a.dialTor); err != nil {
 			return fmt.Errorf("fetching: %w", err)
 		}
 	}
 	if x.Send.Server != "" {
-		if err := send.Check(ctx, x); err != nil {
+		if err := send.Check(ctx, x, a.dialTor); err != nil {
 			return fmt.Errorf("sending: %w", err)
 		}
 	}

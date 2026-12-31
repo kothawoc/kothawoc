@@ -10,7 +10,6 @@ import (
 	"io/fs"
 	"log/slog"
 	"mime"
-	"net"
 	"path"
 	"reflect"
 	"slices"
@@ -36,6 +35,11 @@ type Sender struct {
 	Log   *slog.Logger
 	// Name describes a device to the user.
 	Name func(identity.ID) string
+	// Gone says whether a device was removed from the group, and Devices are
+	// those that are in it, with this one. Without them none is ever gone.
+	Gone    func(identity.ID) bool
+	Devices func() []identity.ID
+	Tor     account.Dialer // for accounts that want it
 
 	TLS   *tls.Config                   // for tests
 	Pause func(tries int) time.Duration // for tests
@@ -127,9 +131,21 @@ func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 			}
 			continue
 		}
+		if p.Device != (identity.ID{}) && s.gone(p.Device) {
+			// It may have sent it and not been able to tell. That is less bad
+			// than mail that nobody sends.
+			if s.heir(e) {
+				s.Log.Warn("sending in place of a removed device", "id", e.ID)
+				a := Answer{Route: Route{Account: p.Account.Name, Device: s.Self}, Time: time.Now().UTC().Round(0)}
+				if _, err := s.Files.Write(path.Join(Outbox, e.ID+".answer"), encode(a), nil); err != nil {
+					s.Log.Error("cannot save mail route", "err", err)
+				}
+			}
+			continue // the change brings us back here
+		}
 		if written && e.Answer.Account == "" && !s.busy[p.Account.Name] {
 			// Changing it later is only safe if it was for this device to send.
-			if want := route(p.Account, e.Item); want != e.Route && mine {
+			if want := s.route(p.Account, e.Item); want != e.Route && mine {
 				if _, err := s.Files.Write(path.Join(Outbox, e.ID+".route"), encode(want), nil); err != nil {
 					s.Log.Error("cannot save mail route", "err", err)
 					continue
@@ -171,6 +187,29 @@ func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 		})
 	}
 	return wait
+}
+
+func (s *Sender) gone(id identity.ID) bool { return s.Gone != nil && id != s.Self && s.Gone(id) }
+
+// route is route, but not by way of a device that was removed.
+func (s *Sender) route(a account.Account, it Item) Route {
+	if s.gone(a.Send.Device) {
+		a.Send.Device = identity.ID{}
+	}
+	return route(a, it)
+}
+
+// heir says whether this device has to send a message in place of one that was
+// removed: the one that it was written on or, if that is gone too, one that all
+// agree on.
+func (s *Sender) heir(e Entry) bool {
+	if !s.gone(e.Device) {
+		return e.Device == s.Self
+	}
+	if s.Devices == nil || time.Since(e.Created) < tellAfter { // all should know by then
+		return false
+	}
+	return slices.MinFunc(s.Devices(), func(a, b identity.ID) int { return bytes.Compare(a[:], b[:]) }) == s.Self
 }
 
 // send sends messages with one account, over one connection.
@@ -330,23 +369,7 @@ func final(err error) bool {
 }
 
 func (s *Sender) connect(ctx context.Context, a account.Account) (*smtp.Client, error) {
-	host, _, err := net.SplitHostPort(a.Send.Server)
-	if err != nil {
-		return nil, err
-	}
-	conf := &tls.Config{}
-	if s.TLS != nil {
-		conf = s.TLS.Clone()
-	}
-	conf.ServerName = host
-	dctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	var conn net.Conn
-	if a.Send.Security == "tls" {
-		conn, err = (&tls.Dialer{Config: conf}).DialContext(dctx, "tcp", a.Send.Server)
-	} else {
-		conn, err = (&net.Dialer{}).DialContext(dctx, "tcp", a.Send.Server)
-	}
+	conn, conf, err := a.Dial(ctx, a.Send.Server, a.Send.Security, s.TLS, s.Tor)
 	if err != nil {
 		return nil, err
 	}
@@ -376,8 +399,8 @@ func (s *Sender) connect(ctx context.Context, a account.Account) (*smtp.Client, 
 }
 
 // Check logs in without sending anything.
-func Check(ctx context.Context, a account.Account) error {
-	c, err := (&Sender{}).connect(ctx, a)
+func Check(ctx context.Context, a account.Account, tor account.Dialer) error {
+	c, err := (&Sender{Tor: tor}).connect(ctx, a)
 	if err != nil {
 		return err
 	}

@@ -117,11 +117,14 @@ func mailCommand(p *profile.Profile, args []string) error {
 }
 
 func checkAccount(a account.Account) error {
+	if a.Tor {
+		return errors.New("it is only used through Tor, which this command cannot do. See the messages of run")
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	var failed error
 	if a.Protocol != "" {
-		if folders, err := fetch.Check(ctx, a); err != nil {
+		if folders, err := fetch.Check(ctx, a, nil); err != nil {
 			failed = fmt.Errorf("fetching: %w", err)
 		} else {
 			fmt.Println("Fetching: logged in. Folders:")
@@ -131,7 +134,7 @@ func checkAccount(a account.Account) error {
 		}
 	}
 	if a.Send.Server != "" {
-		if err := send.Check(ctx, a); err != nil {
+		if err := send.Check(ctx, a, nil); err != nil {
 			failed = errors.Join(failed, fmt.Errorf("sending: %w", err))
 		} else {
 			fmt.Println("Sending: logged in.")
@@ -248,6 +251,8 @@ func addAccount(d disk.FS, list []account.Account, args []string) error {
 	plain := fs.Bool("plain", false, "no encryption, only for 127.0.0.1")
 	smtp := fs.String("smtp", "", "server to send through")
 	unsigned := fs.Bool("unsigned", false, "do not sign with the device key")
+	days := fs.Int("days", 0, "fetch only mail of the last days")
+	useTor := fs.Bool("tor", false, "connect only through Tor")
 	var folders []account.Folder
 	fs.Func("folder", "REMOTE[=LOCAL]", func(s string) error {
 		remote, local, ok := strings.Cut(s, "=")
@@ -278,7 +283,7 @@ func addAccount(d disk.FS, list []account.Account, args []string) error {
 	} else if *plain {
 		security = "none"
 	}
-	a := account.Account{Name: fs.Arg(0), User: fs.Arg(1), Folders: folders}
+	a := account.Account{Name: fs.Arg(0), User: fs.Arg(1), Folders: folders, Days: *days, Tor: *useTor}
 	if fs.NArg() == 3 {
 		a.Protocol = "imap"
 		if *pop {

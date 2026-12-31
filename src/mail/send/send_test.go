@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -457,5 +458,67 @@ func TestTidy(t *testing.T) {
 	time.Sleep(200 * time.Millisecond)
 	if _, there := d.Device.Files.Stat(Outbox + "/new.eml"); !there {
 		t.Error("removed a message that was being added")
+	}
+}
+
+// A device that was to send mail and is removed must not keep it.
+func TestRemovedDevice(t *testing.T) {
+	p := newProvider(t, "none", nil)
+	laptop, phone, desktop := newDevice(t, 1, nil), newDevice(t, 2, nil), newDevice(t, 3, nil)
+	desktop.stop()
+	var gone atomic.Pointer[[]identity.ID]
+	gone.Store(&[]identity.ID{})
+	for _, d := range []*device{laptop, phone} {
+		d.stop()
+		d.Gone = func(id identity.ID) bool { return slices.Contains(*gone.Load(), id) }
+		d.Devices = func() []identity.ID { return []identity.ID{laptop.id, phone.id} }
+		d.start()
+	}
+	laptop.account("home", p, "none", func(a *account.Account) { a.Send.Device = desktop.id }, "ann@home.example")
+	ok(t, laptop.submit("ann@home.example", "waiting", "x@x.example"))
+	phone.Pull(laptop.Device)
+	time.Sleep(300 * time.Millisecond)
+	if len(p.list()) != 0 {
+		t.Fatal("sent by another device")
+	}
+	gone.Store(&[]identity.ID{desktop.id})
+	laptop.kick <- struct{}{}
+	phone.kick <- struct{}{}
+	p.wait(t, "x@x.example: waiting")
+	ok(t, laptop.submit("ann@home.example", "later", "x@x.example"))
+	p.wait(t, "x@x.example: later", "x@x.example: waiting")
+	phone.Pull(laptop.Device)
+	time.Sleep(300 * time.Millisecond)
+	p.wait(t, "x@x.example: later", "x@x.example: waiting")
+
+	// If the one that wrote it is gone too, one other does it, after a while.
+	e := Entry{Item: Item{Device: desktop.id, Created: time.Now()}}
+	if laptop.heir(e) || phone.heir(e) {
+		t.Error("too early")
+	}
+	e.Created = time.Now().Add(-2 * tellAfter)
+	if laptop.heir(e) == phone.heir(e) {
+		t.Error("not exactly one")
+	}
+}
+
+func TestSignatureSurvivesConversion(t *testing.T) {
+	p := newProvider(t, "none", nil)
+	d := newDevice(t, 1, nil)
+	d.account("home", p, "none", nil, "ann@home.example")
+	c, err := smtp.Dial(d.addr)
+	ok(t, err)
+	defer c.Close()
+	ok(t, c.Auth(sasl.NewPlainClient("", "me", "local password")))
+	ok(t, c.SendMail("ann@home.example", []string{"x@x.example"}, strings.NewReader("From: ann@home.example\r\nSubject: x\r\n"+
+		"Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nGrüße\r\n")))
+	p.wait(t, "x@x.example: x")
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !strings.Contains(p.last, "Gr=C3=BC=C3=9Fe") {
+		t.Error(p.last)
+	}
+	if by, _, err := sign.Check([]byte(p.last)); err != nil || by != d.id {
+		t.Error(by, err)
 	}
 }

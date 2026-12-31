@@ -227,7 +227,7 @@ func (s *Sender) add(envelope string, to []string, message []byte) (Item, error)
 		ID: strings.ToLower(rand.Text()[:10]), From: from, Envelope: envelope, To: to,
 		Subject: subject(m.Header.Get("Subject")), Created: now.UTC(), Device: s.Self,
 	}
-	message, err = s.Sign(mail.JoinHeader(fields, body))
+	message, err = s.Sign(mail.SevenBit(mail.JoinHeader(fields, body)))
 	if err != nil {
 		return Item{}, err
 	}
