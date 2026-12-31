@@ -74,6 +74,7 @@ signals:
     void autostartChanged();
     void changed(); // something in the files or links
     void show();
+    void picture(); // there is a new one of another device's screen
     void said(const QString &text); // for the user
     void note(const QString &from, const QString &title, const QString &text);
 

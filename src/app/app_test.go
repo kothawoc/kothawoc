@@ -13,6 +13,7 @@ import (
 
 	"personalsync/profile"
 	"personalsync/remote"
+	"personalsync/screen"
 	"personalsync/sound"
 )
 
@@ -28,6 +29,8 @@ type dev struct {
 	record     sound.Recorder
 	play       sound.Player
 	run        func(string) error
+	screen     func(context.Context) (screen.Source, error)
+	seen       seen
 	media      func(string, string, int) error
 	watchMedia func(context.Context, func([]Player))
 	mirrorer   func(action, key, text string) error
@@ -64,6 +67,8 @@ func (d *dev) start(p *profile.Profile) {
 		Capture: d.capture,
 		Calls:   d.calls, Text: d.text,
 		Record: d.record, Play: d.play,
+		Screen: d.screen, Compress: func() screen.Encoder { return plain{} },
+		Expand: func() (screen.Decoder, error) { return plain{}, nil }, ShowScreen: d.seen.show,
 		Run: d.run, Media: d.media, WatchMedia: d.watchMedia,
 		Mirror: d.mirrorer, Battery: d.battery, Ring: d.ring,
 		Inbox: d.received, SetClipboard: set,

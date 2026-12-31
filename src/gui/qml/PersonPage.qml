@@ -53,6 +53,30 @@ ScrollView {
         }
 
         Card {
+            visible: page.person.trusted === true && (core.state.hasScreen === true || core.state.canWatch === true)
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Note { font.bold: true; text: qsTr("Screen") }
+            Repeater {
+                model: core.state.canWatch === true ? page.person.devices.filter(d => d.linked) : []
+                Button {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    text: page.person.devices.length > 1 ? qsTr("Ask to see the screen of %1").arg(modelData.name) : qsTr("Ask to see their screen")
+                    onClicked: window.watch(modelData.id, page.title)
+                }
+            }
+            CheckBox {
+                visible: core.state.hasScreen === true
+                Layout.fillWidth: true
+                text: qsTr("They may ask to see this screen")
+                checked: page.person.mayAskScreen === true
+                onToggled: { window.ask("person.screen", { id: page.personId, yes: checked }); checked = Qt.binding(() => page.person.mayAskScreen === true) }
+            }
+            Note { visible: core.state.hasScreen === true; Layout.fillWidth: true; minor: true; text: qsTr("You have to agree each time, on this device.") }
+        }
+
+        Card {
             visible: page.person.trusted === true
             Layout.leftMargin: 12
             Layout.rightMargin: 12

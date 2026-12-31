@@ -142,6 +142,10 @@ void Core::handle(const QByteArray &json) {
         emit changed();
         return;
     }
+    if (event == "picture") {
+        emit picture();
+        return;
+    }
     if (event == "notify") {
         emit note(o["from"].toString(), o["title"].toString(), o["text"].toString());
         return;

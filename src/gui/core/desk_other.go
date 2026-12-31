@@ -12,6 +12,8 @@ import (
 	"personalsync/media"
 	"personalsync/notes"
 	"personalsync/remote"
+	"personalsync/screen"
+	"personalsync/screen/vp8"
 	"personalsync/sound"
 )
 
@@ -22,6 +24,12 @@ func desk(o *app.Options) {
 	if sound.Possible() {
 		o.Record, o.Play = sound.Record, sound.Play
 	}
+	if screen.Possible() {
+		o.Screen = screen.Open
+	}
+	o.Compress = func() screen.Encoder { return vp8.NewEncoder(1920, 1000) }
+	o.Expand = func() (screen.Decoder, error) { return vp8.NewDecoder() }
+	o.ShowScreen = showScreen
 	if media.Possible() {
 		o.WatchMedia, o.Media = media.Watch, media.Do
 	}

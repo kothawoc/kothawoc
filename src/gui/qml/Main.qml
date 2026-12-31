@@ -40,9 +40,37 @@ ApplicationWindow {
             show()
     }
 
+    // Somebody wants to see this screen, and waits.
+    readonly property var screenAsk: (s.screenAsks || [])[0] || null
+    readonly property string screenAskId: screenAsk ? screenAsk.id : ""
+    onScreenAskIdChanged: {
+        if (screenAskId === "") {
+            screenDialog.close()
+            return
+        }
+        screenDialog.device = screenAskId
+        screenDialog.name = screenAsk.name
+        screenDialog.open()
+        if (!visible)
+            show()
+    }
+
     header: ToolBar {
+      contentHeight: bars.implicitHeight
+      ColumnLayout {
+        id: bars
+        anchors.fill: parent
+        spacing: 0
+        Repeater {
+            model: window.s.watchers || []
+            RowLayout {
+                required property var modelData
+                Layout.leftMargin: 10
+                Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: qsTr("%1 sees this screen").arg(modelData.name) }
+                Button { text: qsTr("Stop"); Accessible.name: qsTr("Stop showing the screen to %1").arg(modelData.name); onClicked: window.ask("screen.stop", { id: modelData.id }) }
+            }
+        }
         RowLayout {
-            anchors.fill: parent
             ToolButton {
                 text: "\u2039"
                 visible: stack.depth > 1
@@ -57,6 +85,7 @@ ApplicationWindow {
                 text: stack.depth > 1 ? (stack.currentItem.title || "") : (window.s.name || "PersonalSync")
             }
         }
+      }
     }
 
     footer: TabBar {
@@ -144,6 +173,27 @@ ApplicationWindow {
         }
     }
 
+    Dialog {
+        id: screenDialog
+        property string device
+        property string name
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 420)
+        modal: true
+        title: qsTr("Show your screen?")
+        ColumnLayout {
+            anchors.fill: parent
+            Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: qsTr("%1 wants to see it.").arg(screenDialog.name) }
+            Note { Layout.fillWidth: true; text: qsTr("Everything on your screen is shown until you stop it, also messages and passwords that appear. This window shows a button to stop. They cannot click or type here.") }
+        }
+        footer: DialogButtonBox {
+            Button { text: qsTr("No"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            Button { text: qsTr("Show it"); DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
+        }
+        onAccepted: window.ask("screen.answer", { id: device, yes: true })
+        onRejected: if (window.screenAskId === device) window.ask("screen.answer", { id: device, yes: false })
+    }
+
     // What is shown as a link can lead elsewhere, so the address is shown first.
     Dialog {
         id: linkDialog
@@ -187,6 +237,7 @@ ApplicationWindow {
     Component { id: accountPage; AccountPage {} }
     Component { id: tunnelPage; TunnelPage {} }
     Component { id: remotePage; RemotePage {} }
+    Component { id: watchPage; WatchPage {} }
     Component { id: notesPage; NotesPage {} }
     Component { id: appsPage; AppsPage {} }
     Component { id: devicePage; DevicePage {} }
@@ -221,6 +272,7 @@ ApplicationWindow {
     function myCard() { stack.push(mePage) }
     function collections() { stack.push(collectionsPage) }
     function notes(device) { stack.push(notesPage, { device: device }) }
+    function watch(id: string, name: string) { stack.push(watchPage, { deviceId: id, name: name }) }
     function control(device) { stack.push(remotePage, { device: device }) }
     function tunnels() { stack.push(tunnelPage) }
     function elsewhere(folder) { stack.push(elsewherePage, { folder: folder || "" }) }

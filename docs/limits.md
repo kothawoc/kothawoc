@@ -36,6 +36,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 
 - KDE before 6.4 or so types only characters of the keyboard layout. Its wrong scroll direction is corrected in `remote/portal.go`.
 - With several screens of different sizes, the place where the pointer arrives is not exact.
+- Seeing a screen: at most 1920 points on the longer side, and 25 pictures a second. At the speed of Tor (60 kB/s, simulated) it was about 8 a second, half
+  a second old.
 - Google Play allows the call log permission to few kinds of apps.
 - Newsreaders show the long names of groups; the title is only in the description.
 - Notifications do not say whether one that waited was shown in the end.

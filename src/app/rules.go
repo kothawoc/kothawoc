@@ -44,6 +44,10 @@ type rules struct {
 	Media []string `json:"media,omitempty"`
 	// Sound has the devices that may play the sound of this one.
 	Sound []string `json:"sound,omitempty"`
+	// Screen has the devices that may see this screen at any time, and ScreenAsk the
+	// people who may ask to.
+	Screen    []string `json:"screen,omitempty"`
+	ScreenAsk []string `json:"screenAsk,omitempty"`
 	// Run has the devices that may run the commands.
 	Run      []string  `json:"run,omitempty"`
 	Commands []Command `json:"commands,omitempty"`
@@ -54,7 +58,7 @@ type rules struct {
 
 // lists has those of devices.
 func (r *rules) lists() []*[]string {
-	return []*[]string{&r.Muted, &r.Clipboard, &r.NoClip, &r.Control, &r.Calls, &r.Mirror, &r.Media, &r.Run, &r.Sound}
+	return []*[]string{&r.Muted, &r.Clipboard, &r.NoClip, &r.Control, &r.Calls, &r.Mirror, &r.Media, &r.Run, &r.Sound, &r.Screen}
 }
 
 // listed puts a device on a list, or takes it off.

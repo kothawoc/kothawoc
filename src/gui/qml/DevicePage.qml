@@ -148,6 +148,24 @@ ScrollView {
         }
 
         Section {
+            visible: core.state.hasScreen === true || core.state.canWatch === true && page.device.hasScreen === true
+            Note { font.bold: true; text: qsTr("Screen") }
+            Button {
+                visible: core.state.canWatch === true && page.device.hasScreen === true
+                Layout.fillWidth: true
+                text: qsTr("See its screen")
+                onClicked: window.watch(page.deviceId, page.device.name)
+            }
+            Switch2 {
+                visible: core.state.hasScreen === true
+                text: qsTr("Let it see this screen at any time")
+                on: page.device.mayScreen === true
+                onChanged: yes => window.ask("screen.allow", { id: page.deviceId, yes: yes })
+            }
+            Note { visible: core.state.hasScreen === true; Layout.fillWidth: true; minor: true; text: qsTr("Also when nobody is here to agree. Otherwise you are asked each time.") }
+        }
+
+        Section {
             visible: core.state.hasSound === true || core.state.hasSpeaker === true && page.device.hasSound === true
             Note { font.bold: true; text: qsTr("Sound") }
             Button {

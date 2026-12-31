@@ -90,19 +90,20 @@ type KeyRequest struct {
 
 // Friend is somebody in the address book.
 type Friend struct {
-	ID      string            `json:"id"`
-	Name    string            `json:"name"`
-	Trusted bool              `json:"trusted"` // the user wants to be connected
-	Met     bool              `json:"met"`     // so does the other one, as they were connected before
-	Linked  bool              `json:"linked"`
-	Devices []PersonDevice    `json:"devices"` // in the order in which they are tried
-	Unread  int               `json:"unread"`
-	Ignored bool              `json:"ignored"`
-	Gives   map[string]string `json:"gives"` // the user's calendars and address books, with how they are shared
-	Gets    []Got             `json:"gets"`
-	Mail    string            `json:"mail"` // the rule for mail to them
-	Emails  []Email           `json:"emails"`
-	Last    *TalkMessage      `json:"last,omitempty"` // the newest one of the conversation
+	ID           string            `json:"id"`
+	Name         string            `json:"name"`
+	Trusted      bool              `json:"trusted"` // the user wants to be connected
+	Met          bool              `json:"met"`     // so does the other one, as they were connected before
+	Linked       bool              `json:"linked"`
+	Devices      []PersonDevice    `json:"devices"` // in the order in which they are tried
+	Unread       int               `json:"unread"`
+	Ignored      bool              `json:"ignored"`
+	Gives        map[string]string `json:"gives"` // the user's calendars and address books, with how they are shared
+	Gets         []Got             `json:"gets"`
+	Mail         string            `json:"mail"` // the rule for mail to them
+	Emails       []Email           `json:"emails"`
+	MayAskScreen bool              `json:"mayAskScreen"`   // to see this one
+	Last         *TalkMessage      `json:"last,omitempty"` // the newest one of the conversation
 }
 
 // startPeople sets up what friends may do. Nothing is added to what they may use
@@ -113,12 +114,13 @@ func (a *App) startPeople() {
 	a.node.Claim = func(identity.ID) string { return a.group.Claim() }
 	a.node.OnFriend = a.onFriend
 	a.node.FriendServices = map[string]link.Handler{
-		cardService: a.receiveCard,
-		talkService: a.receiveTalk,
-		mailService: a.receiveMail,
-		askService:  a.receiveAsk,
-		lendService: a.lend,
-		lan.Name:    a.node.Services[lan.Name],
+		cardService:   a.receiveCard,
+		talkService:   a.receiveTalk,
+		mailService:   a.receiveMail,
+		askService:    a.receiveAsk,
+		lendService:   a.lend,
+		screenService: a.receiveScreen, // asks the user each time, if they allow that
+		lan.Name:      a.node.Services[lan.Name],
 	}
 	a.node.Services[keyService] = told(a.receiveKey)
 	a.node.Services[askService] = a.receiveAsk // own devices pass requests on to each other
@@ -940,6 +942,7 @@ func init() {
 		"person.show":   about(func(a *App, id person.ID, r Request) error { return a.wantBorrowed(id, r.Key, r.Yes) }),
 		"person.mail":   about(func(a *App, id person.ID, r Request) error { return a.setMailRule(id, r.Kind) }),
 		"person.email":  about(func(a *App, id person.ID, r Request) error { return a.confirmMail(id, r.Key, r.Yes) }),
+		"person.screen": about(func(a *App, id person.ID, r Request) error { return a.allowScreenAsk(id, r.Yes) }),
 		"person.meet":   about(func(a *App, id person.ID, r Request) error { return a.meet(id, r.Key, r.Yes) }),
 		"me.mail":       does(func(a *App, r Request) error { return a.setMailChoice(r.Kind, r.Yes) }),
 		"person.trust":  about(func(a *App, id person.ID, r Request) error { return a.trust(id, r.Yes) }),

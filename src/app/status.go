@@ -33,6 +33,7 @@ type status struct {
 	Ring    bool     `json:"ring"`    // whether it can, to be found
 	Sound   bool     `json:"sound"`   // whether it can give its own
 	Speaker bool     `json:"speaker"` // or play that of others
+	Screen  bool     `json:"screen"`  // it can show its screen
 }
 
 type findMessage struct {
@@ -73,7 +74,7 @@ func (a *App) tellStatus(to identity.ID) {
 	a.mu.Lock()
 	b := a.battery
 	a.mu.Unlock()
-	s := status{Battery: b, Ring: a.o.Ring != nil, Sound: a.o.Record != nil && !a.o.RecordAsks, Speaker: a.o.Play != nil}
+	s := status{Battery: b, Ring: a.o.Ring != nil, Sound: a.o.Record != nil && !a.o.RecordAsks, Speaker: a.o.Play != nil, Screen: a.o.Screen != nil}
 	if s == (status{}) {
 		return
 	}

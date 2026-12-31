@@ -65,6 +65,8 @@ type Device struct {
 	MaySound    bool      `json:"maySound"` // it may play the sound of this device
 	HasSound    bool      `json:"hasSound"`
 	HasSpeaker  bool      `json:"hasSpeaker"`
+	HasScreen   bool      `json:"hasScreen"`       // that can be seen from here
+	MayScreen   bool      `json:"mayScreen"`       // it may see this screen at any time
 	Heard       bool      `json:"heard"`           // its sound plays here
 	Hears       bool      `json:"hears"`           // the other way round
 	MayMedia    bool      `json:"mayMedia"`        // it may control what plays here
@@ -104,6 +106,11 @@ type State struct {
 	Commands    []Command            `json:"commands"`
 	HasSound    bool                 `json:"hasSound"`
 	HasSpeaker  bool                 `json:"hasSpeaker"`
+	HasScreen   bool                 `json:"hasScreen"` // others can see this one
+	CanWatch    bool                 `json:"canWatch"`
+	ScreenAsks  []ScreenUser         `json:"screenAsks"`         // who wants to see it
+	Watchers    []ScreenUser         `json:"watchers"`           // who sees it
+	Watching    *ScreenUser          `json:"watching,omitempty"` // whose screen is seen here
 	HasMedia    bool                 `json:"hasMedia"`
 	KeepPlaying bool                 `json:"keepPlaying"` // during the calls of a phone
 	HasCalls    bool                 `json:"hasCalls"`    // this is a phone
@@ -139,6 +146,7 @@ func (a *App) State() (State, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	s.HasSound, s.HasSpeaker = a.o.Record != nil, a.o.Play != nil
+	a.screenState(&s)
 	s.HasMedia, s.HasCommands, s.Commands = a.o.Media != nil, a.o.Run != nil, a.rules.Commands
 	s.KeepPlaying, s.Apps = a.rules.KeepPlaying, a.rules.Apps
 	s.HasCalls, s.HasMirror = a.o.Calls != nil, a.o.Mirror != nil
@@ -345,6 +353,18 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.allowSound(r.ID, r.Yes)
 	case "sound":
 		return nil, a.soundDo(r)
+	case "screen.allow":
+		return nil, a.allowScreen(r.ID, r.Yes)
+	case "screen.answer":
+		return nil, a.answerScreen(r.ID, r.Yes)
+	case "screen.stop": // seeing this one
+		a.stopWatchers(r.ID)
+		return nil, nil
+	case "screen.watch":
+		return nil, a.Watch(r.ID)
+	case "screen.end":
+		a.stopWatching(r.ID)
+		return nil, nil
 	case "media.allow":
 		return nil, a.allowMedia(r.ID, r.Yes)
 	case "media.now": // from Android

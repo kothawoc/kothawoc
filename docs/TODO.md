@@ -8,13 +8,15 @@ How things are and will stay for now is in `limits.md`.
 Friends: off by default, agreed to each time, control agreed to separately, always visible, stopped at once.
 Own devices: a lasting permission for each device, set on the one to be reached, off at first.
 
+The picture goes over the existing link. WebRTC is only for when that is Tor and too slow; STUN and TURN are best effort.
+
 - [x] A direct path: WebRTC arranged over the Tor link, STUN servers picked at random from a list of open ones
-- [ ] Settings for own STUN servers and a TURN server (there are no open TURN servers to rely on); say that the other side and the servers see the internet address
-- [ ] Fall back to a small picture over the Tor link if there is no direct path
-- [ ] Capture and encode the screen: Linux desktop (ScreenCast portal, X11)
-- [ ] Show it in the window
-- [ ] Permissions and asking, for friends and for own devices
-- [ ] Remote control, as in `remote/`
+- [x] Capture on X11, compress with VP8, and a stream that adapts to the speed of the link
+- [x] Permissions and asking, for friends and for own devices; showing it in the window
+- [ ] Capture on Wayland (ScreenCast portal, PipeWire); one screen of several
+- [ ] Use the direct path when the link is Tor, as a choice that says that the other side and the servers see the internet address; settings for own STUN and TURN servers
+- [ ] Offer one's own screen to somebody, instead of being asked
+- [ ] Remote control, as in `remote/`, agreed to separately
 - [ ] Sound
 - [ ] Android: showing, then capturing (MediaProjection)
 - [ ] Find out whether the portal and Android allow it with nobody there to confirm, also after a restart
