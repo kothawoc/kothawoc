@@ -29,6 +29,8 @@ func desk(o *app.Options) {
 		o.RecordOver = func() { androidData{}.call(phoneRequest{Do: "capture", Action: "stop"}) }
 	}
 	o.Remote, o.Touch = openHands, true
+	o.Screen, o.ScreenOver = openOwnScreen, ownScreenOver
+	o.Compress = func() screen.Encoder { return vp8.NewEncoder(1920, 1000) }
 	o.Expand = func() (screen.Decoder, error) { return vp8.NewDecoder() }
 	o.ShowScreen = showScreen
 	o.Battery = func() *app.Battery {

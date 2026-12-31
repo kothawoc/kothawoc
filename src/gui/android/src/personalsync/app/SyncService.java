@@ -53,10 +53,10 @@ import java.util.Map;
 /** Keeps the core running while the window is closed. */
 public class SyncService extends Service {
     private static final String STOP = "personalsync.app.STOP";
-    static final String SOUND = "personalsync.app.SOUND", LEAVE = "leave", DEVICE = "device";
+    static final String SOUND = "personalsync.app.SOUND", SCREEN = "personalsync.app.SCREEN", LEAVE = "leave", DEVICE = "device";
 
     private static volatile SyncService shown;
-    private static volatile boolean projecting;
+    private static volatile boolean soundGiven, screenGiven;
 
     // In gui/core/jni_android.c.
     private static native String startCore(String options);
@@ -249,14 +249,19 @@ public class SyncService extends Service {
             }).start();
             return START_NOT_STICKY;
         }
-        boolean sound = i != null && SOUND.equals(i.getAction());
-        if (sound)
-            projecting = true;
+        boolean sound = i != null && SOUND.equals(i.getAction()), screen = i != null && SCREEN.equals(i.getAction());
+        soundGiven |= sound;
+        screenGiven |= screen;
         show(); // Android wants this after each startForegroundService
-        if (sound) {
+        if (sound || screen) {
             MediaProjection p = getSystemService(MediaProjectionManager.class).getMediaProjection(Activity.RESULT_OK, i.getParcelableExtra(LEAVE));
             if (p == null) {
-                projecting(false);
+                projecting(sound, false);
+                Screen.refused(getApplicationContext());
+                return START_STICKY;
+            }
+            if (screen) {
+                Screen.allow(getApplicationContext(), p);
                 return START_STICKY;
             }
             Capture.allow(p);
@@ -274,10 +279,13 @@ public class SyncService extends Service {
         return START_STICKY; // makes the service again if Android had to stop it
     }
 
-    /** Says whether the sound of this phone is given away, which Android wants to know. */
-    static void projecting(boolean yes) {
+    /** Says whether the sound or the screen of this phone is given away, which Android wants to know. */
+    static void projecting(boolean sound, boolean yes) {
         SyncService s = shown;
-        projecting = yes;
+        if (sound)
+            soundGiven = yes;
+        else
+            screenGiven = yes;
         if (s != null)
             new Handler(Looper.getMainLooper()).post(s::show);
     }
@@ -296,7 +304,7 @@ public class SyncService extends Service {
                 .setOngoing(true)
                 .build();
         if (Build.VERSION.SDK_INT >= 29)
-            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE | (projecting ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0));
+            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE | (soundGiven || screenGiven ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0));
         else
             startForeground(1, n);
     }

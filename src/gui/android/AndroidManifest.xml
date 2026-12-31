@@ -91,6 +91,13 @@
             android:taskAffinity=""
             android:exported="false" />
 
+        <activity
+            android:name=".ScreenActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:exported="false" />
+
         <!-- Only runs if the user allows it in Android's settings. -->
         <service
             android:name=".NoteListener"

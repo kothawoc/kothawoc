@@ -45,8 +45,9 @@ type phoneAnswer struct {
 	IDs     []string     `json:"ids"`
 	Photo   []byte       `json:"photo"`
 	Battery *app.Battery `json:"battery"`
-	FD      int          `json:"fd"` // for "capture"
-	W       float64      `json:"w"`  // for "hands"
+	FD      int          `json:"fd"`    // for "capture"
+	State   string       `json:"state"` // for "screen"
+	W       float64      `json:"w"`     // for "hands"
 	H       float64      `json:"h"`
 }
 

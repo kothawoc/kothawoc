@@ -189,7 +189,14 @@ func TestTunnel(t *testing.T) {
 		ok(t, err)
 		many = append(many, c)
 	}
-	until(t, "too many", func() bool { return strings.Contains(a.state().Tunnels[0].Problem, "too many") })
+	until(t, "too many", func() bool {
+		// The state is about the last attempt, and those above end in any order.
+		c, err := net.Dial("tcp", here)
+		ok(t, err)
+		many = append(many, c)
+		time.Sleep(50 * time.Millisecond)
+		return strings.Contains(a.state().Tunnels[0].Problem, "too many")
+	})
 	for _, c := range many {
 		c.Close()
 	}

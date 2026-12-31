@@ -32,7 +32,7 @@ class Capture {
                         return;
                     leave = null;
                 }
-                SyncService.projecting(false);
+                SyncService.projecting(true, false);
             }
         }, main);
         main.postDelayed(over, KEEP);
@@ -44,7 +44,7 @@ class Capture {
         leave = null;
         if (p != null) {
             p.stop();
-            SyncService.projecting(false);
+            SyncService.projecting(true, false);
         }
     }
 

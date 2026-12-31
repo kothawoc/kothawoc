@@ -187,6 +187,9 @@ func (a *App) disagree(id string) {
 			c.stop()
 		}
 	}
+	if len(a.agreed) == 0 && a.o.ScreenOver != nil {
+		a.wg.Go(a.o.ScreenOver)
+	}
 }
 
 // askHands says whether a device that sees this screen may also use the mouse and

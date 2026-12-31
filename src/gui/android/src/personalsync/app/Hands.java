@@ -78,6 +78,15 @@ public class Hands extends AccessibilityService {
     @Override
     public void onInterrupt() {}
 
+    /** Opens something, which Android lets this do also when the app is not in front. */
+    static boolean open(Intent i) {
+        Hands h = running;
+        if (h == null)
+            return false;
+        h.startActivity(i);
+        return true;
+    }
+
     /** Called by the core, by way of PhoneData. It returns at once, and keeps the order. */
     static void act(Context c, JSONObject r, JSONObject out) throws Exception {
         Hands h = running;

@@ -6,7 +6,13 @@
 
 #include "libpersonalsync.h"
 
-ScreenView::ScreenView(QQuickItem *parent) : QQuickItem(parent) { setFlag(ItemHasContents); }
+ScreenView::ScreenView(QQuickItem *parent) : QQuickItem(parent) {
+    setFlag(ItemHasContents);
+    // One that nobody took may be of another device.
+    int w, h;
+    if (char *old = sg_picture(&w, &h))
+        sg_free(old);
+}
 
 void ScreenView::take() {
     int w = 0, h = 0;

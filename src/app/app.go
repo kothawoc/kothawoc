@@ -104,8 +104,9 @@ type Options struct {
 	RecordOver func()
 	// Screen, if set, opens the screen of this device, and Compress makes a stream of
 	// it. Expand reads the stream of another one, for ShowScreen, which must return
-	// quickly.
+	// quickly. ScreenOver is called once no device may see this one any more.
 	Screen     func(context.Context, remote.Tokens) (screen.Source, error)
+	ScreenOver func()
 	Compress   func() screen.Encoder
 	Expand     func() (screen.Decoder, error)
 	ShowScreen func(screen.Picture)

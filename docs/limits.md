@@ -44,6 +44,9 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - With several screens of different sizes, the place where the pointer arrives is not exact.
 - Seeing a screen: at most 1920 points on the longer side, and 25 pictures a second. Simulated, with a whole page of moving text: at 60 kB/s, like
   Tor, 9 to 18 pictures a second, half a second old; at 20 kB/s about one a second, 1.5 s old.
+- A phone shows its screen only after a question by Android, each time: an app cannot keep that permission. After a lost link it goes on for
+  70 s without a new one. Giving the sound and showing the screen exclude each other, as Android gives one of them at a time. Apps can hide
+  themselves from it, such as those of banks.
 - Google Play allows the call log permission to few kinds of apps.
 - Newsreaders get posts written in Markdown as plain text and as HTML together; one that knows no MIME shows both, with their headers.
 - Newsreaders show the long names of groups; the title is only in the description.

@@ -209,9 +209,11 @@ they are, so the keyboard layouts may differ. Shortcuts that your own desktop us
 On a phone, two fingers enlarge the picture and one moves it. Tick "Control it" to use what you see: tap to click, hold for the right
 button, scroll with two fingers, and to drag, tap, then touch again and move. "Keyboard" types there.
 
+The screen of a phone can be seen as well, and used if it may be controlled. Android asks on the phone each time, even if you allowed it for
+good. If PersonalSync is not in front there, touch its notification first; a phone that may be controlled shows the question at once.
+
 The picture goes over the usual encrypted link. If that is Tor and too slow, both devices can switch on "Look for a direct path" in the
-settings. Each then learns the internet address of the other, and so do the servers that help (public STUN servers, or your own). Over Tor it is slower and coarser. Only the
-screens of Linux computers can be seen so far, on other computers and on Android. On Wayland the desktop itself also asks, once, and which screen to show: do that before you rely on
+settings. Each then learns the internet address of the other, and so do the servers that help (public STUN servers, or your own). Over Tor it is slower and coarser. On Wayland the desktop itself also asks, once, and which screen to show: do that before you rely on
 seeing it from elsewhere.
 
 ## Commands

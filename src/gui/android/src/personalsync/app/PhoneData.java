@@ -105,6 +105,9 @@ class PhoneData {
                 else if (r.getString("action").equals("stop"))
                     Capture.stop();
                 break;
+            case "screen":
+                out.put("state", Screen.act(c, r.getString("action")));
+                break;
             case "media":
                 Media.act(r.getString("action"), r.getString("key"), r.optInt("value"));
                 break;
