@@ -480,6 +480,38 @@ func TestTakeOver(t *testing.T) {
 	p.wait(t, "x@x.example: one", "x@x.example: two")
 }
 
+// Only the desktop has the password.
+func TestHolder(t *testing.T) {
+	p := newProvider(t, "none", nil)
+	laptop, desktop := newDevice(t, 1, nil), newDevice(t, 2, nil)
+	desktop.stop()
+	desktop.Password = func(name string) (string, error) { return "secret", nil }
+	desktop.start()
+	x := account.Account{Name: "home", User: "home", Send: account.Send{Server: p.addr, Security: "none"}, Addresses: []string{"ann@home.example"}, Holder: desktop.id}
+	laptop.outside(func(d disk.FS) error { return account.Save(d, x, "") })
+	ok(t, laptop.submit("ann@home.example", "one", "x@x.example"))
+	until(t, "a route", func() bool { return laptop.one().Route.Device == desktop.id })
+	time.Sleep(200 * time.Millisecond)
+	if len(p.list()) > 0 {
+		t.Fatal("the laptop sent it")
+	}
+	desktop.Pull(laptop.Device)
+	p.wait(t, "x@x.example: one")
+	until(t, "done", func() bool { return desktop.Count("outbox") == 0 })
+	laptop.Pull(desktop.Device)
+
+	// The user had chosen the laptop, and it lost the password then.
+	e := Entry{Item: Item{From: "ann@home.example", Device: laptop.id, To: []string{"x@x.example"}}, Answer: Answer{Route: Route{Account: "home", Device: laptop.id}}}
+	e.Status.To = e.To
+	if q := e.Plan([]account.Account{x}, nil); q.Ask == "" || len(q.Likely) != 1 {
+		t.Error("nobody can send it, and the user is not asked", q)
+	}
+	e.Answer, e.Route = Answer{}, Route{Account: "home", Device: laptop.id}
+	if q := e.Plan([]account.Account{x}, nil); q.Ask != "" {
+		t.Error("the laptop can still change that itself", q.Ask)
+	}
+}
+
 func TestTidy(t *testing.T) {
 	d := newDevice(t, 1, nil)
 	put := func(name string) {

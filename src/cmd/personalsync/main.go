@@ -185,6 +185,7 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
       -address ADDRESS   which From address to use it for (repeatable; default
                          USER). *@DOMAIN stands for all in a domain
       -unsigned          do not sign its mail with the device key
+      -only-here         keep the password on this device, see "mail only"
       -pop3              use POP3 instead of IMAP
       -starttls          start unencrypted, then switch to TLS. This is
                          the default for ports 143 and 587
@@ -198,6 +199,9 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   mail via DEVICE [NAME...]
                          always send from one device: "this", "any" (where it
                          was written) or a name that peers shows
+  mail only here|everywhere NAME
+                         keep the password on this device, which then does all
+                         fetching and sending, or sync it to all of them
   mail outbox            list mail that is not sent yet
   mail sent              show which way the last messages went (*)
   mail send [-always] ID NAME

@@ -339,7 +339,12 @@ func (s *Syncer) outFolders(tx Tx) error {
 				}
 			}
 			if !s.exists(key) {
-				if err := s.write(key, text); err != nil {
+				want := f.Folder
+				if old, err := parseFolder(f.Synced); err == nil && f.Key != "" {
+					// Subscriptions are by name. Not all programs renew them.
+					want.Hidden = old.Hidden
+				}
+				if err := s.write(key, want.encode()); err != nil {
 					return err
 				}
 			}
@@ -623,7 +628,7 @@ func (s *Syncer) inFolder(tx Tx, p string, byKey map[string]*LocalFolder) error 
 		byKey[p] = have
 	} else if have.Synced == text {
 		return nil
-	} else if err := tx.SetUses(have.ID, f.Uses); err != nil {
+	} else if err := tx.SetFolder(have.ID, f); err != nil {
 		return err
 	}
 	have.Synced = text

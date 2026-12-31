@@ -7,7 +7,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - Only one mail server per process, as mox keeps its settings in global variables.
 - Renaming a large folder writes one small file for each message in it.
 - Messages over 100 MB are left at the provider, with a warning.
-- Passwords are synced to all devices.
+- Passwords are synced to all devices, unless the user keeps one on a single device. If it was synced before, others may still have an old copy
+  on their disks, so for certainty it should be changed at the provider. If that device is lost, the account has to be added again.
 - A change beats a deletion: a message deleted on one device comes back if another, that was off, fetches it with a mark set at the provider.
   If a deleted message was changed elsewhere and is lost at the server, a small state file stays behind.
 - Deleted mail is recognised by the remembered deletions, so those cannot simply be cleaned up.

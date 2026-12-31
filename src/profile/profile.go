@@ -40,6 +40,7 @@ const (
 )
 
 type Profile struct {
+	mailMu  sync.Mutex
 	Dir     string // Place.Data
 	State   string
 	Runtime string

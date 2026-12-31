@@ -16,9 +16,7 @@ How things are and will stay for now is in `limits.md`.
 - [ ] OAuth, which Outlook.com and others need
 - [ ] Show in mail programs whether a signature is good
 - [ ] A separate signing key for an account, as a choice
-- [ ] Keep an account's password on one device only, as a choice
 - [ ] Send moving, reading and deleting back to the provider, as a choice
-- [ ] Sync unsubscribing from a folder
 - [ ] Do not read whole messages into memory; try more than 4,000 messages, and a slow link
 - [ ] Thunderbird did not show new mail within 15 s in 2 of about 20 runs, right after moving a message; not explained
 

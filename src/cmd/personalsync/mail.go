@@ -59,18 +59,26 @@ func mailCommand(p *profile.Profile, args []string) error {
 			if a.Send.Server != "" {
 				fmt.Printf("\tsend through %s (%s) for %s, from %s\n", a.Send.Server, a.Send.Security, strings.Join(a.Addresses, ", "), app.DeviceName(p, a.Send.Device))
 			}
+			if a.Holder != (identity.ID{}) {
+				fmt.Printf("\tonly %s has the password, and fetches and sends\n", app.DeviceName(p, a.Holder))
+			}
 		}
 		return loadErr
 	case cmd == "add":
-		return addAccount(d, list, args)
+		return addAccount(p, d, list, args)
 	case cmd == "check" && len(args) == 1:
 		a, err := find(args[0])
 		if err != nil {
 			return err
 		}
+		if a, err = a.Unlock(p.ID, p.MailPassword); err != nil {
+			return err
+		}
 		return checkAccount(p, a)
 	case cmd == "remove" && len(args) == 1:
-		return account.Remove(d, args[0])
+		return errors.Join(account.Remove(d, args[0]), p.SetMailPassword(args[0], ""))
+	case cmd == "only" && len(args) == 2 && (args[0] == "here" || args[0] == "everywhere"):
+		return app.OnlyHere(p, d, args[1], args[0] == "here")
 	case cmd == "via" && len(args) >= 1:
 		id, err := deviceNamed(p, args[0])
 		if err != nil {
@@ -133,7 +141,7 @@ func mailCommand(p *profile.Profile, args []string) error {
 		}
 		return errors.Join(app.SendHeld(d, list, args[0], args[1], *always), loadErr)
 	}
-	return errors.New("usage: mail [add | check | remove | via | outbox | send | take | drop | verify], see personalsync -h")
+	return errors.New("usage: mail [add | check | remove | via | only | outbox | send | take | drop | verify], see personalsync -h")
 }
 
 // checkAccount logs in. For one that is only used through Tor, the running program
@@ -218,12 +226,15 @@ func sendVia(d disk.FS, list []account.Account, id identity.ID, names []string, 
 			if a.Send.Server == "" {
 				return fmt.Errorf("account %s is only for fetching", n)
 			}
+			if a.Holder != (identity.ID{}) {
+				return fmt.Errorf("only one device has the password of %s, so it sends", n)
+			}
 			list = append(list, a)
 		}
 	}
 	n := 0
 	for _, a := range list {
-		if a.Send.Server == "" {
+		if a.Send.Server == "" || a.Holder != (identity.ID{}) {
 			continue
 		}
 		a.Send.Device = id
@@ -284,7 +295,7 @@ func syncedFolder(p *profile.Profile) (disk.FS, error) {
 	return d, d.MkdirAll(".sync")
 }
 
-func addAccount(d disk.FS, list []account.Account, args []string) error {
+func addAccount(p *profile.Profile, d disk.FS, list []account.Account, args []string) error {
 	fs := flag.NewFlagSet("mail add", flag.ExitOnError)
 	pop := fs.Bool("pop3", false, "use POP3 instead of IMAP")
 	starttls := fs.Bool("starttls", false, "switch to TLS after connecting")
@@ -293,6 +304,7 @@ func addAccount(d disk.FS, list []account.Account, args []string) error {
 	unsigned := fs.Bool("unsigned", false, "do not sign with the device key")
 	days := fs.Int("days", 0, "fetch only mail of the last days")
 	useTor := fs.Bool("tor", false, "connect only through Tor")
+	only := fs.Bool("only-here", false, "keep the password on this device")
 	var folders []account.Folder
 	fs.Func("folder", "REMOTE[=LOCAL]", func(s string) error {
 		remote, local, ok := strings.Cut(s, "=")
@@ -366,7 +378,7 @@ func addAccount(d disk.FS, list []account.Account, args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := account.Save(d, a, password); err != nil {
+	if err := app.SaveAccount(p, d, a, password, *only); err != nil {
 		return err
 	}
 	fmt.Printf("Added. It is used while run is going. To try whether it works: mail check %s\n", a.Name)

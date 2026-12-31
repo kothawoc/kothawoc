@@ -110,13 +110,22 @@ func (p program) RenameFolder(from, to string) error {
 	return p.do("", func(c *imapclient.Client) error { return c.Rename(from, to, nil).Wait() })
 }
 
+func (p program) HideFolder(name string, yes bool) error {
+	return p.do("", func(c *imapclient.Client) error {
+		if yes {
+			return c.Unsubscribe(name).Wait()
+		}
+		return c.Subscribe(name).Wait()
+	})
+}
+
 func (p program) DeleteFolder(name string) error {
 	return p.do("", func(c *imapclient.Client) error { return c.Delete(name).Wait() })
 }
 
 func (p program) View() (out []string, err error) {
 	err = p.do("", func(c *imapclient.Client) error {
-		list, err := c.List("", "*", nil).Collect()
+		list, err := c.List("", "*", &imap.ListOptions{ReturnSubscribed: true}).Collect()
 		if err != nil {
 			return err
 		}
@@ -124,7 +133,11 @@ func (p program) View() (out []string, err error) {
 			if f.Mailbox == "INBOX" { // as IMAP calls it
 				f.Mailbox = "Inbox"
 			}
-			out = append(out, f.Mailbox)
+			if slices.Contains(f.Attrs, imap.MailboxAttrSubscribed) {
+				out = append(out, f.Mailbox)
+			} else {
+				out = append(out, f.Mailbox+" (hidden)")
+			}
 			sel, err := c.Select(f.Mailbox, &imap.SelectOptions{ReadOnly: true}).Wait()
 			if err != nil {
 				return err

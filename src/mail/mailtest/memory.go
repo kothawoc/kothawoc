@@ -25,8 +25,9 @@ type Program interface {
 	Delete(folder, subject string) error
 	CreateFolder(name string) error
 	RenameFolder(from, to string) error
-	DeleteFolder(name string) error // with everything in it
-	// View lists each folder, and each message as "folder: subject [flags]".
+	HideFolder(name string, yes bool) error // unsubscribe
+	DeleteFolder(name string) error         // with everything in it
+	// View lists each folder, with " (hidden)" if it is, and each message as "folder: subject [flags]".
 	View() ([]string, error)
 }
 
@@ -51,6 +52,7 @@ type folder struct {
 	name, linked string // now, and when it was linked
 	link         mail.Link
 	uses         []string
+	hidden       bool
 	gone         bool
 }
 
@@ -160,7 +162,7 @@ func (t memoryTx) Folders() (out []mail.LocalFolder, err error) {
 		if f.gone && f.link.Key == "" {
 			continue
 		}
-		l := mail.LocalFolder{ID: id, Link: f.link, Gone: f.gone, Folder: mail.Folder{Name: f.name, Uses: slices.Clone(f.uses)}}
+		l := mail.LocalFolder{ID: id, Link: f.link, Gone: f.gone, Folder: mail.Folder{Name: f.name, Uses: slices.Clone(f.uses), Hidden: f.hidden}}
 		for _, v := range t.messages {
 			if v.folder == id && !v.gone {
 				l.Messages++
@@ -241,12 +243,12 @@ func (t memoryTx) Unlink(key string) error {
 
 func (t memoryTx) AddFolder(f mail.Folder) (int64, error) {
 	id := t.ensure(f.Name)
-	return id, t.SetUses(id, f.Uses)
+	return id, t.SetFolder(id, f)
 }
 
-func (t memoryTx) SetUses(id int64, uses []string) error {
+func (t memoryTx) SetFolder(id int64, to mail.Folder) error {
 	f := t.folders[id]
-	f.uses = slices.Clone(uses)
+	f.uses, f.hidden = slices.Clone(to.Uses), to.Hidden
 	t.folders[id] = f
 	return nil
 }
@@ -391,6 +393,19 @@ func (m *Memory) CreateFolder(name string) error {
 	return m.program(func() error { m.ensure(name); return nil })
 }
 
+func (m *Memory) HideFolder(name string, yes bool) error {
+	return m.program(func() error {
+		id, ok := m.folder(name)
+		if !ok {
+			return errors.New("no such folder")
+		}
+		f := m.folders[id]
+		f.hidden = yes
+		m.folders[id] = f
+		return nil
+	})
+}
+
 func (m *Memory) RenameFolder(from, to string) error {
 	return m.program(func() error {
 		id, ok := m.folder(from)
@@ -447,7 +462,11 @@ func (m *Memory) View() (out []string, err error) {
 		if f.gone {
 			continue
 		}
-		out = append(out, f.name)
+		if f.hidden {
+			out = append(out, f.name+" (hidden)")
+		} else {
+			out = append(out, f.name)
+		}
 		for _, v := range m.messages {
 			if v.folder == id && !v.gone {
 				out = append(out, Line(f.name, m.show(v), v.flags))

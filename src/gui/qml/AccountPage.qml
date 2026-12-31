@@ -39,8 +39,9 @@ ScrollView {
             Label { text: qsTr("Addresses to send from, if other than the user name") }
             TextField { id: addresses; Layout.fillWidth: true; placeholderText: "ann@example.org, *@ann.example"; inputMethodHints: Qt.ImhEmailCharactersOnly }
             CheckBox { id: tor; text: qsTr("Connect only through Tor (some providers refuse that)") }
+            CheckBox { id: only; text: qsTr("Keep the password on this device") }
         }
-        Note { Layout.fillWidth: true; Layout.margins: 16; Layout.topMargin: 0; minor: true; text: qsTr("The password is synced to all your devices and stored there without encryption.") }
+        Note { Layout.fillWidth: true; Layout.margins: 16; Layout.topMargin: 0; minor: true; text: only.checked ? qsTr("Only this device then fetches and sends mail for the account. The others get the mail from it.") : qsTr("The password is synced to all your devices.") }
         RowLayout {
             Layout.margins: 16
             Button {
@@ -50,7 +51,7 @@ ScrollView {
                 onClicked: {
                     page.busy = true
                     core.call("account.add", { name: name.text, user: user.text, password: password.text, fetch: fetch.text, send: send.text,
-                                               addresses: addresses.text.split(","), days: days.values[days.currentIndex], tor: tor.checked }, (r, error) => {
+                                               addresses: addresses.text.split(","), days: days.values[days.currentIndex], tor: tor.checked, only: only.checked }, (r, error) => {
                         page.busy = false
                         if (error)
                             window.say(error)

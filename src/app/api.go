@@ -275,6 +275,7 @@ type Request struct {
 	Addresses []string     `json:"addresses"`
 	Days      int          `json:"days"` // fetch only what is not older
 	Tor       bool         `json:"tor"`
+	Only      bool         `json:"only"` // the password stays on this device
 }
 
 // Call does what the user interface asks for. It can take a while, so it must
@@ -502,7 +503,9 @@ func (a *App) Call(r Request) (any, error) {
 	case "account.check":
 		return a.checkAccount(r.Name)
 	case "account.remove":
-		return nil, a.outside(func(d disk.FS) error { return account.Remove(d, r.Name) })
+		return nil, errors.Join(a.outside(func(d disk.FS) error { return account.Remove(d, r.Name) }), a.Profile.SetMailPassword(r.Name, ""))
+	case "account.only":
+		return nil, a.outside(func(d disk.FS) error { return OnlyHere(a.Profile, d, r.Name, r.Yes) })
 	case "account.via":
 		return nil, a.sendVia(r.Name, r.ID)
 	}
@@ -545,6 +548,9 @@ func (a *App) outbox() []Held {
 			continue
 		}
 		p := e.Plan(accounts, a.mailRule)
+		if h := p.Account.Holder; p.Ask == "" && h != (identity.ID{}) && a.group.Gone(h) && len(p.Provider) > 0 {
+			p.Ask = "only a device that was removed had the password. Remove the account and add it again"
+		}
 		h := Held{ID: e.ID, From: e.From, To: e.Status.To, Subject: e.Subject, Created: e.Created, Ask: p.Ask, Likely: append([]string{}, p.Likely...)}
 		if p.Ask == "" {
 			h.Text = "Will be sent with " + p.Account.Name
@@ -561,7 +567,7 @@ func (a *App) outbox() []Held {
 			}
 			if p.Device != (identity.ID{}) && len(p.Provider) > 0 {
 				h.Text += " by " + DeviceName(a.Profile, p.Device)
-				if p.Device != a.Profile.ID && !linked[p.Device] {
+				if p.Device != a.Profile.ID && !linked[p.Device] && p.Account.Holder == (identity.ID{}) {
 					h.Take = DeviceName(a.Profile, p.Device)
 				}
 			}
@@ -614,6 +620,8 @@ func TakeHeld(d disk.FS, accounts []account.Account, id string, self identity.ID
 		return errors.New("this device already sends it")
 	case e.Answer.Drop:
 		return errors.New("it is not to be sent")
+	case p.Account.Holder != (identity.ID{}):
+		return errors.New("only the other device has the password")
 	}
 	return send.Take(d, e, p.Account, self)
 }
@@ -688,13 +696,15 @@ func decode(s string) string {
 
 // Account is a mail account as shown to the user, without its password.
 type Account struct {
-	Name      string   `json:"name"`
-	User      string   `json:"user"`
-	Fetch     string   `json:"fetch,omitempty"`
-	Send      string   `json:"send,omitempty"`
-	Addresses []string `json:"addresses"`
-	Via       string   `json:"via,omitempty"` // onion address of the device that always sends
-	Problem   string   `json:"problem,omitempty"`
+	Name       string   `json:"name"`
+	User       string   `json:"user"`
+	Fetch      string   `json:"fetch,omitempty"`
+	Send       string   `json:"send,omitempty"`
+	Addresses  []string `json:"addresses"`
+	Via        string   `json:"via,omitempty"`    // onion address of the device that always sends
+	Holder     string   `json:"holder,omitempty"` // onion address of the only device with the password
+	HolderName string   `json:"holderName,omitempty"`
+	Problem    string   `json:"problem,omitempty"`
 }
 
 func (a *App) accounts() []Account {
@@ -705,6 +715,9 @@ func (a *App) accounts() []Account {
 		v := Account{Name: x.Name, User: x.User, Fetch: x.Server, Send: x.Send.Server, Addresses: append([]string{}, x.Addresses...)}
 		if x.Send.Device != (identity.ID{}) {
 			v.Via = x.Send.Device.Onion()
+		}
+		if x.Holder != (identity.ID{}) {
+			v.Holder, v.HolderName = x.Holder.Onion(), DeviceName(a.Profile, x.Holder)
 		}
 		out = append(out, v)
 	}
@@ -755,7 +768,7 @@ func (a *App) addAccount(r Request) error {
 	} else if c.Sending != "" {
 		return errors.New("sending: " + c.Sending)
 	}
-	return a.outside(func(d disk.FS) error { return account.Save(d, x, x.Password) })
+	return a.outside(func(d disk.FS) error { return SaveAccount(a.Profile, d, x, x.Password, r.Only) })
 }
 
 // AccountCheck is what came of logging in with an account. Without a problem,
@@ -784,6 +797,10 @@ func (a *App) tryAccount(ctx context.Context, x account.Account) (c AccountCheck
 func (a *App) checkAccount(name string) (AccountCheck, error) {
 	for _, x := range account.All(a.files, func(string, error) {}) {
 		if x.Name == name {
+			x, err := x.Unlock(a.Profile.ID, a.Profile.MailPassword)
+			if err != nil {
+				return AccountCheck{}, err
+			}
 			ctx, cancel := context.WithTimeout(a.ctx, 5*time.Minute)
 			defer cancel()
 			return a.tryAccount(ctx, x), nil
@@ -805,6 +822,9 @@ func (a *App) sendVia(name, device string) error {
 		i := slices.IndexFunc(list, func(x account.Account) bool { return x.Name == name })
 		if i < 0 {
 			return errors.Join(fmt.Errorf("no usable account %q", name), err)
+		}
+		if list[i].Holder != (identity.ID{}) {
+			return fmt.Errorf("only %s has the password, so it sends", DeviceName(a.Profile, list[i].Holder))
 		}
 		list[i].Send.Device = id
 		return account.Save(d, list[i], list[i].Password)

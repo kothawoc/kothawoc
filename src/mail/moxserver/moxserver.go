@@ -576,6 +576,14 @@ func (t *tx) Folders() (out []mail.LocalFolder, err error) {
 	if err != nil {
 		return nil, err
 	}
+	subscribed, err := bstore.QueryTx[store.Subscription](t.Tx).List()
+	if err != nil {
+		return nil, err
+	}
+	shown := map[string]bool{}
+	for _, s := range subscribed {
+		shown[s.Name] = true
+	}
 	byID := map[int64]mail.Link{}
 	for _, l := range links {
 		byID[l.ID] = mail.Link{Key: l.Key, Synced: l.Synced}
@@ -584,7 +592,7 @@ func (t *tx) Folders() (out []mail.LocalFolder, err error) {
 		}
 	}
 	for id, mb := range boxes {
-		f := mail.LocalFolder{ID: id, Link: byID[id], Folder: mail.Folder{Name: mb.Name}, Messages: int(mb.MessageCountIMAP())}
+		f := mail.LocalFolder{ID: id, Link: byID[id], Folder: mail.Folder{Name: mb.Name, Hidden: !shown[mb.Name]}, Messages: int(mb.MessageCountIMAP())}
 		for use, on := range uses(&mb.SpecialUse) {
 			if *on {
 				f.Folder.Uses = append(f.Folder.Uses, use)
@@ -607,17 +615,28 @@ func (t *tx) AddFolder(f mail.Folder) (int64, error) {
 		return 0, err
 	}
 	t.changes = append(t.changes, changes...)
-	return mb.ID, t.SetUses(mb.ID, f.Uses)
+	return mb.ID, t.SetFolder(mb.ID, f)
 }
 
-func (t *tx) SetUses(id int64, l []string) error {
+func (t *tx) SetFolder(id int64, f mail.Folder) error {
 	mb := store.Mailbox{ID: id}
 	if err := t.Get(&mb); err != nil {
 		return err
 	}
+	if !f.Hidden {
+		changes, err := t.s.acc.SubscriptionEnsure(t.Tx, mb.Name)
+		if err != nil {
+			return err
+		}
+		t.changes = append(t.changes, changes...)
+	} else if err := t.Delete(&store.Subscription{Name: mb.Name}); err == nil {
+		t.changes = append(t.changes, store.ChangeRemoveSubscription{MailboxName: mb.Name})
+	} else if err != bstore.ErrAbsent {
+		return err
+	}
 	var want store.SpecialUse
 	for use, on := range uses(&want) {
-		*on = slices.Contains(l, use)
+		*on = slices.Contains(f.Uses, use)
 	}
 	if mb.SpecialUse == want {
 		return nil

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"personalsync/disk"
+	"personalsync/identity"
 	"personalsync/mail"
 	"personalsync/mail/account"
 	"personalsync/store"
@@ -24,6 +25,9 @@ import (
 // Fetcher fetches for all accounts.
 type Fetcher struct {
 	Files *store.Store
+	Self  identity.ID
+	// Password returns one that only this device has.
+	Password func(account string) (string, error)
 	// Progress is a folder for how far each account has been read. It only
 	// saves time: known messages are recognised without it.
 	Progress disk.FS
@@ -59,12 +63,22 @@ func (f *Fetcher) Run(ctx context.Context) {
 	for {
 		changed := f.Files.Changed()
 		want := map[string]account.Account{}
-		for _, a := range account.All(f.Files, func(name string, err error) {
+		warn := func(name string, err error) {
 			if msg := err.Error(); warned[name] != msg {
 				f.Log.Warn("cannot use mail account", "account", name, "err", err)
 				warned[name] = msg
 			}
-		}) {
+		}
+		for _, a := range account.All(f.Files, warn) {
+			if a.Protocol != "" && a.Holder != (identity.ID{}) && a.Holder != f.Self {
+				delete(warned, a.Name)
+				continue // that one fetches
+			}
+			a, err := a.Unlock(f.Self, f.Password)
+			if err != nil {
+				warn(a.Name, err)
+				continue
+			}
 			delete(warned, a.Name)
 			if a.Protocol != "" {
 				want[a.Name] = a

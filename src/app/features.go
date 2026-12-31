@@ -80,8 +80,9 @@ func (a *App) startFeatures() (err error) {
 		Files: a.files, Self: a.Profile.ID, Log: a.log,
 		Sign: a.signMail, Friend: a.mailFriend, Rule: a.mailRule,
 		Name: func(id identity.ID) string { return DeviceName(a.Profile, id) },
-		Gone: a.group.Gone, Devices: a.devices, Tor: a.dialTor,
+		Gone: a.group.Gone, Devices: a.devices, Tor: a.dialTor, Password: a.Profile.MailPassword,
 	}
+	a.forgetPasswords()
 	a.wg.Go(func() { a.sender.Run(a.ctx) })
 	a.switching.Lock()
 	defer a.switching.Unlock()
@@ -256,7 +257,7 @@ func (a *App) runPart(name string, p *part) error {
 		}
 		p.wg.Go(func() {
 			defer progress.Close()
-			(&fetch.Fetcher{Files: a.files, Progress: progress, Log: a.log, Tor: a.dialTor, Look: a.lookAtMail}).Run(p.ctx)
+			(&fetch.Fetcher{Self: a.Profile.ID, Password: a.Profile.MailPassword, Files: a.files, Progress: progress, Log: a.log, Tor: a.dialTor, Look: a.lookAtMail}).Run(p.ctx)
 		})
 	case "phone":
 		return a.startPhone(p)

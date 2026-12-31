@@ -41,6 +41,8 @@ const (
 type Folder struct {
 	Name string   `json:"name"`
 	Uses []string `json:"uses,omitempty"`
+	// Hidden is set if the user has unsubscribed. Many programs do not show it then.
+	Hidden bool `json:"hidden,omitempty"`
 }
 
 // State is what can change about a message.
@@ -158,6 +160,9 @@ func mergeState(base, win, lose State) State {
 
 func mergeFolder(base, win, lose Folder) Folder {
 	win.Uses = mergeSet(base.Uses, win.Uses, lose.Uses)
+	if win.Hidden == base.Hidden {
+		win.Hidden = lose.Hidden
+	}
 	return win
 }
 

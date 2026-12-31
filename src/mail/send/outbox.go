@@ -61,6 +61,9 @@ func route(a account.Account, it Item) Route {
 	if r.Device == (identity.ID{}) {
 		r.Device = it.Device
 	}
+	if a.Holder != (identity.ID{}) {
+		r.Device = a.Holder // no other can
+	}
 	return r
 }
 
@@ -148,6 +151,12 @@ func (e Entry) provider(accounts []account.Account) (p Plan) {
 		return p
 	}
 	p.Account = accounts[i]
+	// The device that wrote it can still change its own route.
+	if h := p.Account.Holder; h != (identity.ID{}) && h != p.Device && (e.Answer.Account != "" || p.Device != e.Device) {
+		p.Ask = fmt.Sprintf("only another device has the password of account %q now", r.Account)
+		p.Likely = []string{p.Account.Name}
+		return p
+	}
 	if e.Status.Failed && !e.answered() {
 		p.Ask = "not sent: " + e.Status.Reason
 		p.Likely = []string{p.Account.Name}

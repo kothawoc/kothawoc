@@ -69,7 +69,8 @@ type Tx interface {
 
 	// AddFolder creates a folder, and the ones above it.
 	AddFolder(f Folder) (id int64, err error)
-	SetUses(id int64, uses []string) error
+	// SetFolder changes a folder, but not its name.
+	SetFolder(id int64, f Folder) error
 	// RemoveFolder removes an empty folder.
 	RemoveFolder(id int64) error
 	LinkFolder(id int64, key, synced string) error

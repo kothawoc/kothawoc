@@ -92,7 +92,7 @@ ScrollView {
                     }
                     Note { Layout.fillWidth: true; minor: true; textFormat: Text.PlainText; visible: text !== ""; text: row.modelData.problem || "" }
                     RowLayout {
-                        visible: !!row.modelData.send
+                        visible: !!row.modelData.send && !row.modelData.holder
                         Label { text: qsTr("Send from") }
                         ComboBox {
                             Layout.fillWidth: true
@@ -100,6 +100,22 @@ ScrollView {
                             model: [qsTr("where it was written"), qsTr("this device")].concat(page.s.devices.map(d => d.name))
                             currentIndex: Math.max(0, ids.indexOf(row.modelData.via || ""))
                             onActivated: i => window.ask("account.via", { name: row.modelData.name, id: ids[i] })
+                        }
+                    }
+                    Note {
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        visible: !!row.modelData.holder && row.modelData.holder !== page.s.id
+                        text: qsTr("Only %1 has the password, so it fetches and sends.").arg(row.modelData.holderName || "")
+                    }
+                    CheckBox {
+                        readonly property bool on: row.modelData.holder === page.s.id
+                        visible: !row.modelData.problem && (on || !row.modelData.holder)
+                        text: qsTr("Password only on this device, which fetches and sends")
+                        checked: on
+                        onToggled: {
+                            window.ask("account.only", { name: row.modelData.name, yes: checked }, page.load)
+                            checked = Qt.binding(() => on)
                         }
                     }
                 }

@@ -40,6 +40,8 @@ type Sender struct {
 	Gone    func(identity.ID) bool
 	Devices func() []identity.ID
 	Tor     account.Dialer // for accounts that want it
+	// Password returns one that only this device has.
+	Password func(account string) (string, error)
 	// Friend finds out whether an address is that of a friend who can get mail
 	// directly, and Rule is the user's rule for one. The app brings them the mail.
 	Friend func(address string) (ToFriend, bool)
@@ -155,6 +157,13 @@ func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 		if p.Device != (identity.ID{}) && s.gone(p.Device) {
 			// It may have sent it and not been able to tell. That is less bad
 			// than mail that nobody sends.
+			if p.Account.Holder == p.Device {
+				if s.heir(e) {
+					p.Ask = fmt.Sprintf("only a device that was removed had the password of account %s. Remove the account and add it again", p.Account.Name)
+					s.ask(e, p)
+				}
+				continue
+			}
 			if s.heir(e) {
 				s.Log.Warn("sending in place of a removed device", "id", e.ID)
 				a := Answer{Route: Route{Account: p.Account.Name, Device: s.Self}, Time: time.Now().UTC().Round(0)}
@@ -188,6 +197,12 @@ func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 						s.Name(p.Device), e.ID))
 			}
 			continue
+		}
+		if a, err := p.Account.Unlock(s.Self, s.Password); err != nil {
+			s.Log.Error("cannot send mail", "id", e.ID, "account", a.Name, "err", err)
+			continue
+		} else {
+			p.Account = a
 		}
 		if !written && e.Answer.Device != s.Self && time.Since(e.Created) > tellAfter {
 			if left := s.Settle - time.Since(s.seen[e.ID]); left > 0 {

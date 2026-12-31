@@ -44,7 +44,11 @@ type Account struct {
 	// stands for all in a domain.
 	Addresses []string `json:"addresses,omitempty"`
 
-	Password string `json:"-"`
+	// Holder, if set, is the only device that has the password, so it alone
+	// fetches and sends. Then it is not in a synced file.
+	Holder identity.ID `json:"holder,omitzero"`
+
+	Password string `json:"-"` // empty if there is a Holder, see Unlock
 }
 
 // Send says how to send.
@@ -155,12 +159,30 @@ func Read(name string, read func(string) ([]byte, error)) (a Account, err error)
 	if err := json.Unmarshal(b, &a); err != nil {
 		return a, err
 	}
+	if a.Name = name; a.Holder != (identity.ID{}) {
+		return a, a.Check()
+	}
 	b, err = read(path.Join(secrets, name))
 	if err != nil {
 		return a, fmt.Errorf("password: %w", err)
 	}
-	a.Name, a.Password = name, strings.TrimRight(string(b), "\r\n")
+	a.Password = strings.TrimRight(string(b), "\r\n")
 	return a, a.Check()
+}
+
+// Unlock adds the password if only this device has it. get reads it.
+func (a Account) Unlock(self identity.ID, get func(name string) (string, error)) (Account, error) {
+	switch {
+	case a.Holder == (identity.ID{}):
+		return a, nil
+	case a.Holder != self:
+		return a, fmt.Errorf("only another device has the password of account %s", a.Name)
+	case get == nil:
+		return a, errors.New("no access to passwords")
+	}
+	var err error
+	a.Password, err = get(a.Name)
+	return a, err
 }
 
 // Load, Save and Remove work on the synced folder from outside. A running
@@ -188,10 +210,12 @@ func Load(d disk.FS) (list []Account, err error) {
 	return list, err
 }
 
-// Save adds or replaces an account.
+// Save adds or replaces an account. If it has a Holder there is no password to
+// save, and one that was synced before is removed.
 func Save(d disk.FS, a Account, password string) error {
 	a.Password = password
-	if password == "" {
+	held := a.Holder != (identity.ID{})
+	if password == "" && !held {
 		return errors.New("no password")
 	}
 	if err := a.Check(); err != nil {
@@ -200,6 +224,12 @@ func Save(d disk.FS, a Account, password string) error {
 	b, err := json.MarshalIndent(a, "", " ")
 	if err != nil {
 		return err
+	}
+	if held {
+		if err := disk.Put(d, ".sync", path.Join(Configs, a.Name+".json"), append(b, '\n')); err != nil {
+			return err
+		}
+		return forget(d, a.Name)
 	}
 	return errors.Join(
 		disk.Put(d, ".sync", path.Join(secrets, a.Name), []byte(password+"\n")), // first, so that it is there for the other
@@ -211,7 +241,14 @@ func Remove(d disk.FS, name string) error {
 	if !goodName.MatchString(name) {
 		return fs.ErrNotExist
 	}
-	return errors.Join(d.Remove(path.Join(Configs, name+".json")), d.Remove(path.Join(secrets, name)))
+	return errors.Join(d.Remove(path.Join(Configs, name+".json")), forget(d, name))
+}
+
+func forget(d disk.FS, name string) error {
+	if err := d.Remove(path.Join(secrets, name)); !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 // All reads the accounts from a running store. bad is called for ones that
