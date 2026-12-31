@@ -26,13 +26,7 @@ func (a *App) shareClip(id string, yes bool) error {
 	if err := a.trusted(id); err != nil {
 		return err
 	}
-	return a.change(func(r *rules) error {
-		r.Clipboard = slices.DeleteFunc(r.Clipboard, func(x string) bool { return x == id })
-		if yes {
-			r.Clipboard = append(r.Clipboard, id)
-		}
-		return nil
-	})
+	return a.change(func(r *rules) error { r.Clipboard = listed(r.Clipboard, id, yes); return nil })
 }
 
 func (a *App) sharesClip(id string) bool {

@@ -24,6 +24,7 @@ type dev struct {
 	received   string        // folder for received files
 	hand       remote.Device // nil if it cannot be controlled
 	capture    func(context.Context) (remote.Capture, error)
+	run        func(string) error
 	media      func(string, string, int) error
 	watchMedia func(context.Context, func([]Player))
 	mirrorer   func(action, key, text string) error
@@ -58,7 +59,7 @@ func (d *dev) start(p *profile.Profile) {
 		Remote:  control,
 		Capture: d.capture,
 		Calls:   d.calls,
-		Media:   d.media, WatchMedia: d.watchMedia,
+		Run:     d.run, Media: d.media, WatchMedia: d.watchMedia,
 		Mirror: d.mirrorer, Battery: d.battery, Ring: d.ring,
 		Inbox: d.received, SetClipboard: set,
 		IMAP: d.imap, Free: d.free, LAN: true, Listen: "127.0.0.1:0", // for relink

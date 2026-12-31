@@ -55,6 +55,9 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
                          list those of the apps on a phone, or do that with one (*)
   media DEVICE [on|off | play | next | previous | volume PERCENT]
                          show or control what plays on a device; "on" lets it do so here (*)
+  commands [add NAME LINE | remove NAME | allow DEVICE | deny DEVICE]
+                         what other devices may run here, by name (*)
+  do DEVICE [NAME]       run such a command on a device, or list them (*)
   mute DEVICE            do not show those of a device here (*); see unmute
   tunnel                 list tunnels, and what other devices may reach (*)
   tunnel allow ADDRESS DEVICE|all
@@ -176,7 +179,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -281,6 +284,10 @@ password     %s
 		return call(p, args)
 	case "media":
 		return control(p, args)
+	case "commands":
+		return commands(p, args)
+	case "do":
+		return do(p, args)
 	case "find":
 		return find(p, args)
 	case "notifications":
@@ -337,7 +344,7 @@ func daemon(p *profile.Profile, args []string) error {
 	defer stop()
 	o.Notify = notes.Show()
 	o.Inbox = app.Downloads()
-	o.Battery = app.LinuxBattery
+	o.Battery, o.Run = app.LinuxBattery, app.RunCommand
 	if media.Possible() {
 		o.WatchMedia, o.Media = media.Watch, media.Do
 	}

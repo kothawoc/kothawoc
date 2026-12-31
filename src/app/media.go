@@ -41,13 +41,7 @@ func (a *App) allowMedia(id string, yes bool) error {
 	if a.o.Media == nil && yes {
 		return errors.New("this device has no players that can be controlled")
 	}
-	err := a.change(func(r *rules) error {
-		r.Media = slices.DeleteFunc(r.Media, func(x string) bool { return x == id })
-		if yes {
-			r.Media = append(r.Media, id)
-		}
-		return nil
-	})
+	err := a.change(func(r *rules) error { r.Media = listed(r.Media, id, yes); return nil })
 	if err == nil {
 		a.tellMedia(id)
 	}

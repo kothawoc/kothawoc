@@ -86,7 +86,7 @@ Done: notifications, sending files, clipboard, remote control (touchpad, keyboar
   can do that). Open `tel:` links. A list of missed calls, also of when the computer was away. Only tried in an emulator, not with two SIM cards or a second
   call that waits. Google Play allows the call log permission to few kinds of apps; elsewhere it does not matter.
 - Sound from one device on another (PipeWire, Opus), and showing a screen (the ScreenCast portal, MediaProjection).
-- Also from KDE Connect: text messages, running commands.
+- Also from KDE Connect: text messages.
 - Media players: going to a place in the song, cover pictures, choosing the loudspeaker, and pausing when the phone rings.
 - Phone notifications: choosing which apps, their pictures and other buttons, and answering from the desktop's own notification.
 - Enhancement, for later: links over Bluetooth, for devices that share no network and to spare them Tor. BlueZ on Linux (RFCOMM or L2CAP over D-Bus) and

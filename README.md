@@ -169,6 +169,17 @@ control.
     personalsync media phone play
     personalsync media phone volume 30
 
+## Commands
+
+Your other devices can run commands on a computer, such as locking the screen.
+Write them in the computer's settings under "Commands", each with a name, and
+allow each device under ⋮. The others only see the names. The commands are not
+synced and can only be changed on that computer itself.
+
+    personalsync commands add Lock loginctl lock-session
+    personalsync commands allow phone
+    personalsync do desktop Lock
+
 ## Calls
 
 A computer can show who calls your phone, and answer, reject, mute, hang up or make a call. Switch it on at the phone: open the menu

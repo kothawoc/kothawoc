@@ -220,6 +220,33 @@ ScrollView {
         Card {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
+            visible: page.s.hasCommands === true
+            Note { font.bold: true; text: qsTr("Commands") }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("Your other devices can run these here, if you allow it for each. They cannot change them.") }
+            Repeater {
+                model: page.s.commands
+                RowLayout {
+                    id: command
+                    required property var modelData
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: command.modelData.name }
+                        Note { Layout.fillWidth: true; minor: true; textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere; font.family: "monospace"; text: command.modelData.line }
+                    }
+                    Button { text: qsTr("Remove"); Accessible.name: qsTr("Remove %1").arg(command.modelData.name); onClicked: window.ask("command.set", { name: command.modelData.name }) }
+                }
+            }
+            RowLayout {
+                TextField { id: commandName; Layout.preferredWidth: 110; maximumLength: 60; placeholderText: qsTr("Name"); Accessible.name: qsTr("Name of the command") }
+                TextField { id: commandLine; Layout.fillWidth: true; maximumLength: 4000; placeholderText: "loginctl lock-session"; Accessible.name: qsTr("Command"); onAccepted: if (addCommand.enabled) addCommand.clicked() }
+                Button { id: addCommand; text: qsTr("Add"); enabled: commandName.text.trim() !== "" && commandLine.text.trim() !== ""; onClicked: window.ask("command.set", { name: commandName.text, text: commandLine.text }, () => { commandName.clear(); commandLine.clear() }) }
+            }
+        }
+
+        Card {
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
             Note { font.bold: true; text: qsTr("Tunnels") }
             Note { Layout.fillWidth: true; minor: true; text: qsTr("Use a program or server that only another of your devices can reach.") }
             Button { text: qsTr("Set up"); onClicked: window.tunnels() }

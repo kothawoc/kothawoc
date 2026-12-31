@@ -121,10 +121,11 @@ func (a *App) SendFile(id, name string, size int64, f io.Reader) error {
 		err = ch.CloseWrite()
 	}
 	if err != nil {
-		// The answer says why, if it has come.
+		// The answer says why. It may even be good: once the other device has all, it
+		// closes, perhaps before this one has said that this was all.
 		select {
 		case why := <-early:
-			return cmp.Or(why, err)
+			return why
 		case <-time.After(5 * time.Second):
 			return err
 		}

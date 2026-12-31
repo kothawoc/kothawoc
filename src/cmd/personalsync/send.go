@@ -187,3 +187,61 @@ func control(p *profile.Profile, args []string) error {
 	}
 	return app.Ask(p, r, nil)
 }
+
+// commands lists what other devices may run here, or changes that.
+func commands(p *profile.Profile, args []string) error {
+	var s app.State
+	if len(args) == 0 {
+		if err := app.Ask(p, app.Request{Do: "state"}, &s); err != nil {
+			return err
+		}
+		for _, c := range s.Commands {
+			fmt.Printf("%s: %s\n", c.Name, c.Line)
+		}
+		for _, d := range s.Devices {
+			if d.MayRun {
+				fmt.Println("allowed for", d.Name)
+			}
+		}
+		return nil
+	}
+	r := app.Request{}
+	switch {
+	case args[0] == "add" && len(args) > 2:
+		r.Do, r.Name, r.Text = "command.set", args[1], strings.Join(args[2:], " ")
+	case args[0] == "remove" && len(args) == 2:
+		r.Do, r.Name = "command.set", args[1]
+	case (args[0] == "allow" || args[0] == "deny") && len(args) == 2:
+		id, err := deviceNamed(p, args[1])
+		if err != nil {
+			return err
+		}
+		r.Do, r.ID, r.Yes = "commands.allow", id.Onion(), args[0] == "allow"
+	default:
+		return errors.New("usage: commands [add NAME LINE | remove NAME | allow DEVICE | deny DEVICE]")
+	}
+	return app.Ask(p, r, nil)
+}
+
+func do(p *profile.Profile, args []string) error {
+	if len(args) == 0 {
+		return errors.New("usage: do DEVICE [NAME]")
+	}
+	id, err := deviceNamed(p, args[0])
+	if err != nil {
+		return err
+	}
+	if len(args) > 1 {
+		return app.Ask(p, app.Request{Do: "command.run", ID: id.Onion(), Name: strings.Join(args[1:], " ")}, nil)
+	}
+	var s app.State
+	if err := app.Ask(p, app.Request{Do: "state"}, &s); err != nil {
+		return err
+	}
+	for _, d := range s.Devices {
+		if d.ID == id.Onion() {
+			fmt.Println(strings.Join(d.Commands, "\n"))
+		}
+	}
+	return nil
+}

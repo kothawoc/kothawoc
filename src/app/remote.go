@@ -50,13 +50,7 @@ func (a *App) allowControl(id string, yes bool) error {
 	if err := a.trusted(id); err != nil {
 		return err
 	}
-	err := a.change(func(r *rules) error {
-		r.Control = slices.DeleteFunc(r.Control, func(x string) bool { return x == id })
-		if yes {
-			r.Control = append(r.Control, id)
-		}
-		return nil
-	})
+	err := a.change(func(r *rules) error { r.Control = listed(r.Control, id, yes); return nil })
 	if !yes {
 		a.stopControl(id)
 	}

@@ -54,13 +54,7 @@ func (a *App) allowCalls(id string, yes bool) error {
 	if a.o.Calls == nil && yes {
 		return errors.New("this device makes no calls")
 	}
-	err := a.change(func(r *rules) error {
-		r.Calls = slices.DeleteFunc(r.Calls, func(x string) bool { return x == id })
-		if yes {
-			r.Calls = append(r.Calls, id)
-		}
-		return nil
-	})
+	err := a.change(func(r *rules) error { r.Calls = listed(r.Calls, id, yes); return nil })
 	if d, perr := identity.ParseOnion(id); perr == nil && err == nil {
 		a.wg.Go(func() { a.tellCall(d) })
 	}

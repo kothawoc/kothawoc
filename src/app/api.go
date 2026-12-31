@@ -57,6 +57,8 @@ type Device struct {
 	Notes       []AppNote `json:"notes"`      // these, the latest first
 	Battery     *Battery  `json:"battery,omitempty"`
 	CanRing     bool      `json:"canRing"`
+	MayRun      bool      `json:"mayRun"`          // it may run the commands here
+	Commands    []string  `json:"commands"`        // that this device may run there
 	MayMedia    bool      `json:"mayMedia"`        // it may control what plays here
 	Players     []Player  `json:"players"`         // what plays there
 	MayCall     bool      `json:"mayCall"`         // it may see and make calls with this phone
@@ -84,6 +86,8 @@ type State struct {
 	Features    map[string]bool `json:"features"`  // whether each is on
 	CanShare    bool            `json:"canShare"`  // the mouse and keyboard
 	HasMirror   bool            `json:"hasMirror"` // this phone can show its notifications elsewhere
+	HasCommands bool            `json:"hasCommands"`
+	Commands    []Command       `json:"commands"`
 	HasMedia    bool            `json:"hasMedia"`
 	HasCalls    bool            `json:"hasCalls"` // this is a phone
 	// ShareProblem tells why that does not work now.
@@ -116,7 +120,7 @@ func (a *App) State() (State, error) {
 	slices.SortFunc(s.Devices, func(a, b Device) int { return cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	s.HasMedia = a.o.Media != nil
+	s.HasMedia, s.HasCommands, s.Commands = a.o.Media != nil, a.o.Run != nil, a.rules.Commands
 	s.HasCalls, s.HasMirror = a.o.Calls != nil, a.o.Mirror != nil
 	s.CanShare, s.ShareProblem = a.o.Capture != nil, a.shareProblem
 	for i := range s.Devices {
@@ -126,6 +130,7 @@ func (a *App) State() (State, error) {
 		for _, c := range a.controlled {
 			s.Devices[i].Controls = s.Devices[i].Controls || c.by == id && c.active
 		}
+		s.Devices[i].MayRun, s.Devices[i].Commands = slices.Contains(a.rules.Run, id), a.commands[id]
 		s.Devices[i].MayMedia, s.Devices[i].Players = slices.Contains(a.rules.Media, id), a.media[id]
 		s.Devices[i].MayMirror = slices.Contains(a.rules.Mirror, id)
 		s.Devices[i].Battery = a.statuses[id].Battery
@@ -300,6 +305,12 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, nil
 	case "find":
 		return nil, a.Find(r.ID, !r.Yes)
+	case "commands.allow":
+		return nil, a.allowCommands(r.ID, r.Yes)
+	case "command.set":
+		return nil, a.setCommand(r.Name, r.Text)
+	case "command.run":
+		return nil, a.runThere(r.ID, r.Name)
 	case "media.allow":
 		return nil, a.allowMedia(r.ID, r.Yes)
 	case "media.now": // from Android

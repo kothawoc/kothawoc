@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -35,9 +36,26 @@ type rules struct {
 	Mirror []string `json:"mirror,omitempty"`
 	// Media has the devices that may see and control what plays here.
 	Media []string `json:"media,omitempty"`
+	// Run has the devices that may run the commands.
+	Run      []string  `json:"run,omitempty"`
+	Commands []Command `json:"commands,omitempty"`
 	// Beside tells on which side of this screen that of a device is, so that the
 	// pointer can go there.
 	Beside map[string]string `json:"beside,omitempty"`
+}
+
+// lists has those of devices.
+func (r *rules) lists() []*[]string {
+	return []*[]string{&r.Muted, &r.Clipboard, &r.Control, &r.Calls, &r.Mirror, &r.Media, &r.Run}
+}
+
+// listed puts a device on a list, or takes it off.
+func listed(l []string, id string, yes bool) []string {
+	l = slices.DeleteFunc(l, func(x string) bool { return x == id })
+	if yes {
+		l = append(l, id)
+	}
+	return l
 }
 
 // Allowed is an address that other devices may reach through this one.
@@ -65,9 +83,13 @@ func (a *App) change(f func(*rules) error) error {
 	a.mu.Lock()
 	defer a.changed()
 	defer a.mu.Unlock()
-	r := rules{Muted: slices.Clone(a.rules.Muted), Tunnels: slices.Clone(a.rules.Tunnels), Clipboard: slices.Clone(a.rules.Clipboard), Control: slices.Clone(a.rules.Control), Beside: maps.Clone(a.rules.Beside), Calls: slices.Clone(a.rules.Calls), Mirror: slices.Clone(a.rules.Mirror), Media: slices.Clone(a.rules.Media)}
-	for _, x := range a.rules.Allowed {
-		r.Allowed = append(r.Allowed, Allowed{x.Target, slices.Clone(x.Devices)})
+	var r rules // a copy of all
+	b, err := json.Marshal(a.rules)
+	if err == nil {
+		err = json.Unmarshal(b, &r)
+	}
+	if err != nil {
+		return err
 	}
 	if err := f(&r); err != nil {
 		return err
@@ -97,8 +119,11 @@ func (a *App) forgetRemoved() {
 	gone := func(id string) bool { return id != all && a.trusted(id) != nil }
 	a.mu.Lock()
 	r := a.rules
-	old := slices.ContainsFunc(r.Muted, gone) || slices.ContainsFunc(r.Clipboard, gone) || slices.ContainsFunc(r.Control, gone) || slices.ContainsFunc(r.Calls, gone) || slices.ContainsFunc(r.Mirror, gone) || slices.ContainsFunc(r.Media, gone) || slices.ContainsFunc(r.Tunnels, func(t Tunnel) bool { return gone(t.Device) }) ||
+	old := slices.ContainsFunc(r.Tunnels, func(t Tunnel) bool { return gone(t.Device) }) ||
 		slices.ContainsFunc(r.Allowed, func(x Allowed) bool { return slices.ContainsFunc(x.Devices, gone) })
+	for _, l := range r.lists() {
+		old = old || slices.ContainsFunc(*l, gone)
+	}
 	for id := range r.Beside {
 		old = old || gone(id)
 	}
@@ -109,12 +134,9 @@ func (a *App) forgetRemoved() {
 	var closed []string
 	err := a.change(func(r *rules) error {
 		closed = nil
-		r.Muted = slices.DeleteFunc(r.Muted, gone)
-		r.Clipboard = slices.DeleteFunc(r.Clipboard, gone)
-		r.Control = slices.DeleteFunc(r.Control, gone)
-		r.Calls = slices.DeleteFunc(r.Calls, gone)
-		r.Mirror = slices.DeleteFunc(r.Mirror, gone)
-		r.Media = slices.DeleteFunc(r.Media, gone)
+		for _, l := range r.lists() {
+			*l = slices.DeleteFunc(*l, gone)
+		}
 		maps.DeleteFunc(r.Beside, func(id, _ string) bool { return gone(id) })
 		for i := range r.Allowed {
 			r.Allowed[i].Devices = slices.DeleteFunc(r.Allowed[i].Devices, gone)
@@ -142,13 +164,7 @@ func (a *App) mute(id string, yes bool) error {
 	if err := a.trusted(id); err != nil {
 		return err
 	}
-	return a.change(func(r *rules) error {
-		r.Muted = slices.DeleteFunc(r.Muted, func(x string) bool { return x == id })
-		if yes {
-			r.Muted = append(r.Muted, id)
-		}
-		return nil
-	})
+	return a.change(func(r *rules) error { r.Muted = listed(r.Muted, id, yes); return nil })
 }
 
 func (a *App) muted(id identity.ID) bool {

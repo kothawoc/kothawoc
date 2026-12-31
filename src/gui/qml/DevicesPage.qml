@@ -164,6 +164,23 @@ ScrollView {
                         text: card.modelData.notes && card.modelData.notes.length ? qsTr("Notifications (%1)").arg(card.modelData.notes.length) : qsTr("Notifications")
                         onClicked: window.notes(card.modelData)
                     }
+                    Button {
+                        visible: (card.modelData.commands || []).length > 0
+                        text: qsTr("Commands")
+                        onClicked: menu.open()
+                        Menu {
+                            id: menu
+                            y: parent.height
+                            Repeater {
+                                model: card.modelData.commands
+                                MenuItem {
+                                    required property string modelData
+                                    text: modelData
+                                    onTriggered: window.ask("command.run", { id: card.modelData.id, name: modelData }, () => window.say(qsTr("Done: %1").arg(modelData)))
+                                }
+                            }
+                        }
+                    }
                     Button { text: qsTr("Remote control"); Accessible.name: qsTr("Control %1").arg(card.modelData.name); onClicked: window.control(card.modelData) }
                 }
             }

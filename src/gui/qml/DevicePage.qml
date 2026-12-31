@@ -113,6 +113,17 @@ ScrollView {
         }
 
         Section {
+            visible: core.state.hasCommands === true
+            Note { font.bold: true; text: qsTr("Commands") }
+            Switch2 {
+                text: qsTr("Let it run the commands of this computer")
+                on: page.device.mayRun === true
+                onChanged: yes => window.ask("commands.allow", { id: page.deviceId, yes: yes })
+            }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("Only those that you write yourself in the settings of this computer. There are %1 now.").arg((core.state.commands || []).length) }
+        }
+
+        Section {
             visible: core.state.hasMedia === true
             Note { font.bold: true; text: qsTr("Music and videos") }
             Switch2 {

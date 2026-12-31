@@ -61,13 +61,7 @@ func (a *App) allowMirror(id string, yes bool) error {
 	if a.o.Mirror == nil && yes {
 		return errors.New("this device has no notifications to show elsewhere")
 	}
-	err := a.change(func(r *rules) error {
-		r.Mirror = slices.DeleteFunc(r.Mirror, func(x string) bool { return x == id })
-		if yes {
-			r.Mirror = append(r.Mirror, id)
-		}
-		return nil
-	})
+	err := a.change(func(r *rules) error { r.Mirror = listed(r.Mirror, id, yes); return nil })
 	if d, perr := identity.ParseOnion(id); perr == nil && err == nil {
 		a.mirror(d, true)
 	}
@@ -254,6 +248,7 @@ func (a *App) gone(from identity.ID) {
 	l := a.mirrored[id]
 	delete(a.mirrored, id)
 	delete(a.media, id)
+	delete(a.commands, id)
 	delete(a.statuses, id)
 	a.mu.Unlock()
 	if a.o.Notify != nil {
