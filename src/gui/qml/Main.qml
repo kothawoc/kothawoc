@@ -170,6 +170,10 @@ ApplicationWindow {
     Component { id: devicePage; DevicePage {} }
 
     function about(device) { stack.push(devicePage, { deviceId: device.id }) }
+    // From the tray, where only a note can tell what became of it.
+    function sendClip(id: string, name: string) {
+        core.call("clipboard.send", { id: id, action: "current", text: core.pasted() }, (r, error) => core.note("", error ? qsTr("The clipboard was not sent") : qsTr("The clipboard was sent to %1").arg(name), error || ""))
+    }
     function apps() { stack.push(appsPage) }
     function notes(device) { stack.push(notesPage, { device: device }) }
     function control(device) { stack.push(remotePage, { device: device }) }

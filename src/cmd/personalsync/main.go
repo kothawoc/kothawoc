@@ -44,8 +44,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
                          show a notification on one of your devices, or on all.
                          Those that are away show it if they connect within 3 days (*)
   send DEVICE FILE...    give files to a device, which puts them with its downloads (*)
-  clipboard DEVICE on|off
-                         share the clipboard with a device; needed on both (*)
+  clipboard DEVICE send|on|off
+                         send the clipboard to a device; or always, by itself, once it is on at both (*)
   control DEVICE on|off  let a device use the pointer and keyboard of this one (*)
   beside DEVICE left|right|above|below|off
                          use the mouse and keyboard of this one there too, by going over that edge of the screen (*)

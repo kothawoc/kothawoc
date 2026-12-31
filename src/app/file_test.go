@@ -121,15 +121,57 @@ func TestClipboard(t *testing.T) {
 	}
 	a.ClipChanged("before")
 	quiet(b)
+	// By hand it always works.
+	ok(t, a.SendClip(b.id(), "by hand"))
+	if got := <-b.clips; got != "by hand" {
+		t.Errorf("%q", got)
+	}
+	if n := <-b.notes; n.Title != "Sent you its clipboard" {
+		t.Error(n)
+	}
+	// Otherwise only if both want it. The other device asks.
+	of := func(d *dev) Device { return d.state().Devices[0] }
+	question := func() Note {
+		t.Helper()
+		for {
+			select {
+			case n := <-b.notes:
+				if !n.Gone {
+					return n
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("does not ask")
+			}
+		}
+	}
 	ok(t, a.shareClip(b.id(), true))
-	if err := a.SendClip(b.id(), "x"); err == nil || !strings.Contains(err.Error(), "switched on there too") {
-		t.Error(err)
+	n := question()
+	if !of(b).AsksClip || !strings.HasPrefix(n.Title, "Share the clipboard") {
+		t.Error(n)
 	}
+	a.ClipChanged("not yet")
 	quiet(b)
-	ok(t, b.shareClip(a.id(), true))
-	if !a.state().Devices[0].Clipboard {
-		t.Error("not shown")
+	n.Act("no")
+	if of(b).AsksClip || of(b).Clipboard {
+		t.Error("asks after no")
 	}
+	relinked := func() {
+		for _, l := range a.node.Links() {
+			l.Close()
+		}
+		until(t, "lost", func() bool { return len(a.node.Links()) == 0 && !of(b).ClipThere })
+		relink(a, b)
+		until(t, "told", func() bool { return of(b).ClipThere })
+	}
+	relinked()
+	if of(b).AsksClip {
+		t.Error("asks again without need")
+	}
+	ok(t, a.shareClip(b.id(), false))
+	until(t, "off", func() bool { return !of(b).ClipThere })
+	ok(t, a.shareClip(b.id(), true))
+	question().Act("yes")
+	until(t, "both", func() bool { return of(a).ClipThere && of(a).Clipboard && of(b).Clipboard && !of(b).AsksClip })
 	a.ClipChanged("one\n\u00e9")
 	if got := <-b.clips; got != "one\n\u00e9" {
 		t.Errorf("%q", got)
@@ -147,6 +189,7 @@ func TestClipboard(t *testing.T) {
 		t.Error("sent nothing")
 	}
 	ok(t, b.shareClip(a.id(), false))
+	until(t, "off there", func() bool { return !of(a).ClipThere })
 	a.ClipChanged("three")
 	quiet(b)
 	// It is forgotten with the device.

@@ -25,8 +25,10 @@ type rules struct {
 	Muted   []string  `json:"muted,omitempty"`
 	Allowed []Allowed `json:"allowed,omitempty"`
 	Tunnels []Tunnel  `json:"tunnels,omitempty"`
-	// Clipboard has the devices to share it with.
+	// Clipboard has the devices to share it with automatically.
 	Clipboard []string `json:"clipboard,omitempty"`
+	// NoClip has those for which the user does not want that.
+	NoClip []string `json:"noClip,omitempty"`
 	// Control has the devices that may use this one's pointer and keyboard.
 	Control []string `json:"control,omitempty"`
 	// Calls has the devices that may see the calls of this phone, answer them and
@@ -52,7 +54,7 @@ type rules struct {
 
 // lists has those of devices.
 func (r *rules) lists() []*[]string {
-	return []*[]string{&r.Muted, &r.Clipboard, &r.Control, &r.Calls, &r.Mirror, &r.Media, &r.Run, &r.Sound}
+	return []*[]string{&r.Muted, &r.Clipboard, &r.NoClip, &r.Control, &r.Calls, &r.Mirror, &r.Media, &r.Run, &r.Sound}
 }
 
 // listed puts a device on a list, or takes it off.

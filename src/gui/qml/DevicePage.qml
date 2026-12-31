@@ -206,15 +206,20 @@ ScrollView {
         Section {
             Note { font.bold: true; text: qsTr("Clipboard") }
             Switch2 {
-                text: qsTr("Share the clipboard with it")
+                text: qsTr("Share it automatically")
                 on: page.device.clipboard === true
                 onChanged: yes => window.ask("clipboard.share", { id: page.deviceId, yes: yes })
             }
             Note {
                 Layout.fillWidth: true
                 minor: true
-                text: core.desktop ? qsTr("Switch this on at both devices. Text that you copy here then goes there at once, and the other way round. A phone sends its clipboard only with a button.")
-                                   : qsTr("Switch this on at both devices. Text that you copy there then comes here at once. Android does not let this app see what you copy on the phone, so use \"Send clipboard\" for that.")
+                text: core.desktop ? qsTr("Otherwise it is only sent when you choose \"Send clipboard\". With this, text that you copy here goes there at once. Between computers it also comes back; a phone always needs the button.")
+                                   : qsTr("With this, text that you copy there comes here at once. Android does not let this app see what you copy on the phone, so that always needs \"Send clipboard\".")
+            }
+            Note {
+                visible: page.device.clipboard === true && page.device.clipThere !== true
+                Layout.fillWidth: true
+                text: page.linked ? qsTr("It is not on there yet. That device asks about it.") : qsTr("That device asks about it once it is connected.")
             }
         }
 

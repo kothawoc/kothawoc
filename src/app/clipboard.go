@@ -3,6 +3,7 @@ package app
 import (
 	"cmp"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -14,19 +15,111 @@ import (
 	"personalsync/link"
 )
 
-// clipService puts text on the clipboard of another device. The text follows the
-// request, which is empty. The answer is "ok", or why not.
-const clipService = "clipboard@personalsync.v1"
+// The user sends the clipboard to a device by hand. Only where it is switched on
+// at both devices, what is copied on one goes to the other by itself.
+const (
+	// clipService puts text on the clipboard of another device. The text follows the
+	// request, a clipMessage. The answer is "ok", or why not.
+	clipService = "clipboard@personalsync.v1"
+	// autoClipService tells a device whether this one has it switched on.
+	autoClipService = "clipboard-auto@personalsync.v1"
+)
+
+type clipMessage struct {
+	Auto bool `json:"auto,omitempty"`
+}
+
+type autoClip struct {
+	On    bool `json:"on"`
+	Fresh bool `json:"fresh,omitempty"` // the user did that just now
+}
 
 const mostClip = 512 << 10 // bytes
 
-// shareClip switches sharing the clipboard with a device on or off. It is needed
-// on both: here it means that this one sends to it, and takes from it.
+// shareClip switches it on or off that this device sends what is copied by itself,
+// and takes that of the other. That one asks its user to do the same. Off is also
+// the answer no to such a question.
 func (a *App) shareClip(id string, yes bool) error {
 	if err := a.trusted(id); err != nil {
 		return err
 	}
-	return a.change(func(r *rules) error { r.Clipboard = listed(r.Clipboard, id, yes); return nil })
+	err := a.change(func(r *rules) error {
+		r.Clipboard, r.NoClip = listed(r.Clipboard, id, yes), listed(r.NoClip, id, !yes)
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if a.o.Notify != nil {
+		a.o.Notify(Note{ID: "clipboard " + id, Gone: true})
+	}
+	a.tellAutoClip(id, true)
+	return nil
+}
+
+func (a *App) tellAutoClip(id string, fresh bool) {
+	d, err := identity.ParseOnion(id)
+	if err != nil {
+		return
+	}
+	a.mu.Lock()
+	a.freshClip[id] = a.freshClip[id] || fresh
+	a.mu.Unlock()
+	a.soon("clipboard "+id, func() {
+		a.mu.Lock()
+		m := autoClip{On: slices.Contains(a.rules.Clipboard, id), Fresh: a.freshClip[id]}
+		a.mu.Unlock()
+		err := a.tell(d, autoClipService, m)
+		if err == nil {
+			a.mu.Lock()
+			delete(a.freshClip, id)
+			a.mu.Unlock()
+		} else if !errors.Is(err, errAway) { // else it is told when it connects
+			a.log.Info("cannot ask to share the clipboard", "device", d.Fingerprint(), "err", err)
+		}
+	})
+}
+
+func (a *App) receiveAutoClip(from identity.ID, m autoClip) error {
+	id := from.Onion()
+	if m.On && m.Fresh { // a new question, whatever the last answer was
+		if err := a.change(func(r *rules) error { r.NoClip = listed(r.NoClip, id, false); return nil }); err != nil {
+			return err
+		}
+	}
+	a.mu.Lock()
+	a.autoClips[id] = m.On
+	ask := a.asksClip(id) && (m.Fresh || !a.askedClip[id])
+	a.askedClip[id] = a.askedClip[id] || ask
+	a.mu.Unlock()
+	a.changed()
+	if a.o.Notify == nil {
+		return nil
+	}
+	n := Note{ID: "clipboard " + id, Gone: true}
+	if ask {
+		n = Note{
+			ID: n.ID, From: DeviceName(a.Profile, from), Title: "Share the clipboard automatically?",
+			Text:    "Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.",
+			Buttons: []Button{{"yes", "Yes"}, {"no", "No"}},
+			Act: func(key string) {
+				if key != "yes" && key != "no" {
+					return
+				}
+				if err := a.shareClip(id, key == "yes"); err != nil {
+					a.log.Warn("clipboard", "err", err)
+				}
+			},
+		}
+	} else if m.On {
+		return nil
+	}
+	return a.o.Notify(n)
+}
+
+// asksClip tells whether another device waits for an answer. The caller has a.mu.
+func (a *App) asksClip(id string) bool {
+	return a.autoClips[id] && !slices.Contains(a.rules.Clipboard, id) && !slices.Contains(a.rules.NoClip, id)
 }
 
 func (a *App) sharesClip(id string) bool {
@@ -44,7 +137,7 @@ func (a *App) ClipChanged(text string) {
 	a.mu.Lock()
 	same := a.clip == h // also if it just came from another device
 	a.clip = h
-	to := slices.Clone(a.rules.Clipboard)
+	to := slices.DeleteFunc(slices.Clone(a.rules.Clipboard), func(id string) bool { return !a.autoClips[id] })
 	a.mu.Unlock()
 	if same {
 		return
@@ -55,7 +148,7 @@ func (a *App) ClipChanged(text string) {
 			continue
 		}
 		a.wg.Go(func() {
-			if err := a.sendClip(d, text); err != nil && !errors.Is(err, errAway) {
+			if err := a.sendClip(d, text, true); err != nil && !errors.Is(err, errAway) {
 				a.log.Info("clipboard not shared", "device", d.Fingerprint(), "err", err)
 			}
 		})
@@ -88,15 +181,16 @@ func (a *App) SendClip(id, text string) error {
 		return errors.New("that is too long for the clipboard; send it as a file")
 	}
 	d, _ := identity.ParseOnion(id)
-	err := a.sendClip(d, text)
+	err := a.sendClip(d, text, false)
 	if errors.Is(err, errAway) {
 		return fmt.Errorf("%s is not connected", DeviceName(a.Profile, d))
 	}
 	return err
 }
 
-func (a *App) sendClip(to identity.ID, text string) error {
-	ch, err := a.node.Open(to, clipService, nil)
+func (a *App) sendClip(to identity.ID, text string, auto bool) error {
+	m, _ := json.Marshal(clipMessage{Auto: auto})
+	ch, err := a.node.Open(to, clipService, m)
 	if errors.Is(err, link.ErrNotLinked) {
 		return errAway
 	}
@@ -122,13 +216,18 @@ func errorOf(s string) error {
 	return errors.New(s)
 }
 
-func (a *App) receiveClip(l *link.Link, ch link.Channel, _ []byte) {
+func (a *App) receiveClip(l *link.Link, ch link.Channel, extra []byte) {
+	m := clipMessage{Auto: len(extra) == 0} // as older versions send it
+	if len(extra) > 0 && json.Unmarshal(extra, &m) != nil {
+		fmt.Fprint(ch, "not understood")
+		return
+	}
 	if a.o.SetClipboard == nil {
 		fmt.Fprint(ch, "that device has no clipboard that can be used")
 		return
 	}
-	if !a.sharesClip(l.Peer.Onion()) {
-		fmt.Fprint(ch, "sharing the clipboard with this device has to be switched on there too")
+	if m.Auto && !a.sharesClip(l.Peer.Onion()) {
+		fmt.Fprint(ch, "sharing the clipboard automatically is not switched on there")
 		return
 	}
 	b, err := io.ReadAll(io.LimitReader(ch, mostClip+1))
@@ -146,4 +245,18 @@ func (a *App) receiveClip(l *link.Link, ch link.Channel, _ []byte) {
 		return
 	}
 	fmt.Fprint(ch, "ok")
+	if !m.Auto && a.o.Notify != nil && !a.muted(l.Peer) { // or it would be a surprise
+		a.o.Notify(Note{ID: "clip " + l.Peer.Onion(), From: DeviceName(a.Profile, l.Peer), Title: "Sent you its clipboard", Text: "You can paste it now."})
+	}
+}
+
+// SendCurrent sends what is on the clipboard now. The window system may know that
+// better than the core; then that is given.
+func (a *App) SendCurrent(id, given string) error {
+	if a.o.GetClipboard != nil {
+		if text, err := a.o.GetClipboard(); err == nil {
+			given = text
+		}
+	}
+	return a.SendClip(id, given)
 }

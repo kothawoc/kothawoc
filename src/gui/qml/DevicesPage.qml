@@ -148,6 +148,15 @@ ScrollView {
                     Note { Layout.fillWidth: true; text: card.modelData.heard ? qsTr("Its sound plays here.") : qsTr("The sound of this device plays there.") }
                     Button { text: qsTr("Stop"); Accessible.name: qsTr("Stop the sound"); onClicked: window.ask("sound", { id: card.modelData.id, action: "stop" }) }
                 }
+                ColumnLayout {
+                    visible: card.modelData.asksClip === true
+                    Note { Layout.fillWidth: true; font.bold: true; text: qsTr("Share the clipboard with it automatically?") }
+                    Note { Layout.fillWidth: true; minor: true; text: core.desktop ? qsTr("It has switched that on. Text that you copy here then goes there at once.") : qsTr("It has switched that on. Text that you copy there then comes here at once.") }
+                    RowLayout {
+                        Button { text: qsTr("Yes"); onClicked: window.ask("clipboard.share", { id: card.modelData.id, yes: true }) }
+                        Button { text: qsTr("No"); onClicked: window.ask("clipboard.share", { id: card.modelData.id }) }
+                    }
+                }
                 RowLayout {
                     visible: card.modelData.controls === true
                     Note { Layout.fillWidth: true; font.bold: true; text: qsTr("It controls this computer now.") }
@@ -159,7 +168,6 @@ ScrollView {
                     visible: card.linked
                     Button { text: qsTr("Send files"); Accessible.name: qsTr("Send files to %1").arg(card.modelData.name); onClicked: core.pickFiles(card.modelData.id) }
                     Button {
-                        visible: !!card.modelData.clipboard
                         text: qsTr("Send clipboard")
                         Accessible.name: qsTr("Send the clipboard to %1").arg(card.modelData.name)
                         onClicked: window.ask("clipboard.send", { id: card.modelData.id, text: core.pasted() }, () => window.say(qsTr("Sent")))

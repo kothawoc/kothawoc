@@ -182,9 +182,12 @@ type App struct {
 	shareWake    chan struct{}
 	shareHold    chan chan struct{}
 	shareProblem string
-	shareAgain   bool          // the user wants another try
-	clip         [32]byte      // hash of the last text on the clipboard
-	look         chan struct{} // for inPhone to look for changes
+	shareAgain   bool            // the user wants another try
+	clip         [32]byte        // hash of the last text on the clipboard
+	autoClips    map[string]bool // devices that have sharing it switched on
+	askedClip    map[string]bool // whether the user was asked about that since the start
+	freshClip    map[string]bool // devices to ask again
+	look         chan struct{}   // for inPhone to look for changes
 }
 
 // Start runs a profile until Stop.
@@ -192,7 +195,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, commands: map[string][]string{}, offered: map[string]bool{}, hearers: map[string]*hearer{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -230,6 +233,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.node.Services[statusService], a.node.Services[findService] = told(a.receiveStatus), told(a.receiveFind)
 	a.node.Services[mirrorService] = told(a.receiveMirror)
 	a.node.Services[mediaService] = told(a.receiveMedia)
+	a.node.Services[autoClipService] = told(a.receiveAutoClip)
 	a.node.Services[soundService] = a.receiveSound
 	a.node.Services[commandService] = told(a.receiveCommand)
 	a.node.Services[fileService], a.node.Services[clipService] = a.receiveFile, a.receiveClip
@@ -275,6 +279,9 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 		a.wg.Go(func() { a.tellStatus(l.Peer) })
 		if a.allowsRun(l.Peer.Onion()) {
 			a.tellCommands(l.Peer.Onion())
+		}
+		if a.sharesClip(l.Peer.Onion()) {
+			a.tellAutoClip(l.Peer.Onion(), false)
 		}
 		if a.allowsMedia(l.Peer.Onion()) {
 			a.tellMedia(l.Peer.Onion())

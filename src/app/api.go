@@ -49,7 +49,9 @@ type Device struct {
 	Fingerprint string    `json:"fingerprint"`
 	Via         []string  `json:"via"` // how it is linked now, if it is
 	Muted       bool      `json:"muted"`
-	Clipboard   bool      `json:"clipboard"`  // shared with it
+	Clipboard   bool      `json:"clipboard"`  // shared with it automatically, once it is on there too
+	ClipThere   bool      `json:"clipThere"`  // it is on there
+	AsksClip    bool      `json:"asksClip"`   // it waits for an answer whether to
 	MayControl  bool      `json:"mayControl"` // this device
 	Side        string    `json:"side"`       // of this screen, if the mouse can go there
 	MayMirror   bool      `json:"mayMirror"`  // it may see the notifications of this phone
@@ -161,6 +163,7 @@ func (a *App) State() (State, error) {
 		s.Devices[i].Side = a.rules.Beside[id]
 		s.Devices[i].Controlled = a.controls[id] != nil && a.controls[id].isReady()
 		s.Devices[i].Clipboard = slices.Contains(a.rules.Clipboard, s.Devices[i].ID)
+		s.Devices[i].ClipThere, s.Devices[i].AsksClip = a.autoClips[s.Devices[i].ID], a.asksClip(s.Devices[i].ID)
 	}
 	s.Transfers = []Transfer{}
 	for _, m := range a.moving {
@@ -299,6 +302,9 @@ func (a *App) Call(r Request) (any, error) {
 	case "clipboard.share":
 		return nil, a.shareClip(r.ID, r.Yes)
 	case "clipboard.send":
+		if r.Action == "current" {
+			return nil, a.SendCurrent(r.ID, r.Text)
+		}
 		return nil, a.SendClip(r.ID, r.Text)
 	case "clipboard.changed":
 		a.ClipChanged(r.Text)

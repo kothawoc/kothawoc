@@ -32,12 +32,15 @@ func sendFiles(p *profile.Profile, args []string) error {
 }
 
 func shareClipboard(p *profile.Profile, args []string) error {
-	if len(args) != 2 || args[1] != "on" && args[1] != "off" {
-		return errors.New("usage: clipboard DEVICE on|off")
+	if len(args) != 2 || args[1] != "on" && args[1] != "off" && args[1] != "send" {
+		return errors.New("usage: clipboard DEVICE send|on|off")
 	}
 	id, err := deviceNamed(p, args[0])
 	if err != nil {
 		return err
+	}
+	if args[1] == "send" {
+		return app.Ask(p, app.Request{Do: "clipboard.send", ID: id.Onion(), Action: "current"}, nil)
 	}
 	return app.Ask(p, app.Request{Do: "clipboard.share", ID: id.Onion(), Yes: args[1] == "on"}, nil)
 }

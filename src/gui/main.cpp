@@ -20,6 +20,7 @@ using Application = QGuiApplication;
 #include <QApplication>
 #include <QMenu>
 #include <QSocketNotifier>
+#include <QAction>
 #include <QSystemTrayIcon>
 #include <csignal>
 #include <unistd.h>
@@ -109,6 +110,9 @@ int main(int argc, char **argv) {
     QSystemTrayIcon tray(icon());
     const bool hasTray = QSystemTrayIcon::isSystemTrayAvailable();
     menu.addAction(QObject::tr("Open"), window, show);
+    QAction *before = menu.addSeparator();
+    QList<QAction *> clips; // one for each device that is connected
+    QStringList clipsFor;
     menu.addAction(QObject::tr("Quit"), &app, &QCoreApplication::quit);
     tray.setContextMenu(&menu);
     tray.setToolTip("PersonalSync");
@@ -126,9 +130,25 @@ int main(int argc, char **argv) {
         });
     QObject::connect(&core, &Core::stateChanged, &tray, [&] {
         int linked = 0;
+        QStringList now;
         const auto devices = core.state()["devices"].toList();
         for (const auto &d : devices)
-            linked += !d.toMap()["via"].toList().isEmpty();
+            if (const auto m = d.toMap(); !m["via"].toList().isEmpty()) {
+                ++linked;
+                now << m["id"].toString() << m["name"].toString();
+            }
+        if (now != clipsFor) { // not at each change, as the menu may be open
+            clipsFor = now;
+            qDeleteAll(clips);
+            clips.clear();
+            for (int i = 0; i < now.size(); i += 2) {
+                const QString id = now[i], name = now[i + 1];
+                auto *a = new QAction(QObject::tr("Send clipboard to %1").arg(QString(name).replace("&", "&&")), &menu);
+                QObject::connect(a, &QAction::triggered, window, [window, id, name] { QMetaObject::invokeMethod(window, "sendClip", Q_ARG(QString, id), Q_ARG(QString, name)); });
+                menu.insertAction(before, a);
+                clips << a;
+            }
+        }
         tray.setToolTip(QObject::tr("PersonalSync: %1 of %2 devices connected").arg(linked).arg(devices.size()));
     });
     if (pipe(stopPipe) == 0) {
