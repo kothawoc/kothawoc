@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"personalsync/dav"
 	"personalsync/store"
 )
 
@@ -38,7 +39,12 @@ func (s *Sync) calendars() error {
 		}
 		want[parts[1]] = s.calendarRow(dir, parts[1])
 	}
-	if len(want) == 0 {
+	own := false
+	for name := range want {
+		_, shared := dav.SharedIn(s.Store, "calendars/"+name)
+		own = own || !shared
+	}
+	if !own && want["personal"] == nil {
 		// As in dav, so that there is one to add events to.
 		want["personal"] = s.calendarRow("calendars/personal", "personal")
 	}
@@ -125,10 +131,14 @@ func (s *Sync) calendarRow(dir, name string) Row {
 			color = n
 		}
 	}
+	level := "700" // the owner's
+	if dav.ReadOnly(s.Store, dir) {
+		level = "200"
+	}
 	return Row{
 		"_sync_id": name, "name": name, "calendar_displayName": title, "ownerAccount": s.info.Account,
 		"calendar_color":        strconv.FormatInt(int64(int32(uint32(0xff000000|color))), 10),
-		"calendar_access_level": "700", // the owner's
+		"calendar_access_level": level,
 		"allowedReminders":      "0,1", "allowedAttendeeTypes": "0,1,2,3",
 	}
 }

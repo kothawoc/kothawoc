@@ -88,15 +88,17 @@ type KeyRequest struct {
 
 // Friend is somebody in the address book.
 type Friend struct {
-	ID      string         `json:"id"`
-	Name    string         `json:"name"`
-	Trusted bool           `json:"trusted"` // the user wants to be connected
-	Met     bool           `json:"met"`     // so does the other one, as they were connected before
-	Linked  bool           `json:"linked"`
-	Devices []PersonDevice `json:"devices"` // in the order in which they are tried
-	Unread  int            `json:"unread"`
-	Ignored bool           `json:"ignored"`
-	Last    *TalkMessage   `json:"last,omitempty"` // the newest one of the conversation
+	ID      string            `json:"id"`
+	Name    string            `json:"name"`
+	Trusted bool              `json:"trusted"` // the user wants to be connected
+	Met     bool              `json:"met"`     // so does the other one, as they were connected before
+	Linked  bool              `json:"linked"`
+	Devices []PersonDevice    `json:"devices"` // in the order in which they are tried
+	Unread  int               `json:"unread"`
+	Ignored bool              `json:"ignored"`
+	Gives   map[string]string `json:"gives"` // the user's calendars and address books, with how they are shared
+	Gets    []Got             `json:"gets"`
+	Last    *TalkMessage      `json:"last,omitempty"` // the newest one of the conversation
 }
 
 // startPeople sets up what friends may do. Nothing is added to what they may use
@@ -110,6 +112,7 @@ func (a *App) startPeople() {
 		cardService: a.receiveCard,
 		talkService: a.receiveTalk,
 		askService:  a.receiveAsk,
+		lendService: a.lend,
 		lan.Name:    a.node.Services[lan.Name],
 	}
 	a.node.Services[keyService] = told(a.receiveKey)
@@ -201,6 +204,7 @@ func (a *App) onFriend(l *link.Link) {
 	a.deliver(l)
 	a.pullNews(l.Peer)
 	a.passOn(nil)
+	a.fetchShared(l.Peer)
 	a.keepLAN(l)
 }
 
@@ -701,6 +705,9 @@ func (a *App) trust(id person.ID, yes bool) error {
 		}
 	}
 	err := a.persons.SetLink(id, func(l *people.Link) { l.Trusted = yes })
+	if !yes {
+		err = errors.Join(err, a.stopSharing(id))
+	}
 	a.closeOld()
 	a.changed()
 	return err
@@ -765,6 +772,8 @@ func (a *App) friends() []Friend {
 			f.Devices = append(f.Devices, PersonDevice{ID: d.Onion(), Name: names[d], Linked: links[d]})
 		}
 		f.Unread, f.Last = a.talkState(id)
+		f.Gives, _ = a.given(id)
+		f.Gets = a.got(id)
 		out = append(out, f)
 	}
 	slices.SortFunc(out, func(x, y Friend) int {
@@ -914,6 +923,8 @@ func init() {
 		}),
 		"person.ask":    does(func(a *App, r Request) error { return a.askToConnect(r.ID, r.Key, r.Text) }), // who wrote a post
 		"person.answer": about(func(a *App, id person.ID, r Request) error { return a.answerAsk(id, r.Yes) }),
+		"person.share":  about(func(a *App, id person.ID, r Request) error { return a.give(id, r.Folder, r.Kind) }),
+		"person.show":   about(func(a *App, id person.ID, r Request) error { return a.wantBorrowed(id, r.Key, r.Yes) }),
 		"person.trust":  about(func(a *App, id person.ID, r Request) error { return a.trust(id, r.Yes) }),
 		"person.order": about(func(a *App, id person.ID, r Request) error {
 			l, err := devicesOf(r.List)

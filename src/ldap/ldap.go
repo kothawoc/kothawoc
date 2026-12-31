@@ -23,6 +23,7 @@ import (
 	"github.com/emersion/go-vcard"
 	"github.com/glauth/ldap"
 
+	"personalsync/dav"
 	"personalsync/store"
 )
 
@@ -130,6 +131,9 @@ func (s *Server) Delete(bound, dn string, _ net.Conn) (ldap.LDAPResultCode, erro
 		}
 		if e.path == "" {
 			return ldap.LDAPResultNotAllowedOnNonLeaf, nil
+		}
+		if dav.ReadOnly(s.Store, path.Dir(e.path)) {
+			return ldap.LDAPResultInsufficientAccessRights, nil
 		}
 		switch err := s.Store.Remove(e.path, nil); {
 		case errors.Is(err, fs.ErrNotExist):

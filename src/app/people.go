@@ -107,7 +107,12 @@ func (a *App) readBook() {
 	b.changed = a.files.Changed() // before reading, so that nothing is missed
 	next := map[string]readCard{}
 	b.numbers, b.persons = nil, map[person.ID]contact{}
+	shared := map[string]bool{}
 	for _, r := range a.files.List(dav.Contacts) {
+		dir := path.Dir(r.Path)
+		if _, ok := shared[dir]; !ok {
+			_, shared[dir] = dav.SharedIn(a.files, dir)
+		}
 		if !strings.EqualFold(path.Ext(r.Path), ".vcf") {
 			continue
 		}
@@ -128,7 +133,7 @@ func (a *App) readBook() {
 		}
 		next[r.Path] = c
 		b.numbers = append(b.numbers, c.people...)
-		if _, twice := b.persons[c.person]; c.contact.path != "" && !twice {
+		if _, twice := b.persons[c.person]; c.contact.path != "" && !twice && !shared[dir] {
 			b.persons[c.person] = c.contact
 		}
 	}

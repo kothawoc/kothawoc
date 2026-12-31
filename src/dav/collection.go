@@ -4,6 +4,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"path"
 	"regexp"
@@ -81,10 +82,11 @@ func (s *Server) stored(k kind) []string {
 }
 
 func (s *Server) collections(k kind) []string {
-	if out := s.stored(k); len(out) > 0 {
-		return out
+	out := s.stored(k)
+	if len(s.own(k)) == 0 {
+		out = append(out, path.Join(k.dir, defaultName))
 	}
-	return []string{path.Join(k.dir, defaultName)}
+	return out
 }
 
 func (s *Server) exists(k kind, dir string) bool { return slices.Contains(s.collections(k), dir) }
@@ -153,7 +155,7 @@ func (s *Server) setDetail(dir, file, value string) error {
 
 func (s *Server) create(k kind, dir, name string) error {
 	// Programs may be using the default one, which must not disappear.
-	if def := path.Join(k.dir, defaultName); len(s.stored(k)) == 0 && dir != def {
+	if def := path.Join(k.dir, defaultName); len(s.own(k)) == 0 && dir != def {
 		if err := s.setDetail(def, nameFile, "Personal"); err != nil {
 			return err
 		}
@@ -163,6 +165,10 @@ func (s *Server) create(k kind, dir, name string) error {
 }
 
 func (s *Server) drop(dir string) error {
+	// First what says whose it is, so that nobody takes this for changes to it.
+	if err := s.Store.Remove(path.Join(dir, SharedFile), nil); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
 	for _, f := range s.Store.List(dir) {
 		if err := s.Store.Remove(f.Path, nil); err != nil {
 			return err
@@ -221,12 +227,12 @@ func (s *Server) manageCollection(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 	creating := r.Method != "PROPPATCH"
-	if stored := s.stored(k); creating {
+	if creating {
 		if r.Method == "MKCALENDAR" && k != calendars {
 			http.Error(w, "not possible here", http.StatusForbidden)
 			return true
 		}
-		if s.exists(k, dir) && len(stored) > 0 {
+		if s.exists(k, dir) && slices.Contains(s.stored(k), dir) {
 			http.Error(w, "already exists", http.StatusMethodNotAllowed)
 			return true
 		}

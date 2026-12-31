@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/emersion/go-ical"
+
+	"personalsync/pim"
 )
 
 // eventColumns are the ones that are understood.
@@ -112,7 +114,7 @@ func (s *series) parseTime(v, tzid string) (t time.Time, day bool, err error) {
 	}
 	l := s.local
 	if tzid != "" {
-		if l, err = zone(s.cal, tzid); err != nil {
+		if l, err = pim.Zone(s.cal, tzid); err != nil {
 			return t, false, err
 		}
 	}
@@ -355,7 +357,7 @@ func (s *series) change(e event, instances []event, now time.Time) ([]byte, erro
 			c = ical.NewComponent(ical.CompEvent)
 			raw(c, ical.PropUID, value(s.master, ical.PropUID))
 			raw(c, ical.PropDateTimeStamp, now.UTC().Format(stampFormat))
-			l := load(e.values["eventTimezone"])
+			l := pim.LoadZone(e.values["eventTimezone"])
 			if l == nil {
 				l = time.UTC
 			}
@@ -435,7 +437,7 @@ func stamp(c *ical.Component, now time.Time) {
 func androidDates(v string) (out []string, err error) {
 	l := time.UTC
 	if z, rest, ok := strings.Cut(v, ";"); ok {
-		if l = load(z); l == nil {
+		if l = pim.LoadZone(z); l == nil {
 			return nil, fmt.Errorf("unknown time zone %q", z)
 		}
 		v = rest
@@ -479,7 +481,7 @@ func (s *series) write(c *ical.Component, old, now event, clock time.Time) error
 	}
 	start := time.UnixMilli(at).UTC()
 	if differs("dtstart", "dtend", "duration", "eventTimezone", "allDay") {
-		if l := load(n["eventTimezone"]); l != nil && !day {
+		if l := pim.LoadZone(n["eventTimezone"]); l != nil && !day {
 			start = start.In(l)
 		}
 		end := start

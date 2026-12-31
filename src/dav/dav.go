@@ -240,6 +240,9 @@ func (s *Server) put(k kind, url string, b []byte, match, noneMatch webdav.Condi
 	if !s.exists(k, path.Dir(p)) {
 		return store.Record{}, webdav.NewHTTPError(http.StatusConflict, errors.New("no such collection"))
 	}
+	if ReadOnly(s.Store, path.Dir(p)) {
+		return store.Record{}, errReadOnly
+	}
 	return s.Store.Write(p, b, allow(match, noneMatch))
 }
 
@@ -247,6 +250,9 @@ func (s *Server) delete(ctx context.Context, k kind, url string) error {
 	p, err := k.object(url)
 	if err != nil {
 		return err
+	}
+	if ReadOnly(s.Store, path.Dir(p)) {
+		return errReadOnly
 	}
 	match, _ := ctx.Value(ifMatchKey{}).(string)
 	err = s.Store.Remove(p, func(cur *store.Record) error {
@@ -316,7 +322,7 @@ func (s calBackend) calendar(dir string) caldav.Calendar {
 	i := s.info(dir)
 	return caldav.Calendar{
 		Path: calendars.url(dir) + "/", Name: i.name, Description: i.description, Color: i.color,
-		SupportedComponentSet: i.components, MaxResourceSize: maxBody,
+		SupportedComponentSet: i.components, MaxResourceSize: maxBody, ReadOnly: ReadOnly(s.Store, dir),
 	}
 }
 
@@ -451,7 +457,7 @@ func (s cardBackend) AddressBookHomeSetPath(context.Context) (string, error) {
 func (s cardBackend) book(dir string) carddav.AddressBook {
 	i := s.info(dir)
 	return carddav.AddressBook{
-		Path: contacts.url(dir) + "/", Name: i.name, Description: i.description, MaxResourceSize: maxBody,
+		Path: contacts.url(dir) + "/", Name: i.name, Description: i.description, MaxResourceSize: maxBody, ReadOnly: ReadOnly(s.Store, dir),
 		SupportedAddressData: []carddav.AddressDataType{
 			{ContentType: vcard.MIMEType, Version: "3.0"}, {ContentType: vcard.MIMEType, Version: "4.0"},
 		},

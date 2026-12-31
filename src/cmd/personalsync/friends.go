@@ -190,6 +190,8 @@ func friend(p *profile.Profile, args []string) error {
 			return err
 		}
 		return app.Ask(p, app.Request{Do: "person.add", Text: string(b)}, nil)
+	case "shares", "share", "show", "hide":
+		return shares(p, cmd, args)
 	case "connect", "disconnect":
 		f, err := friendNamed(p, strings.Join(args, " "))
 		if err != nil {

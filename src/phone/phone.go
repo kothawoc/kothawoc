@@ -153,7 +153,7 @@ func (s *Sync) Once() error {
 		return ErrNotAllowed
 	}
 	s.info = info
-	if s.zone = load(info.Zone); s.zone == nil {
+	if s.zone = pim.LoadZone(info.Zone); s.zone == nil {
 		s.zone = time.UTC
 	}
 	s.used = map[string]bool{}

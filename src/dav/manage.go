@@ -17,6 +17,9 @@ type Collection struct {
 	Name  string `json:"name"`
 	Color string `json:"color,omitempty"` // such as #3f51b5
 	Items int    `json:"items"`
+	// If somebody else shares it.
+	From  string `json:"from,omitempty"`
+	Level string `json:"level,omitempty"`
 }
 
 // Calendars and Contacts are the two kinds of collection.
@@ -46,6 +49,9 @@ func Collections(f *store.Store, kind string) ([]Collection, error) {
 	for _, dir := range s.collections(k) {
 		i := s.info(dir)
 		c := Collection{ID: dir, Name: i.name, Color: i.color}
+		if x, ok := SharedIn(f, dir); ok {
+			c.From, c.Level = x.From, x.Level
+		}
 		for _, r := range f.List(dir) {
 			if path.Dir(r.Path) == dir && strings.EqualFold(path.Ext(r.Path), k.ext) {
 				c.Items++

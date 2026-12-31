@@ -280,6 +280,18 @@ Each calendar and address book has, for each person:
 - **To stop sharing** ends updates. The other keeps what they have, marked as no longer shared. The app says this before sharing, and when stopping.
 - Folders of files are left out, as syncing files is not a primary activity. Attachments in conversations come first.
 
+As built:
+
+- What is shared with whom is in `self/people/<id>/shares.json`. At the friend's, each collection is a folder such as `self/calendars/shared-<hash>`, with a small file `shared`
+  that says whose it is and how it may be used. So programs, the phone and all of the friend's devices have it without more ado. Read-only ones are read only for programs too.
+- Files from the owner have a version that counts by the owner's time, so a friend's devices that fetch the same agree on it. Anything else in such a folder is a change that the
+  owner does not have yet. It waits, also when nobody is connected, and is merged as in phase 1. What the owner does not allow is taken back.
+- Free/busy covers 7 days back and 100 ahead. Events that touch are one. Repeating events are written out, in UTC, so not even the time zone shows.
+- Friends who can change an address book cannot change which person and devices a card is about. Cards in a shared address book do not make anybody known to the friend.
+- If the friend deletes the calendar on their side, it is only hidden there. Deletions wait 5 seconds, to tell this apart from deleting single entries.
+- Taking away "Connect directly" ends all sharing with that person, both ways, and it does not start again by itself.
+- `rrule-go` (MIT), which go-ical uses already, works out repeating events.
+
 ## 10. For other programs
 
 **NNTP** at `127.0.0.1:1119`, only on the device itself and with the password from phase 1: list and subscribe, read, post, answer, and delete own posts. `go-nntp` is
@@ -339,7 +351,7 @@ One file for each post, and an index that can be rebuilt, as for mail. If encryp
 | 8 | Direct mail; learning keys from signed mail (see `TODO.md`) | A key from mail never connects anybody by itself |
 | 9 | Markdown | |
 
-Step 6 is built as well. Steps 1 and 2 are built (2026-12-31) and tested with simulated people, and over Tor between sessions on one laptop and a phone in the emulator. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
+Steps 6 and 7 are built as well. Steps 1 and 2 are built (2026-12-31) and tested with simulated people, and over Tor between sessions on one laptop and a phone in the emulator. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
 
 Step 3 is built as well. Conversations are in `self/conversations/<id>/`, so all own devices have them, with a small file for each message that has arrived. Both sides can delete only what they wrote. A person may leave at most 200 MB there.
 

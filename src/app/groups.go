@@ -149,6 +149,7 @@ func (a *App) startNews(st profile.Storage) error {
 	a.carryGroups()
 	_, a.seenNews = a.news.After(0) // what is there already is no news
 	a.wg.Go(a.watchNews)
+	a.wg.Go(a.watchShared)
 	return nil
 }
 

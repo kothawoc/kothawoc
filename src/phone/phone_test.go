@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/emersion/go-ical"
+
+	"personalsync/pim"
 )
 
 const ann = `
@@ -287,8 +289,8 @@ func TestCalendar(t *testing.T) {
 // Each zone's own description has to be recognised, or be the same all year.
 func TestZones(t *testing.T) {
 	year := time.Now().Year()
-	for _, name := range likely {
-		l := load(name)
+	for _, name := range pim.Likely {
+		l := pim.LoadZone(name)
 		if l == nil {
 			t.Error("no zone", name)
 			continue
@@ -299,7 +301,7 @@ func TestZones(t *testing.T) {
 			continue
 		}
 		cal.Children[0].Props.SetText(ical.PropTimezoneID, "Some Standard Time")
-		got, err := zone(cal, "Some Standard Time")
+		got, err := pim.Zone(cal, "Some Standard Time")
 		if err != nil {
 			t.Error(name, err)
 			continue
@@ -315,7 +317,7 @@ func TestZones(t *testing.T) {
 		}
 	}
 	cal := &ical.Calendar{Component: ical.NewComponent("VCALENDAR")}
-	if l, err := zone(cal, "/example.org/2007_1/America/New_York"); err != nil || l.String() != "America/New_York" {
+	if l, err := pim.Zone(cal, "/example.org/2007_1/America/New_York"); err != nil || l.String() != "America/New_York" {
 		t.Error(l, err)
 	}
 }

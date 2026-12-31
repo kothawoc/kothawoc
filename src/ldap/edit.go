@@ -12,6 +12,7 @@ import (
 	"github.com/emersion/go-vcard"
 	"github.com/glauth/ldap"
 
+	"personalsync/dav"
 	"personalsync/pim"
 	"personalsync/store"
 )
@@ -209,6 +210,9 @@ func (s *Server) save(p string, card vcard.Card, allow func(*store.Record) error
 	}
 	if err := pim.Check(p, b.Bytes()); err != nil {
 		return err
+	}
+	if dav.ReadOnly(s.Store, path.Dir(path.Clean(p))) {
+		return errCode(ldap.LDAPResultInsufficientAccessRights)
 	}
 	_, err := s.Store.Write(path.Clean(p), b.Bytes(), allow)
 	return err

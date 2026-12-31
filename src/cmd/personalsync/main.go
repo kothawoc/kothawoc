@@ -60,6 +60,12 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   friend accept|refuse NAME
                          answer somebody who has asked you (*)
   friend add FILE        put a card that was sent to you into the address book (*)
+  friend shares NAME     what you share with each other (*)
+  friend share NAME CALENDAR|BOOK busy|read|full|off
+                         let somebody see a calendar or address book: only when
+                         you are busy, all of it, or also change it (*)
+  friend show|hide NAME CALENDAR|BOOK
+                         whether one that they share is among yours (*)
   friend connect|disconnect NAME
                          connect directly, once they have done the same (*)
   talk NAME [TEXT...]    show the conversation with somebody, or write in it (*)

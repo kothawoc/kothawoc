@@ -111,3 +111,5 @@ Done: notifications, sending files, clipboard, remote control (touchpad, keyboar
 - Left out for now, as the user decided: phone as a webcam over the local network: camera and hardware encoder on Android, and a PipeWire camera or v4l2loopback on Linux.
 - Newsreaders and the app each remember by themselves what was read. Newsreaders show the long names of groups; the title is only in the description.
 - The commands cannot reach a program whose profile folder has a path of over 100 characters, as a socket's path is limited.
+- Shared calendars: sending a single contact as a card; sharing with a whole private group; free/busy of all calendars together. On the phone, contacts of a book that is only to
+  be read can be changed, and are then changed back.

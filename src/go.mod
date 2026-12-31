@@ -51,7 +51,7 @@ require (
 	github.com/prometheus/client_model v0.5.0 // indirect
 	github.com/prometheus/common v0.45.0 // indirect
 	github.com/prometheus/procfs v0.12.0 // indirect
-	github.com/teambition/rrule-go v1.8.2 // indirect
+	github.com/teambition/rrule-go v1.8.2
 	google.golang.org/protobuf v1.31.0 // indirect
 	xmjl.nl/sconf v0.0.10 // indirect
 	xmjl.nl/xfmt v0.0.3 // indirect

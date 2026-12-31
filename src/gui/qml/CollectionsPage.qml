@@ -51,6 +51,7 @@ ScrollView {
             Layout.fillWidth: true
             spacing: 0
             Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: entry.modelData.name }
+            Note { Layout.fillWidth: true; minor: true; visible: !!entry.modelData.level; text: ({ busy: qsTr("only when they are busy"), read: qsTr("only to read"), full: qsTr("shared, you can change it"), ended: qsTr("no longer shared with you, this is your copy") })[entry.modelData.level] || "" }
             Note { Layout.fillWidth: true; minor: true; text: entry.modelData.items === 0 ? qsTr("empty") : entry.kind === "contacts" ? qsTr("contacts: %1").arg(entry.modelData.items) : qsTr("entries: %1").arg(entry.modelData.items) }
         }
         Button { text: qsTr("Change"); Accessible.name: qsTr("Change %1").arg(entry.modelData.name); onClicked: page.edit(entry.kind, entry.modelData) }
@@ -169,10 +170,11 @@ ScrollView {
         anchors.centerIn: parent
         width: Math.min(parent.width - 32, 420)
         modal: true
-        title: qsTr("Delete on all devices?")
+        readonly property bool shared: !!editor.item.level && editor.item.level !== "ended"
+        title: shared ? qsTr("Remove from your devices?") : qsTr("Delete on all devices?")
         ColumnLayout {
             anchors.fill: parent
-            Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: editor.item.items ? qsTr("\"%1\" and what is in it (%2) will be deleted on all your devices.").arg(editor.item.name).arg(editor.item.items) : qsTr("\"%1\" is empty. It will be deleted on all your devices.").arg(editor.item.name || "") }
+            Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: remove.shared ? qsTr("\"%1\" stays with its owner. You can show it again on the owner's page.").arg(editor.item.name) : editor.item.items ? qsTr("\"%1\" and what is in it (%2) will be deleted on all your devices.").arg(editor.item.name).arg(editor.item.items) : qsTr("\"%1\" is empty. It will be deleted on all your devices.").arg(editor.item.name || "") }
         }
         footer: DialogButtonBox {
             Button { text: qsTr("Cancel"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
