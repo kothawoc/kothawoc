@@ -114,8 +114,8 @@ func (d *dev) phase(want string) PairState {
 
 func pair(show, read *dev) {
 	show.t.Helper()
-	ok(show.t, show.ShowCode())
-	ok(show.t, read.ReadCode(show.state().Pair.Code))
+	ok(show.t, show.ShowCode(false))
+	ok(show.t, read.ReadCode(show.state().Pair.Code, false))
 }
 
 func TestPairing(t *testing.T) {
@@ -151,42 +151,42 @@ func TestPairing(t *testing.T) {
 
 func TestCodeWorksOnce(t *testing.T) {
 	a, b, c := newDev(t, "a"), newDev(t, "b"), newDev(t, "c")
-	ok(t, a.ShowCode())
+	ok(t, a.ShowCode(false))
 	code := a.state().Pair.Code
-	ok(t, b.ReadCode(code))
+	ok(t, b.ReadCode(code, false))
 	b.phase("done")
 	a.phase("done")
-	ok(t, c.ReadCode(code))
+	ok(t, c.ReadCode(code, false))
 	if s := c.phase("failed"); s.Text == "" {
 		t.Error("no reason")
 	}
 	if a.trusts() != "b" || c.trusts() != "" {
 		t.Error(a.trusts(), c.trusts())
 	}
-	ok(t, a.ShowCode())
+	ok(t, a.ShowCode(false))
 	code = a.state().Pair.Code
 	a.CancelPairing()
 	if s := a.state().Pair; s.Phase != "" {
 		t.Error(s)
 	}
-	ok(t, c.ReadCode(code))
+	ok(t, c.ReadCode(code, false))
 	c.phase("failed")
-	if err := a.ReadCode(code); err == nil {
+	if err := a.ReadCode(code, false); err == nil {
 		t.Error("read its own code")
 	}
-	if err := a.ReadCode("hello"); err == nil {
+	if err := a.ReadCode("hello", false); err == nil {
 		t.Error("read nonsense")
 	}
 
 	// A wrong secret does not end pairing mode for others.
-	ok(t, a.ShowCode())
+	ok(t, a.ShowCode(false))
 	code = a.state().Pair.Code
 	parts := strings.Split(code, ":")
 	parts[3] = strings.Repeat("A", len(parts[3]))
-	ok(t, c.ReadCode(strings.Join(parts, ":")))
+	ok(t, c.ReadCode(strings.Join(parts, ":"), false))
 	c.phase("failed")
 	a.phase("show")
-	ok(t, c.ReadCode(code))
+	ok(t, c.ReadCode(code, false))
 	a.phase("done")
 }
 

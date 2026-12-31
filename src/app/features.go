@@ -206,7 +206,7 @@ func (a *App) stopPart(name string) {
 	}
 	p.stop()
 	if via := map[string]string{"lan": lan.Via, "tor": "tor"}[name]; via != "" {
-		for _, l := range a.node.Links() {
+		for _, l := range append(a.node.Links(), a.node.Friends()...) {
 			if l.Via == via {
 				l.Close()
 			}
@@ -256,7 +256,7 @@ func (a *App) runPart(name string, p *part) error {
 	case "phone":
 		return a.startPhone(p)
 	case "lan":
-		for _, l := range a.node.Links() {
+		for _, l := range append(a.node.Links(), a.node.Friends()...) {
 			a.wg.Go(func() { a.keepLAN(l) })
 		}
 	case "tor":

@@ -63,7 +63,7 @@ ApplicationWindow {
         id: tabs
         visible: stack.depth === 1 && core.problem === "" && !core.busy
         TabButton { text: qsTr("Devices") }
-        TabButton { text: qsTr("Calendars") }
+        TabButton { text: (window.s.me && window.s.me.requests.length) ? qsTr("People (%1)").arg(window.s.me.requests.length) : qsTr("People") }
         TabButton { text: window.s.held > 0 ? qsTr("Mail (%1)").arg(window.s.held) : qsTr("Mail") }
         TabButton { text: qsTr("Settings") }
     }
@@ -75,7 +75,7 @@ ApplicationWindow {
         initialItem: StackLayout {
             currentIndex: tabs.currentIndex
             DevicesPage {}
-            CollectionsPage {}
+            PeoplePage {}
             MailPage {}
             SettingsPage {}
         }
@@ -168,6 +168,9 @@ ApplicationWindow {
     Component { id: notesPage; NotesPage {} }
     Component { id: appsPage; AppsPage {} }
     Component { id: devicePage; DevicePage {} }
+    Component { id: personPage; PersonPage {} }
+    Component { id: mePage; MePage {} }
+    Component { id: collectionsPage; CollectionsPage {} }
 
     function about(device) { stack.push(devicePage, { deviceId: device.id }) }
     // From the tray, where only a note can tell what became of it.
@@ -175,16 +178,19 @@ ApplicationWindow {
         core.call("clipboard.send", { id: id, action: "current", text: core.pasted() }, (r, error) => core.note("", error ? qsTr("The clipboard was not sent") : qsTr("The clipboard was sent to %1").arg(name), error || ""))
     }
     function apps() { stack.push(appsPage) }
+    function person(p) { stack.push(personPage, { personId: p.id }) }
+    function myCard() { stack.push(mePage) }
+    function collections() { stack.push(collectionsPage) }
     function notes(device) { stack.push(notesPage, { device: device }) }
     function control(device) { stack.push(remotePage, { device: device }) }
     function tunnels() { stack.push(tunnelPage) }
     function elsewhere(folder) { stack.push(elsewherePage, { folder: folder || "" }) }
     function deleted() { stack.push(deletedPage) }
     function addAccount() { stack.push(accountPage) }
-    function pair(how) {
-        stack.push(pairPage, { reading: how === "read" })
+    function pair(how, friend) {
+        stack.push(pairPage, { reading: how === "read", friend: friend === true })
         if (how === "show")
-            ask("pair.show")
+            ask("pair.show", { kind: friend ? "friend" : "" })
     }
     function back() { stack.goBack() }
 

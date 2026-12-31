@@ -40,7 +40,7 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 - Show in mail programs whether a signature is good. A header field added on delivery, or a mark, are options.
 - Offer a separate signing key for an account, besides the device key. One key for all links them. Decided on 2026-12-30: both
   are to be possible, the device key comes first. Contacts have to learn each key.
-- A master key that signs the device keys, and revoking a lost device. Decided for phase 2, see `phase-2-design.md`.
+- Try friends over Tor, between two computers (phase 2, steps 1 and 2 were only tested with simulated people).
 - If the device that always sends is only switched off, mail that waits for it has to be released by hand (`mail via`, then
   `mail send`). If it was removed from the group, another takes over. A removed device could still send what it has, so
   a message may go out twice.

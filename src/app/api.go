@@ -84,6 +84,8 @@ type State struct {
 	UseTor      bool                 `json:"useTor"`
 	Tor         TorState             `json:"tor"`
 	Devices     []Device             `json:"devices"`
+	Me          Me                   `json:"me"`
+	People      []Friend             `json:"people"`
 	Pair        PairState            `json:"pair"`
 	Held        int                  `json:"held"` // messages that wait for an answer
 	Services    []Service            `json:"services"`
@@ -115,7 +117,7 @@ func (a *App) State() (State, error) {
 	s := State{
 		Name: a.Profile.Name(), ID: a.Profile.ID.Onion(), Fingerprint: a.Profile.ID.Fingerprint(),
 		Folder: a.files.Folder(), Removed: a.group.Removed(), UseTor: a.on("tor"), Held: a.held(), Devices: []Device{},
-		Protection: a.protection(), Skip: a.skipped(),
+		Protection: a.protection(), Skip: a.skipped(), Me: a.myself(), People: a.friends(),
 	}
 	links := a.node.Links()
 	for _, p := range peers {
@@ -213,6 +215,7 @@ type Request struct {
 	Height float64 `json:"height"`
 
 	Files []string `json:"files"` // for "file.send", with whole paths
+	List  []string `json:"list"`  // of devices, or of fields of a contact
 
 	// For "collections" and "collection.add": "calendars" or "contacts".
 	Kind  string `json:"kind"`
@@ -249,9 +252,9 @@ func (a *App) Call(r Request) (any, error) {
 		a.changed()
 		return nil, err
 	case "pair.show":
-		return nil, a.ShowCode()
+		return nil, a.ShowCode(r.Kind == "friend")
 	case "pair.read":
-		return nil, a.ReadCode(r.Code)
+		return nil, a.ReadCode(r.Code, r.Kind == "friend")
 	case "pair.answer":
 		return nil, a.AnswerPairing(r.Yes)
 	case "pair.cancel":
@@ -403,6 +406,9 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.outside(func(d disk.FS) error { return account.Remove(d, r.Name) })
 	case "account.via":
 		return nil, a.sendVia(r.Name, r.ID)
+	}
+	if f := personRequests[r.Do]; f != nil {
+		return f(a, r)
 	}
 	return nil, fmt.Errorf("unknown request %q", r.Do)
 }

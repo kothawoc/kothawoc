@@ -35,7 +35,7 @@ type Keys struct {
 }
 
 // secrets are the profile's files that a vault encrypts.
-var secrets = []string{keyFile, passFile, "tls_key.pem", "notes_waiting", "remote_token"}
+var secrets = []string{keyFile, passFile, "tls_key.pem", "notes_waiting", "remote_token", "identity_key"}
 
 // unlock opens the vault, or makes one if that is wanted.
 func (p *Profile) unlock() error {
@@ -232,6 +232,16 @@ func (p *Profile) WriteSecret(name string, b []byte) (err error) {
 	return p.replace(name, string(b))
 }
 
+// RemoveSecret deletes a file, if there is one.
+func (p *Profile) RemoveSecret(name string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if err := os.Remove(p.path(name)); !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 // newSecret writes a secret, never replacing an existing one.
 func (p *Profile) newSecret(name string, b []byte) (err error) {
 	if p.vault.Load() != nil {
@@ -247,7 +257,8 @@ func (p *Profile) newSecret(name string, b []byte) (err error) {
 	return p.settle(tmp, name)
 }
 
-func encodeKey(k ed25519.PrivateKey) ([]byte, error) {
+// EncodeKey writes a key as OpenSSH does.
+func EncodeKey(k ed25519.PrivateKey) ([]byte, error) {
 	block, err := ssh.MarshalPrivateKey(k, "")
 	if err != nil {
 		return nil, err

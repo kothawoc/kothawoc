@@ -40,6 +40,23 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   pair CODE              pair with the device that shows this code (*)
   remove NAME            stop trusting a device, on all your devices (*). It keeps
                          the files it already has
+  me                     show your card, by which other people know you (*)
+  me create|rename NAME  make it, or change the name on it (*)
+  me fields [FIELD...]   what else others see of your contact: photo nickname tel
+                         email adr bday url org note (*)
+  me order DEVICE...     which of your devices others should try first (*)
+  me key DEVICE on|off   whether that device can add devices and remove lost ones (*)
+  me confirm|refuse DEVICE
+                         answer a device that asks to add or remove one (*)
+  me backup              show a code to keep on paper, for when those are lost (*)
+  me restore CODE        use it (*)
+  me card                write your card, to send to somebody (*)
+  me leave               use the card of your other devices instead of this one's (*)
+  friend                 list the people in your address books (*)
+  friend code [CODE]     show a code for somebody to read, or use theirs (*)
+  friend add FILE        put a card that was sent to you into the address book (*)
+  friend connect|disconnect NAME
+                         connect directly, once they have done the same (*)
   notify [-to DEVICE] TITLE [TEXT]
                          show a notification on one of your devices, or on all.
                          Those that are away show it if they connect within 3 days (*)
@@ -185,7 +202,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "people":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "people", "me", "friend":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -298,6 +315,10 @@ password     %s
 		return text(p, args)
 	case "people":
 		return people(p, args)
+	case "me":
+		return myself(p, args)
+	case "friend":
+		return friend(p, args)
 	case "sound":
 		return soundOf(p, args)
 	case "find":
@@ -391,10 +412,16 @@ func daemon(p *profile.Profile, args []string) error {
 }
 
 // pair shows a code, or uses one, and stays until that is done.
-func pair(p *profile.Profile, args []string) error {
-	r := app.Request{Do: "pair.show"}
+func pair(p *profile.Profile, args []string) error { return pairAs(p, args, "") }
+
+func pairAs(p *profile.Profile, args []string, kind string) error {
+	command := "pair"
+	if kind == "friend" {
+		command = "friend code"
+	}
+	r := app.Request{Do: "pair.show", Kind: kind}
 	if len(args) > 0 {
-		r = app.Request{Do: "pair.read", Code: strings.Join(args, "")}
+		r = app.Request{Do: "pair.read", Code: strings.Join(args, ""), Kind: kind}
 	}
 	if err := app.Ask(p, r, nil); err != nil {
 		return err
@@ -415,8 +442,8 @@ func pair(p *profile.Profile, args []string) error {
 				if err != nil {
 					return err
 				}
-				fmt.Printf("%s\nScan this with the other device, or type there:\n\n  personalsync pair %s\n\nIt can be used once, until %s.\n",
-					q.ToSmallString(false), shown, s.Pair.Expires.Local().Format("15:04"))
+				fmt.Printf("%s\nScan this with the other device, or type there:\n\n  personalsync %s %s\n\nIt can be used once, until %s.\n",
+					q.ToSmallString(false), command, shown, s.Pair.Expires.Local().Format("15:04"))
 				if s.UseTor && !s.Tor.Ready {
 					fmt.Println("Tor is still starting. Until it is ready, only devices on the same network can use it.")
 				}
@@ -427,6 +454,14 @@ func pair(p *profile.Profile, args []string) error {
 				fmt.Println(text)
 			}
 		case "ask":
+			if s.Pair.Friend {
+				fmt.Printf("\nConnect with %q? They get your card, and none of your files. Type yes: ", s.Pair.Device)
+				var answer string
+				fmt.Scanln(&answer)
+				app.Ask(p, app.Request{Do: "pair.answer", Yes: answer == "yes"}, nil)
+				time.Sleep(200 * time.Millisecond)
+				break
+			}
 			fmt.Printf("\n%q is in a group with %d more devices, and so is this one. Pairing joins the two\n"+
 				"groups: ALL devices of both then share EVERYTHING. Type JOIN to do that.\nAnything else REJECTS it: ", s.Pair.Device, s.Pair.Others)
 			var answer string
@@ -435,7 +470,7 @@ func pair(p *profile.Profile, args []string) error {
 			app.Ask(p, app.Request{Do: "pair.answer", Yes: answer == "JOIN"}, nil)
 			time.Sleep(200 * time.Millisecond)
 		case "done":
-			fmt.Printf("Paired with %q.\n", s.Pair.Device)
+			fmt.Printf("Connected with %q.\n", s.Pair.Device)
 			return app.Ask(p, app.Request{Do: "pair.cancel"}, nil)
 		case "failed":
 			return errors.New(s.Pair.Text)

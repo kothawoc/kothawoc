@@ -58,3 +58,11 @@ func told[M any](f func(from identity.ID, m M) error) link.Handler {
 		fmt.Fprint(ch, "ok")
 	}
 }
+
+func readAll(r io.Reader, most int64) (string, error) {
+	b, err := io.ReadAll(io.LimitReader(r, most+1))
+	if err == nil && int64(len(b)) > most {
+		err = errors.New("too long")
+	}
+	return string(b), err
+}

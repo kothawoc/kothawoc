@@ -28,10 +28,14 @@ func linked(t *testing.T) (a, b *dev) {
 // relink links again. The program does that over Tor, which is off here.
 func relink(from, to *dev) {
 	from.t.Helper()
+	ok(from.t, dialTo(from, to))
+}
+
+func dialTo(from, to *dev) error {
 	tr := &tcp.Transport{}
 	tr.SetAddr(to.Profile.ID, to.listening.String())
 	_, err := from.node.Connect(from.ctx, tr, to.Profile.ID)
-	ok(from.t, err)
+	return err
 }
 
 func (d *dev) id() string { return d.Profile.ID.Onion() }

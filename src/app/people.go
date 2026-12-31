@@ -6,10 +6,13 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/emersion/go-vcard"
 
 	"personalsync/dav"
+	"personalsync/group"
+	"personalsync/person"
 	"personalsync/store"
 )
 
@@ -23,6 +26,9 @@ type Person struct {
 type readCard struct {
 	hash   store.Hash
 	people []Person
+	// If it has a person's ID.
+	person  person.ID
+	contact contact
 }
 
 const mostPeople = 6
@@ -58,32 +64,75 @@ func onlyDigits(s string) string {
 	}, s)
 }
 
-// people has all numbers. A contact is only read again when it has changed.
+// book is what the address books have, read again when something changed.
+type book struct {
+	mu      sync.Mutex
+	changed <-chan struct{}
+	cards   map[string]readCard // by path
+	numbers []Person
+	persons map[person.ID]contact
+}
+
+// contact is a card in an address book that has a person's ID.
+type contact struct {
+	path, name string
+	keys       []*vcard.Field
+}
+
 func (a *App) people() []Person {
-	a.cardsMu.Lock()
-	defer a.cardsMu.Unlock()
+	a.book.mu.Lock()
+	defer a.book.mu.Unlock()
+	a.readBook()
+	return a.book.numbers
+}
+
+// contacts are the people with a card. The result must not be changed.
+func (a *App) contacts() map[person.ID]contact {
+	a.book.mu.Lock()
+	defer a.book.mu.Unlock()
+	a.readBook()
+	return a.book.persons
+}
+
+// readBook reads only the contacts that have changed. a.book.mu is held.
+func (a *App) readBook() {
+	b := &a.book
+	if b.changed != nil {
+		select {
+		case <-b.changed:
+		default:
+			return
+		}
+	}
+	b.changed = a.files.Changed() // before reading, so that nothing is missed
 	next := map[string]readCard{}
-	var out []Person
+	b.numbers, b.persons = nil, map[person.ID]contact{}
 	for _, r := range a.files.List(dav.Contacts) {
 		if !strings.EqualFold(path.Ext(r.Path), ".vcf") {
 			continue
 		}
-		c, ok := a.cards[r.Path]
+		c, ok := b.cards[r.Path]
 		if !ok || c.hash != r.Hash {
-			b, now, err := a.files.Read(r.Path)
+			content, now, err := a.files.Read(r.Path)
 			if err != nil {
 				continue // it may have just been deleted
 			}
 			c = readCard{hash: now.Hash}
-			if card, err := vcard.NewDecoder(bytes.NewReader(b)).Decode(); err == nil {
+			if card, err := vcard.NewDecoder(bytes.NewReader(content)).Decode(); err == nil {
 				c.people = numbers(card)
+				if id, err := person.Parse(card.Value(group.PersonField)); err == nil {
+					c.person = id
+					c.contact = contact{path: r.Path, name: clean(card.PreferredValue(vcard.FieldFormattedName), 100, false), keys: card[vcard.FieldKey]}
+				}
 			}
 		}
 		next[r.Path] = c
-		out = append(out, c.people...)
+		b.numbers = append(b.numbers, c.people...)
+		if _, twice := b.persons[c.person]; c.contact.path != "" && !twice {
+			b.persons[c.person] = c.contact
+		}
 	}
-	a.cards = next
-	return out
+	b.cards = next
 }
 
 func numbers(c vcard.Card) []Person {

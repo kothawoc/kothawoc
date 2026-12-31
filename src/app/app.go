@@ -20,6 +20,8 @@ import (
 	"personalsync/mail"
 	"personalsync/mail/account"
 	"personalsync/mail/send"
+	"personalsync/people"
+	"personalsync/person"
 	"personalsync/phone"
 	"personalsync/pim"
 	"personalsync/profile"
@@ -169,8 +171,10 @@ type App struct {
 	media       map[string][]Player // on others
 	commands    map[string][]string // of others
 	hushed      []string            // players paused for a call; nil if there is none
-	cardsMu     sync.Mutex
-	cards       map[string]readCard           // for people.go, by path
+	book        book                // for people.go
+	persons     *people.Directory
+	cardTime    map[person.ID]time.Time       // when that of a friend came
+	cardSent    [32]byte                      // hash of the user's own
 	heard       *heard                        // what plays here, for sound.go
 	hearers     map[string]*hearer            // where the sound of this one plays
 	offered     map[string]bool               // to whom
@@ -199,7 +203,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -264,7 +268,9 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 		return nil, err
 	}
 	a.closer = append(a.closer, func() { a.folder.Close() })
-	a.group = &group.Group{Files: a.files, Profile: p, Log: a.log, Changed: a.devicesChanged}
+	a.persons = &people.Directory{Files: a.files}
+	a.group = &group.Group{Files: a.files, Profile: p, Log: a.log, Changed: a.devicesChanged, People: a.persons}
+	a.startPeople()
 	syncer := &filesync.Service{Node: a.node, Store: a.files, Log: a.log}
 	syncer.Register()
 	a.log.Info("syncing", "folder", a.files.Folder())
@@ -402,31 +408,29 @@ func (a *App) changed() {
 
 // watchFiles tells about changes to what State shows from files.
 func (a *App) watchFiles() {
-	held := 0
+	held, c := 0, a.files.Changed()
 	for {
 		now := a.held()
 		if now > held && a.o.Notify != nil {
 			a.o.Notify(Note{ID: "held", Title: "Mail is waiting for you", Text: "Choose the account to send it with."})
 		}
 		held = now
-		c := a.files.Changed()
 		select {
 		case <-a.ctx.Done():
 			return
 		case <-c:
 		}
 		sleep(a.ctx, 200*time.Millisecond) // more often follows
+		c = a.files.Changed()              // before looking, so that nothing is missed
+		a.closeOld()
+		a.tellFriends()
 		a.changed()
 	}
 }
 
 // devicesChanged ends links to devices that are no longer trusted.
 func (a *App) devicesChanged() {
-	for _, l := range a.node.Links() {
-		if !a.Profile.Trusted(l.Peer) {
-			l.Close()
-		}
-	}
+	a.closeOld()
 	a.forgetRemoved()
 	a.changed()
 }
@@ -465,6 +469,7 @@ func (a *App) runTor(ctx context.Context, tr *tor.Transport) error {
 	a.mu.Unlock()
 	a.setTor(TorState{Ready: true, Percent: 100})
 	wg.Go(func() { a.keepLinked(ctx, tr, func(profile.Peer) bool { return true }) })
+	wg.Go(func() { a.keepFriends(ctx, tr) })
 	return a.node.Serve(ctx, tr.Name(), ln)
 }
 

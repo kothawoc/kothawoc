@@ -57,6 +57,13 @@ ScrollView {
         }
 
         Card {
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Note { font.bold: true; text: qsTr("Calendars and address books") }
+            Button { text: qsTr("Show them"); Accessible.name: qsTr("Show calendars and address books"); onClicked: window.collections() }
+        }
+
+        Card {
             id: battery
             property bool allowed: core.mayStayAwake()
             visible: !allowed

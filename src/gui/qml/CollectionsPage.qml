@@ -5,6 +5,7 @@ import QtQuick.Layouts
 // Calendars and address books.
 ScrollView {
     id: page
+    readonly property string title: qsTr("Calendars and address books")
     contentWidth: availableWidth
     readonly property var s: core.state
     readonly property bool inPhone: !!(s.features || {}).phone

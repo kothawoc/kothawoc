@@ -24,9 +24,15 @@ type Code struct {
 	ID     identity.ID      // of the device that shows it
 	Secret [16]byte         // used once
 	Addrs  []netip.AddrPort // on the local network; saves waiting for Tor
+	// Friend means that it is for another person, who then becomes a contact and
+	// not one of the user's own devices.
+	Friend bool
 }
 
-const prefix = "PERSONALSYNC:1:"
+const (
+	prefix       = "PERSONALSYNC:1:"
+	friendPrefix = "PERSONALSYNC:FRIEND1:"
+)
 
 var enc = base32.StdEncoding.WithPadding(base32.NoPadding)
 
@@ -39,7 +45,11 @@ func New(self identity.ID, addrs []netip.AddrPort) Code {
 
 // String only uses characters that QR codes store compactly.
 func (c Code) String() string {
-	s := prefix + strings.ToUpper(strings.TrimSuffix(c.ID.Onion(), ".onion")) + ":" + enc.EncodeToString(c.Secret[:])
+	s := prefix
+	if c.Friend {
+		s = friendPrefix
+	}
+	s += strings.ToUpper(strings.TrimSuffix(c.ID.Onion(), ".onion")) + ":" + enc.EncodeToString(c.Secret[:])
 	for _, a := range c.Addrs {
 		if b, err := a.MarshalBinary(); err == nil {
 			s += ":" + enc.EncodeToString(b)
@@ -52,7 +62,12 @@ func (c Code) String() string {
 func Parse(s string) (Code, error) {
 	var c Code
 	bad := errors.New("this is not a pairing code")
-	s, ok := strings.CutPrefix(strings.ToUpper(strings.Join(strings.Fields(s), "")), prefix)
+	s = strings.ToUpper(strings.Join(strings.Fields(s), ""))
+	s, ok := strings.CutPrefix(s, prefix)
+	if !ok {
+		s, ok = strings.CutPrefix(s, friendPrefix)
+		c.Friend = ok
+	}
 	if !ok || len(s) > 2000 {
 		if strings.HasPrefix(s, "PERSONALSYNC:") {
 			return c, errors.New("this pairing code is for a newer version")
@@ -86,6 +101,8 @@ type Info struct {
 	Name string `json:"name"`
 	// Others is how many more devices are in its group.
 	Others int `json:"others"`
+	// Card is for friends: who they are. It has not been checked.
+	Card json.RawMessage `json:"card,omitempty"`
 }
 
 // Side is one device's end.
@@ -93,6 +110,8 @@ type Side struct {
 	Self, Peer identity.ID
 	Secret     [16]byte
 	Me         Info
+	// Friend has to be the same as in the code. Both users are then always asked.
+	Friend bool
 	// Merge asks the user whether to join two groups that both have several
 	// devices. Everything is then shared between all of them. It must stop when
 	// ctx ends.
@@ -108,7 +127,7 @@ var (
 	// ErrWrongCode means that the other device does not know the secret.
 	ErrWrongCode = errors.New("the pairing code is wrong or was used before")
 	// ErrDeclined means that a user did not want to join two groups.
-	ErrDeclined = errors.New("not paired: joining the two groups was declined")
+	ErrDeclined = errors.New("not connected: it was declined")
 )
 
 type message struct {
@@ -122,7 +141,11 @@ type message struct {
 // Both have proved their keys already.
 func (s *Side) proof(who string, shows, reads identity.ID) []byte {
 	m := hmac.New(sha256.New, s.Secret[:])
-	fmt.Fprintf(m, "personalsync pairing v1 %s ", who)
+	what := "pairing"
+	if s.Friend {
+		what = "friends"
+	}
+	fmt.Fprintf(m, "personalsync %s v1 %s ", what, who)
 	m.Write(shows[:])
 	m.Write(reads[:])
 	return m.Sum(nil)
@@ -194,7 +217,7 @@ func (s *Side) meet(in *json.Decoder, want []byte) (Info, error) {
 	if m.Info == nil || !hmac.Equal(m.Proof, want) {
 		return Info{}, ErrWrongCode
 	}
-	them := Info{Name: profile.CleanName(m.Info.Name), Others: max(m.Info.Others, 0)}
+	them := Info{Name: profile.CleanName(m.Info.Name), Others: max(m.Info.Others, 0), Card: m.Info.Card}
 	if them.Name == "" {
 		them.Name = "device"
 	}
@@ -219,7 +242,7 @@ func (s *Side) agree(ctx context.Context, them Info, in *json.Decoder, out *json
 		answer <- ok
 	}()
 	mine = true
-	if them.Others > 0 && s.Me.Others > 0 {
+	if s.Friend || them.Others > 0 && s.Me.Others > 0 {
 		mine = s.Merge != nil && s.Merge(ctx, them)
 	}
 	if first {

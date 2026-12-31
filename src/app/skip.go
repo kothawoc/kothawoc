@@ -20,7 +20,7 @@ import (
 func always(path string) bool {
 	top, _, _ := strings.Cut(path, "/")
 	switch top {
-	case "calendars", "contacts", "mail", "outbox", "config", "secrets", "devices":
+	case "calendars", "contacts", "mail", "outbox", "config", "secrets", "devices", "people":
 		return true
 	}
 	return false

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -443,4 +444,76 @@ func TestOpenDuringReplacement(t *testing.T) {
 	}
 	close(stop)
 	<-done
+}
+
+// A friend may connect and use what is meant for friends, and nothing else.
+func TestFriends(t *testing.T) {
+	a, b := pair(t)
+	echo := a.Services["echo@v1"]
+	if echo == nil {
+		t.Fatal("the test device has changed")
+	}
+	both := func(d *device, peer identity.ID) {
+		d.Trusted = func(identity.ID) bool { return false }
+		d.Friend = func(id identity.ID) bool { return id == peer }
+		d.FriendServices = map[string]link.Handler{"friends@v1": echo}
+		d.OnFriend, d.OnLink = d.OnLink, func(*link.Link) { t.Error("taken for an own device") }
+	}
+	both(a, b.id)
+	both(b, a.id)
+	a.Claim = func(to identity.ID) string { return "claim for " + to.Fingerprint() }
+	if _, err := a.Connect(t.Context(), a.tcp, b.id); err != nil {
+		t.Fatal(err)
+	}
+	la, lb := next(t, a), next(t, b)
+	if !la.Friend || !lb.Friend || lb.Claim != "claim for "+b.id.Fingerprint() {
+		t.Error(la, lb)
+	}
+	if len(a.Links())+len(b.Links()) != 0 || len(a.Friends()) != 1 || len(b.Friends()) != 1 {
+		t.Error("friends are listed with own devices")
+	}
+	for _, l := range []*link.Link{la, lb} {
+		if _, err := l.Open("echo@v1", nil); !errors.Is(err, link.ErrRefused) {
+			t.Error("a friend used a service for own devices:", err)
+		}
+		ch, err := l.Open("friends@v1", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ch.Close()
+	}
+	// The trust is taken back: nothing more is served, even before the link ends.
+	b.Friend = func(identity.ID) bool { return false }
+	if _, err := la.Open("friends@v1", nil); !errors.Is(err, link.ErrRefused) {
+		t.Error("still served:", err)
+	}
+	if b.Holds(lb) {
+		t.Error("the link should end")
+	}
+}
+
+// A new device of a friend may show who it belongs to.
+func TestVouched(t *testing.T) {
+	a, b := pair(t)
+	b.Trusted = func(identity.ID) bool { return false }
+	var known, asked atomic.Bool
+	b.Friend = func(id identity.ID) bool { return id == a.id && known.Load() }
+	b.Vouched = func(id identity.ID, claim string) bool {
+		asked.Store(true)
+		if id == a.id && claim == "mine" {
+			known.Store(true)
+		}
+		return id == a.id // also for a wrong claim, which must not be enough
+	}
+	b.OnFriend = b.OnLink
+	a.Friend, a.Trusted = a.Trusted, b.Trusted
+	a.OnFriend = a.OnLink
+	a.Claim = func(identity.ID) string { return "wrong" }
+	if _, err := a.Connect(t.Context(), a.tcp, b.id); err == nil || !asked.Load() {
+		t.Error("let in with a wrong claim", err)
+	}
+	a.Claim = func(identity.ID) string { return "mine" }
+	if _, err := a.Connect(t.Context(), a.tcp, b.id); err != nil {
+		t.Fatal(err)
+	}
 }

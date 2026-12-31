@@ -121,7 +121,7 @@ func (p *Profile) createKey() error {
 	if err != nil {
 		return err
 	}
-	b, err := encodeKey(k)
+	b, err := EncodeKey(k)
 	if err != nil {
 		return err
 	}

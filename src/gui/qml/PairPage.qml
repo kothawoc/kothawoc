@@ -4,13 +4,15 @@ import QtQuick.Layouts
 
 ScrollView {
     id: page
-    readonly property string title: qsTr("Pair a device")
+    readonly property string title: withFriend ? qsTr("Connect with someone") : qsTr("Pair a device")
+    property bool friend: false // for another person, not an own device
+    readonly property bool withFriend: p.phase === "" ? friend : p.friend === true
     property bool reading: false // opened to read a code: only then use the camera
     readonly property var p: core.state.pair || ({ phase: "" })
     contentWidth: availableWidth
 
     function leave() { core.call("pair.cancel") }
-    function use(text) { window.ask("pair.read", { code: text }) }
+    function use(text) { window.ask("pair.read", { code: text, kind: page.friend ? "friend" : "" }) }
 
     ColumnLayout {
         width: page.availableWidth
@@ -22,7 +24,7 @@ ScrollView {
             Layout.fillWidth: true
             Layout.margins: 16
             spacing: 12
-            Note { Layout.fillWidth: true; text: qsTr("On the other device, choose \"Read code\" and point its camera here.") }
+            Note { Layout.fillWidth: true; text: page.withFriend ? qsTr("The other person chooses \"Read code\" under People, and points their camera here.") : qsTr("On the other device, choose \"Read code\" and point its camera here.") }
             Image {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: Math.min(page.availableWidth - 32, 400)
@@ -38,7 +40,7 @@ ScrollView {
                 visible: core.state.useTor === true && core.state.tor.ready !== true
                 text: qsTr("Tor is still connecting. Until then this only works on the same network.")
             }
-            Note { Layout.fillWidth: true; minor: true; text: qsTr("It works once, for five minutes. Whoever reads it gets access to everything, so do not send it to others.") }
+            Note { Layout.fillWidth: true; minor: true; text: page.withFriend ? qsTr("It works once, for five minutes. You are asked before anything is connected. It can also be sent as text.") : qsTr("It works once, for five minutes. Whoever reads it gets access to everything, so do not send it to others.") }
             Button { text: qsTr("Copy as text"); onClicked: core.copy(page.p.code) }
         }
 
@@ -67,11 +69,11 @@ ScrollView {
                 Layout.fillWidth: true
                 wrapMode: TextEdit.WrapAnywhere
                 inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhSensitiveData
-                placeholderText: "PERSONALSYNC:1:\u2026"
+                placeholderText: page.friend ? "PERSONALSYNC:FRIEND1:\u2026" : "PERSONALSYNC:1:\u2026"
             }
             RowLayout {
                 Button { text: qsTr("Paste"); onClicked: code.text = core.pasted() }
-                Button { text: qsTr("Pair"); highlighted: true; enabled: code.text.trim() !== ""; onClicked: page.use(code.text) }
+                Button { text: page.friend ? qsTr("Connect") : qsTr("Pair"); highlighted: true; enabled: code.text.trim() !== ""; onClicked: page.use(code.text) }
             }
         }
 
@@ -87,7 +89,7 @@ ScrollView {
 
         // Two groups.
         ColumnLayout {
-            visible: page.p.phase === "ask"
+            visible: page.p.phase === "ask" && !page.withFriend
             Layout.fillWidth: true
             Layout.margins: 16
             spacing: 16
@@ -118,6 +120,21 @@ ScrollView {
             }
         }
 
+        // Another person.
+        ColumnLayout {
+            visible: page.p.phase === "ask" && page.withFriend
+            Layout.fillWidth: true
+            Layout.margins: 16
+            spacing: 16
+            Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: qsTr("Connect with %1?").arg(page.p.device || "") }
+            Note { Layout.fillWidth: true; text: qsTr("They get your card and are added to your address book. Your devices then connect directly, which lets you talk and share. They get none of your files, calendars or contacts.") }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("Anyone can use any name. Agree only if you know that this code came from them.") }
+            RowLayout {
+                Button { Layout.fillWidth: true; text: qsTr("No"); onClicked: window.ask("pair.answer", { yes: false }) }
+                Button { Layout.fillWidth: true; highlighted: true; text: qsTr("Connect"); onClicked: window.ask("pair.answer", { yes: true }) }
+            }
+        }
+
         // The end.
         ColumnLayout {
             visible: page.p.phase === "done" || page.p.phase === "failed"
@@ -128,7 +145,7 @@ ScrollView {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 textFormat: Text.PlainText
-                text: page.p.phase === "done" ? qsTr("Paired with %1. Your files are being synced.").arg(page.p.device) : qsTr("Not paired: %1").arg(page.p.text || "")
+                text: page.p.phase !== "done" ? (page.withFriend ? qsTr("Not connected: %1") : qsTr("Not paired: %1")).arg(page.p.text || "") : (page.withFriend ? qsTr("Connected with %1.") : qsTr("Paired with %1. Your files are being synced.")).arg(page.p.device)
             }
             Button { Layout.alignment: Qt.AlignHCenter; text: qsTr("Close"); onClicked: window.back() }
         }

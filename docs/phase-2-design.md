@@ -334,7 +334,7 @@ One file for each post, and an index that can be rebuilt, as for mail. If encryp
 | 8 | Direct mail | |
 | 9 | Markdown | |
 
-Phase 1 profiles are converted at the first start of step 1. Devices with the old version should be updated at the same time.
+Steps 1 and 2 are built (2026-12-31) and tested with simulated people, but not yet over Tor. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
 
 ## 13. Still to settle while building
 

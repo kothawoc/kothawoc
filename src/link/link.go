@@ -4,6 +4,7 @@
 package link
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -61,14 +62,28 @@ const (
 // Node is this device's end of all its links. Set the fields before use.
 type Node struct {
 	Signer gossh.Signer
-	// Trusted decides who may connect, in either direction.
+	// Trusted says which are the user's own devices. They may connect, in either
+	// direction, and use Services.
 	Trusted func(identity.ID) bool
 	// Services maps a name such as "ping@v1" to its handler. Anything else is
 	// refused.
 	Services map[string]Handler
-	// OnLink, if set, is called in its own goroutine for each new link.
-	OnLink func(*Link)
-	Log    *slog.Logger
+	// Friend says which devices belong to other people whom the user trusts. They
+	// may connect as well, but use nothing except FriendServices. nil means none.
+	Friend         func(identity.ID) bool
+	FriendServices map[string]Handler
+	// Vouched, if set, is asked about a device that wants to connect and is not
+	// known. claim is what it says about itself; see Claim. If it returns true,
+	// Trusted or Friend must know the device from then on.
+	Vouched func(id identity.ID, claim string) bool
+	// Claim, if set, is what this device says about itself when it connects to
+	// that of a friend.
+	Claim func(to identity.ID) string
+	// OnLink, if set, is called in its own goroutine for each new link to an own
+	// device, and OnFriend for one to that of a friend.
+	OnLink   func(*Link)
+	OnFriend func(*Link)
+	Log      *slog.Logger
 	// Keepalive is how often to check that the other device is there. A link
 	// that misses one for twice as long is closed. Default 30 seconds.
 	Keepalive time.Duration
@@ -90,7 +105,11 @@ type linkKey struct {
 // Link is a live connection to a trusted device.
 type Link struct {
 	Peer identity.ID
-	Via  string // transport name
+	// Friend means that it is not one of the user's own.
+	Friend bool
+	// Claim is what the other device said about itself, if it connected.
+	Claim string
+	Via   string // transport name
 	// Outgoing records who dialled. It only matters for removing duplicates.
 	Outgoing bool
 
@@ -126,15 +145,38 @@ func (n *Node) log() *slog.Logger {
 	return n.Log
 }
 
-// Links returns the current links.
-func (n *Node) Links() []*Link {
+// Links returns the current links to the user's own devices.
+func (n *Node) Links() []*Link { return n.pick(func(l *Link) bool { return !l.Friend }) }
+
+// Friends returns the current links to devices of other people.
+func (n *Node) Friends() []*Link { return n.pick(func(l *Link) bool { return l.Friend }) }
+
+func (n *Node) pick(want func(*Link) bool) []*Link {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	out := make([]*Link, 0, len(n.links))
 	for _, l := range n.links {
-		out = append(out, l)
+		if want(l) {
+			out = append(out, l)
+		}
 	}
 	return out
+}
+
+func every(*Link) bool { return true }
+
+func (n *Node) friend(id identity.ID) bool {
+	return !n.Trusted(id) && n.Friend != nil && n.Friend(id)
+}
+
+func (n *Node) known(id identity.ID) bool { return n.Trusted(id) || n.friend(id) }
+
+// Holds reports whether the link is still allowed to be what it is.
+func (n *Node) Holds(l *Link) bool {
+	if l.Friend {
+		return n.friend(l.Peer)
+	}
+	return n.Trusted(l.Peer)
 }
 
 // replaceTime is how long Open waits for a link that replaces one that has just
@@ -180,7 +222,7 @@ func (n *Node) Best(peer identity.ID) *Link {
 
 func (n *Node) byPreference(peer identity.ID) []*Link {
 	var direct, viaTor []*Link
-	for _, l := range n.Links() {
+	for _, l := range n.pick(every) {
 		switch {
 		case l.Peer != peer:
 		case l.Via == "tor":
@@ -204,7 +246,7 @@ func (n *Node) Close() {
 	n.mu.Lock()
 	n.closed = true
 	n.mu.Unlock()
-	for _, l := range n.Links() {
+	for _, l := range n.pick(every) {
 		l.Close()
 	}
 }
@@ -240,8 +282,11 @@ func (n *Node) add(l *Link) error {
 	n.mu.Unlock()
 
 	go n.watch(key, l)
-	if n.OnLink != nil {
-		go n.OnLink(l)
+	if on := n.OnLink; on != nil && !l.Friend {
+		go on(l)
+	}
+	if on := n.OnFriend; on != nil && l.Friend {
+		go on(l)
 	}
 	return nil
 }
@@ -284,7 +329,14 @@ func (n *Node) watch(key linkKey, l *Link) {
 
 // serve answers one request for a service.
 func (n *Node) serve(l *Link, nc gossh.NewChannel) {
-	h := n.Services[nc.ChannelType()]
+	var h Handler
+	switch {
+	case !n.Holds(l): // no longer trusted; the link is about to end
+	case l.Friend:
+		h = n.FriendServices[nc.ChannelType()]
+	default:
+		h = n.Services[nc.ChannelType()]
+	}
 	if h == nil {
 		nc.Reject(gossh.UnknownChannelType, "unknown service")
 		return
@@ -300,7 +352,7 @@ func (n *Node) serve(l *Link, nc gossh.NewChannel) {
 
 // Connect dials a trusted device and links to it.
 func (n *Node) Connect(ctx context.Context, t Transport, peer identity.ID) (*Link, error) {
-	if !n.Trusted(peer) {
+	if !n.known(peer) {
 		return nil, errors.New("not a trusted device")
 	}
 	nc, err := t.Dial(ctx, peer)
@@ -315,11 +367,16 @@ func (n *Node) Connect(ctx context.Context, t Transport, peer identity.ID) (*Lin
 		return nil, errors.Join(ctx.Err(), err)
 	}
 
-	conn, chans, reqs, err := gossh.NewClientConn(nc, t.Name(), n.clientConfig(peer))
+	conf, friend := n.clientConfig(peer), n.friend(peer)
+	if friend && n.Claim != nil {
+		// The other side sees this only after proving that it is that device.
+		conf.User = cmp.Or(n.Claim(peer), conf.User)
+	}
+	conn, chans, reqs, err := gossh.NewClientConn(nc, t.Name(), conf)
 	if err != nil {
 		return fail(err)
 	}
-	l := &Link{Peer: peer, Via: t.Name(), Outgoing: true, conn: conn, done: make(chan struct{})}
+	l := &Link{Peer: peer, Friend: friend, Via: t.Name(), Outgoing: true, conn: conn, done: make(chan struct{})}
 	go func() {
 		for r := range reqs {
 			r.Reply(r.Type == keepaliveRequest, nil)
@@ -429,7 +486,7 @@ func (n *Node) clientConfig(peer identity.ID) *gossh.ClientConfig {
 // Serve accepts links from trusted devices until ctx ends or ln fails. It
 // closes the links it accepted when it returns.
 func (n *Node) Serve(ctx context.Context, via string, ln net.Listener) error {
-	srv := n.server(via, handshakeTimeout, func(id identity.ID) bool { return n.Trusted(id) || n.guests() != nil })
+	srv := n.server(via, handshakeTimeout, n.admit)
 	stop := context.AfterFunc(ctx, func() {
 		// If srv.Serve has not started yet, srv.Close has no effect on it.
 		ln.Close()
@@ -444,10 +501,15 @@ func (n *Node) Serve(ctx context.Context, via string, ln net.Listener) error {
 	return err
 }
 
+// admit decides whether to talk to a device at all.
+func (n *Node) admit(id identity.ID, claim string) bool {
+	return n.known(id) || n.Vouched != nil && n.Vouched(id, claim) && n.known(id) || n.guests() != nil
+}
+
 // ServeOne accepts links from one trusted device only, until ln is closed.
 // Unlike with Serve, links stay up after it returns.
 func (n *Node) ServeOne(via string, ln net.Listener, peer identity.ID, handshake time.Duration) {
-	srv := n.server(via, handshake, func(id identity.ID) bool { return id == peer && n.Trusted(id) })
+	srv := n.server(via, handshake, func(id identity.ID, _ string) bool { return id == peer && n.known(id) })
 	for {
 		c, err := ln.Accept()
 		if err != nil {
@@ -459,7 +521,7 @@ func (n *Node) ServeOne(via string, ln net.Listener, peer identity.ID, handshake
 
 // ServeGuests is like ServeOne, for all trusted devices and guests.
 func (n *Node) ServeGuests(via string, ln net.Listener, handshake time.Duration) {
-	srv := n.server(via, handshake, func(id identity.ID) bool { return n.Trusted(id) || n.guests() != nil })
+	srv := n.server(via, handshake, n.admit)
 	for {
 		c, err := ln.Accept()
 		if err != nil {
@@ -470,7 +532,7 @@ func (n *Node) ServeGuests(via string, ln net.Listener, handshake time.Duration)
 }
 
 // server sets up the accepting side of the SSH protocol.
-func (n *Node) server(via string, handshake time.Duration, allowed func(identity.ID) bool) *ssh.Server {
+func (n *Node) server(via string, handshake time.Duration, allowed func(id identity.ID, claim string) bool) *ssh.Server {
 	type linkContextKey struct{}
 	type connContextKey struct{}
 	return &ssh.Server{
@@ -478,10 +540,10 @@ func (n *Node) server(via string, handshake time.Duration, allowed func(identity
 		HandshakeTimeout: handshake,
 		PublicKeyHandler: func(c ssh.Context, k ssh.PublicKey) bool {
 			id, err := identity.FromSSH(k)
-			if err != nil || !allowed(id) {
+			if err != nil || !allowed(id, c.User()) {
 				return false
 			}
-			if nc, ok := c.Value(connContextKey{}).(net.Conn); ok && !n.Trusted(id) {
+			if nc, ok := c.Value(connContextKey{}).(net.Conn); ok && !n.known(id) {
 				time.AfterFunc(guestTimeout, func() {
 					if c.Value(linkContextKey{}) == nil {
 						nc.Close()
@@ -513,10 +575,10 @@ func (n *Node) server(via string, handshake time.Duration, allowed func(identity
 				if err != nil {
 					return false, nil
 				}
-				if !n.Trusted(id) {
+				if !n.known(id) {
 					return false, nil // a guest
 				}
-				l := &Link{Peer: id, Via: via, conn: conn, done: make(chan struct{})}
+				l := &Link{Peer: id, Friend: n.friend(id), Claim: c.User(), Via: via, conn: conn, done: make(chan struct{})}
 				if n.add(l) != nil {
 					return false, nil
 				}
@@ -546,7 +608,7 @@ func (n *Node) server(via string, handshake time.Duration, allowed func(identity
 				go gossh.DiscardRequests(reqs)
 				g(id, ch)
 				ch.Close()
-				if !n.Trusted(id) {
+				if !n.known(id) {
 					conn.Close()
 				}
 			},

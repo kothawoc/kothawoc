@@ -39,6 +39,7 @@ type PairState struct {
 	Expires time.Time `json:"expires,omitzero"`
 	Device  string    `json:"device,omitempty"` // the other one
 	Others  int       `json:"others,omitempty"` // devices in its group
+	Friend  bool      `json:"friend,omitempty"` // it is about another person, whose name Device has
 	Text    string    `json:"text,omitempty"`   // progress, or what went wrong
 }
 
@@ -94,7 +95,10 @@ func (a *App) AnswerPairing(merge bool) error {
 	return nil
 }
 
-func (a *App) side(id int, peer identity.ID, secret [16]byte) (*pairing.Side, error) {
+func (a *App) side(id int, peer identity.ID, code pairing.Code) (*pairing.Side, error) {
+	if code.Friend {
+		return a.friendSide(id, peer, code.Secret)
+	}
 	peers, err := a.Profile.Peers()
 	if err != nil {
 		return nil, err
@@ -106,47 +110,55 @@ func (a *App) side(id int, peer identity.ID, secret [16]byte) (*pairing.Side, er
 		}
 	}
 	return &pairing.Side{
-		Self: a.Profile.ID, Peer: peer, Secret: secret,
-		Me: pairing.Info{Name: a.Profile.Name(), Others: others},
-		Merge: func(ctx context.Context, them pairing.Info) bool {
-			answer := make(chan bool, 1)
-			if !a.setPair(id, func(s *pairState) {
-				s.PairState = PairState{Phase: "ask", Device: them.Name, Others: them.Others}
-				s.answer = answer
-			}) {
-				return false
-			}
-			ctx, cancel := context.WithTimeout(ctx, askLasts)
-			defer cancel()
-			ok := false
-			select {
-			case ok = <-answer:
-			case <-ctx.Done():
-			}
-			a.setPair(id, func(s *pairState) {
-				s.PairState = PairState{Phase: "join", Device: them.Name, Text: "Waiting for the answer on " + them.Name}
-			})
-			return ok
-		},
+		Self: a.Profile.ID, Peer: peer, Secret: code.Secret,
+		Me:    pairing.Info{Name: a.Profile.Name(), Others: others},
+		Merge: a.askPair(id, false),
 		Trust: func(them pairing.Info) error { return a.group.Add(peer, them.Name) },
 	}, nil
+}
+
+// askPair asks the user whether to go on.
+func (a *App) askPair(id int, friend bool) func(context.Context, pairing.Info) bool {
+	return func(ctx context.Context, them pairing.Info) bool {
+		answer := make(chan bool, 1)
+		if !a.setPair(id, func(s *pairState) {
+			s.PairState = PairState{Phase: "ask", Device: them.Name, Others: them.Others, Friend: friend}
+			s.answer = answer
+		}) {
+			return false
+		}
+		ctx, cancel := context.WithTimeout(ctx, askLasts)
+		defer cancel()
+		ok := false
+		select {
+		case ok = <-answer:
+		case <-ctx.Done():
+		}
+		a.setPair(id, func(s *pairState) {
+			s.PairState = PairState{Phase: "join", Device: them.Name, Text: "Waiting for the answer on " + them.Name, Friend: friend}
+		})
+		return ok
+	}
 }
 
 func (a *App) paired(id int, them pairing.Info, err error) {
 	a.setPair(id, func(s *pairState) {
 		if err == nil {
-			s.PairState = PairState{Phase: "done", Device: them.Name}
+			s.PairState = PairState{Phase: "done", Device: them.Name, Friend: s.Friend}
 		} else {
 			a.log.Info("not paired", "err", err)
-			s.PairState = PairState{Phase: "failed", Device: them.Name, Text: err.Error()}
+			s.PairState = PairState{Phase: "failed", Device: them.Name, Text: err.Error(), Friend: s.Friend}
 		}
 		s.cancel()
 	})
 }
 
 // ShowCode starts pairing mode. For five minutes, or until it was used, a
-// device that knows the code can pair.
-func (a *App) ShowCode() error {
+// device that knows the code can pair. With friend it is for another person.
+func (a *App) ShowCode(friend bool) error {
+	if friend && !a.group.Certified() {
+		return errNoCard
+	}
 	offer, stopLAN := []netip.AddrPort(nil), func() {}
 	if a.on("lan") {
 		offer, stopLAN = a.lan.Invite(a.ctx)
@@ -156,13 +168,14 @@ func (a *App) ShowCode() error {
 		offer = offer[:min(len(offer), 4)]
 	}
 	code := pairing.New(a.Profile.ID, offer)
+	code.Friend = friend
 	png, err := qrcode.Encode(code.String(), qrcode.Medium, -6)
 	if err != nil {
 		stopLAN()
 		return err
 	}
 	ctx, id := a.begin(codeLasts, PairState{
-		Phase: "show", Code: code.String(), Expires: time.Now().Add(codeLasts).Round(time.Second),
+		Phase: "show", Friend: friend, Code: code.String(), Expires: time.Now().Add(codeLasts).Round(time.Second),
 		QR: "data:image/png;base64," + base64.StdEncoding.EncodeToString(png),
 	})
 	var mu sync.Mutex // one device at a time
@@ -173,7 +186,7 @@ func (a *App) ShowCode() error {
 		if used || ctx.Err() != nil {
 			return
 		}
-		side, err := a.side(id, peer, code.Secret)
+		side, err := a.side(id, peer, code)
 		if err != nil {
 			a.log.Error("cannot pair", "err", err)
 			return
@@ -212,7 +225,7 @@ func (a *App) ShowCode() error {
 		switch {
 		case current && phase == "show" && a.ctx.Err() == nil:
 			a.setPair(id, func(s *pairState) {
-				s.PairState = PairState{Phase: "failed", Text: "The code was not used in time."}
+				s.PairState = PairState{Phase: "failed", Text: "The code was not used in time.", Friend: s.Friend}
 			})
 		case current && phase == "done":
 			sleep(a.ctx, lanStays)
@@ -221,11 +234,20 @@ func (a *App) ShowCode() error {
 	return nil
 }
 
-// ReadCode pairs with the device that shows a code.
-func (a *App) ReadCode(text string) error {
+// ReadCode pairs with the device that shows a code. friend says which kind the
+// user expects: mixing them up would give a friend everything.
+func (a *App) ReadCode(text string, friend bool) error {
 	code, err := pairing.Parse(text)
 	if err != nil {
 		return err
+	}
+	switch {
+	case code.Friend && !friend:
+		return errors.New("this code is of another person. Read it under People")
+	case friend && !code.Friend:
+		return errors.New("this code is for adding a device of one's own. Your friend has to show the one under People")
+	case friend && !a.group.Certified():
+		return errNoCard
 	}
 	if code.ID == a.Profile.ID {
 		return errors.New("this is the code of this device; read it with the other one")
@@ -233,7 +255,7 @@ func (a *App) ReadCode(text string) error {
 	if !a.on("tor") && (!a.on("lan") || len(code.Addrs) == 0) {
 		return errors.New("there is no way to reach the other device while Tor is off")
 	}
-	ctx, id := a.begin(joinLasts, PairState{Phase: "join", Text: "Connecting"})
+	ctx, id := a.begin(joinLasts, PairState{Phase: "join", Text: "Connecting", Friend: friend})
 	a.wg.Go(func() {
 		ch, direct, err := a.visit(ctx, id, code)
 		if err != nil {
@@ -241,7 +263,7 @@ func (a *App) ReadCode(text string) error {
 			return
 		}
 		defer ch.Close()
-		side, err := a.side(id, code.ID, code.Secret)
+		side, err := a.side(id, code.ID, code)
 		if err != nil {
 			a.paired(id, pairing.Info{}, err)
 			return

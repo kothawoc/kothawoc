@@ -40,7 +40,7 @@ func StartOver(where Place) (aside string, err error) {
 		names = []string{plain.Index, plain.Folder}
 	} else {
 		// The records and lists of the old device, and what is encrypted.
-		for _, d := range []string{".sync", "devices", "secrets", filepath.Join(".conflicts", "secrets"), filepath.Join(".conflicts", "devices")} {
+		for _, d := range []string{".sync", "devices", "people", "secrets", filepath.Join(".conflicts", "secrets"), filepath.Join(".conflicts", "devices"), filepath.Join(".conflicts", "people")} {
 			names = append(names, filepath.Join(plain.Folder, d))
 		}
 	}

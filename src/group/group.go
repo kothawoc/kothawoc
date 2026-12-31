@@ -17,9 +17,11 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"personalsync/identity"
+	"personalsync/people"
 	"personalsync/profile"
 	"personalsync/store"
 )
@@ -76,6 +78,11 @@ type Group struct {
 	Log     *slog.Logger
 	// Changed, if set, is called after devices were added or removed.
 	Changed func()
+	// People has the statements of the user's identity; see identity.go. Without
+	// it there is no identity.
+	People *people.Directory
+
+	pinning sync.Mutex
 }
 
 // each device has a file of its own for each statement, so they never clash.
@@ -182,6 +189,8 @@ func (g *Group) Add(id identity.ID, called string) error {
 	}
 	// If this fails the devices are paired, only the others do not know yet.
 	err = g.say(Statement{Device: id, Name: profile.CleanName(called), Time: now(g.latest()[id])})
+	// Only a device with the identity key can do this. Elsewhere it is a request to one.
+	err = errors.Join(err, g.certify(id, false))
 	if err := errors.Join(err, g.vouch()); err != nil {
 		g.Log.Error("cannot introduce the new device to the others", "err", err)
 	}
@@ -198,11 +207,17 @@ func (g *Group) Remove(id identity.ID) error {
 	if !g.Profile.Trusted(id) {
 		return errors.New("not a trusted device")
 	}
+	if _, ok := g.Person(); ok && !g.HasKey() {
+		return ErrNoKey
+	}
 	// Those it introduced would otherwise not be known to later ones.
 	if err := g.vouch(); err != nil {
 		return err
 	}
 	if err := g.say(Statement{Device: id, Removed: true, Time: now(g.latest()[id])}); err != nil {
+		return err
+	}
+	if err := g.certify(id, true); err != nil {
 		return err
 	}
 	if err := g.Profile.Untrust(id); err != nil {
@@ -219,13 +234,24 @@ func (g *Group) changed() {
 }
 
 // Removed reports whether the group has removed this device.
-func (g *Group) Removed() bool { return g.latest()[g.Profile.ID].Removed }
+func (g *Group) Removed() bool { return g.Gone(g.Profile.ID) }
 
 // Gone reports whether the group has removed a device.
-func (g *Group) Gone(id identity.ID) bool { return g.latest()[id].Removed }
+func (g *Group) Gone(id identity.ID) bool {
+	if me, ok := g.me(); ok {
+		return me.Statements[id].Removed
+	}
+	return g.latest()[id].Removed
+}
 
 // Apply does what statements by others say.
 func (g *Group) Apply() error {
+	if err := g.adopt(); err != nil {
+		return err
+	}
+	if me, ok := g.me(); ok {
+		return g.applyIdentity(me)
+	}
 	any := false
 	defer func() {
 		if any {
@@ -288,6 +314,9 @@ func (g *Group) Run(ctx context.Context) {
 			if err := g.Apply(); err != nil && !errors.Is(err, fs.ErrNotExist) {
 				g.Log.Error("cannot update the trusted devices", "err", err)
 			}
+			if err := g.keepCard(); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				g.Log.Error("cannot update the user's own card", "err", err)
+			}
 			seen = now
 		}
 		select {
@@ -305,7 +334,14 @@ func (g *Group) Run(ctx context.Context) {
 
 func (g *Group) state() string {
 	var b strings.Builder
-	for _, r := range g.Files.List(dir) {
+	list := g.Files.List(dir)
+	if g.People != nil {
+		list = append(list, g.Files.List(people.Dir)...)
+		if r, ok := g.Files.Stat(CardPath); ok {
+			list = append(list, r)
+		}
+	}
+	for _, r := range list {
 		fmt.Fprintf(&b, "%s %x\n", r.Path, r.Hash)
 	}
 	return b.String()

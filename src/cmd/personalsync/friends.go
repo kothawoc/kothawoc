@@ -1,0 +1,178 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"slices"
+	"strings"
+
+	"personalsync/app"
+	"personalsync/profile"
+)
+
+func parseOnOff(s string) (bool, error) {
+	if s != "on" && s != "off" {
+		return false, errors.New("say on or off")
+	}
+	return s == "on", nil
+}
+
+// myself is the command "me".
+func myself(p *profile.Profile, args []string) error {
+	do := func(r app.Request) error { return app.Ask(p, r, nil) }
+	if len(args) == 0 {
+		var s app.State
+		if err := app.Ask(p, app.Request{Do: "state"}, &s); err != nil {
+			return err
+		}
+		if s.Me.ID == "" {
+			fmt.Println("You have no card yet. Make one with: personalsync me create NAME")
+			return nil
+		}
+		fmt.Printf("%s\n%s\nothers also see: %s\ndevices, in the order in which others try them (* can add and remove devices):\n", s.Me.Name, s.Me.ID, strings.Join(append([]string{"name", "devices"}, s.Me.Fields...), " "))
+		for _, d := range s.Me.Devices {
+			mark := " "
+			if d.HasKey {
+				mark = "*"
+			}
+			fmt.Printf("  %s %s\n", mark, d.Name)
+		}
+		if !s.Me.Confirmed {
+			fmt.Println("This device has not been confirmed as yours. Do that on one with a *.")
+		}
+		for _, r := range s.Me.Requests {
+			what := "add"
+			if r.Remove {
+				what = "remove"
+			}
+			fmt.Printf("%s asks to %s %q: personalsync me confirm|refuse %q\n", r.By, what, r.Name, r.Name)
+		}
+		return nil
+	}
+	cmd, args := args[0], args[1:]
+	switch cmd {
+	case "create", "rename":
+		return do(app.Request{Do: "me." + cmd, Name: strings.Join(args, " ")})
+	case "fields":
+		r := app.Request{Do: "me.fields", List: []string{}}
+		for _, f := range args {
+			r.List = append(r.List, strings.ToUpper(f))
+		}
+		return do(r)
+	case "order":
+		r := app.Request{Do: "me.order"}
+		for _, n := range args {
+			id, err := deviceNamed(p, n)
+			if err != nil {
+				return err
+			}
+			r.List = append(r.List, id.Onion())
+		}
+		return do(r)
+	case "confirm", "refuse":
+		var s app.State
+		if err := app.Ask(p, app.Request{Do: "state"}, &s); err != nil {
+			return err
+		}
+		name := strings.Join(args, " ")
+		i := slices.IndexFunc(s.Me.Requests, func(r app.KeyRequest) bool { return r.Name == name })
+		if i < 0 {
+			return fmt.Errorf("there is no question about %q", name)
+		}
+		return do(app.Request{Do: "me.answer", ID: s.Me.Requests[i].ID, Yes: cmd == "confirm"})
+	case "key":
+		if len(args) != 2 {
+			return errors.New("usage: me key DEVICE on|off")
+		}
+		id, err := deviceNamed(p, args[0])
+		if err != nil {
+			return err
+		}
+		yes, err := parseOnOff(args[1])
+		if err != nil {
+			return err
+		}
+		return do(app.Request{Do: "me.key", ID: id.Onion(), Yes: yes})
+	case "backup":
+		var out map[string]string
+		if err := app.Ask(p, app.Request{Do: "me.backup"}, &out); err != nil {
+			return err
+		}
+		fmt.Println(out["code"])
+		return nil
+	case "restore":
+		return do(app.Request{Do: "me.restore", Code: strings.Join(args, "")})
+	case "leave":
+		return do(app.Request{Do: "me.leave"})
+	case "card":
+		var out map[string]string
+		if err := app.Ask(p, app.Request{Do: "me.card"}, &out); err != nil {
+			return err
+		}
+		fmt.Print(out["text"])
+		return nil
+	}
+	return fmt.Errorf("unknown: me %s", cmd)
+}
+
+func friendNamed(p *profile.Profile, name string) (app.Friend, error) {
+	var s app.State
+	if err := app.Ask(p, app.Request{Do: "state"}, &s); err != nil {
+		return app.Friend{}, err
+	}
+	var found []app.Friend
+	for _, f := range s.People {
+		if f.Name == name || f.ID == name {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 {
+		return app.Friend{}, fmt.Errorf("%d people are named %q; see: personalsync friend", len(found), name)
+	}
+	return found[0], nil
+}
+
+// friend is about other people.
+func friend(p *profile.Profile, args []string) error {
+	if len(args) == 0 {
+		var s app.State
+		if err := app.Ask(p, app.Request{Do: "state"}, &s); err != nil {
+			return err
+		}
+		for _, f := range s.People {
+			how := "in the address book only"
+			switch {
+			case f.Linked:
+				how = "connected"
+			case f.Trusted && f.Met:
+				how = "not online"
+			case f.Trusted:
+				how = "waiting until they add you too"
+			}
+			fmt.Printf("%s\t%s\t%s\n", f.Name, how, f.ID)
+		}
+		return nil
+	}
+	cmd, args := args[0], args[1:]
+	switch cmd {
+	case "code":
+		return pairAs(p, args, "friend")
+	case "add":
+		if len(args) != 1 {
+			return errors.New("usage: friend add FILE")
+		}
+		b, err := os.ReadFile(args[0])
+		if err != nil {
+			return err
+		}
+		return app.Ask(p, app.Request{Do: "person.add", Text: string(b)}, nil)
+	case "connect", "disconnect":
+		f, err := friendNamed(p, strings.Join(args, " "))
+		if err != nil {
+			return err
+		}
+		return app.Ask(p, app.Request{Do: "person.trust", ID: f.ID, Yes: cmd == "connect"}, nil)
+	}
+	return fmt.Errorf("unknown: friend %s", cmd)
+}

@@ -1,0 +1,101 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+// The user, and those who may connect.
+ScrollView {
+    id: page
+    contentWidth: availableWidth
+    readonly property var me: core.state.me || ({ id: "", name: "", devices: [], requests: [], fields: [] })
+    readonly property var people: core.state.people || []
+
+    function how(f) {
+        if (f.linked)
+            return qsTr("Connected")
+        if (!f.trusted)
+            return qsTr("In the address book, not connected directly")
+        return f.met ? qsTr("Not online") : qsTr("Waiting until they add you too")
+    }
+
+    ColumnLayout {
+        width: page.availableWidth
+        spacing: 12
+
+        Card {
+            visible: page.me.id === ""
+            Layout.margins: 12
+            Layout.bottomMargin: 0
+            Note { Layout.fillWidth: true; font.bold: true; text: qsTr("Connect with other people") }
+            Note { Layout.fillWidth: true; text: qsTr("Make a card for yourself first. Others know you by it, on all your devices. They see this name:") }
+            TextField { id: name; Layout.fillWidth: true; maximumLength: 40; placeholderText: qsTr("Your name"); Accessible.name: placeholderText; onAccepted: make.clicked() }
+            Button { id: make; text: qsTr("Make my card"); enabled: name.text.trim() !== ""; onClicked: window.ask("me.create", { name: name.text }) }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("If one of your other devices has a card already, connect this one with it instead, under Devices.") }
+        }
+
+        Repeater {
+            model: page.me.requests
+            Card {
+                id: question
+                required property var modelData
+                Layout.leftMargin: 12
+                Layout.rightMargin: 12
+                Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: (question.modelData.remove ? qsTr("Remove \"%1\" from your devices?") : qsTr("Is \"%1\" your device?")).arg(question.modelData.name) }
+                Note { Layout.fillWidth: true; minor: true; textFormat: Text.PlainText; text: question.modelData.remove ? qsTr("%1 asks for that.").arg(question.modelData.by) : qsTr("%1 was connected with it. If you agree, it gets everything that your devices share.").arg(question.modelData.by) }
+                RowLayout {
+                    Button { text: qsTr("No"); onClicked: window.ask("me.answer", { id: question.modelData.id }) }
+                    Button { text: qsTr("Yes"); onClicked: window.ask("me.answer", { id: question.modelData.id, yes: true }) }
+                }
+            }
+        }
+
+        Card {
+            visible: page.me.id !== ""
+            Layout.margins: 12
+            Layout.bottomMargin: 0
+            RowLayout {
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: page.me.name }
+                    Note { Layout.fillWidth: true; minor: true; text: page.me.confirmed ? (page.me.devices.length === 1 ? qsTr("You, on this device") : qsTr("You, on %1 devices").arg(page.me.devices.length)) : qsTr("This device still has to be confirmed on another one of yours") }
+                }
+                ToolButton { text: "\u22ee"; Accessible.name: qsTr("My card"); onClicked: window.myCard() }
+            }
+        }
+
+        Note {
+            Layout.fillWidth: true
+            Layout.margins: 24
+            horizontalAlignment: Text.AlignHCenter
+            visible: page.me.id !== "" && page.people.length === 0
+            text: qsTr("Nobody else yet.\n\nShow your code to a friend who has this app, or read theirs. Both of you are asked before anything is connected.")
+        }
+
+        Repeater {
+            model: page.people
+            Card {
+                id: card
+                required property var modelData
+                Layout.leftMargin: 12
+                Layout.rightMargin: 12
+                RowLayout {
+                    Rectangle { implicitWidth: 12; implicitHeight: 12; radius: 6; color: card.modelData.linked ? "#2e9e6b" : "#999999" }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: card.modelData.name }
+                        Note { Layout.fillWidth: true; minor: true; text: page.how(card.modelData) }
+                    }
+                    ToolButton { text: "\u22ee"; Accessible.name: qsTr("More about %1").arg(card.modelData.name); onClicked: window.person(card.modelData) }
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.margins: 12
+            visible: page.me.confirmed === true
+            Button { Layout.fillWidth: true; text: qsTr("Show code"); onClicked: window.pair("show", true) }
+            Button { Layout.fillWidth: true; text: qsTr("Read code"); onClicked: window.pair("read", true) }
+        }
+    }
+}

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"personalsync/identity"
+	"personalsync/people"
 	"personalsync/profile"
 	"personalsync/store"
 )
@@ -27,7 +28,7 @@ func newDev(t *testing.T, name string) *dev {
 	s, err := store.Open(p.Dir, p.ID, store.Options{})
 	ok(t, err)
 	t.Cleanup(func() { s.Close() })
-	return &dev{&Group{Files: s, Profile: p, Log: slog.New(slog.DiscardHandler)}, t}
+	return &dev{&Group{Files: s, Profile: p, Log: slog.New(slog.DiscardHandler), People: &people.Directory{Files: s}}, t}
 }
 
 func ok(t *testing.T, err error) {
@@ -45,8 +46,8 @@ func pair(a, b *dev) {
 	ok(a.t, b.Add(a.id(), a.Profile.Name()))
 }
 
-// sync copies statements between devices that trust each other, until all is quiet.
-func sync(t *testing.T, devs ...*dev) {
+// exchange copies statements between devices that trust each other, until all is quiet.
+func exchange(t *testing.T, devs ...*dev) {
 	t.Helper()
 	for range 6 {
 		for _, a := range devs {
@@ -89,11 +90,11 @@ func TestIntroductions(t *testing.T) {
 	desk, phone, pi, lap := newDev(t, "desk"), newDev(t, "phone"), newDev(t, "pi"), newDev(t, "laptop")
 	pair(desk, phone)
 	pair(desk, pi)
-	sync(t, desk, phone, pi)
+	exchange(t, desk, phone, pi)
 	pair(phone, lap) // while the pi is off
-	sync(t, desk, phone, lap)
-	sync(t, desk, pi) // from the desktop
-	sync(t, desk, phone, pi, lap)
+	exchange(t, desk, phone, lap)
+	exchange(t, desk, pi) // from the desktop
+	exchange(t, desk, phone, pi, lap)
 	expect(t, desk, "laptop phone pi")
 	expect(t, phone, "desk laptop pi")
 	expect(t, pi, "desk laptop phone")
@@ -101,26 +102,26 @@ func TestIntroductions(t *testing.T) {
 
 	// Lost phone. It introduced the laptop, which stays.
 	ok(t, desk.Remove(phone.id()))
-	sync(t, desk, pi, lap)
+	exchange(t, desk, pi, lap)
 	expect(t, pi, "desk laptop")
 	expect(t, lap, "desk pi")
 	// Nor does it get back in by itself, or by someone it introduces.
 	ok(t, phone.say(Statement{Device: phone.id(), Name: "phone", Time: time.Now().Add(time.Hour)}))
 	evil := newDev(t, "evil")
 	pair(phone, evil)
-	sync(t, desk, phone, pi, lap, evil)
+	exchange(t, desk, phone, pi, lap, evil)
 	expect(t, desk, "laptop pi")
 	expect(t, pi, "desk laptop")
 	newer := newDev(t, "new") // only sees statements of trusted devices
 	pair(pi, newer)
-	sync(t, desk, pi, lap, newer)
+	exchange(t, desk, pi, lap, newer)
 	expect(t, newer, "desk laptop pi")
 	expect(t, desk, "laptop new pi")
 
 	// Paired again on purpose. This joins the two groups, so evil comes along.
 	// Both users are asked about that when pairing.
 	pair(lap, phone)
-	sync(t, desk, pi, lap, newer, phone)
+	exchange(t, desk, pi, lap, newer, phone)
 	expect(t, desk, "evil laptop new phone pi")
 	if phone.Removed() {
 		t.Error("still counts as removed")
@@ -133,13 +134,13 @@ func TestRemovalIsNotOutranked(t *testing.T) {
 	desk, phone, lap, pi := newDev(t, "desk"), newDev(t, "phone"), newDev(t, "laptop"), newDev(t, "pi")
 	pair(desk, phone)
 	pair(desk, lap)
-	sync(t, desk, phone, lap)
+	exchange(t, desk, phone, lap)
 	ok(t, desk.Remove(phone.id())) // the laptop is off
 	time.Sleep(5 * time.Millisecond)
 	pair(lap, pi)
-	sync(t, lap, pi)
+	exchange(t, lap, pi)
 	expect(t, pi, "desk laptop phone") // cannot know yet
-	sync(t, desk, lap, pi)
+	exchange(t, desk, lap, pi)
 	expect(t, desk, "laptop pi")
 	expect(t, lap, "desk pi")
 	expect(t, pi, "desk laptop")
