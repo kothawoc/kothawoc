@@ -81,6 +81,8 @@ type Layout interface {
 	// Set is for desktops that tell which modifiers are held, and which of several
 	// layouts counts. Otherwise Key counts them.
 	Set(mods uint32, group int)
+	// Group is for desktops that only tell which of several layouts counts, from 0.
+	Group(n int)
 	// Reset forgets what is held.
 	Reset()
 	Close()

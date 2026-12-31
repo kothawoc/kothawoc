@@ -33,7 +33,7 @@ var (
 	options  settings // of the first start
 	failure  error    // of the last start
 	networks []netip.Prefix
-	logFile  *os.File
+	logFile  *profile.Log
 
 	outMu    sync.Mutex // for receiver, and one message at a time
 	receiver C.sg_receiver
@@ -226,9 +226,7 @@ func start(s settings, code string) error {
 		return fmt.Errorf("this profile is in use: %w", err)
 	}
 	// Only the log of the last two runs is kept.
-	name := filepath.Join(p.State, "log")
-	os.Rename(name, name+".old")
-	if logFile, err = os.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600); err != nil {
+	if logFile, err = p.OpenLog(); err != nil {
 		return err
 	}
 	o := app.Defaults()
@@ -247,6 +245,11 @@ func start(s settings, code string) error {
 			outMu.Lock()
 			defer outMu.Unlock()
 			return networks
+		}
+	}
+	o.Reopened = func(p *profile.Profile) { // the files may be encrypted now, or not any more
+		if err := logFile.Begin(p, false); err != nil {
+			slog.Warn("the log stays where it was", "err", err)
 		}
 	}
 	o.Changed = func() {
@@ -270,13 +273,13 @@ func start(s settings, code string) error {
 		return err
 	}
 	running = a
-	go follow(a, name)
+	go follow(a, logFile)
 	return nil
 }
 
 // follow tells the window what happens, and starts the core again where a change
 // needs that.
-func follow(a *app.App, log string) {
+func follow(a *app.App, log *profile.Log) {
 	for {
 		select {
 		case <-kick:
@@ -285,7 +288,7 @@ func follow(a *app.App, log string) {
 		case <-a.Done():
 		}
 		if !a.Again() {
-			b, _ := json.Marshal(map[string]string{"event": "stopped", "log": log})
+			b, _ := json.Marshal(map[string]string{"event": "stopped", "log": log.Path()})
 			deliver(b)
 			return
 		}

@@ -133,8 +133,11 @@ func capturePortal(ctx context.Context) (_ Capture, err error) {
 		}
 		p.once.Do(func() { close(p.done) })
 	}()
+	watching, stop := context.WithCancel(context.Background())
+	go watchGroup(watching, e.setGroup)
 	go func() {
 		<-p.done
+		stop()
 		e.c.Close()
 	}()
 	return p, nil

@@ -41,6 +41,7 @@ type layout struct {
 	s       *C.struct_xkb_state
 	table   *C.struct_xkb_compose_table // may be missing
 	compose *C.struct_xkb_compose_state
+	group   int  // as told by Group
 	told    bool // the desktop tells about modifiers, so they are not counted here
 }
 
@@ -134,12 +135,28 @@ func (l *layout) Set(mods uint32, group int) {
 	}
 }
 
+func (l *layout) Group(n int) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.s != nil && !l.told && n != l.group {
+		l.group = max(0, n)
+		l.renew()
+	}
+}
+
+// renew makes a state in which nothing is held.
+func (l *layout) renew() {
+	C.xkb_state_unref(l.s)
+	if l.s = C.xkb_state_new(l.m); l.s != nil {
+		C.xkb_state_update_mask(l.s, 0, 0, 0, 0, 0, C.xkb_layout_index_t(l.group))
+	}
+}
+
 func (l *layout) Reset() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.s != nil && !l.told {
-		C.xkb_state_unref(l.s)
-		l.s = C.xkb_state_new(l.m)
+		l.renew()
 	}
 	if l.compose != nil {
 		C.xkb_compose_state_reset(l.compose)

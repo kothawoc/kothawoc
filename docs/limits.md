@@ -10,6 +10,7 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   here. A message deleted here goes to the trash there, and is never removed from that. Without a trash there, or a folder of the same name, it
   stays where it is. If more than half of an account's mail (and over 50 messages) is deleted here at once, it all stays there. Not tried with a
   real provider.
+- Tor's own files stay readable with encryption: they name relays, but neither this device nor others, and have no keys.
 - Messages over 100 MB are left at the provider, with a warning. Smaller ones are in memory while they are fetched: 190 to 320 MB in all for one of
   60 MB. 20,000 messages took 70 s to fetch from a server on the same computer and 30 s to show, with 170 MB; 2,000 took 60 s over a link with
   0.6 s delay and 400 kB/s.
@@ -45,8 +46,7 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 ## Device features
 
 - Controlling a phone: typing works in the field that has the cursor. Below Android 13 the whole text of a field is written again, passwords
-  cannot be typed, and this was not tried. When the pointer comes from the edge of a computer's screen, its layout counts, but on
-  KDE only the first one if there are several. One finger only, so no zooming.
+  cannot be typed, and this was not tried. When the pointer comes from the edge of a computer's screen, its layout counts. One finger only, so no zooming.
 - KDE before 6.4 or so types only characters of the keyboard layout. Its wrong scroll direction is corrected in `remote/portal.go`.
 - On Wayland, the pointer is put in place by way of a corner of the screen when it has rested, as the portal does not tell where it is.
 - On KDE, the portal shows the screen again without a question, also after a restart, if the user has ticked "allow restoring" and the same screen is

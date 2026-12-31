@@ -178,7 +178,10 @@ void Core::handle(const QByteArray &json) {
         return;
     }
     if (event == "stopped") {
-        setProblem(tr("It has stopped because of a problem. Details are in the file %1.").arg(o["log"].toString()));
+        if (const QString log = o["log"].toString(); log.isEmpty())
+            setProblem(tr("It has stopped because of a problem. \"personalsync log\" shows details."));
+        else
+            setProblem(tr("It has stopped because of a problem. Details are in the file %1.").arg(log));
         return;
     }
     const int id = o["call"].toInt();

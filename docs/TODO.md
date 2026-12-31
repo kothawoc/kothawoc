@@ -25,7 +25,6 @@ How things are and will stay for now is in `limits.md`.
 ## Files and encryption
 
 - [ ] Show encrypted files as an ordinary folder (FUSE)
-- [ ] Encrypt Tor's state and the log
 - [ ] Protect against older copies being put back, and against changes to the mail index
 - [ ] Send only the changed parts of large files
 - [ ] Remove a singly fetched large file from one device; show what others have while they are away
@@ -36,7 +35,7 @@ How things are and will stay for now is in `limits.md`.
 
 ## Device features
 
-- [ ] Controlling a phone: below Android 13; the layout in use on KDE if there are several
+- [ ] Controlling a phone: below Android 13
 - [ ] Remote control: wlroots desktops, dragging across, several screens of different sizes
 - [ ] Clipboard: GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free)

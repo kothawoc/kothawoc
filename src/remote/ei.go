@@ -27,6 +27,7 @@ type eiClient struct {
 	caps    uint64            // of the seat
 	fds     []int             // that came, and were not used
 	layout  Layout            // may be missing
+	group   int               // which of several counts, if the desktop tells it apart from the keys
 }
 
 const eiMost = 1 << 20 // bytes in a message
@@ -283,9 +284,20 @@ func (e *eiClient) setLayout(l Layout) {
 	e.mu.Lock()
 	old := e.layout
 	e.layout = l
+	if l != nil && e.group > 0 {
+		l.Group(e.group)
+	}
 	e.mu.Unlock()
 	if old != nil {
 		old.Close()
+	}
+}
+
+func (e *eiClient) setGroup(n int) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.group = min(n, 3); e.layout != nil {
+		e.layout.Group(e.group)
 	}
 }
 

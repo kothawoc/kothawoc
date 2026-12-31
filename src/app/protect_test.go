@@ -275,3 +275,15 @@ func TestEncryptionFails(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// One that never ran has nothing to copy.
+func TestEncryptNew(t *testing.T) {
+	p, err := profile.OpenWith(profile.At(t.TempDir()), profile.Keys{Store: vault.Given([]byte("a key of the system")), Protect: true})
+	ok(t, err)
+	_, err = p.NewCode(nil)
+	ok(t, err)
+	ok(t, Convert(p, true))
+	if !p.Storage().Encrypted {
+		t.Error("not encrypted")
+	}
+}

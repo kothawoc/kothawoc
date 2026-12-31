@@ -441,7 +441,8 @@ the mail server's index:
 - Other programs can no longer open the files directly. File managers can, at `webdav://me@127.0.0.1:5233/files/` (KDE) or
   `dav://me@127.0.0.1:5233/files/` (GNOME), with the password that `apps` shows. This also works without encryption.
 - It is each device's own choice. The others do not notice.
-- Still readable: names of trusted devices, settings, the log, how many files there are and their sizes.
+- Still readable: names of trusted devices, settings, which Tor relays are used, how many files there are and their sizes.
+- The log is encrypted too, and `personalsync log` shows it. Text that `personalsync run` writes to a terminal or to systemd is not.
 - It protects a device that is switched off or a copied disk, not against programs that run as you.
 
 **Headless devices** often have no key store. They can read the recovery code from a file instead, which should be on another
@@ -474,7 +475,7 @@ With `-profile DIR` (`--profile` for the application), everything is in that one
 | `device_name` | What other devices call this one |
 | `features.json` | What is switched on or off here. Not synced |
 | `rules.json` | Tunnels, what other devices may reach here, and which are muted. Not synced |
-| `log`, `log.old` | Messages of the graphical application, from this run and the last |
+| `log`, `log.old` | Messages of the graphical application, from this run and the last. With encryption, `.encrypted` is in their names |
 | `self/` | Your synced files. With encryption, this, `sync/` and `mailserver/` have `.encrypted` in their names |
 | `mailserver/` | The mail server's index. It has links to your mail and not a second copy. While the program is stopped it can be deleted; it is filled again |
 | `sync/` | What has been synced. If you delete `self/` on purpose, delete this too |

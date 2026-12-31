@@ -63,6 +63,8 @@ type Options struct {
 	// Changed, if set, is called when State would be different. It must return
 	// quickly, and may be called at any time until Stop returns.
 	Changed func()
+	// Reopened, if set, is called when the profile was opened again, before it is used.
+	Reopened func(*profile.Profile)
 	// Notify, if set, shows a notification. Without it, those of other devices
 	// are refused.
 	Notify func(Note) error

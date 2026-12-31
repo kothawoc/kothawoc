@@ -60,6 +60,9 @@ func (a *App) Restart() (*App, error) {
 	if a.failed != nil {
 		p.Warning = a.failed
 	}
+	if a.o.Reopened != nil {
+		a.o.Reopened(p)
+	}
 	return Start(p, a.o)
 }
 

@@ -83,3 +83,31 @@ func TestText(t *testing.T) {
 		t.Error("nonsense is a layout")
 	}
 }
+
+func TestGroup(t *testing.T) {
+	l, err := New("", []string{"", "", "gb,de,gr"})
+	if err != nil {
+		t.Skip(err)
+	}
+	defer l.Close()
+	const shift, y = 42, 21
+	typed := func(want string) {
+		t.Helper()
+		s, _ := l.Key(y, true)
+		l.Key(y, false)
+		if s != want {
+			t.Errorf("%q, not %q", s, want)
+		}
+	}
+	typed("y")
+	l.Group(1)
+	typed("z")
+	l.Key(shift, true)
+	typed("Z")
+	l.Reset() // it stays, but nothing is held
+	typed("z")
+	l.Group(2)
+	typed("\u03c5")
+	l.Group(0)
+	typed("y")
+}

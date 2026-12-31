@@ -165,6 +165,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   code                   make a recovery code, for when the key store is lost.
                          Without a key store, use -key-file FILE: the code is
                          written there, and FILE is needed for every command
+  log [old]              show what the application has noted since it was started, or
+                         the time before
   start-over             become a new device, if the key store and the recovery code
                          are both lost. What cannot be opened is set aside
   encrypt on|off         also encrypt all files on this device. It needs a
@@ -258,7 +260,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "versions", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "texts", "people", "me", "friend", "talk", "group":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "log", "skip", "start-over", "deleted", "restore", "versions", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "texts", "people", "me", "friend", "talk", "group":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -404,6 +406,8 @@ password     %s
 		return versions(p, args)
 	case "skip":
 		return skip(p, args)
+	case "log":
+		return p.ReadLog(os.Stdout, len(args) == 1 && args[0] == "old")
 	case "protect":
 		return protect(p, args)
 	case "code":

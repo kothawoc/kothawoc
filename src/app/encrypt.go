@@ -88,6 +88,11 @@ func Convert(p *profile.Profile, on bool) (err error) {
 		os.Remove(mark)
 	}()
 
+	if _, err := os.Lstat(folder); errors.Is(err, fs.ErrNotExist) {
+		if _, err := os.Lstat(index); errors.Is(err, fs.ErrNotExist) {
+			return p.SetStorage(on) // a new profile, which has nothing yet
+		}
+	}
 	if err := convertFolder(folder, newFolder, from.Disk, to.Disk, nil); err != nil {
 		return err
 	}
