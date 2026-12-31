@@ -27,7 +27,7 @@ The picture goes over the existing link. WebRTC is only for when that is Tor and
 - [ ] Real mail providers, for fetching and sending
 - [ ] A real phone (direct links, battery use, two SIM cards, a waiting call), older Android versions, two different networks
 - [ ] GNOME, and a screen reader
-- [ ] Report to others: KDE's wrong scroll direction (`NotifyPointerAxis`), our fixes to bbolt, go-vcard and glauth/ldap
+- [ ] Report to others: KDE's wrong scroll direction (`NotifyPointerAxis`), its InputCapture `Disable` that enables, our fixes to bbolt, go-vcard and glauth/ldap
 
 ## Mail
 

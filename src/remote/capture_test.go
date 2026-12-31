@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/godbus/dbus/v5"
 )
 
 // all collects events until nothing comes for a while.
@@ -171,5 +173,91 @@ func TestRealCapture(t *testing.T) {
 		d.Code(48, true)
 		d.Code(48, false)
 		t.Log("after:", all(c, 400*time.Millisecond))
+	}
+}
+
+// The pointer must stay once nobody wants it to leave. KDE's portal does not do
+// what Disable says (6.3.5), and the pointer was then lost.
+func TestRealCaptureOff(t *testing.T) {
+	if os.Getenv("REMOTE_TEST") == "" {
+		t.Skip()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	defer cancel()
+	d, err := openPortal(ctx, &kept{}, func() (float64, float64) { return 1000, 700 })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	go func() { // the user says yes
+		time.Sleep(2500 * time.Millisecond)
+		d.Code(28, true)
+		d.Code(28, false)
+	}()
+	c, err := capturePortal(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	push := func() string {
+		for range 70 {
+			d.Move(10, 0)
+			time.Sleep(3 * time.Millisecond)
+		}
+		return all(c, 300*time.Millisecond)
+	}
+	// KWin itself tells whether it has the pointer, as nobody else does.
+	b, err := dbus.SessionBus()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.AddMatchSignal(dbus.WithMatchInterface("org.kde.KWin.EIS.InputCapture"))
+	news := make(chan *dbus.Signal, 100)
+	b.Signal(news)
+	var times, has int
+	captured := func() (int, int) {
+		time.Sleep(200 * time.Millisecond)
+		for len(news) > 0 {
+			switch s := <-news; s.Name[strings.LastIndex(s.Name, ".")+1:] {
+			case "activated":
+				times++
+				has++
+			case "deactivated":
+				has--
+			}
+		}
+		return times, has
+	}
+	for i := range 4 {
+		d.Place(500, 350)
+		if err := c.Watch(ctx, []string{SideRight}); err != nil {
+			t.Fatal(err)
+		}
+		if l := push(); !strings.HasPrefix(l, SideRight+" ") {
+			t.Fatal(i, "does not leave: ", l)
+		}
+		if i < 2 { // or else it is away when this ends
+			if err := c.Release(.5); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if i == 1 {
+			d.Move(100, 0) // it leaves again just then
+		}
+		if err := c.Watch(ctx, nil); err != nil {
+			t.Fatal(err)
+		}
+		n, has := captured()
+		if n == 0 || has != 0 {
+			t.Fatal(i, "it was not given back", n, has)
+		}
+		for range 2 {
+			d.Place(500, 350)
+			push()
+			time.Sleep(time.Second) // nothing sets the edges again
+		}
+		if m, has := captured(); m != n || has != 0 {
+			t.Fatal(i, "it is lost at the edge", m-n, has)
+		}
 	}
 }

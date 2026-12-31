@@ -16,9 +16,16 @@ type portalCapture struct {
 	*session
 	q *queue
 
+	watching sync.Mutex // one change of the edges at a time
+
 	mu    sync.Mutex
 	zones []zone
-	sides []string
+	set   uint32 // its number
+	fresh bool   // zones are known, and have not changed
+	on    bool
+	// changed is when the edges were last set by this program.
+	changed time.Time
+	sides   []string
 	// away is while the pointer has left the screen.
 	away   bool
 	number uint32 // of that time
@@ -132,28 +139,88 @@ func capturePortal(ctx context.Context) (_ Capture, err error) {
 func (p *portalCapture) Events() <-chan Captured { return p.q.out }
 
 func (p *portalCapture) Watch(ctx context.Context, sides []string) error {
+	p.watching.Lock()
+	defer p.watching.Unlock()
 	p.mu.Lock()
 	p.sides, p.away = sides, false
+	fresh := p.fresh
 	p.mu.Unlock()
-	if err := p.call("Disable"); err != nil {
+	if !fresh {
+		if err := p.getZones(ctx); err != nil {
+			return err
+		}
+	}
+	if err := p.off(ctx); err != nil {
 		return err
 	}
 	if len(sides) == 0 {
 		return nil
 	}
-	r, err := p.request(ctx, "GetZones", []any{p.path}, map[string]dbus.Variant{})
+	p.mu.Lock()
+	all := barriers(p.zones, sides)
+	p.mu.Unlock()
+	failed, err := p.setBarriers(ctx, all)
 	if err != nil {
 		return err
 	}
-	var zones []zone
-	if err := r["zones"].Store(&zones); err != nil {
+	if failed > 0 && failed == len(all) {
+		return fmt.Errorf("the desktop does not allow the pointer to leave there")
+	}
+	if err := p.call("Enable"); err != nil {
 		return err
+	}
+	p.mu.Lock()
+	p.on = true
+	p.mu.Unlock()
+	return nil
+}
+
+// off ends the watching of edges. In KDE's portal, Disable does nothing (6.3.5
+// enables instead), but from then on nothing is told any more. So the pointer
+// would be taken at the edge, and nobody could give it back. Without edges that
+// cannot happen, and setting none really disables it there.
+func (p *portalCapture) off(ctx context.Context) error {
+	p.mu.Lock()
+	on := p.on
+	p.on, p.changed = false, time.Now()
+	p.mu.Unlock()
+	if !on {
+		return nil
+	}
+	if _, err := p.setBarriers(ctx, nil); err != nil {
+		// The screens have changed. KDE has disabled it then.
+		if err = p.getZones(ctx); err == nil {
+			_, err = p.setBarriers(ctx, nil)
+		}
+		if err != nil {
+			p.Close() // that gives the pointer back in any case
+			return err
+		}
+	}
+	return p.call("Disable")
+}
+
+func (p *portalCapture) getZones(ctx context.Context) error {
+	p.mu.Lock()
+	p.fresh = true // unless they change from now on
+	p.mu.Unlock()
+	r, err := p.request(ctx, "GetZones", []any{p.path}, map[string]dbus.Variant{})
+	var zones []zone
+	if err == nil {
+		err = r["zones"].Store(&zones)
 	}
 	set, _ := r["zone_set"].Value().(uint32)
 	p.mu.Lock()
-	p.zones = zones
-	p.mu.Unlock()
-	all := barriers(zones, sides)
+	defer p.mu.Unlock()
+	if err != nil {
+		p.fresh = false
+		return err
+	}
+	p.zones, p.set = zones, set
+	return nil
+}
+
+func (p *portalCapture) setBarriers(ctx context.Context, all []barrier) (failed int, err error) {
 	l := []map[string]dbus.Variant{}
 	for _, b := range all {
 		l = append(l, map[string]dbus.Variant{
@@ -161,13 +228,18 @@ func (p *portalCapture) Watch(ctx context.Context, sides []string) error {
 			"position":   dbus.MakeVariant(struct{ X1, Y1, X2, Y2 int32 }{b.x1, b.y1, b.x2, b.y2}),
 		})
 	}
-	if r, err = p.request(ctx, "SetPointerBarriers", []any{p.path, l, set}, map[string]dbus.Variant{}); err != nil {
-		return err
+	p.mu.Lock()
+	set := p.set
+	p.mu.Unlock()
+	r, err := p.request(ctx, "SetPointerBarriers", []any{p.path, l, set}, map[string]dbus.Variant{})
+	if err != nil {
+		p.mu.Lock()
+		p.fresh = false
+		p.mu.Unlock()
+		return 0, err
 	}
-	if failed, _ := r["failed_barriers"].Value().([]uint32); len(failed) > 0 && len(failed) == len(all) {
-		return fmt.Errorf("the desktop does not allow the pointer to leave there")
-	}
-	return p.call("Enable")
+	no, _ := r["failed_barriers"].Value().([]uint32)
+	return len(no), nil
 }
 
 func (p *portalCapture) signal(s *dbus.Signal) {
@@ -181,7 +253,9 @@ func (p *portalCapture) signal(s *dbus.Signal) {
 	switch s.Name {
 	case captureCall + "Activated":
 		if len(p.sides) == 0 {
-			break // it was on its way when that ended
+			// It was on its way when that ended. Nobody else would let go.
+			go p.letGo(map[string]dbus.Variant{"activation_id": dbus.MakeVariant(number)})
+			break
 		}
 		id, _ := o["barrier_id"].Value().(uint32)
 		var at struct{ X, Y float64 }
@@ -208,10 +282,11 @@ func (p *portalCapture) signal(s *dbus.Signal) {
 			tell = &Captured{Back: true}
 			p.away = false
 		}
-		if s.Name == captureCall+"Disabled" {
+		if s.Name == captureCall+"Disabled" && time.Since(p.changed) > 500*time.Millisecond { // else it is by this program
 			p.later()
 		}
 	case captureCall + "ZonesChanged":
+		p.fresh = false
 		p.later()
 	}
 	p.mu.Unlock()
@@ -264,7 +339,17 @@ func (p *portalCapture) Release(at float64) error {
 	}
 	o := map[string]dbus.Variant{"activation_id": dbus.MakeVariant(p.number), "cursor_position": dbus.MakeVariant(struct{ X, Y float64 }{x, y})}
 	p.mu.Unlock()
+	return p.letGo(o)
+}
+
+// letGo gives the pointer back. If that cannot be done, all of it ends, as a user
+// without a pointer is worse.
+func (p *portalCapture) letGo(o map[string]dbus.Variant) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	return p.o.CallWithContext(ctx, captureCall+"Release", 0, p.path, o).Err
+	err := p.o.CallWithContext(ctx, captureCall+"Release", 0, p.path, o).Err
+	if err != nil {
+		p.Close()
+	}
+	return err
 }

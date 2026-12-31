@@ -261,7 +261,7 @@ func (a *App) share() {
 		case done := <-a.shareHold:
 			home(.5)
 			if desk != nil && len(watched) > 0 {
-				ctx, cancel := context.WithTimeout(a.ctx, time.Second)
+				ctx, cancel := context.WithTimeout(a.ctx, 5*time.Second)
 				desk.Watch(ctx, nil)
 				cancel()
 				watched = nil

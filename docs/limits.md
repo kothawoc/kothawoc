@@ -39,6 +39,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   the United States, and do not repeat; from the "Remote control" page they are those of the computer. One finger only, so no zooming.
 - KDE before 6.4 or so types only characters of the keyboard layout. Its wrong scroll direction is corrected in `remote/portal.go`.
 - On Wayland, the pointer is put in place by way of a corner of the screen when it has rested, as the portal does not tell where it is.
+- KDE's input capture portal (6.3.5) enables the edges when asked to disable them, so the pointer was lost at an edge that was switched off. We
+  take the edges away instead (`remote/capture_portal.go`). Meta+Shift+Esc always brings the pointer back.
 - With several screens of different sizes, the place where the pointer arrives is not exact.
 - Seeing a screen: at most 1920 points on the longer side, and 25 pictures a second. Simulated, with a whole page of moving text: at 60 kB/s, like
   Tor, 9 to 18 pictures a second, half a second old; at 20 kB/s about one a second, 1.5 s old.
