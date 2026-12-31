@@ -28,8 +28,9 @@ import (
 // synced, as a phone and a server at home need different things.
 const featuresFile = "features.json"
 
-// Features can be switched on and off while the program runs.
-var Features = []string{"imap", "smtp", "dav", "ldap", "tls", "fetch", "lan", "tor"}
+// Features can be switched on and off while the program runs. "phone" is only
+// for Android, and off until the user wants it.
+var Features = []string{"imap", "smtp", "dav", "ldap", "tls", "fetch", "lan", "tor", "phone"}
 
 // forPrograms are the ones that programs on this device connect to.
 var forPrograms = []string{"smtp", "dav", "ldap", "imap"}
@@ -61,6 +62,8 @@ func (a *App) wanted(name string) bool {
 		return a.o.LAN
 	case "tor":
 		return a.o.Tor
+	case "phone":
+		return false
 	}
 	return *a.addr(name) != ""
 }
@@ -81,8 +84,14 @@ func (a *App) startFeatures() (err error) {
 	a.wg.Go(func() { a.sender.Run(a.ctx) })
 	a.switching.Lock()
 	defer a.switching.Unlock()
+	if a.o.Phone != nil && !a.wanted("phone") {
+		// In case it was stopped before this was done.
+		if err := a.o.Phone.Close(); err != nil {
+			a.log.Warn("calendar and contacts of the phone", "err", err)
+		}
+	}
 	// Encryption first, as the others look whether it is on.
-	for _, name := range []string{"tls", "smtp", "dav", "ldap", "imap", "fetch", "lan", "tor"} {
+	for _, name := range []string{"tls", "smtp", "dav", "ldap", "imap", "fetch", "lan", "tor", "phone"} {
 		if a.wanted(name) {
 			if err := a.startPart(name); err != nil {
 				return err
@@ -102,6 +111,9 @@ func (a *App) SetFeature(name string, on bool) error {
 	if a.ctx.Err() != nil {
 		return a.ctx.Err()
 	}
+	if name == "phone" && on && a.o.Phone == nil {
+		return errNoPhone
+	}
 	if err := SaveFeature(a.Profile, name, on); err != nil {
 		return err
 	}
@@ -113,6 +125,9 @@ func (a *App) SetFeature(name string, on bool) error {
 	if name != "tls" {
 		if on {
 			return a.startPart(name)
+		}
+		if name == "phone" {
+			return a.leavePhone()
 		}
 		a.stopPart(name)
 		return nil
@@ -236,6 +251,8 @@ func (a *App) runPart(name string, p *part) error {
 			defer progress.Close()
 			(&fetch.Fetcher{Files: a.files, Progress: progress, Log: a.log}).Run(p.ctx)
 		})
+	case "phone":
+		return a.startPhone(p)
 	case "lan":
 		for _, l := range a.node.Links() {
 			a.wg.Go(func() { a.keepLAN(l) })

@@ -219,6 +219,7 @@ func start(s settings, code string) error {
 		}
 	}
 	o.Notify = showNote
+	o.Phone = phoneData()
 	o.Show = func() { deliver([]byte(`{"event":"show"}`)) }
 	a, err := app.Start(p, o)
 	if err != nil {

@@ -163,6 +163,9 @@ bool Core::mayStayAwake() const {
 void Core::askToStayAwake() {
     QJniObject::callStaticMethod<void>(activity, "askToStayAwake", QNativeInterface::QAndroidApplication::context());
 }
+void Core::askForPhone() {
+    QJniObject::callStaticMethod<void>(activity, "askForPhone", QNativeInterface::QAndroidApplication::context());
+}
 #else
 void Core::openFolder(const QString &path) { QDesktopServices::openUrl(QUrl::fromLocalFile(path)); }
 void Core::openFiles(const QString &address) {
@@ -172,6 +175,7 @@ void Core::openFiles(const QString &address) {
 }
 bool Core::mayStayAwake() const { return true; }
 void Core::askToStayAwake() {}
+void Core::askForPhone() {}
 #endif
 
 bool Core::scanner() const {

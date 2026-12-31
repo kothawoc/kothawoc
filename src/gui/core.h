@@ -48,6 +48,8 @@ public:
     // Whether Android lets it work while the phone sleeps.
     Q_INVOKABLE bool mayStayAwake() const;
     Q_INVOKABLE void askToStayAwake();
+    // Asks Android for its calendar and contacts, if that is needed.
+    Q_INVOKABLE void askForPhone();
 
 signals:
     void stateChanged();

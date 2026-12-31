@@ -115,7 +115,7 @@ ScrollView {
                     ["fetch", qsTr("Fetching mail from your accounts")],
                     ["lan", qsTr("Direct links on the local network")],
                     ["tor", qsTr("Links through Tor")]
-                ]
+                ].concat(core.desktop ? [] : [["phone", qsTr("Show in the phone's own calendar and contacts")]])
                 CheckBox {
                     id: box
                     required property var modelData
@@ -124,9 +124,15 @@ ScrollView {
                     text: modelData[1]
                     checked: on
                     onOnChanged: checked = on
-                    onToggled: window.ask("feature", { name: modelData[0], yes: checked })
+                    onToggled: {
+                        window.ask("feature", { name: modelData[0], yes: checked })
+                        if (checked && modelData[0] === "phone")
+                            core.askForPhone()
+                    }
                 }
             }
+            Note { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: page.s.phone || "" }
+            Button { visible: !!page.s.phone; text: qsTr("Allow"); onClicked: core.askForPhone() }
             Note { Layout.fillWidth: true; visible: !!page.s.features && !page.s.features.tor && !page.s.features.lan; text: qsTr("Without either kind of link, your devices cannot reach this one.") }
         }
 

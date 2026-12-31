@@ -3,6 +3,7 @@ package personalsync.app;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -14,12 +15,50 @@ import org.qtproject.qt.android.bindings.QtActivity;
 
 /** The window. The work is done by SyncService, which goes on without it. */
 public class MainActivity extends QtActivity {
+    private static MainActivity shown;
+
     @Override
     public void onCreate(Bundle state) {
         SyncService.start(this);
         super.onCreate(state);
+        shown = this;
         if (Build.VERSION.SDK_INT >= 33)
             requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
+    }
+
+    @Override
+    public void onDestroy() {
+        if (shown == this)
+            shown = null;
+        super.onDestroy();
+    }
+
+    /** Asks for the calendar and contacts, if that is still needed. */
+    public static void askForPhone(Context c) {
+        MainActivity a = shown;
+        if (a != null && !PhoneData.allowed(c))
+            a.runOnUiThread(() -> a.requestPermissions(PhoneData.PERMISSIONS, 2));
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        if (code != 2)
+            return;
+        PhoneData.look();
+        // Android does not show the question again after two refusals.
+        for (int i = 0; i < results.length; i++) {
+            if (results[i] != PackageManager.PERMISSION_GRANTED && !shouldShowRequestPermissionRationale(names[i])) {
+                open(this, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                return;
+            }
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        PhoneData.look(); // it may be allowed now
     }
 
     /** Whether Android lets it use the network while the phone sleeps. */

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"net"
 	"os"
 	"path/filepath"
@@ -8,6 +9,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"personalsync/phone"
+	"personalsync/profile"
 )
 
 func TestFeatures(t *testing.T) {
@@ -89,4 +93,58 @@ func TestNoLAN(t *testing.T) {
 	a, b := linked(t)
 	ok(t, a.SetFeature("lan", false))
 	until(t, "link ends", func() bool { return len(a.state().Devices[0].Via)+len(b.state().Devices[0].Via) == 0 })
+}
+
+type fakePhone struct{ opened, closed int }
+
+func (f *fakePhone) Open() (phone.Info, error) { f.opened++; return phone.Info{}, nil }
+func (f *fakePhone) Close() error              { f.closed++; return nil }
+func (f *fakePhone) Query(string, []string, string, []string) ([]phone.Row, error) {
+	return nil, errors.New("not allowed")
+}
+func (f *fakePhone) Apply(string, []phone.Op) ([]string, error) {
+	return nil, errors.New("not allowed")
+}
+func (f *fakePhone) Photo(string) ([]byte, error) { return nil, nil }
+
+func TestPhoneFeature(t *testing.T) {
+	p, err := profile.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := Options{}
+	a, err := Start(p, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.SetFeature("phone", true); err != errNoPhone {
+		t.Error(err)
+	}
+	a.Stop()
+	f := &fakePhone{}
+	o.Phone = f
+	if a, err = Start(p, o); err != nil {
+		t.Fatal(err)
+	}
+	defer a.Stop()
+	if f.opened != 0 || f.closed != 1 {
+		t.Error("before it is on:", *f)
+	}
+	if err := a.SetFeature("phone", true); err != nil {
+		t.Fatal(err)
+	}
+	for end := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if s, _ := a.State(); s.Phone == phone.ErrNotAllowed.Error() {
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatal("the missing permission was not reported")
+		}
+	}
+	if err := a.SetFeature("phone", false); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := a.State(); f.closed != 2 || s.Phone != "" {
+		t.Error("after it is off:", *f, s.Phone)
+	}
 }

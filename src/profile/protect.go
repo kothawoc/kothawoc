@@ -299,6 +299,7 @@ func (p *Profile) SetStorage(encrypted bool) error {
 	old := p.StorageFor(!encrypted)
 	s := storage{Encrypted: encrypted, Old: []string{
 		filepath.Join(p.Dir, old.Folder), filepath.Join(p.Dir, old.Index), filepath.Join(p.State, old.Mail),
+		filepath.Join(p.State, "phone"), filepath.Join(p.State, "phone-sealed"), // copies that can be made again
 	}}
 	if err := p.Save(storageFile, s); err != nil {
 		return err

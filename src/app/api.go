@@ -68,6 +68,7 @@ type State struct {
 	Features    map[string]bool `json:"features"` // whether each is on
 	Protection  Protection      `json:"protection"`
 	Skip        Skipped         `json:"skip"`
+	Phone       string          `json:"phone"` // why Android's calendar and contacts are not in sync
 }
 
 // State describes the running program.
@@ -97,6 +98,7 @@ func (a *App) State() (State, error) {
 	}
 	s.Tunnels, s.Allowed = a.tunnels()
 	s.Tor, s.Pair, s.Services = a.tor, a.pair.PairState, slices.Clone(a.services)
+	s.Phone = a.problem
 	s.Features = map[string]bool{}
 	for _, name := range Features {
 		s.Features[name] = a.parts[name] != nil

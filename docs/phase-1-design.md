@@ -466,6 +466,21 @@ The application is one program with the core inside it, not a window for a separ
 tray. `src/gui/core` wraps the core as a C library: JSON requests in, JSON answers and "something changed" out. The same requests
 are accepted on the socket `control` in the profile, for the command line. Only the user's own account can open it.
 
+### Android's calendar and contacts
+
+`phone/` keeps Android's shared calendar and contacts the same as the files, so that all apps on the phone can show and edit them. It is off
+until the user switches it on, and Android then asks for permission.
+
+- All decisions are made in Go, and tested against imitated tables. `PhoneData.java` only passes on queries and changes, and says when an app changed something.
+- The existing libraries for this (ical4android, vcard4android) are GPL, so the mapping is our own.
+- Everything belongs to an Android account named PersonalSync, without a password. Other accounts on the phone are not touched.
+- Each row remembers which version of the file it shows. An edit only changes the fields it is about. What another device changed meanwhile is
+  merged, using a small copy of each file as the phone last got it, in the state folder.
+- Android marks what apps change or delete. If a row is just gone, such as when the user removed the account, that is not a deletion, and it comes back.
+  A change made on another device goes before a deletion on the phone.
+- Switching it off sends the last edits, and then removes the account with all it has.
+- Android keeps this data in its own database, readable by any app the user allows, also if our files are encrypted.
+
 ### Android
 
 - A foreground service owns the core, and the window attaches to it. Its type is `connectedDevice`, as Android 15 stops `dataSync` after 6 hours a day.
@@ -518,7 +533,8 @@ are accepted on the socket `control` in the profile, for the command line. Only 
 8. **(Done)** Notifications and tunnels between devices
 9. **(Done)** Encryption and the key store, leaving out folders and large files, switching features off, a system service for headless
    machines, and adding and changing contacts over LDAP
-10. **(Next)** Android's own calendar and contacts
+10. **(Done)** Android's own calendar and contacts
+11. **(Next)** Tests on real devices and with real mail providers, before anything is released
 
 Tor comes early because LAN links and pairing both
 depend on it. It has been tested in an Android emulator, but not on a real phone, behind a restrictive network, or between separate machines.

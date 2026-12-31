@@ -1,4 +1,4 @@
-// Between the core and SyncService.java.
+// Between the core and SyncService.java and PhoneData.java.
 #include <jni.h>
 #include <stdlib.h>
 #include "_cgo_export.h"
@@ -6,6 +6,8 @@
 static JavaVM *vm;
 static jclass service;
 static jmethodID showNote;
+static jclass phoneData;
+static jmethodID phoneCall;
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *v, void *unused) {
     JNIEnv *env;
@@ -18,6 +20,13 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *v, void *unused) {
     service = (*env)->NewGlobalRef(env, c);
     showNote = (*env)->GetStaticMethodID(env, c, "showNote", "([B)V");
     if (!service || !showNote)
+        return JNI_ERR;
+    c = (*env)->FindClass(env, "personalsync/app/PhoneData");
+    if (!c)
+        return JNI_ERR;
+    phoneData = (*env)->NewGlobalRef(env, c);
+    phoneCall = (*env)->GetStaticMethodID(env, c, "call", "([B)[B");
+    if (!phoneData || !phoneCall)
         return JNI_ERR;
     vm = v;
     return JNI_VERSION_1_6;
@@ -47,6 +56,42 @@ void sg_show_note(const char *json, int size) {
     if (attached)
         (*vm)->DetachCurrentThread(vm);
 }
+
+// Returns the answer, to be freed, or NULL.
+char *sg_phone(const char *json, int size, int *got) {
+    JNIEnv *env;
+    int attached = 0;
+    char *out = NULL;
+    if (!vm)
+        return NULL;
+    if ((*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
+        if ((*vm)->AttachCurrentThread(vm, &env, NULL) != JNI_OK)
+            return NULL;
+        attached = 1;
+    }
+    jbyteArray b = (*env)->NewByteArray(env, size), r = NULL;
+    if (b) {
+        (*env)->SetByteArrayRegion(env, b, 0, size, (const jbyte *)json);
+        r = (*env)->CallStaticObjectMethod(env, phoneData, phoneCall, b);
+        (*env)->DeleteLocalRef(env, b);
+    }
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionDescribe(env);
+        (*env)->ExceptionClear(env);
+    } else if (r) {
+        *got = (*env)->GetArrayLength(env, r);
+        out = malloc(*got + 1);
+        if (out)
+            (*env)->GetByteArrayRegion(env, r, 0, *got, (jbyte *)out);
+    }
+    if (r)
+        (*env)->DeleteLocalRef(env, r);
+    if (attached)
+        (*vm)->DetachCurrentThread(vm);
+    return out;
+}
+
+JNIEXPORT void JNICALL Java_personalsync_app_PhoneData_changed(JNIEnv *env, jclass c) { sg_phone_changed(); }
 
 JNIEXPORT jstring JNICALL Java_personalsync_app_SyncService_startCore(JNIEnv *env, jclass c, jstring options) {
     const char *s = (*env)->GetStringUTFChars(env, options, NULL);

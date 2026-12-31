@@ -76,6 +76,9 @@ func formatLine(key string, field *Field) string {
 		}
 	}
 
+	if strings.HasPrefix(field.Value, "data:") {
+		return s + ":" + field.Value // a picture inside, where nothing is escaped
+	}
 	s += ":" + formatValue(field.Value)
 	return s
 }

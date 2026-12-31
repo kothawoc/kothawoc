@@ -20,6 +20,7 @@ import (
 	"personalsync/mail"
 	"personalsync/mail/account"
 	"personalsync/mail/send"
+	"personalsync/phone"
 	"personalsync/pim"
 	"personalsync/profile"
 	"personalsync/store"
@@ -59,6 +60,8 @@ type Options struct {
 	Notify func(Note)
 	// Show, if set, brings the window to the front.
 	Show func()
+	// Phone, if set, is Android's calendar and contacts.
+	Phone phone.System
 	// Networks replaces the device's own list of its addresses. Android does not
 	// let programs ask for it.
 	Networks func() []netip.Prefix
@@ -103,6 +106,9 @@ type App struct {
 	parts    map[string]*part // features that are on
 	rules    rules
 	open     map[string]*openTunnel // by Listen
+	inPhone  *phone.Sync            // nil if that is off
+	problem  string                 // of inPhone
+	look     chan struct{}          // for inPhone to look for changes
 }
 
 // Start runs a profile until Stop.
@@ -110,7 +116,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, look: make(chan struct{}, 1)}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {

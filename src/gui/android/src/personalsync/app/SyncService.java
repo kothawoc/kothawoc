@@ -41,9 +41,14 @@ public class SyncService extends Service {
     private static native void setNetworks(String json);
 
     private static boolean started;
-    private static Context context;
+    private static volatile Context context;
     private static int notes = 10; // the last id used
     private static final Map<Network, LinkProperties> networks = new HashMap<>();
+
+    /** Null until it starts. */
+    static Context context() {
+        return context;
+    }
 
     static void start(Context c) {
         c.startForegroundService(new Intent(c, SyncService.class));

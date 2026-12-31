@@ -62,6 +62,9 @@ This needs Android SDK 35 with its build tools, NDK 26.1, Qt 6.8 for both Androi
 `aarch64-linux-android`. It is signed with a test key unless `ANDROID_KEYSTORE` names yours. Android only updates an app
 that has the same signature, and removing the app removes its key and files, so choose a key before using it for real.
 
+Settings has "Show in the phone's own calendar and contacts". With it, any calendar or contacts app on the phone shows and edits them, in an account
+named PersonalSync. Todos and notes are not included, as Android has no place for them.
+
 It goes on syncing when the window is swiped away, and after the phone restarts. Its notification has a Stop button. Settings can ask Android to let it
 work while the phone sleeps.
 

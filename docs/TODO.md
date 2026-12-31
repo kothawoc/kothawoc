@@ -64,7 +64,10 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
   links on the local network, older Android versions, and how much battery it uses.
 - On Android, the service could be a process of its own, so that swiping the window away does not interrupt links.
 - On Android, nothing warns when the phone's storage is nearly full.
-- Android has no copy of the calendars and contacts in its own apps yet. Programs such as DAVx5 should be able to connect.
+- Android's own calendar and contacts: todos and notes have no place there. New contacts go to one address book ("personal", if there is one).
+  Contact groups, relations and phonetic names are not shown. An answer to an invitation is saved but not sent. Alarms after the start of an event are not shown.
+  An event with an unknown time zone is left out, with a line in the log. Contacts already on the phone, in other accounts, are not taken over.
+- The Calendar app in Android's bare emulator crashes on any event that does not repeat (it reads a missing rule as text). Etar works.
 - The application has no translations, no packages for distributions, and has not been tried with a screen reader.
 - On a phone, a Qt release has to follow the LGPL: offer Qt's source and let people replace the libraries.
 - Notes have not been tried in a real program, and nothing between two separate machines.

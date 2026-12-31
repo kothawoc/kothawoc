@@ -30,6 +30,9 @@ func feature(p *profile.Profile, args []string) error {
 			return err
 		}
 		for _, name := range app.Features {
+			if name == "phone" {
+				continue // only for the Android application
+			}
 			fmt.Printf("%-6s %-4s %s\n", name, map[bool]string{true: "on", false: "off"}[on[name]], featureText[name])
 		}
 		return nil
