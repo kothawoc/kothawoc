@@ -40,9 +40,9 @@ func TestSkip(t *testing.T) {
 	})
 }
 
-func names(l []store.Item) (out []string) {
+func names(l []ElsewhereItem) (out []string) {
 	for _, it := range l {
-		out = append(out, fmt.Sprintf("%s %v %d %d", it.Name, it.Folder, it.Files, it.Bytes))
+		out = append(out, fmt.Sprintf("%s %v %d %d", it.Name, it.Folder, it.Files, it.Bytes)+it.Away)
 	}
 	return out
 }
@@ -100,9 +100,35 @@ func TestElsewhere(t *testing.T) {
 		t.Error(s)
 	}
 	until(t, "all there", func() bool { return a.read("video/mine") == "stays here" && len(b.read("video/film")) == 30 })
+	// One file is removed here, and comes back.
+	a.write("big", strings.Repeat("y", 3000))
+	until(t, "changed", func() bool { return len(b.read("big")) == 3000 })
+	if b.Want("mail/x", false) == nil || b.Want("nothing", false) == nil {
+		t.Error("left out")
+	}
+	ok(t, b.Want("big", false))
+	until(t, "removed here", func() bool { _, err := b.folder.Lstat("big"); return err != nil })
+	is("", "big false 1 3000")
+	ok(t, b.Want("big", true))
+	until(t, "back", func() bool { return len(b.read("big")) == 3000 })
+	if len(a.read("big")) != 3000 || len(b.state().Skip.Files) != 0 {
+		t.Error("lost", b.state().Skip)
+	}
+
+	// What it had is remembered while it is away.
+	ok(t, b.SetSkip([]string{"video"}, 1000))
+	ok(t, b.Want("big", false))
+	is("", "video true 5 64", "big false 1 3000")
+	until(t, "remembered", func() bool {
+		l, _ := b.lastLeft(a.Profile.ID, "", store.Skip{Folders: []string{"video"}, Larger: 1000})
+		return len(l) == 2
+	})
 	a.Stop()
 	until(t, "gone", func() bool { return len(b.node.Links()) == 0 })
-	if _, err := b.Elsewhere(""); err == nil {
+	is("", "video true 5 64a", "big false 1 3000a")
+	is("video/old", "one false 1 3a", "three false 1 1a", "two false 1 20a")
+	c := newDev(t, "c")
+	if _, err := c.Elsewhere(""); err == nil {
 		t.Error("nobody to ask")
 	}
 }

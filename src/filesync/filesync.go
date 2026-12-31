@@ -14,6 +14,7 @@ import (
 	"io"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/fsnotify/fsnotify"
@@ -41,8 +42,11 @@ type Service struct {
 	// Default 1 second.
 	Retry time.Duration
 
-	mu    sync.Mutex
-	pulls map[identity.ID]chan struct{} // signalled when there is a new link
+	mu      sync.Mutex
+	pulls   map[identity.ID]chan struct{} // signalled when there is a new link
+	whole   map[store.Hash]bool           // content that a delta was used for once
+	noDelta map[identity.ID]bool          // devices that do not know deltaService
+	fetched atomic.Int64                  // bytes of deltas, for tests
 }
 
 // Register adds the services other devices use. Call it before linking.
@@ -57,7 +61,8 @@ func (s *Service) Register() {
 		s.Retry = time.Second
 	}
 	s.Node.Services[changesService] = s.sendChanges
-	s.Node.Services[contentService] = s.sendContent
+	s.Node.Services[contentService], s.Node.Services[deltaService] = s.sendContent, s.sendDelta
+	s.whole, s.noDelta = map[store.Hash]bool{}, map[identity.ID]bool{}
 }
 
 // item is one message to a device that is pulling. The first gives the epoch,
@@ -117,37 +122,51 @@ const (
 )
 
 func (s *Service) sendContent(_ *link.Link, ch link.Channel, extra []byte) {
-	var w wanted
-	if json.Unmarshal(extra, &w) != nil {
-		return
-	}
-	f, err := s.Store.OpenContent(w.Path, w.Hash)
-	switch {
-	case errors.Is(err, store.ErrGone):
-		ch.Write([]byte{contentGone})
-		return
-	case err != nil:
-		s.Log.Warn("cannot send file", "path", w.Path, "err", err)
-		ch.Write([]byte{contentError})
+	f, in := s.open(ch, extra)
+	if f == nil {
 		return
 	}
 	defer f.Close()
-	var in io.Reader = f
-	if w.From != 0 {
-		st, err := f.Stat()
-		if err != nil || w.From < 0 || w.From > st.Size() {
-			ch.Write([]byte{contentError})
-			return
-		}
-		in = io.NewSectionReader(f, w.From, st.Size()-w.From)
-	}
 	if _, err := ch.Write([]byte{contentFollows}); err == nil {
 		io.Copy(ch, in)
 	}
 }
 
+// open returns a file that was asked for, to be closed, and what to send of it. Or it
+// answers that there is none.
+func (s *Service) open(ch link.Channel, extra []byte) (io.Closer, io.Reader) {
+	var w wanted
+	if json.Unmarshal(extra, &w) != nil {
+		return nil, nil
+	}
+	f, err := s.Store.OpenContent(w.Path, w.Hash)
+	switch {
+	case errors.Is(err, store.ErrGone):
+		ch.Write([]byte{contentGone})
+		return nil, nil
+	case err != nil:
+		s.Log.Warn("cannot send file", "path", w.Path, "err", err)
+		ch.Write([]byte{contentError})
+		return nil, nil
+	}
+	var in io.Reader = f
+	if w.From != 0 {
+		st, err := f.Stat()
+		if err != nil || w.From < 0 || w.From > st.Size() {
+			f.Close()
+			ch.Write([]byte{contentError})
+			return nil, nil
+		}
+		in = io.NewSectionReader(f, w.From, st.Size()-w.From)
+	}
+	return f, in
+}
+
 func (s *Service) fetch(peer identity.ID) store.Fetch {
 	return func(ctx context.Context, r store.Record, from int64) (io.ReadCloser, error) {
+		if d := s.fetchDelta(ctx, peer, r, from); d != nil {
+			return d, nil
+		}
 		extra, err := json.Marshal(wanted{r.Path, r.Hash, from})
 		if err != nil {
 			return nil, err

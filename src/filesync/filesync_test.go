@@ -26,6 +26,7 @@ import (
 
 type device struct {
 	files *store.Store
+	sync  *Service
 	t     *testing.T
 	id    identity.ID
 	node  *link.Node
@@ -54,6 +55,7 @@ func start(t *testing.T, seed byte, dir string) *device {
 	d.node = &link.Node{Signer: signer, Trusted: func(identity.ID) bool { return true }, Services: map[string]link.Handler{}}
 	s := &Service{Node: d.node, Store: files, Retry: 20 * time.Millisecond}
 	s.Register()
+	d.sync = s
 	d.node.OnLink = func(l *link.Link) { s.OnLink(ctx, l) }
 	done := make(chan struct{})
 	go func() { s.Run(ctx); close(done) }()

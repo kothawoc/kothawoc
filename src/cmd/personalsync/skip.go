@@ -31,6 +31,9 @@ func skip(p *profile.Profile, args []string) error {
 		for _, f := range folders {
 			fmt.Printf("%-30s left out\n", f+"/")
 		}
+		for _, f := range s.Skip.Files {
+			fmt.Printf("%-30s left out\n", f)
+		}
 		for _, f := range s.Skip.Except {
 			fmt.Printf("%-30s kept all the same\n", f)
 		}
@@ -42,15 +45,19 @@ func skip(p *profile.Profile, args []string) error {
 		}
 		return nil
 	case args[0] == "list" && len(args) <= 2:
-		var list []store.Item
+		var list []app.ElsewhereItem
 		if err := app.Ask(p, app.Request{Do: "elsewhere", Folder: strings.Join(args[1:], "")}, &list); err != nil {
 			return err
 		}
 		for _, it := range list {
+			away := ""
+			if it.Away != "" {
+				away = "  (on " + it.Away + ", which is away)"
+			}
 			if it.Folder {
-				fmt.Printf("%-50s %8s  %d files\n", it.Name+"/", size(it.Bytes), it.Files)
+				fmt.Printf("%-50s %8s  %d files%s\n", it.Name+"/", size(it.Bytes), it.Files, away)
 			} else {
-				fmt.Printf("%-50s %8s\n", it.Name, size(it.Bytes))
+				fmt.Printf("%-50s %8s%s\n", it.Name, size(it.Bytes), away)
 			}
 		}
 		return nil

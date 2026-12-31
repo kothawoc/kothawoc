@@ -143,9 +143,10 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
                          here are removed once another device has them (*)
   skip remove FOLDER...  keep them here again (*)
   skip larger MB|off     do not fetch files over this size (*)
-  skip list [FOLDER]     what your connected devices have and this one leaves out (*)
+  skip list [FOLDER]     what your devices have and this one leaves out (*)
   skip fetch PATH        keep one of these files or folders here all the same (*)
-  skip unfetch PATH      no longer (*). Large files that are here stay
+  skip unfetch PATH      no longer, or remove a single file here only. It goes once
+                         another device has it (*)
   calendars              list the calendars (*). They also hold tasks and notes
   calendars add NAME [#COLOUR]
                          make a new one, on all your devices (*)

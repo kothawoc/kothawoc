@@ -26,8 +26,6 @@ How things are and will stay for now is in `limits.md`.
 
 - [ ] Show encrypted files as an ordinary folder (FUSE)
 - [ ] Protect against older copies being put back, and against changes to the mail index
-- [ ] Send only the changed parts of large files
-- [ ] Remove a singly fetched large file from one device; show what others have while they are away
 
 ## Calendars and contacts
 

@@ -368,8 +368,9 @@ Normally everything is on every device. A phone can leave out large folders or f
     bin/personalsync skip add Films        # do not keep this folder here
     bin/personalsync skip remove Films     # fetch it again
     bin/personalsync skip larger 100       # do not fetch files over 100 MB; "off" for no limit
-    bin/personalsync skip list Films       # what is in it, on devices that are connected now
-    bin/personalsync skip fetch Films/One.mkv   # keep only this here; "skip unfetch" takes it back
+    bin/personalsync skip list Films       # what is in it on your other devices
+    bin/personalsync skip fetch Films/One.mkv   # keep only this here
+    bin/personalsync skip unfetch Films/One.mkv # remove a file here only, once another device has it
 
 The same is in the settings of the application. It is each device's own choice.
 

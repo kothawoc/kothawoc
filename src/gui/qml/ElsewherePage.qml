@@ -46,6 +46,7 @@ ScrollView {
                         Layout.fillWidth: true
                         spacing: 0
                         Note { Layout.fillWidth: true; textFormat: Text.PlainText; wrapMode: Text.Wrap; text: row.modelData.name + (row.modelData.folder ? "/" : "") }
+                        Note { Layout.fillWidth: true; visible: !!row.modelData.away; minor: true; textFormat: Text.PlainText; text: qsTr("On %1, which is not connected").arg(row.modelData.away || "") }
                         Note {
                             Layout.fillWidth: true
                             minor: true

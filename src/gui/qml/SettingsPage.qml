@@ -202,6 +202,14 @@ ScrollView {
                 }
             }
             Repeater {
+                model: page.skip.files || []
+                RowLayout {
+                    required property string modelData
+                    Note { Layout.fillWidth: true; textFormat: Text.PlainText; wrapMode: Text.Wrap; text: qsTr("%1 is left out here").arg(modelData) }
+                    Button { text: qsTr("Fetch"); onClicked: window.ask("skip.want", { name: modelData, yes: true }) }
+                }
+            }
+            Repeater {
                 model: page.skip.except
                 RowLayout {
                     required property string modelData

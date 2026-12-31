@@ -33,6 +33,9 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   are none, but for calendars and contacts.
 - Deletions are remembered for good. A deleted file can be brought back for 30 days, but not if no other device had it. Moving a large file counts as a
   deletion, and uses space for a while.
+- Of files over 0.5 MB only what has changed is sent, if the other device has an earlier version of the same name. Both read the whole file for that.
+  A renamed file is sent as a whole.
+- What a device has while it is away is what it had when it was last connected, at most 50,000 files.
 - An interrupted transfer goes on where it was, but reads what it has first.
 - Records are not signed.
 

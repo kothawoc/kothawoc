@@ -314,6 +314,27 @@ func (s *Store) OpenContent(p string, h Hash) (disk.File, error) {
 	return s.disk.Open(p)
 }
 
+// Present opens a file as it is here, whatever version that is. Without one it returns nil.
+func (s *Store) Present(p string) (disk.File, int64) {
+	s.mu.Lock()
+	e := s.index[p]
+	here := e != nil && !e.Deleted
+	s.mu.Unlock()
+	if !here {
+		return nil, 0
+	}
+	f, err := s.disk.Open(p)
+	if err != nil {
+		return nil, 0
+	}
+	i, err := f.Stat()
+	if err != nil || !i.Mode().IsRegular() {
+		f.Close()
+		return nil, 0
+	}
+	return f, i.Size()
+}
+
 // Scan finds local changes.
 func (s *Store) Scan(ctx context.Context) error {
 	s.scanning.Lock()

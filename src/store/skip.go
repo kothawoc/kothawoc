@@ -22,6 +22,8 @@ type Skip struct {
 	// Folders are left out with everything in them. What a program puts there
 	// stays on this device.
 	Folders []string `json:"folders,omitempty"`
+	// Files are single ones that are left out in the same way.
+	Files []string `json:"files,omitempty"`
 	// Except are files and folders that are wanted all the same.
 	Except []string `json:"except,omitempty"`
 	// Larger is the size in bytes above which files are not fetched. 0 means
@@ -30,19 +32,22 @@ type Skip struct {
 }
 
 func (k Skip) equal(l Skip) bool {
-	return k.Larger == l.Larger && slices.Equal(k.Folders, l.Folders) && slices.Equal(k.Except, l.Except)
+	return k.Larger == l.Larger && slices.Equal(k.Folders, l.Folders) && slices.Equal(k.Files, l.Files) && slices.Equal(k.Except, l.Except)
 }
 
 // folder says whether p is in a folder that is left out, or is one. The lost
 // versions of its files are part of it.
 func (k Skip) folder(p string) bool {
 	p = strings.TrimPrefix(p, conflicts+"/")
-	return under(p, k.Folders) && !under(p, k.Except)
+	return (under(p, k.Folders) || slices.Contains(k.Files, p)) && !under(p, k.Except)
 }
 
 func under(p string, list []string) bool {
 	return slices.ContainsFunc(list, func(f string) bool { return p == f || strings.HasPrefix(p, f+"/") })
 }
+
+// Out says whether a file that is not here is left out.
+func (k Skip) Out(p string, size int64) bool { return k.out(p, size) }
 
 // out says whether a file that is not here is left out.
 func (k Skip) out(p string, size int64) bool {
@@ -54,20 +59,34 @@ func (k Skip) out(p string, size int64) bool {
 func (s *Store) Skip() (k Skip, waiting int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if len(s.skip.Folders) > 0 {
+	if len(s.skip.Folders)+len(s.skip.Files) > 0 {
 		for p, e := range s.index {
 			if !e.Deleted && s.skip.folder(p) {
 				waiting++
 			}
 		}
 	}
-	return Skip{slices.Clone(s.skip.Folders), slices.Clone(s.skip.Except), s.skip.Larger}, waiting
+	k = s.skip
+	k.Folders, k.Files, k.Except = slices.Clone(k.Folders), slices.Clone(k.Files), slices.Clone(k.Except)
+	return k, waiting
 }
 
 // SetSkip changes what is left out. All devices are then asked for everything
 // again, to fetch what is wanted now, or to find out what they have.
 func (s *Store) SetSkip(k Skip) error {
-	k.Folders, k.Except = slices.Clone(k.Folders), slices.Clone(k.Except)
+	k.Folders, k.Files, k.Except = slices.Clone(k.Folders), slices.Clone(k.Files), slices.Clone(k.Except)
+	for i, f := range k.Files {
+		f = strings.Trim(f, "/")
+		if err := checkPath(f); err != nil {
+			return err
+		}
+		if s.always(f) {
+			return fmt.Errorf("%s cannot be left out", f)
+		}
+		k.Files[i] = f
+	}
+	slices.Sort(k.Files)
+	k.Files = slices.Compact(k.Files)
 	for i, f := range k.Folders {
 		f = strings.Trim(f, "/")
 		if err := checkPath(f); err != nil {
@@ -233,6 +252,19 @@ func (s *Store) Left(dir string, k Skip) []Item {
 		all[name] = Item{name, folder, Usage{it.Files + 1, it.Bytes + e.Size}}
 	}
 	return slices.Collect(maps.Values(all))
+}
+
+// LeftAll is Left for all folders at once: files with their whole paths, at most so many.
+func (s *Store) LeftAll(k Skip, most int) []Item {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []Item{}
+	for p, e := range s.index {
+		if len(out) < most && !e.Deleted && !strings.HasPrefix(p, conflicts+"/") && !s.always(p) && k.out(p, e.Size) {
+			out = append(out, Item{p, false, Usage{1, e.Size}})
+		}
+	}
+	return out
 }
 
 // Has says whether a file is here.
