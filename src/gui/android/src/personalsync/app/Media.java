@@ -8,6 +8,7 @@ import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
+import android.os.SystemClock;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -156,10 +157,17 @@ class Media extends MediaController.Callback implements MediaSessionManager.OnAc
         }
         MediaController.PlaybackInfo i = p.getPlaybackInfo();
         int most = i == null || i.getVolumeControl() == 0 ? 0 : i.getMaxVolume();
+        long length = m == null ? 0 : Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION)), at = 0;
+        if (s != null) {
+            at = s.getPosition(); // as it was at that time
+            if (state == PlaybackState.STATE_PLAYING && s.getLastPositionUpdateTime() > 0)
+                at += (long) ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
+        }
         return new JSONObject().put("id", p.getPackageName()).put("name", name)
                 .put("title", title).put("artist", text(m, MediaMetadata.METADATA_KEY_ARTIST)).put("album", text(m, MediaMetadata.METADATA_KEY_ALBUM))
                 .put("playing", playing)
                 .put("canNext", (can & PlaybackState.ACTION_SKIP_TO_NEXT) != 0).put("canPrevious", (can & PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0)
+                .put("canSeek", (can & PlaybackState.ACTION_SEEK_TO) != 0).put("length", length / 1000).put("position", Math.max(0, Math.min(at, length)) / 1000)
                 .put("volume", most <= 0 ? -1 : Math.round(100f * i.getCurrentVolume() / most));
     }
 
@@ -188,6 +196,9 @@ class Media extends MediaController.Callback implements MediaSessionManager.OnAc
             break;
         case "previous":
             t.skipToPrevious();
+            break;
+        case "seek":
+            t.seekTo(value * 1000L);
             break;
         case "volume":
             p.setVolumeTo(Math.round(value * p.getPlaybackInfo().getMaxVolume() / 100f), 0);

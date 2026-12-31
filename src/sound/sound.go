@@ -2,7 +2,8 @@
 //
 // The sender writes packets, each after its length in two bytes. The receiver
 // answers with a byte for every few packets, so that the sender knows when the
-// link is too slow, and leaves some out instead of falling behind.
+// link is too slow. It then lowers the quality, and if that is not enough leaves
+// some out instead of falling behind.
 package sound
 
 import (
@@ -22,7 +23,6 @@ const (
 	Channels = 2
 
 	frame    = Rate / 50 // samples in a packet
-	bitrate  = 128000
 	ackEvery = 10
 	most     = 150 // packets on their way: 3 seconds
 	largest  = 4000
@@ -45,7 +45,7 @@ var ErrEnded = errors.New("the sound has ended")
 // Send sends what is recorded until the context ends, or the other side does not
 // want any more.
 func Send(ctx context.Context, c io.ReadWriter, record Recorder) error {
-	e, err := opus.NewEncoder(opus.WithSampleRate(Rate), opus.WithChannels(Channels), opus.WithApplication(opus.ApplicationAudio), opus.WithBitrate(bitrate))
+	e, err := opus.NewEncoder(opus.WithSampleRate(Rate), opus.WithChannels(Channels), opus.WithApplication(opus.ApplicationAudio), opus.WithBitrate(best))
 	if err != nil {
 		return err
 	}
@@ -76,10 +76,14 @@ func Send(ctx context.Context, c io.ReadWriter, record Recorder) error {
 	}()
 
 	var in []float32
-	quiet := 0
+	quiet, pace := 0, newPace()
 	buf := make([]byte, largest)
 	one := func(s []float32) {
-		if sent.Load()-got.Load() >= most {
+		waiting := sent.Load() - got.Load()
+		if rate, changed := pace.next(waiting >= many || len(packets) > cap(packets)/2); changed {
+			e.SetBitrate(rate)
+		}
+		if waiting >= most {
 			return
 		}
 		p := []byte{0xff, 0xff}

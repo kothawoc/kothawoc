@@ -55,6 +55,9 @@ func watch(ctx context.Context, changed func([]app.Player)) error {
 	if err := c.AddMatchSignal(dbus.WithMatchInterface("org.freedesktop.DBus"), dbus.WithMatchMember("NameOwnerChanged"), dbus.WithMatchArg0Namespace(root)); err != nil {
 		return err
 	}
+	if err := c.AddMatchSignal(dbus.WithMatchObjectPath(path), dbus.WithMatchInterface(player), dbus.WithMatchMember("Seeked")); err != nil {
+		return err
+	}
 	for {
 		l, err := list(ctx, c)
 		if err != nil {
@@ -129,9 +132,52 @@ func describe(ctx context.Context, c *dbus.Conn, name string) (app.Player, bool)
 	}
 	about, _ := m["Metadata"].Value().(map[string]dbus.Variant)
 	p.Title, p.Album = text(about["xesam:title"]), text(about["xesam:album"])
+	if n := number(about["mpris:length"]); n > 0 {
+		p.Length, p.Position = seconds(n), seconds(number(m["Position"]))
+		p.CanSeek, _ = m["CanSeek"].Value().(bool)
+	}
 	artists, _ := about["xesam:artist"].Value().([]string)
 	p.Artist = strings.Join(artists, ", ")
 	return p, status != "Stopped" || p.Title != ""
+}
+
+// number reads one of microseconds. Some players do not use the type they should.
+func number(v dbus.Variant) int64 {
+	switch n := v.Value().(type) {
+	case int64:
+		return n
+	case uint64:
+		return int64(min(n, math.MaxInt64))
+	case int32:
+		return int64(n)
+	case uint32:
+		return int64(n)
+	case float64:
+		if n > 0 && n < 1e15 {
+			return int64(n)
+		}
+	}
+	return 0
+}
+
+func seconds(us int64) int { return int(us / 1e6) }
+
+// seek jumps to a second of the song.
+func seek(ctx context.Context, o dbus.BusObject, to int) error {
+	var m map[string]dbus.Variant
+	if err := o.CallWithContext(ctx, "org.freedesktop.DBus.Properties.GetAll", dbus.FlagNoAutoStart, player).Store(&m); err != nil {
+		return err
+	}
+	about, _ := m["Metadata"].Value().(map[string]dbus.Variant)
+	us := int64(to) * 1e6
+	track, ok := about["mpris:trackid"].Value().(dbus.ObjectPath)
+	if !ok {
+		track = dbus.ObjectPath(text(about["mpris:trackid"]))
+	}
+	if track.IsValid() {
+		return o.CallWithContext(ctx, player+".SetPosition", dbus.FlagNoAutoStart, track, us).Err
+	}
+	return o.CallWithContext(ctx, player+".Seek", dbus.FlagNoAutoStart, us-number(m["Position"])).Err
 }
 
 func text(v dbus.Variant) string {
@@ -153,6 +199,8 @@ func Do(id, action string, value int) error {
 	switch {
 	case action == "volume":
 		err = o.CallWithContext(ctx, "org.freedesktop.DBus.Properties.Set", dbus.FlagNoAutoStart, player, "Volume", dbus.MakeVariant(float64(value)/100)).Err
+	case action == "seek":
+		err = seek(ctx, o, value)
 	case method != "":
 		err = o.CallWithContext(ctx, player+"."+method, dbus.FlagNoAutoStart).Err
 	default:

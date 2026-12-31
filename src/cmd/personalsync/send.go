@@ -144,7 +144,7 @@ func notifications(p *profile.Profile, args []string) error {
 
 // control shows what plays on a device, or controls the first player there.
 func control(p *profile.Profile, args []string) error {
-	usage := errors.New("usage: media DEVICE [on|off | play | next | previous | volume PERCENT]")
+	usage := errors.New("usage: media DEVICE [on|off | play | next | previous | volume PERCENT | jump MIN:SEC]")
 	if len(args) == 0 {
 		return usage
 	}
@@ -173,6 +173,9 @@ func control(p *profile.Profile, args []string) error {
 			if x.Playing {
 				state = "playing"
 			}
+			if x.Length > 0 {
+				state += fmt.Sprintf(" (%d:%02d of %d:%02d)", x.Position/60, x.Position%60, x.Length/60, x.Length%60)
+			}
 			fmt.Printf("%s, %s: %s  %s\n", x.Name, state, x.Title, x.Artist)
 		}
 		return nil
@@ -185,6 +188,15 @@ func control(p *profile.Profile, args []string) error {
 	case r.Action == "volume" && len(args) == 3:
 		if r.Value, err = strconv.Atoi(strings.TrimSuffix(args[2], "%")); err != nil {
 			return usage
+		}
+	case r.Action == "jump" && len(args) == 3:
+		r.Action = "seek"
+		for _, x := range strings.Split(args[2], ":") {
+			n, err := strconv.Atoi(x)
+			if err != nil || n < 0 {
+				return usage
+			}
+			r.Value = 60*r.Value + n
 		}
 	case len(args) != 2 || !slices.Contains([]string{"play", "next", "previous"}, r.Action):
 		return usage

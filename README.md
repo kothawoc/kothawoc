@@ -180,6 +180,7 @@ control.
     personalsync media phone
     personalsync media phone play
     personalsync media phone volume 30
+    personalsync media phone jump 1:30
 
 ## Sound
 

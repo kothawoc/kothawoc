@@ -174,7 +174,7 @@ func (a *App) State() (State, error) {
 		s.Devices[i].MaySound, s.Devices[i].Hears = slices.Contains(a.rules.Sound, id), a.hearers[id] != nil
 		s.Devices[i].Heard = a.heard != nil && a.heard.from.Onion() == id
 		s.Devices[i].HasSound, s.Devices[i].HasSpeaker = a.statuses[id].Sound, a.statuses[id].Speaker
-		s.Devices[i].MayMedia, s.Devices[i].Players = slices.Contains(a.rules.Media, id), a.media[id]
+		s.Devices[i].MayMedia, s.Devices[i].Players = slices.Contains(a.rules.Media, id), moved(a.media[id], time.Since(a.mediaAt[id]))
 		s.Devices[i].MayMirror = slices.Contains(a.rules.Mirror, id)
 		s.Devices[i].Battery = a.statuses[id].Battery
 		s.Devices[i].CanRing = a.statuses[id].Ring

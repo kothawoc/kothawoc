@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"slices"
+	"time"
 
 	"personalsync/identity"
 )
@@ -10,7 +11,10 @@ import (
 // mediaService tells a device what plays on this one, and lets it control that.
 const mediaService = "media@personalsync.v1"
 
-const mostPlayers = 8
+const (
+	mostPlayers = 8
+	longestSong = 1000 * 3600 // seconds
+)
 
 // Player is a program that plays music or videos.
 type Player struct {
@@ -23,12 +27,43 @@ type Player struct {
 	CanNext     bool   `json:"canNext"`
 	CanPrevious bool   `json:"canPrevious"`
 	Volume      int    `json:"volume"` // in percent, or -1 if unknown
+	CanSeek     bool   `json:"canSeek"`
+	Position    int    `json:"position"` // in the song, in seconds
+	Length      int    `json:"length"`   // of it, or 0 if unknown
+}
+
+// moved gives the players as they are after some time, if nothing was done with
+// them. So they need not be told of each second.
+func moved(l []Player, d time.Duration) []Player {
+	l = slices.Clone(l)
+	for i := range l {
+		if p := &l[i]; p.Playing && p.Length > 0 {
+			p.Position = min(p.Length, p.Position+int(d.Round(time.Second)/time.Second))
+		}
+	}
+	return l
+}
+
+// unmoved tells whether nothing was done with a player, apart from its playing.
+func unmoved(x, y Player) bool {
+	d := x.Position - y.Position
+	x.Position = y.Position
+	return x == y && d >= -2 && d <= 2
+}
+
+// tidy makes sure that what is told about a player can be shown.
+func tidy(p *Player) {
+	p.Name, p.Title, p.Artist, p.Album = clean(p.Name, 60, false), clean(p.Title, maxTitle, false), clean(p.Artist, maxTitle, false), clean(p.Album, maxTitle, false)
+	p.Volume = max(-1, min(100, p.Volume))
+	p.Length = max(0, min(longestSong, p.Length))
+	p.Position = max(0, min(p.Length, p.Position))
+	p.CanSeek = p.CanSeek && p.Length > 0
 }
 
 type mediaMessage struct {
 	Players []Player `json:"players,omitempty"`
 	// Or else, to control one:
-	Do     string `json:"do,omitempty"` // "play" (or pause), "next", "previous" or "volume"
+	Do     string `json:"do,omitempty"` // "play" (or pause), "next", "previous", "volume" or "seek" (to a second)
 	Player string `json:"player,omitempty"`
 	Value  int    `json:"value,omitempty"`
 }
@@ -52,12 +87,11 @@ func (a *App) allowMedia(id string, yes bool) error {
 func (a *App) mediaNow(l []Player) {
 	l = slices.Clone(l[:min(len(l), mostPlayers)])
 	for i := range l {
-		p := &l[i]
-		p.Name, p.Title, p.Artist, p.Album = clean(p.Name, 60, false), clean(p.Title, maxTitle, false), clean(p.Artist, maxTitle, false), clean(p.Album, maxTitle, false)
+		tidy(&l[i])
 	}
 	a.mu.Lock()
-	same := slices.Equal(l, a.players)
-	a.players = l
+	same := slices.EqualFunc(l, moved(a.players, time.Since(a.playersAt)), unmoved)
+	a.players, a.playersAt = l, time.Now()
 	to := slices.Clone(a.rules.Media)
 	a.mu.Unlock()
 	if !same {
@@ -76,7 +110,7 @@ func (a *App) tellMedia(id string) {
 		a.mu.Lock()
 		var l []Player
 		if slices.Contains(a.rules.Media, id) {
-			l = a.players
+			l = moved(a.players, time.Since(a.playersAt))
 		}
 		a.mu.Unlock()
 		if err := a.tell(d, mediaService, mediaMessage{Players: l}); err != nil && !errors.Is(err, errAway) {
@@ -90,26 +124,30 @@ func (a *App) receiveMedia(from identity.ID, m mediaMessage) error {
 	if m.Do == "" {
 		l := m.Players[:min(len(m.Players), mostPlayers)]
 		for i := range l {
-			p := &l[i]
-			p.Name, p.Title, p.Artist, p.Album = clean(p.Name, 60, false), clean(p.Title, maxTitle, false), clean(p.Artist, maxTitle, false), clean(p.Album, maxTitle, false)
-			p.Volume = max(-1, min(100, p.Volume))
+			tidy(&l[i])
 		}
 		a.mu.Lock()
-		a.media[id] = l
+		a.media[id], a.mediaAt[id] = l, time.Now()
 		a.mu.Unlock()
 		a.changed()
 		return nil
 	}
 	a.mu.Lock()
 	allowed := slices.Contains(a.rules.Media, id)
-	known := slices.ContainsFunc(a.players, func(p Player) bool { return p.ID == m.Player })
+	i := slices.IndexFunc(a.players, func(p Player) bool { return p.ID == m.Player })
+	most := 100
+	if i >= 0 && m.Do == "seek" {
+		if most = a.players[i].Length; !a.players[i].CanSeek {
+			most = -1
+		}
+	}
 	a.mu.Unlock()
 	switch {
 	case !allowed || a.o.Media == nil:
 		return errors.New("it has to be allowed there first, in what it shows about this device")
-	case !known:
+	case i < 0:
 		return errors.New("that player is gone")
-	case !slices.Contains([]string{"play", "next", "previous", "volume"}, m.Do) || m.Value < 0 || m.Value > 100:
+	case !slices.Contains([]string{"play", "next", "previous", "volume", "seek"}, m.Do) || m.Value < 0 || m.Value > most:
 		return errors.New("not understood")
 	}
 	return a.o.Media(m.Player, m.Do, m.Value)

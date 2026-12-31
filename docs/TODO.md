@@ -48,8 +48,7 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Clipboard: GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
 - [ ] Text messages: pictures (MMS)
-- [ ] Sound: lower quality for slow links
-- [ ] Media players: jump in the song, cover pictures, loudspeaker
+- [ ] Media players: cover pictures, loudspeaker
 - [ ] Phone notifications: pictures, other buttons
 - [ ] Tunnels for UDP (not in the brief, only an idea; later)
 - [ ] Links over Bluetooth (later)

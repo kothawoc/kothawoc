@@ -4,7 +4,23 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 )
+
+func TestMoved(t *testing.T) {
+	l := []Player{{Playing: true, Length: 100, Position: 95}, {Length: 100, Position: 95}, {Playing: true}}
+	m := moved(l, 3*time.Second)
+	if m[0].Position != 98 || m[1] != l[1] || m[2] != l[2] || l[0].Position != 95 || moved(l, time.Hour)[0].Position != 100 {
+		t.Error(m)
+	}
+	x := m[0]
+	if x.Position = 99; !unmoved(x, m[0]) {
+		t.Error("a second is nothing")
+	}
+	if x.Position = 90; unmoved(x, m[0]) {
+		t.Error("it was moved")
+	}
+}
 
 func TestMedia(t *testing.T) {
 	a, b := linked(t) // b plays, a controls it
@@ -46,6 +62,22 @@ func TestMedia(t *testing.T) {
 			t.Error("accepted")
 		}
 	}
+	if a.mediaDo(b.id(), "vlc", "seek", 5) == nil {
+		t.Error("jumped where that is not possible")
+	}
+	song.CanSeek, song.Length, song.Position = true, 200, 60
+	play <- []Player{song}
+	until(t, "a second later", func() bool { l := d().Players; return len(l) == 1 && l[0].Position > 60 && l[0].Position < 90 })
+	ok(t, a.mediaDo(b.id(), "vlc", "seek", 150))
+	if s := <-done; s != "vlc seek 150" {
+		t.Error(s)
+	}
+	if a.mediaDo(b.id(), "vlc", "seek", 201) == nil {
+		t.Error("beyond the end")
+	}
+	song.Position = 150
+	play <- []Player{song}
+	until(t, "jumped", func() bool { return d().Players[0].Position >= 150 })
 	for i := range 20 { // the last one counts
 		song.Volume = i
 		play <- []Player{song}

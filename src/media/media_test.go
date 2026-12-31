@@ -1,6 +1,7 @@
 package media
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"reflect"
@@ -17,6 +18,12 @@ type tape struct{ did chan string }
 
 func (t tape) PlayPause() *dbus.Error { t.did <- "play"; return nil }
 func (t tape) Next() *dbus.Error      { t.did <- "next"; return nil }
+
+func (t tape) SetPosition(track dbus.ObjectPath, us int64) *dbus.Error {
+	t.did <- fmt.Sprint(track, " ", us)
+	return nil
+}
+func (t tape) By(us int64) *dbus.Error { t.did <- fmt.Sprint("by ", us); return nil }
 
 // It runs on a D-Bus of its own, away from the players of the real desktop.
 func TestPlayers(t *testing.T) {
@@ -58,11 +65,13 @@ func TestPlayers(t *testing.T) {
 		t.Fatal(err)
 	}
 	tp := tape{make(chan string, 9)}
-	c.Export(tp, path, player)
+	c.ExportWithMap(tp, map[string]string{"By": "Seek"}, path, player)
 	props, err := prop.Export(c, path, prop.Map{
 		root: {"Identity": {Value: "Tape", Emit: prop.EmitTrue}},
 		player: {
 			"PlaybackStatus": {Value: "Playing", Emit: prop.EmitTrue},
+			"CanSeek":        {Value: true, Emit: prop.EmitTrue},
+			"Position":       {Value: int64(60e6), Emit: prop.EmitFalse},
 			"CanGoNext":      {Value: true, Emit: prop.EmitTrue},
 			"Volume":         {Value: 0.5, Writable: true, Emit: prop.EmitTrue},
 			"Metadata":       {Value: map[string]dbus.Variant{"xesam:title": dbus.MakeVariant("Song"), "xesam:artist": dbus.MakeVariant([]string{"A", "B"})}, Emit: prop.EmitTrue},
@@ -92,6 +101,23 @@ func TestPlayers(t *testing.T) {
 	}
 	want.Volume = 80
 	next(want)
+	song := map[string]dbus.Variant{"xesam:title": dbus.MakeVariant("Long"), "xesam:artist": dbus.MakeVariant([]string{"A", "B"}), "mpris:length": dbus.MakeVariant(int64(200e6)), "mpris:trackid": dbus.MakeVariant(dbus.ObjectPath("/song/7"))}
+	props.SetMust(player, "Metadata", song)
+	want = app.Player{ID: "tape", Name: "Tape", Title: "Long", Artist: "A, B", CanNext: true, Volume: 80, CanSeek: true, Position: 60, Length: 200}
+	next(want)
+	jump := func(want string) {
+		t.Helper()
+		if err := Do("tape", "seek", 90); err != nil {
+			t.Fatal(err)
+		}
+		if s := <-tp.did; s != want {
+			t.Error(s)
+		}
+	}
+	jump("/song/7 90000000")
+	song["mpris:trackid"] = dbus.MakeVariant("7") // as some have it
+	props.SetMust(player, "Metadata", song)
+	jump("by 30000000")
 	if err := Do("disc", "play", 0); err == nil || err.Error() != "that player is gone" {
 		t.Error(err)
 	}

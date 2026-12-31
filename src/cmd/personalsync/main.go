@@ -116,7 +116,7 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   find DEVICE [stop]     make a phone ring, to find it (*)
   notifications DEVICE [dismiss N | reply N TEXT]
                          list those of the apps on a phone, or do that with one (*)
-  media DEVICE [on|off | play | next | previous | volume PERCENT]
+  media DEVICE [on|off | play | next | previous | volume PERCENT | jump MIN:SEC]
                          show or control what plays on a device; "on" lets it do so here (*)
   commands [add NAME LINE | remove NAME | allow DEVICE | deny DEVICE]
                          what other devices may run here, by name (*)

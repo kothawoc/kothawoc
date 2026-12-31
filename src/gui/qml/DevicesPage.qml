@@ -140,6 +140,38 @@ ScrollView {
                                 Timer { id: hold; interval: 200; onTriggered: player.tell("volume", Math.round(volume.value)) }
                             }
                         }
+                        RowLayout {
+                            id: place
+                            property real at: 0 // seconds
+                            property real began: 0
+                            readonly property int length: player.now.length || 0
+                            visible: length > 0
+                            function clock(s) {
+                                const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, two = n => (n < 10 ? "0" : "") + n
+                                return (h ? h + ":" + two(m) : m) + ":" + two(Math.floor(s) % 60)
+                            }
+                            function look() { at = Math.min(length, (player.now.position || 0) + (player.now.playing ? (Date.now() - began) / 1000 : 0)) }
+                            Connections {
+                                target: player
+                                function onNowChanged() { place.began = Date.now(); place.look() }
+                            }
+                            Component.onCompleted: { began = Date.now(); look() }
+                            Timer { interval: 1000; repeat: true; running: place.visible && player.now.playing === true; onTriggered: place.look() }
+                            Note { minor: true; text: place.clock(jump.pressed || letGo.running || jumped.running ? jump.value : place.at) }
+                            Slider {
+                                id: jump
+                                Layout.fillWidth: true
+                                enabled: player.now.canSeek === true
+                                from: 0; to: Math.max(1, place.length); stepSize: 1
+                                Accessible.name: qsTr("Place in %1").arg(player.now.title || "")
+                                // Only where it is let go: each jump can be heard.
+                                onMoved: letGo.restart()
+                                Timer { id: letGo; interval: 300; onTriggered: if (jump.pressed) restart(); else { player.tell("seek", Math.round(jump.value)); jumped.restart() } }
+                                Binding on value { when: !jump.pressed && !letGo.running && !jumped.running; value: place.at }
+                                Timer { id: jumped; interval: 3000 } // until the player says so itself
+                            }
+                            Note { minor: true; text: place.clock(place.length) }
+                        }
                         Note { Layout.fillWidth: true; minor: true; visible: !!player.now.title; textFormat: Text.PlainText; text: player.now.name || "" }
                     }
                 }
