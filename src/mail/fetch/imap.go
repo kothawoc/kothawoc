@@ -22,8 +22,6 @@ const (
 	idleFor = 10 * time.Minute
 
 	headerBatch = 200
-	bodyBatch   = 50
-	bodyBytes   = 8 << 20
 )
 
 func (f *Fetcher) connect(ctx context.Context, a account.Account, news func()) (*imapclient.Client, error) {
@@ -203,50 +201,54 @@ func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.
 		}
 		want = append(want, item{key, m})
 	}
+	if len(want) == 0 {
+		return 0, nil
+	}
+	byUID := map[imap.UID]item{}
+	var set imap.UIDSet
+	for _, m := range want {
+		byUID[m.UID] = m
+		set.AddNum(m.UID)
+	}
 	whole := &imap.FetchItemBodySection{Peek: true}
-	for len(want) > 0 {
-		n, size := 0, int64(0)
-		byUID := map[imap.UID]item{}
-		var set imap.UIDSet
-		for n < len(want) && n < bodyBatch && (n == 0 || size+want[n].RFC822Size <= bodyBytes) {
-			size += want[n].RFC822Size
-			byUID[want[n].UID] = want[n]
-			set.AddNum(want[n].UID)
-			n++
+	bodies := c.Fetch(set, &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{whole}})
+	// Each is kept as soon as it is here, so that a link that breaks often gets on
+	// too, and only one is in memory.
+	for next := bodies.Next(); next != nil; next = bodies.Next() {
+		b, err := next.Collect()
+		if err != nil {
+			return added, errors.Join(err, bodies.Close())
 		}
-		want = want[n:]
-		bodies, err := c.Fetch(set, &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{whole}}).Collect()
+		m, ok := byUID[b.UID]
+		content := b.FindBodySection(whole)
+		if !ok || content == nil {
+			continue
+		}
+		delete(byUID, b.UID)
+		if f.twice(content, folder.Local) {
+			continue
+		}
+		ok, err = mail.Deliver(f.Files, m.key, content, mail.State{Folder: folder.Local, Flags: names(m.Flags), Received: m.InternalDate})
+		if err != nil {
+			bodies.Close()
+			return added, err
+		}
+		if ok {
+			added++
+		}
+	}
+	if err := bodies.Close(); err != nil {
+		return added, err
+	}
+	if len(byUID) > 0 {
+		// Deleted meanwhile, or the server failed. Look again to find out.
+		left, err := c.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{set}}, nil).Wait()
 		if err != nil {
 			return added, err
 		}
-		for _, b := range bodies {
-			m, ok := byUID[b.UID]
-			content := b.FindBodySection(whole)
-			if !ok || content == nil {
-				continue
-			}
-			delete(byUID, b.UID)
-			if f.twice(content, folder.Local) {
-				continue
-			}
-			ok, err := mail.Deliver(f.Files, m.key, content, mail.State{Folder: folder.Local, Flags: names(m.Flags), Received: m.InternalDate})
-			if err != nil {
-				return added, err
-			}
-			if ok {
-				added++
-			}
-		}
-		if len(byUID) > 0 {
-			// Deleted meanwhile, or the server failed. Look again to find out.
-			left, err := c.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{set}}, nil).Wait()
-			if err != nil {
-				return added, err
-			}
-			for _, u := range left.AllUIDs() {
-				if _, ok := byUID[u]; ok {
-					return added, fmt.Errorf("the server did not send message %d", u)
-				}
+		for _, u := range left.AllUIDs() {
+			if _, ok := byUID[u]; ok {
+				return added, fmt.Errorf("the server did not send message %d", u)
 			}
 		}
 	}

@@ -6,7 +6,9 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 
 - Only one mail server per process, as mox keeps its settings in global variables.
 - Renaming a large folder writes one small file for each message in it.
-- Messages over 100 MB are left at the provider, with a warning.
+- Messages over 100 MB are left at the provider, with a warning. Smaller ones are in memory while they are fetched: 190 to 320 MB in all for one of
+  60 MB. 20,000 messages took 70 s to fetch from a server on the same computer and 30 s to show, with 170 MB; 2,000 took 60 s over a link with
+  0.6 s delay and 400 kB/s.
 - Passwords are synced to all devices, unless the user keeps one on a single device. If it was synced before, others may still have an old copy
   on their disks, so for certainty it should be changed at the provider. If that device is lost, the account has to be added again.
 - A change beats a deletion: a message deleted on one device comes back if another, that was off, fetches it with a mark set at the provider.

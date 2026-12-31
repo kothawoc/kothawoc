@@ -17,7 +17,6 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Show in mail programs whether a signature is good
 - [ ] A separate signing key for an account, as a choice
 - [ ] Send moving, reading and deleting back to the provider, as a choice
-- [ ] Do not read whole messages into memory; try more than 4,000 messages, and a slow link
 - [ ] Thunderbird did not show new mail within 15 s in 2 of about 20 runs, right after moving a message; not explained
 
 ## Friends and groups
