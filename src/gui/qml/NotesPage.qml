@@ -35,16 +35,24 @@ ScrollView {
                 Note { Layout.fillWidth: true; visible: text !== ""; font.bold: true; textFormat: Text.PlainText; text: item.note.title || "" }
                 Note { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: item.note.text || "" }
                 RowLayout {
+                    visible: item.note.canReply === true
                     TextField {
                         id: answer
-                        visible: item.note.canReply === true
                         Layout.fillWidth: true
                         placeholderText: qsTr("Answer")
                         Accessible.name: placeholderText
                         onAccepted: if (text !== "") window.ask("mirror.reply", { id: page.device.id, key: item.modelData, text: text }, () => { text = ""; window.say(qsTr("Sent")) })
                     }
-                    Button { visible: answer.visible; enabled: answer.text !== ""; text: qsTr("Send"); onClicked: answer.accepted() }
+                    Button { enabled: answer.text !== ""; text: qsTr("Send"); onClicked: answer.accepted() }
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
                     Button { text: qsTr("Dismiss"); onClicked: window.ask("mirror.dismiss", { id: page.device.id, key: item.modelData }) }
+                    Repeater {
+                        model: (item.note.buttons || []).filter(b => b)
+                        Button { required property string modelData; text: modelData; onClicked: window.ask("mirror.press", { id: page.device.id, key: item.modelData, text: modelData }) }
+                    }
                 }
             }
         }

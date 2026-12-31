@@ -43,11 +43,11 @@ func TestMirror(t *testing.T) {
 	}
 
 	now := time.Now().UnixMilli()
-	mum := AppNote{Key: "0|chat|1", App: "Chat", Title: "Mum", Text: "Tea?\x1b", Time: now, CanReply: true}
+	mum := AppNote{Key: "0|chat|1", App: "Chat", Title: "Mum", Text: "Tea?\x1b", Time: now, CanReply: true, Buttons: [3]string{"Mark as read", "Mute\n"}}
 	old := AppNote{Key: "0|mail|2", App: "Mail", Title: "Old", Time: now - 3600e3}
 	b.mirrorNow([]AppNote{old, mum})
 	time.Sleep(50 * time.Millisecond)
-	if d().Mirrors || len(a.notes) > 0 || a.mirrorDo(b.id(), mum.Key, "", false) == nil {
+	if d().Mirrors || len(a.notes) > 0 || a.mirrorDo(b.id(), mum.Key, "dismiss", "") == nil {
 		t.Error("without leave")
 	}
 	ok(t, b.allowMirror(a.id(), true))
@@ -63,6 +63,16 @@ func TestMirror(t *testing.T) {
 	ok(t, n.Reply("Yes"))
 	if s := <-done; s != "reply 0|chat|1 Yes" {
 		t.Error(s)
+	}
+	if len(n.Buttons) != 3 || n.Buttons[1].Label != "Mark as read" || n.Buttons[2].Label != "Mute" {
+		t.Error(n.Buttons)
+	}
+	n.Act(n.Buttons[2].Key)
+	if s := <-done; s != "press 0|chat|1 Mute" {
+		t.Error(s)
+	}
+	if a.mirrorDo(b.id(), mum.Key, "press", "Delete") == nil || a.mirrorDo(b.id(), old.Key, "press", "") == nil {
+		t.Error("pressed what is not there")
 	}
 	ok(t, b.hideApp("mail", true))
 	until(t, "hidden", func() bool { return len(d().Notes) == 1 })

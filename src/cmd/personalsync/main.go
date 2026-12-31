@@ -114,7 +114,7 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
                          send a text message with a phone (*)
   people NAME            look for a number in the address books (*)
   find DEVICE [stop]     make a phone ring, to find it (*)
-  notifications DEVICE [dismiss N | reply N TEXT]
+  notifications DEVICE [dismiss N | reply N TEXT | press N BUTTON]
                          list those of the apps on a phone, or do that with one (*)
   media DEVICE [on|off | play | next | previous | volume PERCENT | jump MIN:SEC]
                          show or control what plays on a device; "on" lets it do so here (*)

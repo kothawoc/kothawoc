@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/binary"
 	"io"
+	"sync"
 	"testing"
 	"time"
 )
@@ -51,19 +52,29 @@ func TestPace(t *testing.T) {
 	}
 }
 
-// narrow is a link that carries so many bytes in a second.
+// narrow is a link that carries so many bytes for each packet that is recorded.
+// Real time would make the test depend on how busy the computer is.
 type narrow struct {
 	io.ReadWriter
-	rate int
-	next time.Time
+	mu   sync.Mutex
+	more *sync.Cond
+	room int
+}
+
+func (n *narrow) carry(bytes int) {
+	n.mu.Lock()
+	n.room = min(n.room, 0) + bytes // what was not used is lost
+	n.mu.Unlock()
+	n.more.Signal()
 }
 
 func (n *narrow) Write(b []byte) (int, error) {
-	if now := time.Now(); n.next.Before(now) {
-		n.next = now
+	n.mu.Lock()
+	for n.room <= 0 {
+		n.more.Wait()
 	}
-	n.next = n.next.Add(time.Duration(len(b)) * time.Second / time.Duration(n.rate))
-	time.Sleep(time.Until(n.next))
+	n.room -= len(b)
+	n.mu.Unlock()
 	return n.ReadWriter.Write(b)
 }
 
@@ -73,24 +84,30 @@ type both struct {
 }
 
 // The real thing, with a link that has room for half of the best quality. All is
-// ten times as fast as usual.
+// up to ten times as fast as usual.
 func TestNarrowLink(t *testing.T) {
 	r, w := io.Pipe()
 	ar, aw := io.Pipe()
-	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
 	defer cancel()
 	const packets = 3500
+	link := &narrow{ReadWriter: both{ar, w}}
+	link.more = sync.NewCond(&link.mu)
 	go func() {
-		Send(ctx, &narrow{ReadWriter: both{ar, w}, rate: 10 * best / 2 / 8}, func(ctx context.Context, take func([]float32)) error {
+		Send(ctx, link, func(ctx context.Context, take func([]float32)) error {
 			tick := time.NewTicker(2 * time.Millisecond)
 			defer tick.Stop()
 			for i := range packets {
 				take(tone(i*frame, frame))
+				link.carry(best / 2 / 8 / 50)
 				select {
 				case <-tick.C:
 				case <-ctx.Done():
 					return ctx.Err()
 				}
+			}
+			for range 200 { // so that the rest gets there
+				link.carry(largest)
 			}
 			return io.EOF
 		})

@@ -8,12 +8,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
+import android.telecom.TelecomManager;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -124,7 +126,39 @@ public class NoteListener extends NotificationListenerService {
         }
         return new JSONObject().put("key", n.getKey()).put("app", app)
                 .put("title", title == null ? "" : title.toString()).put("text", text == null ? "" : text.toString())
-                .put("time", n.getPostTime()).put("canReply", answer(n) != null);
+                .put("time", n.getPostTime()).put("canReply", answer(n) != null).put("buttons", buttons(this, n));
+    }
+
+    /** Those that can be pressed from elsewhere. */
+    private static JSONArray buttons(Context c, StatusBarNotification n) {
+        JSONArray l = new JSONArray();
+        if (dialer(c, n))
+            return l;
+        Notification.Action[] all = n.getNotification().actions;
+        if (all != null)
+            for (Notification.Action a : all)
+                if (l.length() < 3 && pressable(a))
+                    l.put(label(a));
+        return l;
+    }
+
+    /** Its buttons make calls, which is allowed separately. */
+    private static boolean dialer(Context c, StatusBarNotification n) {
+        TelecomManager t = c.getSystemService(TelecomManager.class);
+        return Notification.CATEGORY_MISSED_CALL.equals(n.getNotification().category)
+                || t != null && n.getPackageName().equals(t.getDefaultDialerPackage());
+    }
+
+    private static boolean pressable(Notification.Action a) {
+        if (a.actionIntent == null || label(a).isEmpty() || a.getRemoteInputs() != null && a.getRemoteInputs().length > 0)
+            return false;
+        // Not what asks for the phone to be unlocked, nor what opens the app there.
+        return Build.VERSION.SDK_INT < 31 || !a.isAuthenticationRequired() && !a.actionIntent.isActivity();
+    }
+
+    private static String label(Notification.Action a) {
+        String s = a.title == null ? "" : a.title.toString().replaceAll("\\p{C}|\\s+", " ").trim();
+        return s.length() > 40 ? s.substring(0, 40).trim() : s;
     }
 
     private static Notification.Action answer(StatusBarNotification n) {
@@ -149,6 +183,21 @@ public class NoteListener extends NotificationListenerService {
         if (action.equals("dismiss")) {
             l.cancelNotification(key);
             return;
+        }
+        if (action.equals("press")) {
+            // By its label: the app may have changed them meanwhile.
+            Notification.Action[] all = found[0].getNotification().actions;
+            if (all != null && !dialer(l, found[0]))
+                for (Notification.Action a : all)
+                    if (pressable(a) && label(a).equals(text)) {
+                        try {
+                            a.actionIntent.send();
+                        } catch (PendingIntent.CanceledException e) {
+                            throw new Exception("that button does nothing any more");
+                        }
+                        return;
+                    }
+            throw new Exception("that notification has changed");
         }
         Notification.Action a = answer(found[0]);
         if (a == null)

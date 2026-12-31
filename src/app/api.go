@@ -424,9 +424,11 @@ func (a *App) Call(r Request) (any, error) {
 		a.mirrorNow(r.Notes)
 		return nil, nil
 	case "mirror.dismiss":
-		return nil, a.mirrorDo(r.ID, r.Key, "", false)
+		return nil, a.mirrorDo(r.ID, r.Key, "dismiss", "")
 	case "mirror.reply":
-		return nil, a.mirrorDo(r.ID, r.Key, r.Text, true)
+		return nil, a.mirrorDo(r.ID, r.Key, "reply", r.Text)
+	case "mirror.press": // Text is the button
+		return nil, a.mirrorDo(r.ID, r.Key, "press", r.Text)
 	case "people":
 		return a.findPeople(r.Text), nil
 	case "text":

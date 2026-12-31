@@ -100,7 +100,7 @@ func find(p *profile.Profile, args []string) error {
 
 // notifications lists those of the apps on a phone, or does something with one.
 func notifications(p *profile.Profile, args []string) error {
-	usage := errors.New("usage: notifications DEVICE [dismiss NUMBER | reply NUMBER TEXT]")
+	usage := errors.New("usage: notifications DEVICE [dismiss NUMBER | reply NUMBER TEXT | press NUMBER BUTTON]")
 	if len(args) == 0 {
 		return usage
 	}
@@ -120,6 +120,11 @@ func notifications(p *profile.Profile, args []string) error {
 	if len(args) == 1 {
 		for i, n := range l {
 			fmt.Printf("%d  %s  %s: %s\n", i+1, time.UnixMilli(n.Time).Format("15:04"), n.App, strings.Join(strings.Fields(n.Title+"  "+n.Text), " "))
+			for _, b := range n.Buttons {
+				if b != "" {
+					fmt.Printf("   [%s]\n", b)
+				}
+			}
 		}
 		return nil
 	}
@@ -136,6 +141,8 @@ func notifications(p *profile.Profile, args []string) error {
 		r.Do = "mirror.dismiss"
 	case args[1] == "reply" && len(args) > 3:
 		r.Do, r.Text = "mirror.reply", strings.Join(args[3:], " ")
+	case args[1] == "press" && len(args) > 3:
+		r.Do, r.Text = "mirror.press", strings.Join(args[3:], " ")
 	default:
 		return usage
 	}

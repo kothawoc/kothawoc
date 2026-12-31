@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,6 +17,7 @@ const mirrorService = "mirror@personalsync.v1"
 
 const (
 	mostMirrored = 50
+	mostButtons  = 3           // Android shows no more
 	freshNote    = time.Minute // older ones are listed, but not popped up
 )
 
@@ -27,6 +29,8 @@ type AppNote struct {
 	Text     string `json:"text"`
 	Time     int64  `json:"time"` // in ms
 	CanReply bool   `json:"canReply"`
+	// The app's own buttons, those that do something without opening it.
+	Buttons [mostButtons]string `json:"buttons"`
 }
 
 type mirrorMessage struct {
@@ -39,7 +43,8 @@ type mirrorMessage struct {
 	// From the computer:
 	Dismiss string `json:"dismiss,omitempty"`
 	Reply   string `json:"reply,omitempty"`
-	Text    string `json:"text,omitempty"`
+	Press   string `json:"press,omitempty"`
+	Text    string `json:"text,omitempty"` // the answer, or the button
 }
 
 // mirrorTo is what a device was told so far.
@@ -50,11 +55,14 @@ type mirrorTo struct {
 
 func cleanNote(n AppNote) AppNote {
 	n.App, n.Title, n.Text = clean(n.App, 60, false), clean(n.Title, maxTitle, false), clean(n.Text, maxText, true)
+	for i, b := range n.Buttons {
+		n.Buttons[i] = clean(b, 60, false)
+	}
 	return n
 }
 
-// allowMirror lets a device see the notifications of this phone, and dismiss and
-// answer them.
+// allowMirror lets a device see the notifications of this phone, dismiss and
+// answer them, and press their buttons.
 func (a *App) allowMirror(id string, yes bool) error {
 	if err := a.trusted(id); err != nil {
 		return err
@@ -214,7 +222,7 @@ func (a *App) mirrorOnce(to identity.ID, t *mirrorTo) error {
 
 func (a *App) receiveMirror(from identity.ID, m mirrorMessage) error {
 	id := from.Onion()
-	if m.Dismiss != "" || m.Reply != "" {
+	if m.Dismiss != "" || m.Reply != "" || m.Press != "" {
 		a.mu.Lock()
 		allowed := slices.Contains(a.rules.Mirror, id)
 		a.mu.Unlock()
@@ -223,6 +231,16 @@ func (a *App) receiveMirror(from identity.ID, m mirrorMessage) error {
 		}
 		if m.Dismiss != "" {
 			return a.o.Mirror("dismiss", m.Dismiss, "")
+		}
+		if m.Press != "" {
+			a.mu.Lock()
+			n := a.appNotes[m.Press]
+			known := m.Text != "" && slices.Contains(n.Buttons[:], m.Text)
+			a.mu.Unlock()
+			if !known {
+				return errors.New("that notification has changed, or is gone")
+			}
+			return a.o.Mirror("press", m.Press, m.Text)
 		}
 		return a.o.Mirror("reply", m.Reply, clean(m.Text, maxText, true))
 	}
@@ -266,30 +284,44 @@ func (a *App) receiveMirror(from identity.ID, m mirrorMessage) error {
 	n, name := cleanNote(*m.Add), DeviceName(a.Profile, from)
 	var reply func(string) error
 	if n.CanReply {
-		reply = a.answers(name, func(text string) error { return a.mirrorDo(id, n.Key, text, true) })
+		reply = a.answers(name, func(text string) error { return a.mirrorDo(id, n.Key, "reply", text) })
+	}
+	buttons := []Button{{"dismiss", "Dismiss"}}
+	for i, b := range n.Buttons {
+		if b != "" {
+			buttons = append(buttons, Button{strconv.Itoa(i), b})
+		}
 	}
 	a.o.Notify(Note{
 		Reply: reply,
 		ID:    noteID(n.Key), From: n.App + " (" + name + ")", Title: cmp.Or(n.Title, n.App), Text: n.Text,
-		Buttons: []Button{{"dismiss", "Dismiss"}},
+		Buttons: buttons,
 		Act: func(key string) {
-			if key == "dismiss" {
-				if err := a.mirrorDo(id, n.Key, "", false); err != nil {
-					a.log.Info("notification not dismissed", "err", err)
-				}
+			var err error
+			if i, e := strconv.Atoi(key); e == nil && i >= 0 && i < len(n.Buttons) {
+				err = a.mirrorDo(id, n.Key, "press", n.Buttons[i])
+			} else if key == "dismiss" {
+				err = a.mirrorDo(id, n.Key, "dismiss", "")
+			}
+			if err != nil {
+				a.o.Notify(Note{ID: noteID(n.Key) + " failed", From: n.App + " (" + name + ")", Title: "That did not work", Text: err.Error()})
 			}
 		},
 	})
 	return nil
 }
 
-// mirrorDo dismisses a notification on a phone, or answers it.
-func (a *App) mirrorDo(id, key, text string, reply bool) error {
+// mirrorDo dismisses a notification on a phone, answers it ("reply") or presses
+// one of its buttons.
+func (a *App) mirrorDo(id, key, action, text string) error {
 	if err := a.trusted(id); err != nil {
 		return err
 	}
 	m := mirrorMessage{Dismiss: key}
-	if reply {
+	switch action {
+	case "press":
+		m = mirrorMessage{Press: key, Text: text}
+	case "reply":
 		if text == "" {
 			return errors.New("there is no text")
 		}

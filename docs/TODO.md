@@ -49,7 +49,7 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
 - [ ] Text messages: pictures (MMS)
 - [ ] Media players: cover pictures, loudspeaker
-- [ ] Phone notifications: pictures, other buttons
+- [ ] Phone notifications: pictures
 - [ ] Tunnels for UDP (not in the brief, only an idea; later)
 - [ ] Links over Bluetooth (later)
 - [ ] Phone as webcam (put off by the user)
