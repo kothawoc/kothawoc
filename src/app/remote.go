@@ -27,12 +27,18 @@ const controlService = "control@personalsync.v1"
 const askTime = 2 * time.Minute
 
 // remoteFile has the desktop's permission, for the next time.
-const remoteFile = "remote_token"
+const (
+	remoteFile = "remote_token"
+	screenFile = "screen_token"
+)
 
-type remoteTokens struct{ a *App }
+type remoteTokens struct {
+	a    *App
+	file string
+}
 
 func (t remoteTokens) Load() string {
-	b, err := t.a.Profile.ReadSecret(remoteFile)
+	b, err := t.a.Profile.ReadSecret(t.file)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		t.a.log.Warn("remote control", "err", err)
 	}
@@ -40,7 +46,7 @@ func (t remoteTokens) Load() string {
 }
 
 func (t remoteTokens) Save(s string) {
-	if err := t.a.Profile.WriteSecret(remoteFile, []byte(s)); err != nil {
+	if err := t.a.Profile.WriteSecret(t.file, []byte(s)); err != nil {
 		t.a.log.Warn("remote control", "err", err)
 	}
 }
@@ -169,7 +175,7 @@ func (a *App) receiveControl(l *link.Link, ch link.Channel, extra []byte) {
 		}
 	}()
 	asking, enough := context.WithTimeout(ctx, askTime)
-	d, err := a.o.Remote(asking, remoteTokens{a}, a.screenSize)
+	d, err := a.o.Remote(asking, remoteTokens{a, remoteFile}, a.screenSize)
 	enough()
 	if err != nil {
 		a.log.Warn("remote control", "device", l.Peer.Fingerprint(), "err", err)

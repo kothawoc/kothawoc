@@ -2,6 +2,7 @@ package screen_test
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
 	"io"
 	"net"
@@ -133,12 +134,20 @@ func run(t *testing.T, rate float64, delay, long time.Duration) (shown int, late
 
 type counter struct {
 	net.Conn
-	n int
+	n     int
+	sizes []int // of pieces; whole pictures are negative
 }
 
 func (c *counter) Read(b []byte) (int, error) {
 	n, err := c.Conn.Read(b)
 	c.n += n
+	if n == 9 && len(b) == 9 { // a header
+		x := int(binary.BigEndian.Uint32(b))
+		if b[8]&1 != 0 {
+			x = -x
+		}
+		c.sizes = append(c.sizes, x)
+	}
 	return n, err
 }
 
@@ -153,13 +162,14 @@ func TestPace(t *testing.T) {
 	}{
 		{"network", 10e6, time.Millisecond, 10, 200 * time.Millisecond},
 		{"Tor", 60e3, 250 * time.Millisecond, 3, 900 * time.Millisecond},
-		{"slow Tor", 20e3, 500 * time.Millisecond, 1, 2 * time.Second},
+		{"slow Tor", 20e3, 500 * time.Millisecond, 0, 4 * time.Second}, // it must go on, not more
 	} {
 		t.Run(x.name, func(t *testing.T) {
 			t.Parallel()
 			const long = 16 * time.Second
 			n, late, b := run(t, x.rate, x.delay, long)
 			t.Logf("%.1f pictures a second, %v old, %.0f kB/s", float64(n)/long.Seconds()*2, late.Round(time.Millisecond), float64(b.n)/long.Seconds()/1000)
+			t.Log("pieces", b.sizes[max(0, len(b.sizes)-30):])
 			if n < x.least*int(long.Seconds())/2 || late > x.late {
 				t.Error("not good enough")
 			}

@@ -11,6 +11,7 @@ import "C"
 
 import (
 	"errors"
+	"math"
 	"runtime"
 	"time"
 	"unsafe"
@@ -26,6 +27,8 @@ type Encoder struct {
 	iw, ih int // of what comes in
 	start  time.Time
 	last   int64
+	floor  int // the best quality for now; less is better
+	more   int // coarser than usual, as pictures were too large lately
 }
 
 // NewEncoder makes one whose pictures have at most so many points on their longer
@@ -36,14 +39,18 @@ func NewEncoder(most, kbps int) *Encoder {
 
 // Rate changes how much is sent, in 1000 bits per second.
 func (e *Encoder) Rate(kbps int) {
-	kbps = max(10, kbps)
-	if kbps == e.kbps {
-		return
-	}
-	e.kbps = kbps
-	if e.e != nil {
-		C.enc_rate(e.e, C.int(kbps))
-	}
+	e.kbps = max(10, kbps)
+}
+
+const (
+	best, worst = 4, 63 // quantizers
+	step        = 12
+)
+
+// moving is the best quality for pictures that change, so that a difficult one
+// after some easy ones is not far too large: libvpx only notices that afterwards.
+func moving(kbps int) int {
+	return max(best, min(52, int(52-12*math.Log2(float64(kbps)/300))))
 }
 
 // size is how large a picture is sent.
@@ -56,7 +63,8 @@ func size(w, h, most int) (int, int) {
 
 // Encode returns the next piece of the stream. It is empty if this picture is left
 // out. key asks for one that can be shown without any before it.
-func (e *Encoder) Encode(p screen.Picture, key bool) (data []byte, isKey bool, err error) {
+// still says that it is the same picture as before, to be sent better.
+func (e *Encoder) Encode(p screen.Picture, key, still bool) (data []byte, isKey bool, err error) {
 	if !p.Valid() {
 		return nil, false, errors.New("bad picture")
 	}
@@ -74,6 +82,12 @@ func (e *Encoder) Encode(p screen.Picture, key bool) (data []byte, isKey bool, e
 		took = min(now-e.last, 200) // after a pause, not everything at once
 	}
 	e.last = now
+	if still {
+		e.floor = max(best, e.floor-step)
+	} else {
+		e.floor = min(56, moving(e.kbps)+e.more)
+	}
+	C.enc_rate(e.e, C.int(e.kbps), C.int(e.floor))
 	k := C.int(0)
 	if key {
 		k = 1
@@ -85,6 +99,13 @@ func (e *Encoder) Encode(p screen.Picture, key bool) (data []byte, isKey bool, e
 	}
 	if n == 0 {
 		return nil, false, nil
+	}
+	if !still && !key {
+		if budget := e.kbps * int(took) / 8; int(n) > 3*budget {
+			e.more = min(worst, e.more+step)
+		} else {
+			e.more = max(0, e.more-1)
+		}
 	}
 	return C.GoBytes(C.enc_data(e.e), n), C.enc_key(e.e) != 0, nil
 }

@@ -2,6 +2,7 @@ package mailtest
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"os"
@@ -62,6 +63,10 @@ func (d *Device) Pull(from *Device) {
 		_, err := d.Files.Apply(context.Background(), c.Record, func(_ context.Context, r store.Record, _ int64) (io.ReadCloser, error) {
 			return from.Files.OpenContent(r.Path, r.Hash)
 		})
+		if errors.Is(err, store.ErrGone) { // just deleted there, so look again
+			d.Pull(from)
+			return
+		}
 		if err != nil {
 			d.t.Fatal(err)
 		}

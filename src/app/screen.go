@@ -213,7 +213,9 @@ func (a *App) receiveScreen(l *link.Link, ch link.Channel, extra []byte) {
 		fmt.Fprint(ch, "It was not allowed there, or nobody answered.")
 		return
 	}
-	src, err := a.o.Screen(ctx)
+	asking, enough := context.WithTimeout(ctx, askTime)
+	src, err := a.o.Screen(asking, remoteTokens{a, screenFile})
+	enough()
 	if err != nil {
 		a.log.Warn("cannot show the screen", "err", err)
 		fmt.Fprint(ch, clean(err.Error(), 200, false))

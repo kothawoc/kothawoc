@@ -20,7 +20,7 @@ Needs Go, a C compiler and Rust. The first build compiles Tor and takes several 
 
 The graphical application also needs cmake and the Qt 6 development files. On Debian:
 
-    sudo apt install cmake qt6-base-dev qt6-declarative-dev qt6-multimedia-dev libzxing-dev libvpx-dev
+    sudo apt install cmake qt6-base-dev qt6-declarative-dev qt6-multimedia-dev libzxing-dev libvpx-dev libpipewire-0.3-dev
     make app
 
 The last two packages are for reading codes with a camera, and can be left out.
@@ -196,8 +196,9 @@ apps that do not allow it.
 there each time. For your own devices you can allow it for good instead, to reach a computer when nobody is at it. Friends can
 only ask if you ticked that on their page. Whoever is seen has a line at the top of the window that says so, with a button to stop it.
 
-The picture goes over the usual encrypted link. Over Tor it is slower and coarser. So far a screen can only be shown by computers
-with X11, and seen on Linux.
+The picture goes over the usual encrypted link. Over Tor it is slower and coarser. So far this works
+between Linux computers only. On Wayland the desktop itself also asks, once, and which screen to show: do that before you rely on
+seeing it from elsewhere.
 
 ## Commands
 

@@ -39,7 +39,7 @@ func display(t *testing.T) {
 
 func TestX(t *testing.T) {
 	display(t)
-	s, err := Open(t.Context())
+	s, err := Open(t.Context(), nil)
 	ok(t, err)
 	p, changed, err := s.Grab()
 	ok(t, err)

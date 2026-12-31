@@ -29,7 +29,7 @@ type dev struct {
 	record     sound.Recorder
 	play       sound.Player
 	run        func(string) error
-	screen     func(context.Context) (screen.Source, error)
+	screen     func(context.Context, remote.Tokens) (screen.Source, error)
 	seen       seen
 	media      func(string, string, int) error
 	watchMedia func(context.Context, func([]Player))

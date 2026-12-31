@@ -15,17 +15,20 @@ BIN  := $(CURDIR)/bin
 PREFIX ?= $(HOME)/.local
 
 .PHONY: build app test tor licenses mirror install uninstall
+# Showing the screen on Wayland needs PipeWire's headers. Without them it is left out.
+TAGS := $(shell pkg-config --exists libpipewire-0.3 2>/dev/null && echo -tags pipewire)
+
 build: $(LIB)
 	cd src && go build -trimpath -o $(BIN)/personalsync ./cmd/personalsync
 
 app: $(LIB)
-	cd src && go build -trimpath -buildmode=c-shared -o $(BIN)/libpersonalsync.so ./gui/core
+	cd src && go build $(TAGS) -trimpath -buildmode=c-shared -o $(BIN)/libpersonalsync.so ./gui/core
 	cmake -S src/gui -B bin/gui-build -DCMAKE_BUILD_TYPE=Release -DCORE_DIR=$(BIN) $(QT_FLAGS)
 	cmake --build bin/gui-build
 	cp bin/gui-build/personalsync-app bin/
 
 test: $(LIB)
-	cd src && go vet ./... && go test -race ./...
+	cd src && go vet $(TAGS) ./... && go test $(TAGS) -race ./...
 
 tor $(LIB):
 	git submodule update --init $(ARTI)

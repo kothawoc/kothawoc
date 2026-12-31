@@ -104,7 +104,7 @@ type Options struct {
 	// Screen, if set, opens the screen of this device, and Compress makes a stream of
 	// it. Expand reads the stream of another one, for ShowScreen, which must return
 	// quickly.
-	Screen     func(context.Context) (screen.Source, error)
+	Screen     func(context.Context, remote.Tokens) (screen.Source, error)
 	Compress   func() screen.Encoder
 	Expand     func() (screen.Decoder, error)
 	ShowScreen func(screen.Picture)

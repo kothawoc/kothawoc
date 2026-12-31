@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"os"
+
+	"personalsync/remote"
 )
 
 // Picture is what is on a screen: four bytes for each point, blue, green, red and
@@ -37,12 +39,21 @@ type Source interface {
 var ErrNone = errors.New("this computer has no screen that can be shown")
 
 // Possible says whether Open may work.
-func Possible() bool { return os.Getenv("WAYLAND_DISPLAY") == "" && os.Getenv("DISPLAY") != "" }
-
-// Open starts to look at the screen.
-func Open(ctx context.Context) (Source, error) {
-	if Possible() {
-		return openX()
+func Possible() bool {
+	if os.Getenv("WAYLAND_DISPLAY") != "" {
+		return hasPortal
 	}
-	return nil, ErrNone
+	return os.Getenv("DISPLAY") != ""
+}
+
+// Open starts to look at the screen. On Wayland the desktop asks the user first,
+// unless t has its permission from the last time.
+func Open(ctx context.Context, t remote.Tokens) (Source, error) {
+	switch {
+	case !Possible():
+		return nil, ErrNone
+	case os.Getenv("WAYLAND_DISPLAY") != "":
+		return openPortal(ctx, t)
+	}
+	return openX()
 }

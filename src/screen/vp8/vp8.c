@@ -35,8 +35,7 @@ enc *enc_new(int w, int h, int kbps, int threads) {
 	e->cfg.rc_buf_initial_sz = 500;
 	e->cfg.rc_buf_optimal_sz = 600;
 	e->cfg.rc_buf_sz = 1000;
-	e->cfg.kf_mode = VPX_KF_AUTO;
-	e->cfg.kf_max_dist = 100000; // whole pictures are only sent when asked for
+	e->cfg.kf_mode = VPX_KF_DISABLED; // whole pictures are only sent when asked for
 	if (vpx_codec_enc_init(&e->c, vpx_codec_vp8_cx(), &e->cfg, 0)) goto bad;
 	vpx_codec_control(&e->c, VP8E_SET_CPUUSED, -8);
 	vpx_codec_control(&e->c, VP8E_SET_SCREEN_CONTENT_MODE, 1);
@@ -50,7 +49,8 @@ bad:
 	return NULL;
 }
 
-int enc_rate(enc *e, int kbps) {
+int enc_rate(enc *e, int kbps, int floor) {
+	e->cfg.rc_min_quantizer = floor;
 	e->cfg.rc_target_bitrate = kbps;
 	return vpx_codec_enc_config_set(&e->c, &e->cfg);
 }

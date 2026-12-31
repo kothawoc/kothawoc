@@ -4,7 +4,7 @@ typedef struct enc enc;
 typedef struct dec dec;
 
 enc *enc_new(int w, int h, int kbps, int threads);
-int enc_rate(enc *e, int kbps);
+int enc_rate(enc *e, int kbps, int floor);
 int enc_do(enc *e, const uint8_t *in, int iw, int ih, int stride, int64_t ms, int took, int key);
 const void *enc_data(enc *e);
 int enc_key(enc *e);

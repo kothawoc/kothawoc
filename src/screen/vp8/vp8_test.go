@@ -50,7 +50,7 @@ func TestThereAndBack(t *testing.T) {
 		in := page(s[0], s[1], 0)
 		var out screen.Picture
 		for i := range 40 {
-			b, key, err := e.Encode(in, false)
+			b, key, err := e.Encode(in, false, i > 0)
 			if err != nil || i == 0 && !key {
 				t.Fatal(err, key)
 			}
@@ -90,7 +90,7 @@ func TestSizes(t *testing.T) {
 	defer d.Close()
 	for _, s := range [][4]int{{800, 600, 400, 300}, {200, 100, 200, 100}, {1000, 3000, 133, 400}, {4000, 2, 400, 1}} {
 		in := page(s[0], s[1], 0)
-		b, key, err := e.Encode(in, false)
+		b, key, err := e.Encode(in, false, false)
 		if err != nil || !key {
 			t.Fatal(err, key)
 		}
@@ -105,13 +105,13 @@ func TestBad(t *testing.T) {
 	e := NewEncoder(1920, 2000)
 	defer e.Close()
 	for _, p := range []screen.Picture{{}, {W: 10, H: 10, Stride: 40, Pix: make([]byte, 300)}, {W: 20000, H: 1, Stride: 80000, Pix: make([]byte, 80000)}} {
-		if _, _, err := e.Encode(p, false); err == nil {
+		if _, _, err := e.Encode(p, false, false); err == nil {
 			t.Error("taken")
 		}
 	}
 	big := NewEncoder(1<<14, 2000)
 	defer big.Close()
-	b, _, err := big.Encode(page(8192, 4096, 0), false)
+	b, _, err := big.Encode(page(8192, 4096, 0), false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func FuzzDecode(f *testing.F) {
 	e := NewEncoder(1920, 2000)
 	defer e.Close()
 	for i := range 3 {
-		b, _, _ := e.Encode(page(64, 48, i), false)
+		b, _, _ := e.Encode(page(64, 48, i), false, false)
 		f.Add(b)
 	}
 	f.Fuzz(func(t *testing.T, b []byte) {
@@ -146,7 +146,7 @@ func benchmark(b *testing.B, most int) {
 	defer e.Close()
 	n := 0
 	for i := 0; b.Loop(); i++ {
-		x, _, err := e.Encode(in[i%3], false)
+		x, _, err := e.Encode(in[i%3], false, false)
 		if err != nil {
 			b.Fatal(err)
 		}
@@ -161,7 +161,7 @@ func BenchmarkSmaller(b *testing.B) { benchmark(b, 1280) }
 func BenchmarkDecode(b *testing.B) {
 	e := NewEncoder(1920, 4000)
 	defer e.Close()
-	x, _, _ := e.Encode(page(1920, 1080, 0), true)
+	x, _, _ := e.Encode(page(1920, 1080, 0), true, false)
 	d, _ := NewDecoder()
 	defer d.Close()
 	for b.Loop() {

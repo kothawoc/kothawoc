@@ -7,13 +7,14 @@ import (
 	"sync"
 	"testing"
 
+	"personalsync/remote"
 	"personalsync/screen"
 )
 
 // plain does not compress: a picture is its size and the first point.
 type plain struct{}
 
-func (plain) Encode(p screen.Picture, key bool) ([]byte, bool, error) {
+func (plain) Encode(p screen.Picture, key, still bool) ([]byte, bool, error) {
 	b := binary.BigEndian.AppendUint32(nil, uint32(p.W))
 	b = binary.BigEndian.AppendUint32(b, uint32(p.H))
 	return append(b, p.Pix[:4]...), true, nil
@@ -40,7 +41,9 @@ func (w *wall) Grab() (screen.Picture, bool, error) {
 func (w *wall) Done() <-chan struct{} { return w.done }
 func (w *wall) Close() error          { return nil }
 
-func openWall(context.Context) (screen.Source, error) { return &wall{done: make(chan struct{})}, nil }
+func openWall(context.Context, remote.Tokens) (screen.Source, error) {
+	return &wall{done: make(chan struct{})}, nil
+}
 
 type seen struct {
 	mu sync.Mutex

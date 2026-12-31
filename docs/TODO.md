@@ -13,7 +13,8 @@ The picture goes over the existing link. WebRTC is only for when that is Tor and
 - [x] A direct path: WebRTC arranged over the Tor link, STUN servers picked at random from a list of open ones
 - [x] Capture on X11, compress with VP8, and a stream that adapts to the speed of the link
 - [x] Permissions and asking, for friends and for own devices; showing it in the window
-- [ ] Capture on Wayland (ScreenCast portal, PipeWire); one screen of several
+- [x] Capture on Wayland (ScreenCast portal, PipeWire)
+- [ ] Try it on a real Wayland desktop; on X11, one screen of several
 - [ ] Use the direct path when the link is Tor, as a choice that says that the other side and the servers see the internet address; settings for own STUN and TURN servers
 - [ ] Offer one's own screen to somebody, instead of being asked
 - [ ] Remote control, as in `remote/`, agreed to separately

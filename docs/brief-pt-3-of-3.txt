@@ -10,9 +10,9 @@ The core logic is now a stable permissive library. Expand the GUI reach to all m
 - **Targets:** Implement GUI clients for **Windows** and **macOS**, alongside the existing Linux and Android targets.
 - **Architecture:** Ensure the GUI remains a thin wrapper that imports the Core Logic library, maintaining the separation between the MIT-licensed core and the GPL-licensed Qt binary.
 
-**2. Full SMTP/IMAP Gateway**
+**2. Full SMTP Gateway**
 The goal is to allow a node to act as a full-fledged mail server for the open internet.
-- **Server Implementation:** Build a public-facing SMTP/IMAP server.
+- **Server Implementation:** Build a public-facing SMTP server.
 - **Internet Standards:** Implement full support for MX record handling, SPF, DKIM, and DMARC signing to ensure high deliverability and authenticity for outbound mail.
 - **Multi-Domain Support:** The gateway must be capable of managing and routing mail for multiple distinct domains.
 

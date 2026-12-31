@@ -22,7 +22,7 @@ import (
 
 // Encoder and Decoder are what vp8 has.
 type Encoder interface {
-	Encode(p Picture, key bool) (data []byte, isKey bool, err error)
+	Encode(p Picture, key, still bool) (data []byte, isKey bool, err error)
 	Rate(kbps int)
 	Sharp() bool
 	Close()
@@ -64,6 +64,7 @@ type pace struct {
 	flying  []sent
 	// Lately, so much came through in so much time in which something was on the way.
 	bytes, secs float64
+	real        float64 // from that, 1000 bits per second
 }
 
 // answered takes the answer to n, and says whether it was one that was awaited.
@@ -92,12 +93,12 @@ func (p *pace) answered(n uint32, now time.Time) bool {
 	d := max(now.Sub(from).Seconds(), 0.0001)
 	keep := math.Exp(-d)
 	p.bytes, p.secs = p.bytes*keep+float64(x.bytes), p.secs*keep+d
-	real := p.bytes * 8 / 1000 / p.secs
-	own := time.Duration(float64(x.bytes*8) / 1000 / real * float64(time.Second))
+	p.real = p.bytes * 8 / 1000 / p.secs
+	own := time.Duration(float64(x.bytes*8) / 1000 / p.real * float64(time.Second))
 	switch waits := took - p.best - own; {
 	case waits > waitsMost || own > 2*waitsMost:
 		if now.Sub(p.lowered) > max(p.best, 100*time.Millisecond) { // once for each queue
-			p.rate = max(leastRate, min(p.rate*0.95, real*0.85))
+			p.rate = max(leastRate, min(p.rate*0.95, p.real*0.85))
 			p.lowered = now
 		}
 	case float64(x.bytes*8) > p.rate*1000*tick.Seconds()/2: // it was made use of
@@ -115,7 +116,8 @@ func (p *pace) free(now time.Time) bool {
 	for _, x := range p.flying {
 		bytes += x.bytes
 	}
-	room := p.rate * 1000 / 8 * (p.best + waitsMost).Seconds()
+	// Pictures may be larger than wanted. The way is kept busy all the same.
+	room := max(p.rate, 0.85*p.real) * 1000 / 8 * (p.best + waitsMost).Seconds()
 	return float64(bytes) < room && now.Sub(p.flying[0].at) < p.best+4*waitsMost
 }
 
@@ -196,7 +198,7 @@ func Send(ctx context.Context, c io.ReadWriteCloser, s Source, e Encoder) error 
 			continue
 		}
 		e.Rate(int(rate))
-		data, isKey, err := e.Encode(pic, whole)
+		data, isKey, err := e.Encode(pic, whole, !fresh)
 		if err != nil {
 			return err
 		}

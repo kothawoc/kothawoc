@@ -56,9 +56,7 @@ func TestDirect(t *testing.T) {
 	if l := p.list(); len(l) != 2 {
 		t.Error("the provider got more", l)
 	}
-	if n := len(d.Device.Files.List(Outbox)); n != 0 {
-		t.Error(n, "files are left")
-	}
+	until(t, "no files are left", func() bool { return len(d.Device.Files.List(Outbox)) == 0 }) // one after the other
 
 	// Nobody comes, so the provider gets it, with Bcc and To as written.
 	began := time.Now()
