@@ -2,7 +2,7 @@ module selfgroup
 
 go 1.26.0
 
-replace github.com/bounce-chat/go-arti => ./third_party/go-arti
+replace github.com/bounce-chat/go-arti => ../third_party/go-arti
 
 require (
 	github.com/bounce-chat/go-arti v0.0.0-00010101000000-000000000000
@@ -50,6 +50,6 @@ require (
 	xmjl.nl/xfmt v0.0.3 // indirect
 )
 
-replace github.com/emersion/go-vcard => ./third_party/go-vcard
+replace github.com/emersion/go-vcard => ../third_party/go-vcard
 
-replace github.com/glauth/ldap => ./third_party/glauth-ldap
+replace github.com/glauth/ldap => ../third_party/glauth-ldap

@@ -22,6 +22,9 @@ The graphical application also needs cmake and the Qt 6 development files. On De
 
 The last two packages are for reading codes with a camera, and can be left out.
 
+The code is in `src/`, and changed copies of other projects are in `third_party/`. `make mirror` copies every repository
+that this uses into `mirrors/` (about 1 GB), in case one disappears.
+
 ## The application
 
     bin/selfgroup-app

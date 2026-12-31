@@ -5,3 +5,6 @@
 
 # Working files: library copies, test profiles, prototypes
 /_scratch/
+
+# Copies of all repositories that are used, from "make mirror"
+/mirrors/

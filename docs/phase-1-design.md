@@ -409,7 +409,7 @@ no global state. Each folder is locked while in use, and each profile needs its 
 ```
 
 The application is one program with the core inside it, not a window for a separate service. Closing it hides it in the
-tray. `gui/core` wraps the core as a C library: JSON requests in, JSON answers and "something changed" out. The same requests
+tray. `src/gui/core` wraps the core as a C library: JSON requests in, JSON answers and "something changed" out. The same requests
 are accepted on the socket `control` in the profile, for the command line. Only the user's own account can open it.
 
 ## 8. Shortlist: what to reuse
@@ -465,4 +465,6 @@ depend on it. It has not been tested on Android, behind a restrictive network, o
 | Project licence | MIT for now; Apache-2.0 is also acceptable |
 | Pairing devices from different groups | Optional, with REJECT as the default |
 | Separate identities | Profiles: one folder each |
+| Where files go on Linux | The XDG standard folders. The records of what was synced stay beside the synced files, as losing only one of the two could look like deletions |
+| Repositories | One, with our code in `src/`. Split off a part when another project uses it, or when it needs its own releases. The core has no knowledge of the application, so that stays easy |
 | Master key for adding or revoking devices | Not at first; may be added later |

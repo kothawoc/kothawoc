@@ -26,8 +26,8 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [go-smtp](https://github.com/emersion/go-smtp) | MIT | 2010 The Go Authors; 2014 Gleez Technologies; 2016 emersion; 2016 Proton Technologies AG | Accepting and sending mail (`mail/send`) | v0.26.0 |
 | [go-msgauth](https://github.com/emersion/go-msgauth) | MIT | 2017 emersion | Mail signatures in DKIM format (`mail/sign`) | v0.7.3 |
 | [go-qrcode](https://github.com/skip2/go-qrcode) | MIT | 2014 Tom Harwood | Pairing codes (`app`, `cmd/selfgroup`) | [da1b656868](https://github.com/skip2/go-qrcode/tree/da1b6568686e89143e94f980a98bc2dbd5537f13) |
-| [Qt 6](https://www.qt.io) | LGPL-3.0, as shared libraries | The Qt Company and others | The graphical application (`gui`) only. Not in the core or the command line | 6.8.2, from the system |
-| [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) | Apache-2.0 | ZXing authors; Nu-book Inc.; Axel Waggershauser and others | Reading QR codes (`gui/scanner.cpp`), optional | 2.3.0, from the system |
+| [Qt 6](https://www.qt.io) | LGPL-3.0, as shared libraries | The Qt Company and others | The graphical application (`src/gui`) only. Not in the core or the command line | 6.8.2, from the system |
+| [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) | Apache-2.0 | ZXing authors; Nu-book Inc.; Axel Waggershauser and others | Reading QR codes (`src/gui/scanner.cpp`), optional | 2.3.0, from the system |
 | [golang.org/x/term](https://cs.opensource.google/go/x/term) | BSD-3-Clause | 2009 The Go Authors | Asking for a password | See `go.mod` |
 
 Indirect: [go-shlex](https://github.com/anmitsu/go-shlex) (MIT, through gliderlabs/ssh), [rrule-go](https://github.com/teambition/rrule-go) (MIT, through go-ical), [asn1-ber](https://github.com/go-asn1-ber/asn1-ber) (MIT, through
@@ -91,6 +91,8 @@ unmodified, and tell people where to get their source in releases.
 | Public Suffix List | MPL-2.0 | mox: used by `imapserver`, `store`, `dkim` and `smtpserver` |
 
 Indirect Go dependencies of the projects not yet in use have not all been checked.
+
+Folders in this file, such as `mail/fetch`, are in `src/`.
 
 ## Code log
 
