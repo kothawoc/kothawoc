@@ -21,6 +21,7 @@ func desk(o *app.Options) {
 		_, err := androidData{}.call(phoneRequest{Do: "calls", Action: action, Number: number})
 		return err
 	}
+	o.Play = playSound
 	o.Battery = func() *app.Battery {
 		a, _ := androidData{}.call(phoneRequest{Do: "battery"})
 		return a.Battery

@@ -8,6 +8,7 @@ ScrollView {
     property string deviceId
     readonly property var device: (core.state.devices || []).find(d => d.id === deviceId) || ({ via: [] })
     readonly property string title: device.name || ""
+    readonly property bool sounding: device.heard === true || device.hears === true
     readonly property bool linked: device.via.length > 0
     contentWidth: availableWidth
     // Removed, here or on another device.
@@ -110,6 +111,36 @@ ScrollView {
             }
             Note { visible: core.state.canShare === true; Layout.fillWidth: true; minor: true; text: qsTr("Push the pointer over that edge of the screen to go there. That computer has to let this one control it. If the pointer is stuck, press Super+Shift+Esc.") }
             Note { visible: text !== ""; Layout.fillWidth: true; textFormat: Text.PlainText; text: core.state.canShare === true && core.state.shareProblem ? qsTr("It does not work now: %1. Choose the side again to retry.").arg(core.state.shareProblem) : "" }
+        }
+
+        Section {
+            visible: core.state.hasSound === true || core.state.hasSpeaker === true && page.device.hasSound === true
+            Note { font.bold: true; text: qsTr("Sound") }
+            Button {
+                visible: core.state.hasSpeaker === true && page.device.hasSound === true && !page.sounding
+                Layout.fillWidth: true
+                text: qsTr("Play its sound here")
+                onClicked: window.ask("sound", { id: page.deviceId, action: "play" })
+            }
+            Button {
+                visible: core.state.hasSound === true && page.device.hasSpeaker === true && !page.sounding
+                Layout.fillWidth: true
+                text: qsTr("Play the sound of this device there")
+                onClicked: window.ask("sound", { id: page.deviceId, action: "give" })
+            }
+            Button {
+                visible: page.sounding
+                Layout.fillWidth: true
+                text: qsTr("Stop the sound")
+                onClicked: window.ask("sound", { id: page.deviceId, action: "stop" })
+            }
+            Switch2 {
+                visible: core.state.hasSound === true
+                text: qsTr("Let it play the sound of this device when it wants")
+                on: page.device.maySound === true
+                onChanged: yes => window.ask("sound.allow", { id: page.deviceId, yes: yes })
+            }
+            Note { visible: core.state.hasSound === true; Layout.fillWidth: true; minor: true; text: qsTr("It then hears all that this device plays, calls too, but not the microphone.") }
         }
 
         Section {

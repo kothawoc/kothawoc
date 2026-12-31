@@ -13,6 +13,7 @@ import (
 
 	"personalsync/profile"
 	"personalsync/remote"
+	"personalsync/sound"
 )
 
 type dev struct {
@@ -24,6 +25,8 @@ type dev struct {
 	received   string        // folder for received files
 	hand       remote.Device // nil if it cannot be controlled
 	capture    func(context.Context) (remote.Capture, error)
+	record     sound.Recorder
+	play       sound.Player
 	run        func(string) error
 	media      func(string, string, int) error
 	watchMedia func(context.Context, func([]Player))
@@ -59,7 +62,8 @@ func (d *dev) start(p *profile.Profile) {
 		Remote:  control,
 		Capture: d.capture,
 		Calls:   d.calls,
-		Run:     d.run, Media: d.media, WatchMedia: d.watchMedia,
+		Record:  d.record, Play: d.play,
+		Run: d.run, Media: d.media, WatchMedia: d.watchMedia,
 		Mirror: d.mirrorer, Battery: d.battery, Ring: d.ring,
 		Inbox: d.received, SetClipboard: set,
 		IMAP: d.imap, Free: d.free, LAN: true, Listen: "127.0.0.1:0", // for relink

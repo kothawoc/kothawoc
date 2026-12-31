@@ -11,6 +11,8 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioManager;
+import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.LinkAddress;
@@ -97,6 +99,7 @@ public class SyncService extends Service {
         }
         System.loadLibrary("personalsync");
         Calls.watch(c);
+        c.registerReceiver(new Unplugged(), new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
         Finder.loudness(c, false);
         // Opening the files can take a while. The window waits for it in sg_attach.
         new Thread(() -> {

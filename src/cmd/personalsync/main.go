@@ -28,6 +28,7 @@ import (
 	"personalsync/notes"
 	"personalsync/profile"
 	"personalsync/remote"
+	"personalsync/sound"
 	"personalsync/vault"
 )
 
@@ -58,6 +59,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   commands [add NAME LINE | remove NAME | allow DEVICE | deny DEVICE]
                          what other devices may run here, by name (*)
   do DEVICE [NAME]       run such a command on a device, or list them (*)
+  sound DEVICE play|give|stop|allow|deny
+                         play its sound here, or that of this device there; or let it do so when it wants (*)
   mute DEVICE            do not show those of a device here (*); see unmute
   tunnel                 list tunnels, and what other devices may reach (*)
   tunnel allow ADDRESS DEVICE|all
@@ -179,7 +182,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -288,6 +291,8 @@ password     %s
 		return commands(p, args)
 	case "do":
 		return do(p, args)
+	case "sound":
+		return soundOf(p, args)
 	case "find":
 		return find(p, args)
 	case "notifications":
@@ -345,6 +350,9 @@ func daemon(p *profile.Profile, args []string) error {
 	o.Notify = notes.Show()
 	o.Inbox = app.Downloads()
 	o.Battery, o.Run = app.LinuxBattery, app.RunCommand
+	if sound.Possible() {
+		o.Record, o.Play = sound.Record, sound.Play
+	}
 	if media.Possible() {
 		o.WatchMedia, o.Media = media.Watch, media.Do
 	}

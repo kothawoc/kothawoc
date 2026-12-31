@@ -245,3 +245,18 @@ func do(p *profile.Profile, args []string) error {
 	}
 	return nil
 }
+
+func soundOf(p *profile.Profile, args []string) error {
+	if len(args) != 2 {
+		return errors.New("usage: sound DEVICE play|give|stop|allow|deny")
+	}
+	id, err := deviceNamed(p, args[0])
+	if err != nil {
+		return err
+	}
+	r := app.Request{Do: "sound", ID: id.Onion(), Action: args[1]}
+	if args[1] == "allow" || args[1] == "deny" {
+		r.Do, r.Yes = "sound.allow", args[1] == "allow"
+	}
+	return app.Ask(p, r, nil)
+}

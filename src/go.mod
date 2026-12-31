@@ -22,8 +22,10 @@ require (
 	github.com/godbus/dbus/v5 v5.2.2
 	github.com/gofrs/flock v0.13.0
 	github.com/jezek/xgb v1.1.1
+	github.com/jfreymuth/pulse v0.1.3
 	github.com/knadh/go-pop3 v1.0.2
 	github.com/mjl-/mox v0.0.19-0.20261224171911-774d3e0521c7
+	github.com/pion/opus v0.2.0
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	github.com/zalando/go-keyring v0.2.9
 	go.etcd.io/bbolt v1.3.13

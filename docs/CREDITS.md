@@ -14,6 +14,8 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [golang.org/x/crypto](https://cs.opensource.google/go/x/crypto) | BSD-3-Clause | 2009 The Go Authors | SSH protocol | v0.62.0 |
 | [go-keyring](https://github.com/zalando/go-keyring) | MIT | 2016 Zalando SE | The system's key store (`vault`) | v0.2.9 |
 | [godbus](https://github.com/godbus/dbus) | BSD-2-Clause | See `LICENSES/` | D-Bus: KWallet (`vault`), go-keyring, KDE's clipboard, the RemoteDesktop portal | v5.2.2 |
+| [pulse](https://github.com/jfreymuth/pulse) | MIT | See `LICENSES/` | Recording and playing sound on Linux (`sound`) | v0.1.3 |
+| [Pion Opus](https://github.com/pion/opus) | MIT | See `LICENSES/` | Compressing sound (`sound`) | v0.2.0 |
 | [xgb](https://github.com/jezek/xgb) | BSD-3-Clause | See `LICENSES/` | Remote control on X11 (`remote`) | v1.1.1 |
 | [libei](https://gitlab.freedesktop.org/libinput/libei) | MIT | 2020 Red Hat | Its protocol description, from which `remote/ei.go` was written; no code | 1.3.901 |
 | [xorgproto](https://gitlab.freedesktop.org/xorg/proto/xorgproto) | MIT (X11) | The Open Group, Digital | The table in `remote/keysyms.go`, made from `keysymdef.h` | as in Debian 13 |

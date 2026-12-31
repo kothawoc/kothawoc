@@ -169,6 +169,20 @@ control.
     personalsync media phone play
     personalsync media phone volume 30
 
+## Sound
+
+A device can play what a computer plays, for example a phone with headphones.
+Under ⋮, choose "Play the sound of this device there" on the computer, or "Play
+its sound here" on the other device, which the computer has to allow first. It
+also works through Tor, a second or so later. Mute the computer itself if you
+do not want to hear it twice. The microphone is never sent.
+
+    personalsync sound phone give
+    personalsync sound phone stop
+
+It works with PipeWire and PulseAudio. A phone can play sound, but not yet give
+its own.
+
 ## Commands
 
 Your other devices can run commands on a computer, such as locking the screen.

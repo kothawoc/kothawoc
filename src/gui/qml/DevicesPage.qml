@@ -144,6 +144,11 @@ ScrollView {
                     }
                 }
                 RowLayout {
+                    visible: card.modelData.heard === true || card.modelData.hears === true
+                    Note { Layout.fillWidth: true; text: card.modelData.heard ? qsTr("Its sound plays here.") : qsTr("The sound of this device plays there.") }
+                    Button { text: qsTr("Stop"); Accessible.name: qsTr("Stop the sound"); onClicked: window.ask("sound", { id: card.modelData.id, action: "stop" }) }
+                }
+                RowLayout {
                     visible: card.modelData.controls === true
                     Note { Layout.fillWidth: true; font.bold: true; text: qsTr("It controls this computer now.") }
                     Button { text: qsTr("Stop"); onClicked: window.ask("control.stop", { id: card.modelData.id }) }

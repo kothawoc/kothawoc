@@ -12,12 +12,16 @@ import (
 	"personalsync/media"
 	"personalsync/notes"
 	"personalsync/remote"
+	"personalsync/sound"
 )
 
 // desk connects the clipboard: the desktop's manager, or else the window
 // system's by way of Qt, which tells about changes with "clipboard.changed".
 func desk(o *app.Options) {
 	o.Battery, o.Run = app.LinuxBattery, app.RunCommand
+	if sound.Possible() {
+		o.Record, o.Play = sound.Record, sound.Play
+	}
 	if media.Possible() {
 		o.WatchMedia, o.Media = media.Watch, media.Do
 	}

@@ -57,8 +57,13 @@ type Device struct {
 	Notes       []AppNote `json:"notes"`      // these, the latest first
 	Battery     *Battery  `json:"battery,omitempty"`
 	CanRing     bool      `json:"canRing"`
-	MayRun      bool      `json:"mayRun"`          // it may run the commands here
-	Commands    []string  `json:"commands"`        // that this device may run there
+	MayRun      bool      `json:"mayRun"`   // it may run the commands here
+	Commands    []string  `json:"commands"` // that this device may run there
+	MaySound    bool      `json:"maySound"` // it may play the sound of this device
+	HasSound    bool      `json:"hasSound"`
+	HasSpeaker  bool      `json:"hasSpeaker"`
+	Heard       bool      `json:"heard"`           // its sound plays here
+	Hears       bool      `json:"hears"`           // the other way round
 	MayMedia    bool      `json:"mayMedia"`        // it may control what plays here
 	Players     []Player  `json:"players"`         // what plays there
 	MayCall     bool      `json:"mayCall"`         // it may see and make calls with this phone
@@ -88,6 +93,8 @@ type State struct {
 	HasMirror   bool            `json:"hasMirror"` // this phone can show its notifications elsewhere
 	HasCommands bool            `json:"hasCommands"`
 	Commands    []Command       `json:"commands"`
+	HasSound    bool            `json:"hasSound"`
+	HasSpeaker  bool            `json:"hasSpeaker"`
 	HasMedia    bool            `json:"hasMedia"`
 	HasCalls    bool            `json:"hasCalls"` // this is a phone
 	// ShareProblem tells why that does not work now.
@@ -120,6 +127,7 @@ func (a *App) State() (State, error) {
 	slices.SortFunc(s.Devices, func(a, b Device) int { return cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	s.HasSound, s.HasSpeaker = a.o.Record != nil, a.o.Play != nil
 	s.HasMedia, s.HasCommands, s.Commands = a.o.Media != nil, a.o.Run != nil, a.rules.Commands
 	s.HasCalls, s.HasMirror = a.o.Calls != nil, a.o.Mirror != nil
 	s.CanShare, s.ShareProblem = a.o.Capture != nil, a.shareProblem
@@ -131,6 +139,9 @@ func (a *App) State() (State, error) {
 			s.Devices[i].Controls = s.Devices[i].Controls || c.by == id && c.active
 		}
 		s.Devices[i].MayRun, s.Devices[i].Commands = slices.Contains(a.rules.Run, id), a.commands[id]
+		s.Devices[i].MaySound, s.Devices[i].Hears = slices.Contains(a.rules.Sound, id), a.hearers[id] != nil
+		s.Devices[i].Heard = a.heard != nil && a.heard.from.Onion() == id
+		s.Devices[i].HasSound, s.Devices[i].HasSpeaker = a.statuses[id].Sound, a.statuses[id].Speaker
 		s.Devices[i].MayMedia, s.Devices[i].Players = slices.Contains(a.rules.Media, id), a.media[id]
 		s.Devices[i].MayMirror = slices.Contains(a.rules.Mirror, id)
 		s.Devices[i].Battery = a.statuses[id].Battery
@@ -311,6 +322,10 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.setCommand(r.Name, r.Text)
 	case "command.run":
 		return nil, a.runThere(r.ID, r.Name)
+	case "sound.allow":
+		return nil, a.allowSound(r.ID, r.Yes)
+	case "sound":
+		return nil, a.soundDo(r)
 	case "media.allow":
 		return nil, a.allowMedia(r.ID, r.Yes)
 	case "media.now": // from Android
