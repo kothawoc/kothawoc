@@ -125,6 +125,9 @@ func day(who person.ID, at time.Time) string { return who.String()[:20] + at.UTC
 // Options for Open.
 type Options struct {
 	Lines disk.Lines // seals the index
+	// Index is where the index goes, if not with the posts. Lines are added to it,
+	// which an encrypted folder would not put on the disk at once.
+	Index disk.FS
 	Log   *slog.Logger
 	// Gone returns what is known about removed devices of a person. May be nil.
 	Gone func(person.ID) []person.Statement
@@ -156,6 +159,9 @@ type Store struct {
 
 // Open reads the index in d. Nothing is carried until SetCarried.
 func Open(d disk.FS, o Options) (*Store, error) {
+	if o.Index == nil {
+		o.Index = d
+	}
 	if o.Now == nil {
 		o.Now = time.Now
 	}
@@ -183,8 +189,9 @@ func Open(d disk.FS, o Options) (*Store, error) {
 }
 
 func (s *Store) load() error {
-	b, err := disk.ReadFile(s.disk, indexFile)
+	b, err := disk.ReadFile(s.o.Index, indexFile)
 	if errors.Is(err, fs.ErrNotExist) {
+		s.rebuild() // there may be posts all the same, as after converting the storage
 		return nil
 	}
 	if err != nil {
@@ -378,19 +385,19 @@ func (s *Store) compact() error {
 		return bad
 	}
 	const tmp = indexFile + ".new"
-	f, err := s.disk.Create(tmp)
+	f, err := s.o.Index.Create(tmp)
 	if err != nil {
 		return err
 	}
 	_, err = f.Write(buf.Bytes())
 	if err = errors.Join(err, f.Sync()); err == nil {
-		err = s.disk.Rename(tmp, indexFile)
+		err = s.o.Index.Rename(tmp, indexFile)
 	}
 	if err != nil {
 		f.Close()
 		return err
 	}
-	s.disk.SyncDir(".")
+	s.o.Index.SyncDir(".")
 	if s.f != nil {
 		s.f.Close()
 	}
@@ -511,6 +518,28 @@ func (s *Store) Find(name, id string) []*Entry {
 	return nil
 }
 
+// After returns the posts that arrived after since, in all groups, and the number
+// of the last one.
+func (s *Store) After(since uint64) (list []*Entry, last uint64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, e := range s.entries {
+		if e.Seq > since && e.Control == "" {
+			list = append(list, e)
+		}
+	}
+	slices.SortFunc(list, func(x, y *Entry) int { return cmp.Compare(x.Seq, y.Seq) })
+	return list, s.seq
+}
+
+// Get returns the entry of a post.
+func (s *Store) Get(key string) (*Entry, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.entries[key]
+	return e, ok
+}
+
 // Control returns the message with the settings of a group, to show it to others.
 func (s *Store) Control(name string) (key string, ok bool) {
 	s.mu.Lock()
@@ -532,12 +561,22 @@ func (s *Store) Read(key string) ([]byte, error) {
 	return disk.ReadFile(s.disk, file(key))
 }
 
+// IsIndex says which files Open makes again if they are missing.
+func IsIndex(name string) bool { return strings.HasPrefix(name, indexFile) }
+
+// Post reads and checks a post, without its Path.
+func (s *Store) Post(key string) (post.Post, error) { return s.parse(key) }
+
 func (s *Store) parse(key string) (post.Post, error) {
 	b, err := disk.ReadFile(s.disk, file(key))
 	if err != nil {
 		return post.Post{}, err
 	}
-	return post.Parse(b)
+	_, rest, err := splitPath(b)
+	if err != nil {
+		return post.Post{}, err
+	}
+	return post.Parse(rest)
 }
 
 // Size returns how many bytes all posts take.

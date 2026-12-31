@@ -13,6 +13,7 @@ import (
 
 	"personalsync/disk"
 	"personalsync/mail/moxserver"
+	"personalsync/news"
 	"personalsync/profile"
 	"personalsync/store"
 )
@@ -28,7 +29,7 @@ func CanConvert(p *profile.Profile, on bool) error {
 		return errors.New("make a recovery code first. Without it, everything is lost if the key store is")
 	}
 	var need int64
-	for _, d := range []string{filepath.Join(p.Dir, from.Folder), filepath.Join(p.Dir, from.Index), filepath.Join(p.State, from.Mail)} {
+	for _, d := range []string{filepath.Join(p.Dir, from.Folder), filepath.Join(p.Dir, from.Index), filepath.Join(p.Dir, from.Groups), filepath.Join(p.State, from.Mail)} {
 		filepath.WalkDir(d, func(_ string, e fs.DirEntry, err error) error {
 			if err == nil && e.Type().IsRegular() {
 				if i, err := e.Info(); err == nil {
@@ -59,10 +60,11 @@ func Convert(p *profile.Profile, on bool) (err error) {
 	}
 	folder, index, mail := dirs(from)
 	newFolder, newIndex, newMail := dirs(to)
+	groups, newGroups := filepath.Join(p.Dir, from.Groups), filepath.Join(p.Dir, to.Groups)
 	// From a try that was interrupted. Something else of that name is kept.
 	mark := filepath.Join(p.Dir, "converting")
 	_, tried := os.Lstat(mark)
-	for _, d := range []string{newFolder, newIndex, newMail} {
+	for _, d := range []string{newFolder, newIndex, newMail, newGroups} {
 		if _, err := os.Lstat(d); errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
@@ -79,7 +81,7 @@ func Convert(p *profile.Profile, on bool) (err error) {
 	defer func() {
 		if err != nil {
 			err = fmt.Errorf("%s: %w. Nothing was changed", what, err)
-			for _, d := range []string{newFolder, newIndex, newMail} {
+			for _, d := range []string{newFolder, newIndex, newMail, newGroups} {
 				os.RemoveAll(d)
 			}
 		}
@@ -96,6 +98,11 @@ func Convert(p *profile.Profile, on bool) (err error) {
 	b, err2 := to.Lines()
 	if err := errors.Join(err1, err2, store.ConvertIndex(index, newIndex, a, b)); err != nil {
 		return err
+	}
+	if _, err := os.Lstat(groups); err == nil {
+		if err := convertFolder(groups, newGroups, from.IndexDisk, to.IndexDisk, news.IsIndex); err != nil {
+			return err
+		}
 	}
 	if _, err := os.Lstat(mail); err == nil {
 		k1, err1 := from.MailKey()

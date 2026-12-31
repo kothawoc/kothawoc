@@ -29,7 +29,8 @@ const mostDevices = 50
 
 // Link is what the user has decided about a person.
 type Link struct {
-	Trusted bool `json:"trusted"` // to connect directly, once both have it
+	Trusted bool `json:"trusted"`           // to connect directly, once both have it
+	Ignored bool `json:"ignored,omitempty"` // do not show their posts
 	// Order has devices to try first, instead of the order that the person gave.
 	Order []identity.ID `json:"order,omitempty"`
 }

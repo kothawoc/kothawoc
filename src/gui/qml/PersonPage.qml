@@ -35,6 +35,18 @@ ScrollView {
         Card {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
+            CheckBox {
+                Layout.fillWidth: true
+                text: qsTr("Do not show their posts in groups")
+                checked: page.person.ignored === true
+                onToggled: { window.ask("person.ignore", { id: page.personId, yes: checked }); checked = Qt.binding(() => page.person.ignored === true) }
+            }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("They do not hear of it, and others still see the posts.") }
+        }
+
+        Card {
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
             Note { font.bold: true; text: qsTr("Devices") }
             Note { Layout.fillWidth: true; minor: true; text: qsTr("They are tried in this order. One that is always on should be the first.") }
             Repeater {

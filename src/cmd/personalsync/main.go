@@ -58,6 +58,21 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   friend connect|disconnect NAME
                          connect directly, once they have done the same (*)
   talk NAME [TEXT...]    show the conversation with somebody, or write in it (*)
+  group                  list your groups; "group browse" those of friends too (*)
+  group create public|private TITLE [MEMBER...]
+                         make one (*)
+  group members GROUP [NAME...]
+                         say who is in a private group of yours, besides you (*)
+  group subscribe|leave|remove|read GROUP
+                         "remove" deletes your own group for everyone (*)
+  group carry GROUP DEVICE on|off [DAYS]
+                         which of your devices has it, and how long it keeps
+                         posts: 0 as the owner says, -1 for good (*)
+  group post GROUP TEXT  write in it; "-" as TEXT reads the standard input (*)
+  group answer GROUP POST TEXT
+  group delete GROUP POST
+                         POST is what "group show" writes before it (*)
+  group show [GROUP]     show the newest posts, of all subscribed groups without GROUP (*)
   notify [-to DEVICE] TITLE [TEXT]
                          show a notification on one of your devices, or on all.
                          Those that are away show it if they connect within 3 days (*)
@@ -203,7 +218,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "people", "me", "friend", "talk":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "people", "me", "friend", "talk", "group":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -320,6 +335,8 @@ password     %s
 		return myself(p, args)
 	case "friend":
 		return friend(p, args)
+	case "group":
+		return groups(p, args)
 	case "talk":
 		return talk(p, args)
 	case "sound":

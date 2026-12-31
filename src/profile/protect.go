@@ -271,6 +271,7 @@ type Storage struct {
 	Encrypted bool
 	// Names of folders, the first two in Profile.Dir and Mail in Profile.State.
 	Folder, Index, Mail string
+	Groups              string // also in Profile.Dir
 
 	key func(purpose string, size int) ([]byte, error) // nil without a vault
 }
@@ -284,9 +285,9 @@ type storage struct {
 // StorageFor describes the storage with or without encryption, whichever is
 // used now. It needs a vault for encryption.
 func (p *Profile) StorageFor(encrypted bool) Storage {
-	s := Storage{Encrypted: encrypted, Folder: "self", Index: "sync", Mail: "mailserver"}
+	s := Storage{Encrypted: encrypted, Folder: "self", Index: "sync", Mail: "mailserver", Groups: "groups"}
 	if encrypted {
-		s.Folder, s.Index, s.Mail = s.Folder+".encrypted", s.Index+".encrypted", s.Mail+".encrypted"
+		s.Folder, s.Index, s.Mail, s.Groups = s.Folder+".encrypted", s.Index+".encrypted", s.Mail+".encrypted", s.Groups+".encrypted"
 	}
 	if p.vault.Load() != nil {
 		s.key = p.vault.Load().Key
@@ -309,7 +310,7 @@ func (p *Profile) SetStorage(encrypted bool) error {
 	}
 	old := p.StorageFor(!encrypted)
 	s := storage{Encrypted: encrypted, Old: []string{
-		filepath.Join(p.Dir, old.Folder), filepath.Join(p.Dir, old.Index), filepath.Join(p.State, old.Mail),
+		filepath.Join(p.Dir, old.Folder), filepath.Join(p.Dir, old.Index), filepath.Join(p.Dir, old.Groups), filepath.Join(p.State, old.Mail),
 		filepath.Join(p.State, "phone"), filepath.Join(p.State, "phone-sealed"), // copies that can be made again
 	}}
 	if err := p.Save(storageFile, s); err != nil {

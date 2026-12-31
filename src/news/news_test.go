@@ -467,6 +467,10 @@ func TestRestart(t *testing.T) {
 	if a.st.epoch == epoch {
 		t.Error("others think that they have seen it")
 	}
+	a.st.Close()
+	ok(t, d.Remove(indexFile))
+	a.open()
+	check("without an index")
 	size := a.st.Size()
 	a.st.Close()
 	ok(t, d.MkdirAll("posts/ab"))

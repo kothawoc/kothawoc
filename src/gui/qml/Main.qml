@@ -64,6 +64,7 @@ ApplicationWindow {
         visible: stack.depth === 1 && core.problem === "" && !core.busy
         TabButton { text: qsTr("Devices") }
         TabButton { text: window.news ? qsTr("People (%1)").arg(window.news) : qsTr("People") }
+        TabButton { text: window.newPosts ? qsTr("Feed (%1)").arg(window.newPosts) : qsTr("Feed") }
         TabButton { text: window.s.held > 0 ? qsTr("Mail (%1)").arg(window.s.held) : qsTr("Mail") }
         TabButton { text: qsTr("Settings") }
     }
@@ -76,6 +77,7 @@ ApplicationWindow {
             currentIndex: tabs.currentIndex
             DevicesPage {}
             PeoplePage {}
+            FeedPage {}
             MailPage {}
             SettingsPage {}
         }
@@ -169,6 +171,11 @@ ApplicationWindow {
     Component { id: appsPage; AppsPage {} }
     Component { id: devicePage; DevicePage {} }
     Component { id: personPage; PersonPage {} }
+    Component { id: groupsPage; GroupsPage {} }
+    Component { id: groupPage; GroupPage {} }
+    Component { id: editGroupPage; EditGroupPage {} }
+    Component { id: composePage; ComposePage {} }
+    Component { id: threadPage; ThreadPage {} }
     Component { id: talkPage; TalkPage {} }
     Component { id: mePage; MePage {} }
     Component { id: collectionsPage; CollectionsPage {} }
@@ -182,6 +189,12 @@ ApplicationWindow {
     function person(p) { stack.push(personPage, { personId: p.id }) }
     function talk(p) { stack.push(talkPage, { personId: p.id }) }
     readonly property int news: (s.me ? s.me.requests.length : 0) + (s.people || []).reduce((n, p) => n + p.unread, 0)
+    readonly property int newPosts: (s.groups || []).reduce((n, g) => n + (g.subscribed ? g.unread : 0), 0)
+    function groups() { stack.push(groupsPage) }
+    function group(g) { stack.push(groupPage, { group: g }) }
+    function editGroup(g) { stack.push(editGroupPage, { group: g }) }
+    function compose(id) { stack.push(composePage, { group: id }) }
+    function thread(p) { stack.push(threadPage, { group: p.group, key: p.key }) }
     function myCard() { stack.push(mePage) }
     function collections() { stack.push(collectionsPage) }
     function notes(device) { stack.push(notesPage, { device: device }) }

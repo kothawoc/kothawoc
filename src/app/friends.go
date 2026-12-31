@@ -95,6 +95,7 @@ type Friend struct {
 	Linked  bool           `json:"linked"`
 	Devices []PersonDevice `json:"devices"` // in the order in which they are tried
 	Unread  int            `json:"unread"`
+	Ignored bool           `json:"ignored"`
 	Last    *TalkMessage   `json:"last,omitempty"` // the newest one of the conversation
 }
 
@@ -196,6 +197,7 @@ func (a *App) onFriend(l *link.Link) {
 	})
 	a.wg.Go(func() { a.sendCard(l) })
 	a.deliver(l)
+	a.pullNews(l.Peer)
 	a.keepLAN(l)
 }
 
@@ -706,7 +708,7 @@ func (a *App) friends() []Friend {
 		p, trusted := a.trustedPerson(id)
 		_, met := a.files.Stat(people.Path(id, lastCard))
 		links := a.friendLinks(p)
-		f := Friend{ID: id.String(), Name: cmp.Or(c.name, id.String()[:8]), Trusted: trusted, Met: met, Linked: len(links) > 0, Devices: []PersonDevice{}}
+		f := Friend{ID: id.String(), Name: cmp.Or(c.name, id.String()[:8]), Trusted: trusted, Ignored: p.Link.Ignored, Met: met, Linked: len(links) > 0, Devices: []PersonDevice{}}
 		names := map[identity.ID]string{}
 		for _, k := range c.keys {
 			if s, err := person.ParseStatement(k.Value); err == nil && s.Person == id {
@@ -856,9 +858,14 @@ func init() {
 			}
 			return a.messages(id), nil
 		},
-		"talk.say":     about(func(a *App, id person.ID, r Request) error { return a.say(id, r.Text, r.Key) }),
-		"talk.delete":  about(func(a *App, id person.ID, r Request) error { return a.unsay(id, r.Key) }),
-		"talk.read":    about(func(a *App, id person.ID, r Request) error { return a.haveRead(id) }),
+		"talk.say":    about(func(a *App, id person.ID, r Request) error { return a.say(id, r.Text, r.Key) }),
+		"talk.delete": about(func(a *App, id person.ID, r Request) error { return a.unsay(id, r.Key) }),
+		"talk.read":   about(func(a *App, id person.ID, r Request) error { return a.haveRead(id) }),
+		"person.ignore": about(func(a *App, id person.ID, r Request) error {
+			err := a.persons.SetLink(id, func(x *people.Link) { x.Ignored = r.Yes })
+			a.changed()
+			return err
+		}),
 		"person.trust": about(func(a *App, id person.ID, r Request) error { return a.trust(id, r.Yes) }),
 		"person.order": about(func(a *App, id person.ID, r Request) error {
 			l, err := devicesOf(r.List)

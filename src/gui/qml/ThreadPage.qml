@@ -1,0 +1,75 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+// A post with all answers.
+Page {
+    id: page
+    property string group
+    property string key
+    property var posts: []
+    property var answering: null
+    readonly property var about: (core.state.groups || []).find(g => g.id === group) || ({})
+    title: about.title || ""
+
+    function load() {
+        core.call("group.thread", { id: group, key: key }, (r, error) => {
+            if (error) {
+                window.say(error)
+                window.back()
+                return
+            }
+            if (JSON.stringify(r) !== JSON.stringify(posts))
+                posts = r
+            const unread = r.filter(p => !p.read).map(p => p.key)
+            if (unread.length && visible && window.active)
+                core.call("group.read", { id: group, list: unread })
+        })
+    }
+    function send() {
+        if (text.text.trim() === "")
+            return
+        window.ask("group.post", { id: group, text: text.text, key: (answering || posts[0]).key }, () => { text.clear(); answering = null })
+    }
+    Component.onCompleted: load()
+    Timer { id: soon; interval: 200; onTriggered: page.load() }
+    Connections { target: core; function onChanged() { if (!soon.running) soon.start() } }
+
+    ScrollView {
+        id: scroll
+        anchors.fill: parent
+        contentWidth: availableWidth
+        ColumnLayout {
+            width: scroll.availableWidth
+            spacing: 8
+            Item { Layout.preferredHeight: 4 }
+            Repeater {
+                model: page.posts
+                PostCard { required property var modelData; post: modelData; onAnswer: { page.answering = modelData; text.forceActiveFocus() } }
+            }
+            Item { Layout.preferredHeight: 4 }
+        }
+    }
+    footer: ToolBar {
+        visible: page.about.mayPost === true
+        ColumnLayout {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            RowLayout {
+                visible: page.answering !== null
+                Layout.leftMargin: 8
+                Note { Layout.fillWidth: true; minor: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: page.answering ? qsTr("To %1: %2").arg(page.answering.authorName).arg(page.answering.text.split("\n")[0]) : "" }
+                ToolButton { text: "\u2715"; Accessible.name: qsTr("Answer the first post instead"); onClicked: page.answering = null }
+            }
+            RowLayout {
+                Layout.margins: 6
+                ScrollView {
+                    Layout.fillWidth: true
+                    Layout.maximumHeight: 140
+                    TextArea { id: text; wrapMode: TextEdit.Wrap; placeholderText: qsTr("Answer"); Accessible.name: placeholderText }
+                }
+                Button { text: qsTr("Post"); highlighted: true; enabled: text.text.trim() !== ""; onClicked: page.send() }
+            }
+        }
+    }
+}

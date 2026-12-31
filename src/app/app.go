@@ -20,6 +20,7 @@ import (
 	"personalsync/mail"
 	"personalsync/mail/account"
 	"personalsync/mail/send"
+	"personalsync/news"
 	"personalsync/people"
 	"personalsync/person"
 	"personalsync/phone"
@@ -172,7 +173,12 @@ type App struct {
 	commands    map[string][]string // of others
 	hushed      []string            // players paused for a call; nil if there is none
 	talk        talks
-	book        book // for people.go
+	news        *news.Store
+	passer      *news.Passer
+	newsMu      sync.Mutex        // for the files about groups
+	seenNews    uint64            // for notifications
+	found       map[string]*found // groups that others have, by name
+	book        book              // for people.go
 	persons     *people.Directory
 	cardTime    map[person.ID]time.Time       // when that of a friend came
 	cardSent    [32]byte                      // hash of the user's own
@@ -204,7 +210,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -273,6 +279,9 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.group = &group.Group{Files: a.files, Profile: p, Log: a.log, Changed: a.devicesChanged, People: a.persons}
 	a.startPeople()
 	a.talksChanged() // what is there already is no news
+	if err := a.startNews(st); err != nil {
+		return nil, err
+	}
 	syncer := &filesync.Service{Node: a.node, Store: a.files, Log: a.log}
 	syncer.Register()
 	a.log.Info("syncing", "folder", a.files.Folder())
@@ -287,6 +296,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 			}
 		})
 		syncer.OnLink(a.ctx, l)
+		a.pullNews(l.Peer)
 		a.wg.Go(func() { a.sendWaiting(l.Peer) })
 		a.wg.Go(func() { a.tellStatus(l.Peer) })
 		if a.allowsRun(l.Peer.Onion()) {
@@ -427,6 +437,7 @@ func (a *App) watchFiles() {
 		a.closeOld()
 		a.tellFriends()
 		a.talksChanged()
+		a.carryGroups()
 		a.changed()
 	}
 }

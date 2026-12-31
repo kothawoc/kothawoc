@@ -119,6 +119,21 @@ func OwnerOf(group string) (person.ID, bool) {
 	return id, err == nil && n == group
 }
 
+// Describe reads a group from the message with its settings, as others show it.
+func Describe(raw []byte) (Group, post.Post, error) {
+	p, err := post.Parse(raw)
+	if err != nil {
+		return Group{}, p, err
+	}
+	owner, ok := OwnerOf(p.Group)
+	f := strings.Fields(p.Control)
+	if !ok || owner != p.Author || len(f) != 2 || !strings.EqualFold(f[0], "newgroup") || f[1] != p.Group {
+		return Group{}, p, errors.New("not the settings of a group")
+	}
+	set, err := parseSettings(p.Text)
+	return Group{Name: p.Group, Owner: owner, Settings: set, Known: true, Changed: p.Date}, p, err
+}
+
 // Group is one that this device carries.
 type Group struct {
 	Name     string

@@ -331,12 +331,21 @@ One file for each post, and an index that can be rebuilt, as for mail. If encryp
 | 5 | The app: feed, threads, browsing, groups, ignoring; requests through friends | |
 | 6 | NNTP | Thunderbird and one other newsreader |
 | 7 | Sharing calendars and address books | Free/busy checked to hold nothing but times |
-| 8 | Direct mail | |
+| 8 | Direct mail; learning keys from signed mail (see `TODO.md`) | A key from mail never connects anybody by itself |
 | 9 | Markdown | |
 
 Steps 1 and 2 are built (2026-12-31) and tested with simulated people, but not yet over Tor. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
 
 Step 3 is built as well. Conversations are in `self/conversations/<id>/`, so all own devices have them, with a small file for each message that has arrived. Both sides can delete only what they wrote. A person may leave at most 200 MB there.
+
+Step 4 is built, and of step 5 the feed, threads, browsing, groups and ignoring; asking to connect through friends is not. As built:
+
+- What the user picks is in `self/groups/`: a file for each device with the groups it carries, and one for each group with whether it is subscribed and what was read.
+- Subscribing puts a group on that device. Others are ticked on the group's page, from any device.
+- A group of a stranger is only found at somebody who carries it, so it spreads as friends subscribe.
+- Devices ask others only about private groups in which the other person is a member, so that nobody else hears of them.
+- A post from a device that its owner has removed counts only if it is dated before that. The settings of a group are signed again if the device that signed them is removed.
+- Limits for each device: 1 GB for all groups, and 1000 posts by one person in a group for one day. The space cannot be changed yet.
 
 ## 13. Still to settle while building
 

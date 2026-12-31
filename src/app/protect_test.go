@@ -133,6 +133,8 @@ func TestEncryption(t *testing.T) {
 	ok(t, a.folder.MkdirAll("folder "+private+"/deep"))
 	a.write("folder "+private+"/deep/x", strings.Repeat(private, 20000))
 	msg := "Subject: " + private + "\r\n\r\n" + private + "\r\n"
+	a.call(Request{Do: "me.create", Name: "Anna"})
+	a.post(a.create(Request{Name: private, Kind: "private"}), private, "")
 	validity, mails := a.inbox(msg)
 	if len(mails) != 1 {
 		t.Fatal(mails)
@@ -156,6 +158,9 @@ func TestEncryption(t *testing.T) {
 		t.Helper()
 		if s := a.state(); s.Protection.Encrypted != on {
 			t.Fatalf("%+v", s.Protection)
+		}
+		if s := a.reads(); s != "Anna: "+private {
+			t.Errorf("posts: %q", s)
 		}
 		if l := a.readable(); (len(l) == 0) != on {
 			t.Errorf("readable: %q", l)
