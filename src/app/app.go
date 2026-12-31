@@ -105,11 +105,15 @@ type Options struct {
 	// Screen, if set, opens the screen of this device, and Compress makes a stream of
 	// it. Expand reads the stream of another one, for ShowScreen, which must return
 	// quickly. ScreenOver is called once no device may see this one any more.
-	Screen     func(context.Context, remote.Tokens) (screen.Source, error)
-	ScreenOver func()
-	Compress   func() screen.Encoder
-	Expand     func() (screen.Decoder, error)
-	ShowScreen func(screen.Picture)
+	Screen func(context.Context, remote.Tokens) (screen.Source, error)
+	// DesktopAsks says that the desktop asks the user before Screen and Remote work,
+	// but may remember the answer. It is then asked as soon as the user allows
+	// something, as nobody may be there later.
+	DesktopAsks bool
+	ScreenOver  func()
+	Compress    func() screen.Encoder
+	Expand      func() (screen.Decoder, error)
+	ShowScreen  func(screen.Picture)
 	// DirectAlways looks for direct paths also without Tor, for tests.
 	DirectAlways bool
 	// Run, if set, runs a line in the shell.

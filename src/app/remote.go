@@ -59,6 +59,8 @@ func (a *App) allowControl(id string, yes bool) error {
 	err := a.change(func(r *rules) error { r.Control = listed(r.Control, id, yes); return nil })
 	if !yes {
 		a.stopControl(id)
+	} else if err == nil && a.o.Remote != nil {
+		a.askAhead(remoteFile)
 	}
 	return err
 }

@@ -317,3 +317,39 @@ func TestScreenDirect(t *testing.T) {
 		t.Error("it changed the choice")
 	}
 }
+
+// The desktop asks when a permission is given, not once nobody is there.
+func TestAskAhead(t *testing.T) {
+	a, b := linked(t)
+	var asked atomic.Int32
+	var remember atomic.Bool
+	p := a.Profile
+	ok(t, a.Stop())
+	a.asks = true
+	a.screen = func(ctx context.Context, k remote.Tokens) (screen.Source, error) {
+		asked.Add(1)
+		k.Save(map[bool]string{true: "again"}[remember.Load()])
+		return openWall(ctx, k)
+	}
+	a.start(p)
+	allow := func(yes bool) { a.call(Request{Do: "screen.allow", ID: b.id(), Yes: yes}) }
+	allow(true)
+	for n := range a.notes {
+		if n.Title == "Your desktop will ask each time" {
+			break
+		}
+	}
+	allow(false)
+	if asked.Load() != 1 {
+		t.Error("asked", asked.Load())
+	}
+	remember.Store(true)
+	allow(true)
+	until(t, "asked again", func() bool { return asked.Load() == 2 && remoteTokens{a.App, screenFile}.Load() == "again" })
+	allow(false)
+	allow(true) // it knows now
+	until(t, "quiet", func() bool { a.mu.Lock(); defer a.mu.Unlock(); return a.doing["ask "+screenFile] == nil })
+	if asked.Load() != 2 {
+		t.Error("asked", asked.Load())
+	}
+}

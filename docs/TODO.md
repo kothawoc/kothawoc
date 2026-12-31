@@ -20,7 +20,7 @@ The picture goes over the existing link. WebRTC is only for when that is Tor and
 - [x] Mouse and keyboard on the screen that is seen, agreed to separately
 - [x] Sound
 - [x] Android: showing the screens of others, and its own
-- [ ] Find out whether the portal allows it with nobody there to confirm, also after a restart
+- [x] The desktop portal asks when a permission is given, so that nobody has to be there later
 - [ ] A phone with nobody there: pictures by way of the accessibility service, about three a second (Android 11)
 
 ## Needs the user, other hardware or accounts

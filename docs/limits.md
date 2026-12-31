@@ -39,6 +39,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   KDE only the first one if there are several. One finger only, so no zooming.
 - KDE before 6.4 or so types only characters of the keyboard layout. Its wrong scroll direction is corrected in `remote/portal.go`.
 - On Wayland, the pointer is put in place by way of a corner of the screen when it has rested, as the portal does not tell where it is.
+- On KDE, the portal shows the screen again without a question, also after a restart, if the user has ticked "allow restoring" and the same screen is
+  still there. For the mouse and keyboard it does so without a box. (Read in the source of 6.3.5; tried with a stand-in only.)
 - KDE's input capture portal (6.3.5) enables the edges when asked to disable them, so the pointer was lost at an edge that was switched off. We
   take the edges away instead (`remote/capture_portal.go`). Meta+Shift+Esc always brings the pointer back.
 - With several screens of different sizes, the place where the pointer arrives is not exact.

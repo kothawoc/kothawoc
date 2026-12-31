@@ -105,10 +105,47 @@ func (a *App) allowScreen(id string, yes bool) error {
 		return screen.ErrNone
 	}
 	err := a.change(func(r *rules) error { r.Screen = listed(r.Screen, id, yes); return nil })
+	if err == nil && yes {
+		a.askAhead(screenFile)
+	}
 	if err == nil && !yes {
 		a.stopWatchers(id)
 	}
 	return err
+}
+
+// askAhead lets the desktop ask now, while the user is there, unless it has given
+// something to come back with already.
+func (a *App) askAhead(file string) {
+	t := remoteTokens{a, file}
+	if !a.o.DesktopAsks || t.Load() != "" {
+		return
+	}
+	a.soon("ask "+file, func() {
+		if t.Load() != "" {
+			return
+		}
+		ctx, stop := context.WithTimeout(a.ctx, askTime)
+		defer stop()
+		var c io.Closer
+		var err error
+		if file == screenFile {
+			c, err = a.o.Screen(ctx, t)
+		} else {
+			c, err = a.o.Remote(ctx, t, a.screenSize)
+		}
+		if err == nil {
+			c.Close()
+		}
+		if a.ctx.Err() != nil || t.Load() != "" {
+			return
+		}
+		a.log.Info("the desktop will ask again", "for", file, "err", err)
+		if a.o.Notify != nil {
+			a.o.Notify(Note{ID: "ask " + file, Title: "Your desktop will ask each time",
+				Text: "Nobody can use that while you are away. To change it, switch the permission off and on again, and let the desktop remember your answer."})
+		}
+	})
 }
 
 // allowScreenAsk lets a friend ask to see this screen. They still have to ask each
@@ -697,6 +734,7 @@ func (a *App) stopWatching(id string) {
 
 // screenState adds this to s. a.mu is held.
 func (a *App) screenState(s *State) {
+	s.DesktopAsks = a.o.DesktopAsks
 	s.HasScreen, s.CanWatch = a.o.Screen != nil, a.o.Expand != nil && a.o.ShowScreen != nil
 	s.Direct = a.direct
 	s.Direct.Password = "" // nobody needs to see it

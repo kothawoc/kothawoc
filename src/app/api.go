@@ -111,6 +111,7 @@ type State struct {
 	HasSpeaker   bool                 `json:"hasSpeaker"`
 	HasScreen    bool                 `json:"hasScreen"` // others can see this one
 	CanWatch     bool                 `json:"canWatch"`
+	DesktopAsks  bool                 `json:"desktopAsks"`
 	ScreenAsks   []ScreenUser         `json:"screenAsks"`         // who wants to see it
 	ScreenOffers []ScreenUser         `json:"screenOffers"`       // whose screen can be seen now
 	Direct       DirectChoice         `json:"direct"`             // paths for screens

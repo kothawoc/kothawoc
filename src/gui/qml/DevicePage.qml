@@ -185,7 +185,7 @@ ScrollView {
                 on: page.device.mayScreen === true
                 onChanged: yes => window.ask("screen.allow", { id: page.deviceId, yes: yes })
             }
-            Note { visible: core.state.hasScreen === true; Layout.fillWidth: true; minor: true; text: core.desktop ? qsTr("Also when nobody is here to agree. Otherwise you are asked each time.") : qsTr("Android asks each time all the same.") }
+            Note { visible: core.state.hasScreen === true; Layout.fillWidth: true; minor: true; text: core.desktop ? qsTr("Also when nobody is here to agree. Otherwise you are asked each time.") + (core.state.desktopAsks === true ? " " + qsTr("Your desktop asks too, as soon as you switch this on. Tick its box to allow it in later sessions as well, or it asks each time.") : "") : qsTr("Android asks each time all the same.") }
         }
 
         Section {

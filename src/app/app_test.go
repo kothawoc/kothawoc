@@ -31,6 +31,7 @@ type dev struct {
 	play       sound.Player
 	run        func(string) error
 	screen     func(context.Context, remote.Tokens) (screen.Source, error)
+	asks       bool // its desktop does
 	seen       seen
 	media      func(string, string, int) error
 	watchMedia func(context.Context, func([]Player))
@@ -64,7 +65,7 @@ func (d *dev) start(p *profile.Profile) {
 		control = func(context.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error) { return d.hand, nil }
 	}
 	a, err := Start(p, Options{
-		Remote:  control,
+		Remote: control, DesktopAsks: d.asks,
 		Touch:   d.touch,
 		Capture: d.capture,
 		Calls:   d.calls, Text: d.text,

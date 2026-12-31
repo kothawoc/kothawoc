@@ -5,6 +5,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"os"
 	"strings"
 
 	"personalsync/app"
@@ -27,6 +28,7 @@ func desk(o *app.Options) {
 	}
 	if screen.Possible() {
 		o.Screen = screen.Open
+		o.DesktopAsks = os.Getenv("WAYLAND_DISPLAY") != ""
 	}
 	o.Compress = func() screen.Encoder { return vp8.NewEncoder(1920, 1000) }
 	o.Expand = func() (screen.Decoder, error) { return vp8.NewDecoder() }
