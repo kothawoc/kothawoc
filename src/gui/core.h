@@ -45,6 +45,7 @@ signals:
     void autostartChanged();
     void changed(); // something in the files or links
     void show();
+    void note(const QString &from, const QString &title, const QString &text);
 
 private:
     static void receive(void *self, const char *json);

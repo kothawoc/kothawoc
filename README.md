@@ -2,6 +2,9 @@
 
 Private, peer-to-peer syncing between your own devices, with no central server.
 
+Your devices together are your **self group**: that group is your identity. Each device has its own key, and the group is the
+set of keys that trust each other. There is no account and no single master device.
+
 **Early version.** Devices can trust each other, link over Tor, move to the local network when they
 share one, and keep a folder of files the same on each. Ordinary programs can use the calendars, todos, notes,
 contacts and mail in it. Mail can be fetched from and sent through other accounts, but has not been tried with a real provider yet. Keep backups: this is new code.
@@ -81,6 +84,24 @@ To try two devices on one machine, give each its own folder with `-profile`:
 
     bin/personalsync -profile profiles/a run
     bin/personalsync -profile profiles/b run
+
+## Notifications and tunnels
+
+Show a notification on your other devices, such as when a long job is done:
+
+    make; bin/personalsync notify "Build finished"
+    bin/personalsync notify -to phone "Tea is ready"
+
+It is only shown on devices that are connected at that moment. `mute DEVICE` hides those of one device.
+
+A tunnel makes a program or server that one device can reach available on another. The device it goes through has to allow it first:
+
+    bin/personalsync tunnel allow 8080 laptop        # on the desktop: port 8080 here, for laptop
+    bin/personalsync tunnel add 9000 desktop 8080    # on the laptop: http://127.0.0.1:9000 is now that program
+
+`printer.lan:631` instead of a port allows an address in that device's network. `tunnel` lists everything, and `tunnel deny` takes it
+back, also for connections that are open. All programs and users on the device with the tunnel can use it. The rules are not
+synced, so that a device cannot give itself access to another.
 
 ## Synced files
 
@@ -188,6 +209,7 @@ With `-profile DIR` (`--profile` for the application), everything is in that one
 | `tls_ca.pem`, `tls_key.pem` | Only after using `-tls`: the certificate for programs to trust, and the private key. Delete both to get new ones |
 | `trusted_devices` | One trusted key per line, with a name. Use `remove` to remove a device: a line that is only deleted here comes back when your other devices still vouch for it. |
 | `device_name` | What other devices call this one |
+| `rules.json` | Tunnels, what other devices may reach here, and which are muted. Not synced |
 | `log`, `log.old` | Messages of the graphical application, from this run and the last |
 | `self/` | Your synced files, unencrypted |
 | `mailserver/` | The mail server's own copy of your mail, unencrypted. While the program is stopped it can be deleted; it is filled again |

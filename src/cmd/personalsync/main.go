@@ -34,6 +34,20 @@ const usage = `usage: personalsync [-profile DIR] COMMAND
   pair CODE              pair with the device that shows this code (*)
   remove NAME            stop trusting a device, on all your devices (*). It keeps
                          the files it already has
+  notify [-to DEVICE] TITLE [TEXT]
+                         show a notification on one of your devices, or on all
+                         that are connected (*)
+  mute DEVICE            do not show those of a device here (*); see unmute
+  tunnel                 list tunnels, and what other devices may reach (*)
+  tunnel allow ADDRESS DEVICE|all
+                         let a device, or all of yours, reach an address through
+                         this one, such as 8080 here, or printer.lan:631 (*)
+  tunnel deny ADDRESS [DEVICE]
+                         take that back (*)
+  tunnel add PORT DEVICE ADDRESS
+                         make an address that DEVICE allows available at a port
+                         on this one, for all programs here (*)
+  tunnel remove PORT     (*)
   trust 'KEY' [NAME]     trust a device by hand, using the key its "id" shows. It
                          also has to trust this one
   peers                  list trusted devices
@@ -108,7 +122,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "trust", "peers", "apps", "tls", "mail", "run":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "trust", "peers", "apps", "tls", "mail", "run":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -141,6 +155,16 @@ func run(args []string) error {
 			return err
 		}
 		return app.Ask(p, app.Request{Do: "device.remove", ID: id.Onion()}, nil)
+	case "notify":
+		return notify(p, args)
+	case "mute", "unmute":
+		id, err := deviceNamed(p, strings.Join(args, " "))
+		if err != nil {
+			return err
+		}
+		return app.Ask(p, app.Request{Do: "mute", ID: id.Onion(), Yes: cmd == "mute"}, nil)
+	case "tunnel":
+		return tunnels(p, args)
 	case "trust":
 		if len(args) == 0 {
 			return errors.New("trust needs a key")

@@ -47,7 +47,6 @@ With 2 or 3 the server could read messages from the synced files, so that each i
 ### Sending and signing
 
 - Try it with real providers.
-- Ask in a graphical program instead of by mail and command line.
 - Show in mail programs whether a signature is good. A header field added on delivery, or a mark, are options.
 - Some servers convert 8-bit text on the way, which breaks the signature. Encoding it before signing would avoid that.
 - Offer a separate signing key for an account, besides the device key. One key for all links them. Decided on 2026-12-30: both
@@ -59,6 +58,11 @@ With 2 or 3 the server could read messages from the synced files, so that each i
 
 ## Everything else
 
+- Notifications: passing on those of other apps on the phone, which needs a far-reaching Android permission, keeping them for devices that are away, and
+  showing them when `personalsync run` has no window.
+- Tunnels: only TCP. Nothing limits how many connections a device that is allowed may open.
+- Adding and changing contacts over LDAP. Only searching and deleting work.
+- A systemd service for `personalsync run`.
 - A calendar request (PROPFIND) without a body gets an error. The standard says to answer as if all was asked for. No program
   that does this has turned up yet.
 - Deletions are remembered for good, and cannot be undone.
@@ -67,7 +71,7 @@ With 2 or 3 the server could read messages from the synced files, so that each i
 - Android has only been tried in an emulator (Android 15), with a picture in front of its camera. Not tried: a real phone, direct
   links on the local network, older Android versions, and how much battery it uses.
 - On Android, the service could be a process of its own, so that swiping the window away does not interrupt links.
-- On Android, held mail does not give a notification yet, and nothing warns when the phone's storage is nearly full. Everything is synced to every
+- On Android, nothing warns when the phone's storage is nearly full. Everything is synced to every
   device: a phone may need to leave out large folders.
 - Android has no copy of the calendars and contacts in its own apps yet. Programs such as DAVx5 should be able to connect.
 - The application has no translations, no installer or menu entry, and has not been tried with a screen reader.

@@ -27,6 +27,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -40,6 +41,8 @@ public class SyncService extends Service {
     private static native void setNetworks(String json);
 
     private static boolean started;
+    private static Context context;
+    private static int notes = 10; // the last id used
     private static final Map<Network, LinkProperties> networks = new HashMap<>();
 
     static void start(Context c) {
@@ -52,6 +55,7 @@ public class SyncService extends Service {
         if (started)
             return;
         started = true;
+        context = c;
         File data = new File(c.getFilesDir(), "profile");
         String options;
         try {
@@ -72,12 +76,39 @@ public class SyncService extends Service {
         System.loadLibrary("personalsync");
         // Opening the files can take a while. The window waits for it in sg_attach.
         new Thread(() -> {
-            String error = startCore(options);
+            String error = startCore(ascii(options));
             if (error != null)
                 Log.e("personalsync", error);
             else
                 follow(c);
         }, "start").start();
+    }
+
+    // C gets emoji in an encoding that Go does not know.
+    private static String ascii(String json) {
+        StringBuilder b = new StringBuilder();
+        for (char c : json.toCharArray())
+            b.append(c < 128 ? String.valueOf(c) : String.format("\\u%04x", (int) c));
+        return b.toString();
+    }
+
+    /** Called by the core, from any thread, with an app.Note. */
+    private static synchronized void showNote(byte[] json) throws JSONException {
+        JSONObject n = new JSONObject(new String(json, StandardCharsets.UTF_8));
+        NotificationManager m = context.getSystemService(NotificationManager.class);
+        m.createNotificationChannel(new NotificationChannel("notes", context.getString(R.string.notes), NotificationManager.IMPORTANCE_DEFAULT));
+        String text = n.optString("text"), id = n.optString("id");
+        Notification.Builder b = new Notification.Builder(context, "notes")
+                .setSmallIcon(R.drawable.icon)
+                .setContentTitle(n.optString("title"))
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setContentIntent(PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
+                .setAutoCancel(true);
+        if (n.has("from"))
+            b.setSubText(n.optString("from"));
+        // One with an id replaces the last with the same.
+        m.notify(id, id.isEmpty() ? ++notes : 2, b.build());
     }
 
     /** Tells the core the addresses on local networks. Go cannot find them on Android. */

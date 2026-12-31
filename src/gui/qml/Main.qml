@@ -97,6 +97,12 @@ ApplicationWindow {
         Note { Layout.fillWidth: true; text: core.problem }
     }
 
+    Connections {
+        target: core
+        enabled: !hasTray
+        function onNote(from, title, text) { say((from ? from + ": " : "") + title + (text ? "\n" + text : "")) }
+    }
+
     // The back button of a phone.
     onClosing: close => {
         if (!core.desktop && stack.depth > 1) {
@@ -107,7 +113,9 @@ ApplicationWindow {
 
     Component { id: pairPage; PairPage {} }
     Component { id: accountPage; AccountPage {} }
+    Component { id: tunnelPage; TunnelPage {} }
 
+    function tunnels() { stack.push(tunnelPage) }
     function addAccount() { stack.push(accountPage) }
     function pair(how) {
         stack.push(pairPage, { reading: how === "read" })
@@ -123,7 +131,7 @@ ApplicationWindow {
         width: parent.width - 32
         padding: 14
         closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
-        contentItem: Note { id: message }
+        contentItem: Note { id: message; textFormat: Text.PlainText }
         onOpened: hide.restart()
         Timer { id: hide; interval: 8000; onTriggered: toast.close() }
     }

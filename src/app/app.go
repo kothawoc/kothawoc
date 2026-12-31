@@ -34,6 +34,7 @@ import (
 	"personalsync/store"
 	"personalsync/transport/tcp"
 	"personalsync/transport/tor"
+	"personalsync/tunnel"
 )
 
 // Where programs on this device connect, unless told otherwise.
@@ -61,6 +62,9 @@ type Options struct {
 	// Changed, if set, is called when State would be different. It must return
 	// quickly, and may be called at any time until Stop returns.
 	Changed func()
+	// Notify, if set, shows a notification. Without it, those of other devices
+	// are refused.
+	Notify func(Note)
 	// Show, if set, brings the window to the front.
 	Show func()
 	// Networks replaces the device's own list of its addresses. Android does not
@@ -89,6 +93,8 @@ type App struct {
 	group  *group.Group
 	closer []func()
 
+	listening net.Addr // for Options.Listen
+
 	mu       sync.Mutex
 	err      error // why it stopped by itself
 	services []Service
@@ -96,6 +102,8 @@ type App struct {
 	torReady link.Transport // nil until it is
 	pair     pairState
 	kept     map[string]bool // devices that keepOne runs for, by transport
+	rules    rules
+	open     map[string]*openTunnel // by Listen
 }
 
 // Start runs a profile until Stop.
@@ -103,7 +111,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, open: map[string]*openTunnel{}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -115,6 +123,9 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 		return nil, err
 	}
 	a.closer = append(a.closer, func() { unlock() })
+	if err := p.Load(rulesFile, &a.rules); err != nil {
+		return nil, err
+	}
 	signer, err := p.Signer()
 	if err != nil {
 		return nil, err
@@ -124,6 +135,8 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 		Services: map[string]link.Handler{pingService: servePing},
 	}
 	a.lan = &lan.Service{Node: a.node, Log: a.log, Networks: o.Networks}
+	a.node.Services[notifyService] = a.receiveNote
+	a.node.Services[tunnel.Name] = tunnel.Handler(a.ctx, a.mayReach, a.log)
 	if o.LAN {
 		a.node.Services[lan.Name] = a.lan.Handle
 	}
@@ -188,11 +201,13 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if err := a.startServices(); err != nil {
 		return nil, err
 	}
+	a.startTunnels()
 	if o.Listen != "" {
 		ln, err := t.Listen(a.ctx)
 		if err != nil {
 			return nil, err
 		}
+		a.listening = ln.Addr()
 		a.log.Info("listening", "addr", ln.Addr())
 		a.wg.Go(func() { a.node.Serve(a.ctx, t.Name(), ln) })
 	}
@@ -220,6 +235,11 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 // Stop ends everything and waits for it.
 func (a *App) Stop() error {
 	a.stop()
+	if a.node != nil {
+		for _, l := range a.node.Links() {
+			l.Close()
+		}
+	}
 	a.wg.Wait()
 	for i := len(a.closer) - 1; i >= 0; i-- {
 		a.closer[i]()
@@ -241,7 +261,13 @@ func (a *App) changed() {
 
 // watchFiles tells about changes to what State shows from files.
 func (a *App) watchFiles() {
+	held := 0
 	for {
+		now := a.held()
+		if now > held && a.o.Notify != nil {
+			a.o.Notify(Note{ID: "held", Title: "Mail is waiting for you", Text: "Choose the account to send it with."})
+		}
+		held = now
 		c := a.files.Changed()
 		select {
 		case <-a.ctx.Done():
@@ -260,6 +286,7 @@ func (a *App) devicesChanged() {
 			l.Close()
 		}
 	}
+	a.forgetRemoved()
 	a.changed()
 }
 

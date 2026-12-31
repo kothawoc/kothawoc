@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"sync"
 	"testing"
 	"time"
 
@@ -362,4 +363,28 @@ func rawClient(t *testing.T, addr string) gossh.Conn {
 	}
 	t.Cleanup(func() { c.Close() })
 	return c
+}
+
+// Stopping in the same moment as starting must not leave it running. Many at
+// once, as it depends on what runs first.
+func TestServeStopsAtOnce(t *testing.T) {
+	n := newDevice(t, 1)
+	var wg sync.WaitGroup
+	for range 3000 {
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer ln.Close()
+		ctx, cancel := context.WithCancel(context.Background())
+		wg.Go(func() { n.Serve(ctx, "test", ln) })
+		go cancel()
+	}
+	done := make(chan struct{})
+	go func() { wg.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("still serving")
+	}
 }

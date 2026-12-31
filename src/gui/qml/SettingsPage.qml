@@ -87,6 +87,14 @@ ScrollView {
         }
 
         Card {
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Note { font.bold: true; text: qsTr("Tunnels") }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("Use a program or server that only another of your devices can reach.") }
+            Button { text: qsTr("Set up"); onClicked: window.tunnels() }
+        }
+
+        Card {
             Layout.margins: 12
             Layout.topMargin: 0
             Note { font.bold: true; text: qsTr("Connect other programs") }

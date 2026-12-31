@@ -47,6 +47,7 @@ type Device struct {
 	Name        string   `json:"name"`
 	Fingerprint string   `json:"fingerprint"`
 	Via         []string `json:"via"` // how it is linked now, if it is
+	Muted       bool     `json:"muted"`
 }
 
 // State is what the main window shows.
@@ -62,6 +63,8 @@ type State struct {
 	Pair        PairState `json:"pair"`
 	Held        int       `json:"held"` // messages that wait for an answer
 	Services    []Service `json:"services"`
+	Tunnels     []Tunnel  `json:"tunnels"`
+	Allowed     []Allowed `json:"allowed"`
 }
 
 // State describes the running program.
@@ -85,6 +88,10 @@ func (a *App) State() (State, error) {
 	slices.SortFunc(s.Devices, func(a, b Device) int { return cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	for i := range s.Devices {
+		s.Devices[i].Muted = slices.Contains(a.rules.Muted, s.Devices[i].ID)
+	}
+	s.Tunnels, s.Allowed = a.tunnels()
 	s.Tor, s.Pair, s.Services = a.tor, a.pair.PairState, slices.Clone(a.services)
 	return s, err
 }
@@ -99,6 +106,10 @@ type Request struct {
 	Name    string `json:"name"`
 	Account string `json:"account"`
 	Folder  string `json:"folder"`
+	Title   string `json:"title"`
+	Text    string `json:"text"`
+	Listen  string `json:"listen"`
+	Target  string `json:"target"`
 
 	// For "account.add". Servers may leave out the port.
 	User      string   `json:"user"`
@@ -139,6 +150,18 @@ func (a *App) Call(r Request) (any, error) {
 			return nil, err
 		}
 		return nil, a.group.Remove(id)
+	case "notify":
+		return a.SendNote(r.ID, r.Title, r.Text)
+	case "mute":
+		return nil, a.mute(r.ID, r.Yes)
+	case "tunnel.add":
+		return nil, a.addTunnel(r.Listen, r.ID, r.Target)
+	case "tunnel.remove":
+		return nil, a.removeTunnel(r.Listen)
+	case "tunnel.allow":
+		return nil, a.allow(r.Target, r.ID)
+	case "tunnel.deny":
+		return nil, a.deny(r.Target, r.ID)
 	case "programs":
 		pass, err := a.Profile.AppPassword()
 		return map[string]string{

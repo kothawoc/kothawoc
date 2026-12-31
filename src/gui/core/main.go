@@ -69,7 +69,8 @@ type settings struct {
 
 // sg_start starts the core. It returns NULL, or what went wrong, to be freed
 // with sg_free. "shown" means that the program was running already, and now
-// shows its window. f gets answers to sg_call, and {"event":"changed"}. It is called
+// shows its window. f gets answers to sg_call, and events such as
+// {"event":"changed"}. It is called
 // from any thread.
 //
 //export sg_start
@@ -172,6 +173,7 @@ func start(options string) error {
 		default:
 		}
 	}
+	o.Notify = showNote
 	o.Show = func() { deliver([]byte(`{"event":"show"}`)) }
 	a, err := app.Start(p, o)
 	if err != nil {

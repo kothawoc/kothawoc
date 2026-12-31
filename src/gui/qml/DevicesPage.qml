@@ -77,7 +77,7 @@ ScrollView {
                     ToolButton {
                         text: "\u22ee"
                         Accessible.name: qsTr("More about %1").arg(card.modelData.name)
-                        onClicked: { about.device = card.modelData; about.open() }
+                        onClicked: { about.device = card.modelData; note.clear(); about.open() }
                     }
                 }
             }
@@ -103,6 +103,26 @@ ScrollView {
             anchors.fill: parent
             spacing: 12
             Note { Layout.fillWidth: true; minor: true; text: about.device.fingerprint || ""; wrapMode: Text.WrapAnywhere }
+            RowLayout {
+                TextField { id: note; Layout.fillWidth: true; maximumLength: 200; placeholderText: qsTr("Show a message there"); onAccepted: send.clicked() }
+                Button {
+                    id: send
+                    text: qsTr("Send")
+                    enabled: note.text.trim() !== ""
+                    onClicked: window.ask("notify", { id: about.device.id, title: note.text }, r => {
+                        if (r[0].problem)
+                            window.say(qsTr("Not shown on %1: %2").arg(r[0].device).arg(r[0].problem))
+                        else
+                            note.clear()
+                    })
+                }
+            }
+            CheckBox {
+                Layout.fillWidth: true
+                text: qsTr("Show its notifications here")
+                checked: about.device.muted !== true
+                onToggled: window.ask("mute", { id: about.device.id, yes: !checked })
+            }
             Note {
                 Layout.fillWidth: true
                 text: qsTr("If you remove it, none of your devices will connect to it any longer. It keeps the files that it already has.")

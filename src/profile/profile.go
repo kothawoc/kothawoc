@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -323,6 +324,31 @@ func CleanName(s string) string {
 		s = strings.TrimSpace(string(r[:40]))
 	}
 	return s
+}
+
+// Load reads a JSON file of this device's own, which is not synced. It leaves v
+// alone if there is none yet.
+func (p *Profile) Load(name string, v any) error {
+	b, err := os.ReadFile(p.path(name))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(b, v); err != nil {
+		return fmt.Errorf("%s: %w", p.path(name), err)
+	}
+	return nil
+}
+
+// Save writes a file for Load.
+func (p *Profile) Save(name string, v any) error {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	return p.replace(name, string(b)+"\n")
 }
 
 func (p *Profile) replace(name, content string) error {

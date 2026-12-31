@@ -1,7 +1,10 @@
-# Phase 1 design: PersonalSync (draft 4)
+# Phase 1 design: PersonalSync, the self group (draft 5)
+
+The **self group** is the user's own identity: the group of devices that belong to one person. It is a term of the design, and not the
+name of the program.
 
 Scope: `brief-pt-1-of-3.txt` plus later clarifications. Parts 2 and 3 have not been read or designed for.
-Status: steps 1 to 4 of section 10 are built. Everything else is design only. Code sources and licences are in `CREDITS.md`.
+Status: steps 1 to 8 of the build order are done. What is missing is in `TODO.md`. Code sources and licences are in `CREDITS.md`.
 
 ## 1. Principles
 
@@ -315,6 +318,19 @@ Each device has a rule for every peer and service. New services, such as clipboa
 channel name and a handler, not a change to the link. Channels share one connection, so large transfers
 are sent in small pieces to keep others responsive.
 
+### Notifications and tunnels
+
+Both are channels that either side can open, and the other side can refuse. Each device decides for itself, in `rules.json`, which is
+not synced: otherwise a stolen device could write itself a permission.
+
+- `notify@personalsync.v1`: the request has a title and a text, and the answer says whether it was shown. Allowed until muted. Text is
+  shortened, and characters that hide or reorder text are removed. It is not kept for devices that are away.
+- `tunnel@personalsync.v1`: the request has an address, the answer is "ok" or a reason, and then the data follows. Refused unless that exact
+  address is allowed for that device, or for all. The permission is checked again every second.
+- Data in a tunnel goes in pieces with a length, and an empty piece is the end. So when a link breaks, the program sees
+  an error, and does not take half a file for a whole one.
+- Removing a device also forgets its rules, so that they do not come back if it is paired again.
+
 ## 6. Pairing and introductions
 
 The code holds a version, the device's `.onion` address and a random one-time secret. It expires after 5 minutes or one
@@ -461,6 +477,9 @@ are accepted on the socket `control` in the profile, for the command line. Only 
    for local programs is done too
 6. **(Done)** QR pairing, introductions and revocation
 7. **(Done)** The application, for Linux and Android
+8. **(Done)** Notifications and tunnels between devices
+9. **(Next)** A system service for headless machines, adding and changing contacts over LDAP, and Android's own calendar
+   and contacts
 
 Tor comes early because LAN links and pairing both
 depend on it. It has been tested in an Android emulator, but not on a real phone, behind a restrictive network, or between separate machines.

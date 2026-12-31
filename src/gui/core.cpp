@@ -68,6 +68,10 @@ void Core::handle(const QByteArray &json) {
         emit changed();
         return;
     }
+    if (event == "notify") {
+        emit note(o["from"].toString(), o["title"].toString(), o["text"].toString());
+        return;
+    }
     if (event == "show") {
         emit show();
         return;

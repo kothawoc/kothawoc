@@ -392,7 +392,11 @@ func (n *Node) clientConfig(peer identity.ID) *gossh.ClientConfig {
 // closes the links it accepted when it returns.
 func (n *Node) Serve(ctx context.Context, via string, ln net.Listener) error {
 	srv := n.server(via, handshakeTimeout, func(id identity.ID) bool { return n.Trusted(id) || n.guests() != nil })
-	stop := context.AfterFunc(ctx, func() { srv.Close() })
+	stop := context.AfterFunc(ctx, func() {
+		// If srv.Serve has not started yet, srv.Close has no effect on it.
+		ln.Close()
+		srv.Close()
+	})
 	defer stop()
 	defer srv.Close()
 	err := srv.Serve(ln)

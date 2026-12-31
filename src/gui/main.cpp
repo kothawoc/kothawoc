@@ -87,6 +87,11 @@ int main(int argc, char **argv) {
     qmlRegisterType<Scanner>("PersonalSync.Camera", 1, 0, "Scanner");
 #endif
     engine.rootContext()->setContextProperty("core", &core);
+#ifdef Q_OS_ANDROID
+    engine.rootContext()->setContextProperty("hasTray", true); // SyncService shows notifications
+#else
+    engine.rootContext()->setContextProperty("hasTray", QSystemTrayIcon::isSystemTrayAvailable());
+#endif
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("PersonalSync", "Main");
     if (engine.rootObjects().isEmpty())
@@ -115,12 +120,11 @@ int main(int argc, char **argv) {
     QObject::connect(&tray, &QSystemTrayIcon::messageClicked, window, show);
     // Without a tray there would be no way back to it.
     app.setQuitOnLastWindowClosed(!hasTray);
-    int held = 0;
+    if (hasTray)
+        QObject::connect(&core, &Core::note, &tray, [&tray](const QString &from, const QString &title, const QString &text) {
+            tray.showMessage(from.isEmpty() ? title : from + ": " + title, text, QSystemTrayIcon::NoIcon);
+        });
     QObject::connect(&core, &Core::stateChanged, &tray, [&] {
-        int now = core.state()["held"].toInt();
-        if (now > held)
-            tray.showMessage(QObject::tr("Mail is waiting for you"), QObject::tr("Choose the account to send it with."));
-        held = now;
         int linked = 0;
         const auto devices = core.state()["devices"].toList();
         for (const auto &d : devices)

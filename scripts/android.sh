@@ -16,6 +16,7 @@ export CC=$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/$cc$api-cl
 [ -f third_party/go-arti/lib/android_$arch/libarti_ffi.a ] || make -C third_party/go-arti lib ANDROID_API=$api
 [ -d "$zxing" ] || git clone -q --depth 1 -b v2.3.0 "file://$PWD/mirrors/github.com/zxing-cpp/zxing-cpp.git" "$zxing"
 mkdir -p "$out"
+rm -f "bin/personalsync-$arch.apk" # so that a failure does not leave an old one
 # 16 KB pages, for newer phones.
 (cd src && go build -trimpath -buildmode=c-shared -o "$out/libpersonalsync.so" \
     -ldflags '-s -w -extldflags "-Wl,-soname,libpersonalsync.so -Wl,-z,max-page-size=16384"' ./gui/core)
