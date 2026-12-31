@@ -440,6 +440,46 @@ func TestTrouble(t *testing.T) {
 	}
 }
 
+// The user lets the laptop send what the desktop should, as that is off.
+func TestTakeOver(t *testing.T) {
+	p := newProvider(t, "none", nil)
+	laptop, desktop := newDevice(t, 1, nil), newDevice(t, 2, nil)
+	laptop.account("home", p, "none", func(a *account.Account) { a.Send.Device = desktop.id }, "ann@home.example")
+	ok(t, laptop.submit("ann@home.example", "one", "x@x.example"))
+	until(t, "a route", func() bool { return laptop.one().Route.Device == desktop.id })
+	e := laptop.one()
+	desktop.stop()
+	desktop.Settle = time.Second
+	// As if written long ago.
+	e.Created = time.Now().Add(-2 * tellAfter)
+	_, err := laptop.Device.Files.Write(Outbox+"/"+e.ID+".json", encode(e.Item), nil)
+	ok(t, err)
+	desktop.Pull(laptop.Device)
+	desktop.start() // knows of the message, but not of the decision
+	time.Sleep(300 * time.Millisecond)
+	if len(p.list()) > 0 {
+		t.Fatal("did not wait for what the others say")
+	}
+	laptop.outside(func(d disk.FS) error { return Take(d, e, account.Account{Name: "home"}, laptop.id) })
+	p.wait(t, "x@x.example: one")
+	until(t, "done", func() bool { return laptop.Count("outbox") == 0 })
+	desktop.Pull(laptop.Device)
+	time.Sleep(1200 * time.Millisecond)
+	p.wait(t, "x@x.example: one")
+
+	// Without a decision it does send, after the wait.
+	desktop.stop()
+	ok(t, laptop.submit("ann@home.example", "two", "x@x.example"))
+	until(t, "a route", func() bool { return laptop.one().Route.Device == desktop.id })
+	e = laptop.one()
+	e.Created = time.Now().Add(-2 * tellAfter)
+	_, err = laptop.Device.Files.Write(Outbox+"/"+e.ID+".json", encode(e.Item), nil)
+	ok(t, err)
+	desktop.Pull(laptop.Device)
+	desktop.start()
+	p.wait(t, "x@x.example: one", "x@x.example: two")
+}
+
 func TestTidy(t *testing.T) {
 	d := newDevice(t, 1, nil)
 	put := func(name string) {

@@ -118,6 +118,8 @@ func mailCommand(p *profile.Profile, args []string) error {
 				e.Created.Local().Format("2006-01-02 15:04"), state)
 		}
 		return err
+	case cmd == "take" && len(args) == 1:
+		return errors.Join(app.TakeHeld(d, list, args[0], p.ID), loadErr)
 	case cmd == "send" || cmd == "drop" && len(args) == 1:
 		fs := flag.NewFlagSet("mail send", flag.ExitOnError)
 		always := fs.Bool("always", false, "use the account for this address from now on")
@@ -131,7 +133,7 @@ func mailCommand(p *profile.Profile, args []string) error {
 		}
 		return errors.Join(app.SendHeld(d, list, args[0], args[1], *always), loadErr)
 	}
-	return errors.New("usage: mail [add | check | remove | via | outbox | send | drop | verify], see personalsync -h")
+	return errors.New("usage: mail [add | check | remove | via | outbox | send | take | drop | verify], see personalsync -h")
 }
 
 // checkAccount logs in. For one that is only used through Tor, the running program

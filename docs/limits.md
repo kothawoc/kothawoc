@@ -11,8 +11,9 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - A change beats a deletion: a message deleted on one device comes back if another, that was off, fetches it with a mark set at the provider.
   If a deleted message was changed elsewhere and is lost at the server, a small state file stays behind.
 - Deleted mail is recognised by the remembered deletions, so those cannot simply be cleaned up.
-- A removed device could still send what it has, so a message may go out twice. Mail waiting for a device that is off is released with
-  `mail via`, then `mail send`.
+- A removed device could still send what it has, so a message may go out twice. The same can happen
+  if the user takes over mail from a device that is off ("Send from this device") just after that one sent it. A device that comes back waits 3
+  minutes with late mail, to hear of that first; if its links take longer, it sends too.
 - Accounts with `-unsigned` can give two copies if mail went both directly and through the provider. Friends who share no address have to write one
   into the contact by hand.
 - The list of tags that gateways add is short.

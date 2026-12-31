@@ -212,6 +212,12 @@ func Choose(d disk.FS, e Entry, a account.Account) error {
 	return answer(d, e.ID, Answer{Route: route(a, e.Item)})
 }
 
+// Take decides, from outside, that this device sends a message in place of the one
+// that should. If that one has sent it but could not tell yet, it goes out twice.
+func Take(d disk.FS, e Entry, a account.Account, self identity.ID) error {
+	return answer(d, e.ID, Answer{Route: Route{Account: a.Name, Device: self}})
+}
+
 // Drop decides, from outside, not to send a message.
 func Drop(d disk.FS, e Entry) error { return answer(d, e.ID, Answer{Route: e.Route, Drop: true}) }
 

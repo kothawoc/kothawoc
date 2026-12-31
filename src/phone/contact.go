@@ -29,16 +29,17 @@ const (
 
 // columns has those that are understood. Android may fill in others.
 var columns = map[string][]string{
-	nameKind:  {"data1", "data2", "data3", "data4", "data5", "data6"},
-	phoneKind: {"data1", "data2", "data3"},
-	mailKind:  {"data1", "data2", "data3"},
-	postKind:  {"data2", "data3", "data4", "data5", "data6", "data7", "data8", "data9", "data10"},
-	workKind:  {"data1", "data4", "data5"},
-	noteKind:  {"data1"},
-	nickKind:  {"data1"},
-	webKind:   {"data1", "data2", "data3"},
-	dateKind:  {"data1", "data2", "data3"},
-	groupKind: {"data1"}, // its name here, not its id
+	nameKind:     {"data1", "data2", "data3", "data4", "data5", "data6"},
+	phoneKind:    {"data1", "data2", "data3"},
+	mailKind:     {"data1", "data2", "data3"},
+	postKind:     {"data2", "data3", "data4", "data5", "data6", "data7", "data8", "data9", "data10"},
+	workKind:     {"data1", "data4", "data5"},
+	noteKind:     {"data1"},
+	nickKind:     {"data1"},
+	webKind:      {"data1", "data2", "data3"},
+	dateKind:     {"data1", "data2", "data3"},
+	relationKind: {"data1", "data2", "data3"},
+	groupKind:    {"data1"}, // its name here, not its id
 }
 
 // An item is one row of a contact, and the field it stands for.
@@ -232,6 +233,7 @@ func items(c vcard.Card) []item {
 	}
 	add(dateKind, c.Get(vcard.FieldBirthday), Row{"data1": date(c.Value(vcard.FieldBirthday)), "data2": "3"})
 	add(dateKind, c.Get(vcard.FieldAnniversary), Row{"data1": date(c.Value(vcard.FieldAnniversary)), "data2": "1"})
+	addRelations(c, add)
 	for _, g := range categories(c) {
 		add(groupKind, nil, Row{"data1": g})
 	}
@@ -371,6 +373,8 @@ func set(c vcard.Card, old item, now Row) {
 		one(c, vcard.FieldNickname, now["data1"])
 	case dateKind:
 		setDate(c, old, now)
+	case relationKind:
+		setRelation(c, old, now)
 	case groupKind:
 		recategorise(c, old.values["data1"], now["data1"])
 	default:

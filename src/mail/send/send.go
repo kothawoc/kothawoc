@@ -47,10 +47,15 @@ type Sender struct {
 
 	TLS   *tls.Config                   // for tests
 	Pause func(tries int) time.Duration // for tests
+	// Settle is how long mail from another device is left alone that should have
+	// been sent long ago. The user may have let another one send it while
+	// this one was off, which it may not know yet.
+	Settle time.Duration
 
 	mu   sync.Mutex
-	busy map[string]bool    // accounts
-	next map[string]attempt // messages that wait for another try
+	busy map[string]bool      // accounts
+	next map[string]attempt   // messages that wait for another try
+	seen map[string]time.Time // messages, since when
 	kick chan struct{}
 }
 
@@ -75,11 +80,14 @@ func pause(tries int) time.Duration {
 // Run sends until ctx ends.
 func (s *Sender) Run(ctx context.Context) {
 	s.mu.Lock()
-	s.busy, s.next = map[string]bool{}, map[string]attempt{}
+	s.busy, s.next, s.seen = map[string]bool{}, map[string]attempt{}, map[string]time.Time{}
 	s.kick = make(chan struct{}, 1)
 	s.mu.Unlock()
 	if s.Pause == nil {
 		s.Pause = pause
+	}
+	if s.Settle == 0 {
+		s.Settle = 3 * time.Minute // links through Tor take a while
 	}
 	var wg sync.WaitGroup
 	defer wg.Wait()
@@ -117,6 +125,9 @@ func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, e := range list {
+		if _, ok := s.seen[e.ID]; !ok {
+			s.seen[e.ID] = time.Now()
+		}
 		p := e.Plan(accounts, s.Rule)
 		if p.Done && !e.Answer.Drop {
 			s.Log.Info("mail sent", "id", e.ID, "recipients", len(e.To))
@@ -173,10 +184,16 @@ func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 			if written && time.Since(e.Created) > tellAfter {
 				s.tell(e, "late", "Mail is waiting to be sent: "+e.Subject,
 					fmt.Sprintf("It is sent by %s, which has not done so yet. It may be switched off.\n\n"+
-						"To let another device send it, change that with \"personalsync mail via\" and then:\n\n    personalsync mail send %s %s\n",
-						s.Name(p.Device), e.ID, p.Account.Name))
+						"To send it from another device, press \"Send from this device\" there, below Mail, or run:\n\n    personalsync mail take %s\n",
+						s.Name(p.Device), e.ID))
 			}
 			continue
+		}
+		if !written && e.Answer.Device != s.Self && time.Since(e.Created) > tellAfter {
+			if left := s.Settle - time.Since(s.seen[e.ID]); left > 0 {
+				wait = min(wait, left)
+				continue
+			}
 		}
 		if n, ok := s.next[e.ID]; ok && reflect.DeepEqual(n.account, p.Account) && !e.answered() {
 			if left := time.Until(n.at); left > 0 {
@@ -319,6 +336,7 @@ func later(a, b time.Time) time.Time {
 // held.
 func (s *Sender) done(id string) {
 	delete(s.next, id)
+	delete(s.seen, id)
 	if err := s.forget(id); err != nil {
 		s.Log.Error("cannot remove mail from the outbox", "id", id, "err", err)
 	}

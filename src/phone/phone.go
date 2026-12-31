@@ -76,7 +76,7 @@ type System interface {
 
 // version is a part of what is remembered of a row. When the mapping changes,
 // so does this, and all rows are written again.
-const version = "4:"
+const version = "5:"
 
 // Sync does the work.
 type Sync struct {

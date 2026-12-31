@@ -65,6 +65,11 @@ ScrollView {
                         text: qsTr("Add account")
                         onClicked: window.addAccount()
                     }
+                    Button {
+                        visible: item.modelData.take !== undefined
+                        text: qsTr("Send from this device")
+                        onClicked: { take.id = item.modelData.id; take.device = item.modelData.take; take.open() }
+                    }
                     Button { text: qsTr("Do not send"); onClicked: { drop.id = item.modelData.id; drop.open() } }
                 }
             }
@@ -135,6 +140,26 @@ ScrollView {
             visible: page.mails.length > 0
             text: qsTr("To read and write mail, use a mail program. The settings show how to connect it.")
         }
+    }
+
+    Dialog {
+        id: take
+        property string id
+        property string device
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 400)
+        modal: true
+        title: qsTr("Send from this device?")
+        ColumnLayout {
+            anchors.fill: parent
+            Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: qsTr("%1 should send this message, but is not connected. If it has just sent it, the message goes out twice.").arg(take.device) }
+        }
+        footer: DialogButtonBox {
+            Button { text: qsTr("Wait"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            Button { text: qsTr("Send"); DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
+        }
+        onAccepted: window.ask("outbox.take", { id: id }, page.load)
     }
 
     Dialog {

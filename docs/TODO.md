@@ -17,7 +17,6 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Show in mail programs whether a signature is good
 - [ ] A separate signing key for an account, as a choice
 - [ ] Keep an account's password on one device only, as a choice
-- [ ] Take over waiting mail when the device that always sends is off for long
 - [ ] Send moving, reading and deleting back to the provider, as a choice
 - [ ] Sync unsubscribing from a folder
 - [ ] Do not read whole messages into memory; try more than 4,000 messages, and a slow link
@@ -38,7 +37,6 @@ How things are and will stay for now is in `limits.md`.
 ## Calendars and contacts
 
 - [ ] LDAP: rename an entry, make address books, photos
-- [ ] Android: relations of contacts
 - [ ] Try notes in a real program
 
 ## Device features

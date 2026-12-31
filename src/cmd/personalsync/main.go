@@ -203,6 +203,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   mail send [-always] ID NAME
                          send held mail with this account; -always uses it for
                          that From address from now on
+  mail take ID           send it from this device, if the one that should is off
+                         for long; it may go out twice if that one just did
   mail drop ID           do not send it
   mail verify [FILE]     show which device signed a message
   run [options]          stay connected to trusted devices and sync the

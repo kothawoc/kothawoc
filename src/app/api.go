@@ -481,6 +481,14 @@ func (a *App) Call(r Request) (any, error) {
 			}
 			return SendHeld(d, accounts, r.ID, r.Account, r.Yes)
 		})
+	case "outbox.take":
+		return nil, a.outside(func(d disk.FS) error {
+			accounts, err := account.Load(d)
+			if err != nil && len(accounts) == 0 {
+				return err
+			}
+			return TakeHeld(d, accounts, r.ID, a.Profile.ID)
+		})
 	case "sent":
 		return a.sentMail(), nil
 	case "outbox.drop":
@@ -523,14 +531,15 @@ type Held struct {
 	To      []string  `json:"to"`
 	Subject string    `json:"subject"`
 	Created time.Time `json:"created"`
-	Ask     string    `json:"ask,omitempty"` // why it is held, if it is
-	Likely  []string  `json:"likely"`        // accounts to suggest
-	Text    string    `json:"text"`          // what will happen otherwise
+	Ask     string    `json:"ask,omitempty"`  // why it is held, if it is
+	Likely  []string  `json:"likely"`         // accounts to suggest
+	Text    string    `json:"text"`           // what will happen otherwise
+	Take    string    `json:"take,omitempty"` // the device that should send it but is away
 }
 
 func (a *App) outbox() []Held {
 	accounts := account.All(a.files, func(string, error) {})
-	out := []Held{}
+	out, linked := []Held{}, a.linkedNow()
 	for _, e := range send.List(a.files) {
 		if e.Answer.Drop {
 			continue
@@ -552,6 +561,9 @@ func (a *App) outbox() []Held {
 			}
 			if p.Device != (identity.ID{}) && len(p.Provider) > 0 {
 				h.Text += " by " + DeviceName(a.Profile, p.Device)
+				if p.Device != a.Profile.ID && !linked[p.Device] {
+					h.Take = DeviceName(a.Profile, p.Device)
+				}
 			}
 			if e.Status.Reason != "" {
 				h.Text += ". Last try: " + e.Status.Reason
@@ -584,6 +596,26 @@ func SendHeld(d disk.FS, accounts []account.Account, id, name string, always boo
 		}
 	}
 	return send.Choose(d, e, a)
+}
+
+// TakeHeld lets this device send a message in place of another.
+func TakeHeld(d disk.FS, accounts []account.Account, id string, self identity.ID) error {
+	e, err := entry(d, id)
+	if err != nil {
+		return err
+	}
+	p := e.Plan(accounts, nil)
+	switch {
+	case p.Ask != "":
+		return errors.New(p.Ask + ". Choose an account to send it with")
+	case p.Device == (identity.ID{}):
+		return errors.New("it is not decided yet which device sends it")
+	case p.Device == self:
+		return errors.New("this device already sends it")
+	case e.Answer.Drop:
+		return errors.New("it is not to be sent")
+	}
+	return send.Take(d, e, p.Account, self)
 }
 
 // DropHeld answers not to send a message.
