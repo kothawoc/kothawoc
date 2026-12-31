@@ -265,6 +265,10 @@ void Core::openAppInfo() {
     QJniObject::callStaticMethod<void>(activity, "openAppInfo", QNativeInterface::QAndroidApplication::context());
 }
 
+void Core::stayLit(bool yes) {
+    QJniObject::callStaticMethod<void>(activity, "stayLit", QNativeInterface::QAndroidApplication::context(), jboolean(yes));
+}
+
 void Core::askForPhone() {
     QJniObject::callStaticMethod<void>(activity, "askForPhone", QNativeInterface::QAndroidApplication::context());
 }
@@ -293,6 +297,7 @@ void Core::askForCalls() {}
 bool Core::mayUseHands() const { return true; }
 void Core::askForHands() {}
 void Core::openAppInfo() {}
+void Core::stayLit(bool) {}
 void Core::askForNotes() {}
 void Core::giveSound(const QString &device, const QJSValue &done) { call("sound", {{"id", device}, {"action", "give"}}, done); }
 #endif

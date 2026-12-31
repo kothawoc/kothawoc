@@ -14,6 +14,8 @@ import (
 	"unsafe"
 
 	"personalsync/app"
+	"personalsync/screen"
+	"personalsync/screen/vp8"
 )
 
 func desk(o *app.Options) {
@@ -27,6 +29,8 @@ func desk(o *app.Options) {
 		o.RecordOver = func() { androidData{}.call(phoneRequest{Do: "capture", Action: "stop"}) }
 	}
 	o.Remote, o.Touch = openHands, true
+	o.Expand = func() (screen.Decoder, error) { return vp8.NewDecoder() }
+	o.ShowScreen = showScreen
 	o.Battery = func() *app.Battery {
 		a, _ := androidData{}.call(phoneRequest{Do: "battery"})
 		return a.Battery

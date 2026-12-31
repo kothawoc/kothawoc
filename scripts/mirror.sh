@@ -24,6 +24,7 @@ while text[at:].strip():
 {
     echo "https://github.com/bounce-chat/go-arti $(git rev-parse :third_party/go-arti)"
     echo "https://github.com/zxing-cpp/zxing-cpp refs/tags/v2.3.0"
+    echo "https://github.com/webmproject/libvpx refs/tags/v1.17.0"
 } >>"$list"
 
 mirror() { # URL COMMIT

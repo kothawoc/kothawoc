@@ -19,7 +19,7 @@ Item {
         core.call("screen.watch", { id: deviceId }, (r, error) => { begun = !error; problem = error })
     }
     Component.onCompleted: connect()
-    Component.onDestruction: core.call("screen.end", { id: deviceId })
+    Component.onDestruction: { core.stayLit(false); core.call("screen.end", { id: deviceId }) }
     onLinkedChanged: if (!linked && begun) { begun = false; problem = qsTr("It was ended there, or the connection was lost.") }
 
     readonly property bool hands: linked && core.state.watching.hands === true
@@ -34,8 +34,10 @@ Item {
             asking = false
             if (error)
                 window.say(error)
-            else
+            else if (core.desktop)
                 pad.forceActiveFocus()
+            else
+                window.say(qsTr("Tap to click, hold for the right button. Two fingers scroll or enlarge. To drag, tap, then touch again and move."))
         })
     }
 
@@ -47,28 +49,66 @@ Item {
         CheckBox {
             Layout.fillWidth: true
             enabled: !page.asking
-            text: page.asking ? qsTr("Somebody has to allow it there") : qsTr("Use the mouse and keyboard there")
+            text: page.asking ? qsTr("Somebody has to allow it there") : core.desktop ? qsTr("Use the mouse and keyboard there") : qsTr("Control it")
             checked: page.hands
             onToggled: { page.takeHands(checked); checked = Qt.binding(() => page.hands) }
         }
+        Button {
+            id: typing
+            visible: !core.desktop && page.hands
+            checkable: true
+            text: qsTr("Keyboard")
+            onToggled: if (checked) Qt.callLater(rows.begin)
+        }
         Note { minor: true; rightPadding: 6; text: !page.linked ? "" : ({ tor: qsTr("over Tor"), network: qsTr("over the local network"), direct: qsTr("direct"), relay: qsTr("through a relay") })[core.state.watching.way] || "" }
     }
-    ScreenView {
+    KeyRows {
+        id: rows
+        visible: page.begun && typing.visible && typing.checked
+        anchors { left: parent.left; right: parent.right; bottom: bar.top; leftMargin: 8; rightMargin: 8 }
+        touch: ((core.state.devices || []).find(d => d.id === page.deviceId) || {}).touch === true
+        onTyped: event => core.input(page.deviceId, event)
+    }
+    Item {
         id: view
-        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: bar.top; bottomMargin: 6 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: rows.visible ? rows.top : bar.top; bottomMargin: 6 }
         visible: page.begun
+        clip: true
         Accessible.role: Accessible.Graphic
         Accessible.name: page.title
-        Connections { target: core; function onPicture() { view.take() } }
 
+        Item {
+            id: board
+            width: view.width * touch.zoom
+            // The keyboard leaves little room. The picture keeps its width then, and is moved.
+            readonly property real wide: picture.size.width > 0 ? view.width * picture.size.height / picture.size.width : 0
+            height: (rows.visible ? Math.max(view.height, wide) : view.height) * touch.zoom
+            onHeightChanged: touch.settle()
+            ScreenView {
+                id: picture
+                anchors.fill: parent
+                Connections { target: core; function onPicture() { picture.take() } }
+            }
+        }
         Pad {
             id: pad
             anchors.fill: parent
-            enabled: page.hands
+            enabled: core.desktop && page.hands
             deviceId: page.deviceId
-            far: view.size
+            far: picture.size
+        }
+        TouchScreen {
+            id: touch
+            anchors.fill: parent
+            enabled: !core.desktop && page.begun
+            hands: page.hands
+            deviceId: page.deviceId
+            board: board
+            far: picture.size
         }
     }
+    // A phone would go dark while somebody watches.
+    onBegunChanged: core.stayLit(begun)
     ColumnLayout {
         anchors.centerIn: parent
         width: parent.width - 48

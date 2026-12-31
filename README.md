@@ -206,9 +206,12 @@ only ask if you ticked that on their page. Whoever is seen has a line at the top
 mouse and keyboard there" below it to help: that is a question of its own there, and ends with the picture. Characters are sent as
 they are, so the keyboard layouts may differ. Shortcuts that your own desktop uses do not get through.
 
+On a phone, two fingers enlarge the picture and one moves it. Tick "Control it" to use what you see: tap to click, hold for the right
+button, scroll with two fingers, and to drag, tap, then touch again and move. "Keyboard" types there.
+
 The picture goes over the usual encrypted link. If that is Tor and too slow, both devices can switch on "Look for a direct path" in the
-settings. Each then learns the internet address of the other, and so do the servers that help (public STUN servers, or your own).  Over Tor it is slower and coarser. So far this works
-between Linux computers only. On Wayland the desktop itself also asks, once, and which screen to show: do that before you rely on
+settings. Each then learns the internet address of the other, and so do the servers that help (public STUN servers, or your own). Over Tor it is slower and coarser. Only the
+screens of Linux computers can be seen so far, on other computers and on Android. On Wayland the desktop itself also asks, once, and which screen to show: do that before you rely on
 seeing it from elsewhere.
 
 ## Commands

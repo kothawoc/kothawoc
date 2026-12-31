@@ -1,5 +1,6 @@
 package personalsync.app;
 
+import android.app.Activity;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
@@ -56,6 +57,16 @@ public class MainActivity extends QtActivity {
     }
 
     /** Where apps that did not come from a store have to be allowed to ask for that. */
+    // stayLit keeps the display on, while a screen is watched.
+    public static void stayLit(Context c, boolean yes) {
+        if (!(c instanceof Activity)) return;
+        Activity a = (Activity) c;
+        a.runOnUiThread(() -> {
+            if (yes) a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        });
+    }
+
     public static void openAppInfo(Context c) {
         open(c, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName())));
     }

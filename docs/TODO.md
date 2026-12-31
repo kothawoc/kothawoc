@@ -19,7 +19,8 @@ The picture goes over the existing link. WebRTC is only for when that is Tor and
 - [x] Offer one's own screen to somebody, instead of being asked
 - [x] Mouse and keyboard on the screen that is seen, agreed to separately
 - [ ] Sound
-- [ ] Android: showing, then capturing (MediaProjection)
+- [x] Android: showing the screens of others
+- [ ] Android: capturing (MediaProjection), also while it is controlled
 - [ ] Find out whether the portal and Android allow it with nobody there to confirm, also after a restart
 
 ## Needs the user, other hardware or accounts
