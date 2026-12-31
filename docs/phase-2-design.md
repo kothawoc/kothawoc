@@ -213,6 +213,8 @@ nobody can block or replace another's post by using its ID.
 
 **First plain text.** Then Markdown, shown with formatting in the app and as it is in other programs. Remote pictures are not loaded, as that would
 tell others who reads. An editor with buttons later.
+As built, `markdown/` turns the text into a few harmless tags for Qt. HTML in a post stays text, a picture becomes a link, and before any link is opened the app shows
+the real address. Posts stay `text/plain`, so newsreaders show the marks as written. Conversations do the same. Texts over 20 kB are shown without formatting.
 
 ## 7. Passing on
 
@@ -365,7 +367,7 @@ One file for each post, and an index that can be rebuilt, as for mail. If encryp
 | 8 | Direct mail; learning keys from signed mail (see `TODO.md`) | A key from mail never connects anybody by itself |
 | 9 | Markdown | |
 
-Steps 6, 7 and 8 are built as well. Steps 1 and 2 are built (2026-12-31) and tested with simulated people, and over Tor between sessions on one laptop and a phone in the emulator. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
+Steps 6 to 9 are built as well. Steps 1 and 2 are built (2026-12-31) and tested with simulated people, and over Tor between sessions on one laptop and a phone in the emulator. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
 
 Step 3 is built as well. Conversations are in `self/conversations/<id>/`, so all own devices have them, with a small file for each message that has arrived. Both sides can delete only what they wrote. A person may leave at most 200 MB there.
 

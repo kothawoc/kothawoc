@@ -38,12 +38,19 @@ Card {
     Note { Layout.fillWidth: true; visible: !card.post.depth && text !== ""; font.bold: !card.post.read || card.post.unread > 0; textFormat: Text.PlainText; text: card.post.subject || "" }
     Note {
         Layout.fillWidth: true
+        visible: !card.opens && !!card.post.rich
+        textFormat: Text.RichText
+        text: card.post.rich || ""
+        linkColor: palette.link; onLinkActivated: link => window.follow(link)
+    }
+    Note {
+        Layout.fillWidth: true
         // A subject made from the text would only repeat it.
-        visible: text !== "" && (!!card.post.depth || card.post.text !== card.post.subject)
+        visible: text !== "" && (card.opens || !card.post.rich) && (!!card.post.depth || card.post.text !== card.post.subject)
         textFormat: Text.PlainText
         maximumLineCount: card.opens ? 4 : 100000
         elide: card.opens ? Text.ElideRight : Text.ElideNone
-        text: card.post.text || ""
+        text: (card.opens && card.post.plain) || card.post.text || ""
     }
     RowLayout {
         Button {

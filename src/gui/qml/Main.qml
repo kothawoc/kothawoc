@@ -144,6 +144,26 @@ ApplicationWindow {
         }
     }
 
+    // What is shown as a link can lead elsewhere, so the address is shown first.
+    Dialog {
+        id: linkDialog
+        property string address
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 420)
+        modal: true
+        title: qsTr("Open this link?")
+        ColumnLayout {
+            anchors.fill: parent
+            Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere; text: linkDialog.address }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("It opens in your usual program, not through Tor unless that uses it. The site can see your internet address.") }
+        }
+        footer: DialogButtonBox {
+            Button { text: qsTr("Cancel"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            Button { text: qsTr("Copy"); DialogButtonBox.buttonRole: DialogButtonBox.ActionRole; onClicked: { core.copy(linkDialog.address); linkDialog.close() } }
+            Button { text: qsTr("Open"); DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
+        }
+        onAccepted: if (!core.openLink(address)) window.say(qsTr("No program could open it."))
+    }
     Dialog {
         id: startOver
         anchors.centerIn: parent
@@ -196,6 +216,7 @@ ApplicationWindow {
     function editGroup(g) { stack.push(editGroupPage, { group: g }) }
     function compose(id) { stack.push(composePage, { group: id }) }
     function thread(p) { stack.push(threadPage, { group: p.group, key: p.key }) }
+    function follow(link) { linkDialog.address = link; linkDialog.open() }
     function askWriter(p) { stack.push(askPage, { post: p }) }
     function myCard() { stack.push(mePage) }
     function collections() { stack.push(collectionsPage) }

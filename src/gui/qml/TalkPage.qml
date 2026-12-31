@@ -85,7 +85,7 @@ Page {
                         readonly property real most: list.width * 0.8 - 44
                         width: Math.min(most, Math.max(body.implicitWidth, foot.implicitWidth, quoted.visible ? quoted.implicitWidth : 0))
                         Note { id: quoted; visible: !!item.answered; width: parent.width; minor: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; font.italic: true; textFormat: Text.PlainText; text: item.answered ? page.quote(item.answered) : "" }
-                        Note { id: body; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; text: item.modelData.text }
+                        Note { id: body; width: parent.width; textFormat: item.modelData.rich ? Text.RichText : Text.PlainText; wrapMode: Text.Wrap; text: item.modelData.rich || item.modelData.text; linkColor: palette.link; onLinkActivated: link => window.follow(link) }
                         Note {
                             id: foot
                             minor: true

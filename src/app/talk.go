@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"personalsync/link"
+	"personalsync/markdown"
 	"personalsync/person"
 	"personalsync/post"
 )
@@ -44,6 +45,7 @@ type TalkMessage struct {
 	Key     string    `json:"key"`
 	Mine    bool      `json:"mine"`
 	Text    string    `json:"text"`
+	Rich    string    `json:"rich,omitempty"` // with formatting for Qt, if there is any
 	Time    time.Time `json:"time"`
 	Arrived bool      `json:"arrived"`           // of the user's own: on a device of the other one
 	Answers string    `json:"answers,omitempty"` // the key of the message that this is an answer to
@@ -266,7 +268,7 @@ func (a *App) talksChanged() {
 		if n.n > 1 {
 			title = fmt.Sprintf("%s (%d)", title, n.n)
 		}
-		a.o.Notify(Note{ID: "talk " + n.id.String(), Title: title, Text: clean(n.p.Text, 300, true)})
+		a.o.Notify(Note{ID: "talk " + n.id.String(), Title: title, Text: clean(markdown.Plain(n.p.Text), 300, true)})
 	}
 }
 
@@ -457,7 +459,8 @@ func (a *App) haveRead(id person.ID) error {
 }
 
 func (c *talk) message(p stored, id person.ID) TalkMessage {
-	return TalkMessage{Key: p.Hash(), Mine: p.Author != id, Text: p.Text, Time: p.Date, Arrived: c.arrived[p.Hash()]}
+	rich, _ := markdown.Render(p.Text)
+	return TalkMessage{Key: p.Hash(), Mine: p.Author != id, Text: p.Text, Rich: rich, Time: p.Date, Arrived: c.arrived[p.Hash()]}
 }
 
 // messages are the newest ones, in order.
@@ -488,7 +491,7 @@ func (a *App) talkState(id person.ID) (unread int, last *TalkMessage) {
 	}
 	if n := len(c.list); n > 0 {
 		m := c.message(c.list[n-1], id)
-		m.Text = clean(m.Text, 100, false)
+		m.Text, m.Rich = clean(markdown.Plain(m.Text), 100, false), ""
 		last = &m
 	}
 	return unread, last

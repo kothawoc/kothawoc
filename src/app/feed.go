@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"personalsync/identity"
+	"personalsync/markdown"
 	"personalsync/news"
 	"personalsync/person"
 	"personalsync/post"
@@ -29,6 +30,8 @@ type PostInfo struct {
 	Mine       bool      `json:"mine"`
 	Subject    string    `json:"subject"`
 	Text       string    `json:"text"`
+	Rich       string    `json:"rich,omitempty"`  // with formatting for Qt, if there is any
+	Plain      string    `json:"plain,omitempty"` // then also without its marks
 	Time       time.Time `json:"time"`
 	Depth      int       `json:"depth"` // 0 for the first of a thread
 	Read       bool      `json:"read"`
@@ -120,6 +123,7 @@ func (a *App) postInfo(e *news.Entry, text string, g news.Group, m mine, depth i
 		Known: known, Mine: e.Author == me, Subject: e.Subject, Text: text, Time: e.Date, Depth: depth,
 		Read: e.Author == me || m.hasRead(e), MayDelete: e.Author == me || g.Owner == me, Way: []string{},
 	}
+	p.Rich, p.Plain = markdown.Render(text)
 	for _, h := range e.Path {
 		if h != ".POSTED" {
 			p.Way = append(p.Way, a.hop(h))
@@ -303,7 +307,7 @@ func (a *App) tellNews() {
 		}
 		g, _ := a.news.Group(e.Group)
 		title := fmt.Sprintf("%s in %s", a.authorName(e.Author, e.Name), clean(g.Settings.Title, 60, false))
-		a.o.Notify(Note{ID: "post " + e.Group, Title: title, Text: clean(a.textOf(e), 300, true)})
+		a.o.Notify(Note{ID: "post " + e.Group, Title: title, Text: clean(markdown.Plain(a.textOf(e)), 300, true)})
 	}
 }
 

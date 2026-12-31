@@ -40,6 +40,8 @@ public:
     // Asks for something. done(result, error) is called with the answer.
     Q_INVOKABLE void call(const QString &what, const QVariantMap &arguments = {}, const QJSValue &done = {});
     Q_INVOKABLE void copy(const QString &text);
+    // Opens a page or a mail address from a post in the usual program.
+    Q_INVOKABLE bool openLink(const QString &address);
     Q_INVOKABLE QString pasted() const;
     // Tries again to start. The code may be empty.
     Q_INVOKABLE void unlock(const QString &code);

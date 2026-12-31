@@ -218,6 +218,13 @@ void Core::call(const QString &what, const QVariantMap &arguments, const QJSValu
 void Core::input(const QString &device, const QVariantMap &event) { sg_input(device.toUtf8().data(), encode(event).data()); }
 
 void Core::copy(const QString &text) { QGuiApplication::clipboard()->setText(text); }
+bool Core::openLink(const QString &address) {
+    const QUrl url(address, QUrl::StrictMode);
+    // Nothing else may be started by what others write.
+    if (!url.isValid() || !QStringList{"http", "https", "mailto"}.contains(url.scheme().toLower()))
+        return false;
+    return QDesktopServices::openUrl(url);
+}
 QString Core::pasted() const { return QGuiApplication::clipboard()->text(); }
 
 #ifdef Q_OS_ANDROID
