@@ -290,8 +290,16 @@ ApplicationWindow {
 
     function about(device) { stack.push(devicePage, { deviceId: device.id }) }
     // From the tray, where only a note can tell what became of it.
+    // From the menu of the tray, where the window may not be seen.
     function sendClip(id: string, name: string) {
-        core.call("clipboard.send", { id: id, action: "current", text: core.pasted() }, (r, error) => core.note("", error ? qsTr("The clipboard was not sent") : qsTr("The clipboard was sent to %1").arg(name), error || ""))
+        giveClip(id, (r, error) => core.note("", error ? qsTr("The clipboard was not sent") : qsTr("The clipboard was sent to %1").arg(name), error || ""))
+    }
+    function giveClip(id, done) {
+        if (!core.desktop && core.pasted() === "") {
+            core.sendPasted(id)
+            return
+        }
+        core.call("clipboard.send", { id: id, action: "current", text: core.pasted(), picture: core.desktop ? core.pastedPicture() : "" }, done)
     }
     function apps() { stack.push(appsPage) }
     function person(p) { stack.push(personPage, { personId: p.id }) }

@@ -219,6 +219,7 @@ type Request struct {
 	Folder  string `json:"folder"`
 	Title   string `json:"title"`
 	Text    string `json:"text"`
+	Picture []byte `json:"picture"` // a PNG file, for the clipboard
 	Listen  string `json:"listen"`
 	Target  string `json:"target"`
 	Side    string `json:"side"`
@@ -335,7 +336,10 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.shareClip(r.ID, r.Yes)
 	case "clipboard.send":
 		if r.Action == "current" {
-			return nil, a.SendCurrent(r.ID, r.Text)
+			return nil, a.SendCurrent(r.ID, r.Text, r.Picture)
+		}
+		if len(r.Picture) > 0 {
+			return nil, a.SendPicture(r.ID, r.Picture)
 		}
 		return nil, a.SendClip(r.ID, r.Text)
 	case "clipboard.changed":

@@ -1,33 +1,14 @@
 # To do
 
-Tasks only. Finished ones are taken out (git remembers them); those of the part being built are ticked until it is complete.
+Tasks only. Finished ones are taken out (git remembers them).
 How things are and will stay for now is in `limits.md`.
-
-## Being built: screen sharing
-
-Friends: off by default, agreed to each time, control agreed to separately, always visible, stopped at once.
-Own devices: a lasting permission for each device, set on the one to be reached, off at first.
-
-The picture goes over the existing link. WebRTC is only for when that is Tor and too slow; STUN and TURN are best effort.
-
-- [x] A direct path: WebRTC arranged over the Tor link, STUN servers picked at random from a list of open ones
-- [x] Capture on X11, compress with VP8, and a stream that adapts to the speed of the link
-- [x] Permissions and asking, for friends and for own devices; showing it in the window
-- [x] Capture on Wayland (ScreenCast portal, PipeWire)
-- [ ] Try it on a real Wayland desktop; on X11, one screen of several
-- [x] Use the direct path when the link is Tor, as a choice that says that the other side and the servers see the internet address; settings for own STUN and TURN servers
-- [x] Offer one's own screen to somebody, instead of being asked
-- [x] Mouse and keyboard on the screen that is seen, agreed to separately
-- [x] Sound
-- [x] Android: showing the screens of others, and its own
-- [x] The desktop portal asks when a permission is given, so that nobody has to be there later
-- [ ] A phone with nobody there: pictures by way of the accessibility service, about three a second (Android 11)
 
 ## Needs the user, other hardware or accounts
 
 - [ ] Real mail providers, for fetching and sending
 - [ ] A real phone (direct links, battery use, two SIM cards, a waiting call), older Android versions, two different networks
 - [ ] GNOME, and a screen reader
+- [ ] Screen sharing on a real desktop and phone, with a friend, and directly between two networks
 - [ ] Report to others: KDE's wrong scroll direction (`NotifyPointerAxis`), its InputCapture `Disable` that enables, our fixes to bbolt, go-vcard and glauth/ldap
 
 ## Mail
@@ -67,7 +48,7 @@ The picture goes over the existing link. WebRTC is only for when that is Tor and
 
 - [ ] Controlling a phone: below Android 13; the layout in use on KDE if there are several
 - [ ] Remote control: wlroots desktops, presenting slides, dragging across, several screens of different sizes
-- [ ] Clipboard: pictures, and GNOME on Wayland
+- [ ] Clipboard: GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free), `tel:` links, missed calls
 - [ ] Text messages: reading older ones
 - [ ] Sound: choose the loudspeaker, mute the computer meanwhile, lower quality for slow links

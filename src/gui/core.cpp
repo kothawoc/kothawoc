@@ -1,6 +1,8 @@
 #include "core.h"
 
+#include <QBuffer>
 #include <QClipboard>
+#include <QImage>
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
@@ -151,7 +153,10 @@ void Core::handle(const QByteArray &json) {
         return;
     }
     if (event == "clipboard") {
-        QGuiApplication::clipboard()->setText(o["text"].toString());
+        if (const auto p = QByteArray::fromBase64(o["picture"].toString().toLatin1()); !p.isEmpty())
+            QGuiApplication::clipboard()->setImage(QImage::fromData(p, "PNG"));
+        else
+            QGuiApplication::clipboard()->setText(o["text"].toString());
         return;
     }
     if (event == "busy") {
@@ -231,6 +236,17 @@ bool Core::openLink(const QString &address) {
 }
 QString Core::pasted() const { return QGuiApplication::clipboard()->text(); }
 
+QString Core::pastedPicture() const {
+    const QMimeData *data = QGuiApplication::clipboard()->mimeData();
+    if (!data || !data->hasImage() || data->hasText() || data->data("x-kde-passwordManagerHint") == "secret")
+        return {};
+    QByteArray file;
+    QBuffer b(&file);
+    b.open(QIODevice::WriteOnly);
+    qvariant_cast<QImage>(data->imageData()).save(&b, "PNG");
+    return QString::fromLatin1(file.toBase64());
+}
+
 #ifdef Q_OS_ANDROID
 static const char *activity = "personalsync/app/MainActivity";
 void Core::openFolder(const QString &) {
@@ -245,6 +261,10 @@ void Core::askToStayAwake() {
 }
 void Core::giveSound(const QString &device, const QJSValue &) {
     QJniObject::callStaticMethod<void>(activity, "giveSound", QNativeInterface::QAndroidApplication::context(), QJniObject::fromString(device).object<jstring>());
+}
+
+void Core::sendPasted(const QString &device) {
+    QJniObject::callStaticMethod<void>(activity, "sendPasted", QNativeInterface::QAndroidApplication::context(), QJniObject::fromString(device).object<jstring>());
 }
 
 void Core::allowSound(const QString &device, const QJSValue &) {
@@ -303,6 +323,7 @@ void Core::askForHands() {}
 void Core::openAppInfo() {}
 void Core::stayLit(bool) {}
 void Core::askForNotes() {}
+void Core::sendPasted(const QString &) {}
 void Core::giveSound(const QString &device, const QJSValue &done) { call("sound", {{"id", device}, {"action", "give"}}, done); }
 void Core::allowSound(const QString &device, const QJSValue &done) { call("screen.answer", {{"id", device}, {"kind", "sound"}, {"yes", true}}, done); }
 #endif

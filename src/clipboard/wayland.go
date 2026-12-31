@@ -49,7 +49,7 @@ type wayland struct {
 	device  uint32
 	offers  map[uint32][]string // the types that each has
 	now     uint32              // the offer on the clipboard, or 0
-	mine    map[uint32]string   // texts of this program
+	mine    map[uint32]string   // what this program has put there
 }
 
 func dialWayland() (*wayland, error) {
@@ -294,11 +294,14 @@ func (w *wayland) handle(h *handling, id, op uint32, a *wlArgs, files *[]*os.Fil
 	return nil, nil
 }
 
-func (w *wayland) get() (string, error) {
+// get returns what is there as one of these types, the first if it can, or "". It
+// is also "" if there is one of the types in not.
+func (w *wayland) get(mimes, not []string, most int64) (string, error) {
 	w.mu.Lock()
 	types := w.offers[w.now]
-	i := slices.IndexFunc(textMimes, func(m string) bool { return slices.Contains(types, m) })
-	if w.now == 0 || i < 0 || slices.Contains(types, secretMime) {
+	has := func(m string) bool { return slices.Contains(types, m) }
+	i := slices.IndexFunc(mimes, has)
+	if w.now == 0 || i < 0 || has(secretMime) || slices.ContainsFunc(not, has) {
 		w.mu.Unlock()
 		return "", nil
 	}
@@ -308,27 +311,27 @@ func (w *wayland) get() (string, error) {
 		return "", err
 	}
 	defer r.Close()
-	err = w.send(w.now, 0, to, textMimes[i])
+	err = w.send(w.now, 0, to, mimes[i])
 	w.mu.Unlock()
 	to.Close()
 	if err != nil {
 		return "", err
 	}
 	r.SetReadDeadline(time.Now().Add(pasteTime))
-	b, err := io.ReadAll(io.LimitReader(r, mostText+1))
-	if err == nil && len(b) > mostText {
-		err = errors.New("the clipboard has too much text")
+	b, err := io.ReadAll(io.LimitReader(r, most+1))
+	if err == nil && int64(len(b)) > most {
+		err = errors.New("what is on the clipboard is too large for that; send it as a file")
 	}
 	return string(b), err
 }
 
-func (w *wayland) set(text string) error {
+func (w *wayland) set(what string, mimes []string) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	s := w.id()
-	w.mine[s] = text
+	w.mine[s] = what
 	err := w.send(w.manager, 0, nil, s)
-	for _, m := range textMimes {
+	for _, m := range mimes {
 		err = errors.Join(err, w.send(s, 0, nil, m))
 	}
 	return errors.Join(err, w.send(w.device, 0, nil, s))

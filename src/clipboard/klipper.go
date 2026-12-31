@@ -58,7 +58,7 @@ func Set(text string) error {
 	if err != nil {
 		return err
 	}
-	return w.set(text)
+	return w.set(text, textMimes)
 }
 
 // Get returns the text on the clipboard, or "".
@@ -73,7 +73,7 @@ func Get() (text string, err error) {
 	if err != nil {
 		return "", err
 	}
-	return w.get()
+	return w.get(textMimes, nil, mostText)
 }
 
 // Watch calls changed when something was copied, until ctx ends. It also works

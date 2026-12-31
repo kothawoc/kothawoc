@@ -108,6 +108,9 @@ class PhoneData {
             case "screen":
                 out.put("state", Screen.act(c, r.getString("action")));
                 break;
+            case "clip":
+                ClipPicture.set(c, Base64.decode(r.getString("text"), Base64.DEFAULT));
+                break;
             case "media":
                 Media.act(r.getString("action"), r.getString("key"), r.optInt("value"));
                 break;

@@ -43,6 +43,8 @@ public:
     // Opens a page or a mail address from a post in the usual program.
     Q_INVOKABLE bool openLink(const QString &address);
     Q_INVOKABLE QString pasted() const;
+    Q_INVOKABLE QString pastedPicture() const; // a PNG file in base64, if there is one and no text
+    Q_INVOKABLE void sendPasted(const QString &device); // on Android, what is not text
     // Tries again to start. The code may be empty.
     Q_INVOKABLE void unlock(const QString &code);
     // Begins with a new identity if this one is locked for good.

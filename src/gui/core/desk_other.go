@@ -64,4 +64,14 @@ func desk(o *app.Options) {
 		}
 		return err
 	}
+	o.GetPicture = clipboard.GetPicture
+	o.SetPicture = func(p []byte) error {
+		err := clipboard.SetPicture(p)
+		if errors.Is(err, clipboard.ErrNone) {
+			b, _ := json.Marshal(map[string]any{"event": "clipboard", "picture": p})
+			deliver(b)
+			return nil
+		}
+		return err
+	}
 }

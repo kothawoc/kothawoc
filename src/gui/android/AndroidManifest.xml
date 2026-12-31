@@ -141,6 +141,11 @@
 
         <!-- Only the system's file picker can use this directly. -->
         <provider
+            android:name=".ClipPicture"
+            android:authorities="personalsync.app.clip"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <provider
             android:name=".SyncedFiles"
             android:authorities="personalsync.app.files"
             android:exported="true"

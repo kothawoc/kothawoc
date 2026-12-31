@@ -135,6 +135,13 @@ public class MainActivity extends QtActivity {
             ShareActivity.pick(a, device);
     }
 
+    /** Sends what was copied, if that is not text, which the window can see for itself. */
+    public static void sendPasted(Context c, String device) {
+        MainActivity a = shown;
+        if (a != null)
+            ShareActivity.clip(a, device);
+    }
+
     /** Shows the synced folder in the system's file manager. */
     public static void openFiles(Context c) {
         open(c, new Intent(Intent.ACTION_VIEW)

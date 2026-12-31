@@ -8,6 +8,7 @@ int sg_save_download(const char *path, int size);
 import "C"
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"os"
@@ -67,6 +68,10 @@ func desk(o *app.Options) {
 			return errors.New("Android refused")
 		}
 		return nil
+	}
+	o.SetPicture = func(b []byte) error {
+		_, err := androidData{}.call(phoneRequest{Do: "clip", Text: base64.StdEncoding.EncodeToString(b)})
+		return err
 	}
 	// Only Java can put files with the downloads.
 	o.Received = func(path string) error {

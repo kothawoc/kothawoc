@@ -1,7 +1,11 @@
 package clipboard
 
 import (
+	"bytes"
 	"context"
+	"image"
+	"image/jpeg"
+	"image/png"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -95,6 +99,43 @@ func TestWayland(t *testing.T) {
 	}
 	tool("wl-copy", "picture", "-t", "image/png")
 	wait("")
+	if _, err := GetPicture(); err == nil {
+		t.Error("that was no picture")
+	}
+	var file bytes.Buffer
+	pic := image.NewGray(image.Rect(0, 0, 900, 700))
+	for i := range pic.Pix {
+		pic.Pix[i] = byte(i * i >> 3)
+	}
+	if err := png.Encode(&file, pic); err != nil {
+		t.Fatal(err)
+	}
+	tool("wl-copy", file.String(), "-t", "image/png")
+	wait("")
+	if b, err := GetPicture(); err != nil || !bytes.Equal(b, file.Bytes()) {
+		t.Error("picture", len(b), err)
+	}
+	tool("wl-copy", "text")
+	wait("text")
+	if b, err := GetPicture(); err != nil || b != nil {
+		t.Error("text as a picture", len(b), err)
+	}
+	if err := SetPicture(file.Bytes()); err != nil {
+		t.Fatal(err)
+	}
+	wait("")
+	if s := tool("wl-paste", "", "-t", "image/png"); s != file.String() {
+		t.Error("the picture arrived with", len(s), "of", file.Len())
+	}
+	var jpg bytes.Buffer
+	if err := jpeg.Encode(&jpg, pic, nil); err != nil {
+		t.Fatal(err)
+	}
+	tool("wl-copy", jpg.String(), "-t", "image/jpeg")
+	wait("")
+	if b, err := GetPicture(); err != nil || CheckPicture(b) != nil {
+		t.Error("jpeg", err)
+	}
 	tool("wl-copy", "secret", "-t", secretMime)
 	wait("")
 	cancel()

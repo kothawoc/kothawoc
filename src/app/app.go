@@ -76,6 +76,10 @@ type Options struct {
 	// ends, and GetClipboard reads it. That is only done if it is shared.
 	WatchClipboard func(ctx context.Context, changed func())
 	GetClipboard   func() (string, error)
+	// The same for a picture, a PNG file. GetPicture gives nil if there is none, or
+	// text. It is only asked when the user sends it.
+	SetPicture func([]byte) error
+	GetPicture func() ([]byte, error)
 	// Remote, if set, lets other devices control this one, if the user allows it.
 	Remote func(context.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error)
 	Touch  bool // it is made for fingers, such as a phone

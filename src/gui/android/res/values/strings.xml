@@ -16,7 +16,8 @@
     <string name="finding">%s is looking for this phone</string>
     <string name="found">Found it</string>
     <string name="send_clip">Send clipboard</string>
-    <string name="clip_empty">There is no text on the clipboard.</string>
+    <string name="clip_large">That picture is too large for the clipboard. Send it as a file.</string>
+    <string name="clip_empty">There is no text or picture on the clipboard.</string>
     <string name="asks">Questions</string>
     <string name="screen_wanted">A device wants to see this screen</string>
     <string name="screen_touch">Touch this if you want to allow it.</string>

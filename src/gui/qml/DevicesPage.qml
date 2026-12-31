@@ -175,7 +175,7 @@ ScrollView {
                     Button {
                         text: qsTr("Send clipboard")
                         Accessible.name: qsTr("Send the clipboard to %1").arg(card.modelData.name)
-                        onClicked: window.ask("clipboard.send", { id: card.modelData.id, text: core.pasted() }, () => window.say(qsTr("Sent")))
+                        onClicked: window.giveClip(card.modelData.id, (r, error) => window.say(error || qsTr("Sent")))
                     }
                     Button {
                         visible: card.modelData.mirrors === true

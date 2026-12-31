@@ -41,6 +41,7 @@ type dev struct {
 	text       func(number, text string) error
 	calls      func(action, number string) error
 	clips      chan string // nil if it has no clipboard
+	pictures   chan []byte
 }
 
 func newDev(t *testing.T, name string) *dev {
@@ -48,7 +49,7 @@ func newDev(t *testing.T, name string) *dev {
 	p, err := profile.Open(t.TempDir())
 	ok(t, err)
 	ok(t, p.SetName(name))
-	d := &dev{t: t, notes: make(chan Note, 20), received: t.TempDir(), clips: make(chan string, 20)}
+	d := &dev{t: t, notes: make(chan Note, 20), received: t.TempDir(), clips: make(chan string, 20), pictures: make(chan []byte, 5)}
 	d.start(p)
 	t.Cleanup(func() { d.Stop() })
 	return d
@@ -74,7 +75,7 @@ func (d *dev) start(p *profile.Profile) {
 		Expand: func() (screen.Decoder, error) { return plain{}, nil }, ShowScreen: d.seen.show,
 		Run: d.run, Media: d.media, WatchMedia: d.watchMedia,
 		Mirror: d.mirrorer, Battery: d.battery, Ring: d.ring,
-		Inbox: d.received, SetClipboard: set,
+		Inbox: d.received, SetClipboard: set, SetPicture: func(b []byte) error { d.pictures <- b; return nil },
 		IMAP: d.imap, Free: d.free, LAN: true, Listen: "127.0.0.1:0", // for relink
 		Notify: func(n Note) error { d.notes <- n; return nil }, Log: slog.New(slog.NewTextHandler(d.t.Output(), nil)).With("on", p.Name()),
 		Networks: func() []netip.Prefix { return []netip.Prefix{netip.MustParsePrefix("127.0.0.1/8")} },

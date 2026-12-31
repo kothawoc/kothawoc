@@ -126,7 +126,7 @@ drop them on the card. On Android, choose PersonalSync under "Share" in any app.
 
     bin/personalsync send phone photo.jpg notes.pdf
 
-The clipboard is sent when you choose "Send clipboard": on a device's card, in the tray's menu, in the notification that PersonalSync always
+The clipboard, a text or a picture, is sent when you choose "Send clipboard": on a device's card, in the tray's menu, in the notification that PersonalSync always
 has on Android, or with `clipboard DEVICE send`. If you want text to go to a device each time you copy some, open ⋮ on its card and tick "Share
 it automatically" (or `clipboard DEVICE on`). The other device then asks whether you want that too, and nothing goes by itself before you say yes
 there. Android does not let apps see what you copy, so a phone always needs the button.

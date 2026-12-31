@@ -50,6 +50,9 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   70 s without a new one. Giving its sound to one device ends showing the
   screen, and the other way round, as Android allows one at a time; the sound of the screen that is shown works. Apps can hide
   themselves from it, such as those of banks.
+- On X11 all screens are shown side by side. A phone that lies around is not shown without a touch: Android would allow pictures by way of the
+  accessibility service, but such a phone is locked, and its lock is left out of them.
+- Pictures on the clipboard are only sent by hand, up to 10 MB.
 - The sound of a screen goes over the ordinary link. If that is Tor and the picture has a direct path, the sound is about a second late.
 - Google Play allows the call log permission to few kinds of apps.
 - Newsreaders get posts written in Markdown as plain text and as HTML together; one that knows no MIME shows both, with their headers.

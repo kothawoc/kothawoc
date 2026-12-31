@@ -14,6 +14,7 @@ import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import android.widget.Toast;
+import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -34,6 +35,7 @@ public class ShareActivity extends Activity {
     static final String CLIP = "personalsync.app.CLIP";
 
     private boolean wantsClip;
+    private byte[] picture; // from the clipboard
 
     // In gui/core/jni_android.c.
     static native byte[] request(byte[] json);
@@ -42,6 +44,11 @@ public class ShareActivity extends Activity {
     /** Lets the user choose files for a device. */
     static void pick(Context c, String device) {
         c.startActivity(new Intent(c, ShareActivity.class).setAction(PICK).putExtra(DEVICE, device));
+    }
+
+    /** Sends the clipboard to a device. */
+    static void clip(Context c, String device) {
+        c.startActivity(new Intent(c, ShareActivity.class).setAction(CLIP).putExtra(DEVICE, device));
     }
 
     @Override
@@ -83,13 +90,40 @@ public class ShareActivity extends Activity {
             return;
         wantsClip = false;
         ClipData d = getSystemService(ClipboardManager.class).getPrimaryClip();
-        CharSequence text = d == null || d.getItemCount() == 0 ? null : d.getItemAt(0).getText();
-        if (text == null || text.length() == 0) {
-            say(getApplicationContext(), getString(R.string.clip_empty));
-            finish();
+        ClipData.Item i = d == null || d.getItemCount() == 0 ? null : d.getItemAt(0);
+        CharSequence text = i == null ? null : i.getText();
+        if (text != null && text.length() > 0) {
+            clip(text);
             return;
         }
-        offer(new ArrayList<>(), text);
+        // Reading it may take a while. This activity stays until then, or it would not be allowed any more.
+        new Thread(() -> {
+            String problem = getString(R.string.clip_empty);
+            try {
+                picture = i == null ? null : ClipPicture.get(this, i.getUri());
+            } catch (Exception | OutOfMemoryError e) {
+                problem = e.getMessage();
+            }
+            String p = problem;
+            runOnUiThread(() -> {
+                if (picture == null) {
+                    say(getApplicationContext(), p);
+                    finish();
+                } else {
+                    clip("");
+                }
+            });
+        }).start();
+    }
+
+    private void clip(CharSequence text) {
+        String device = getIntent().getStringExtra(DEVICE);
+        if (device == null) {
+            offer(new ArrayList<>(), text);
+            return;
+        }
+        send(device, new ArrayList<>(), text);
+        finish();
     }
 
     private void offer(List<Uri> files, CharSequence text) {
@@ -148,7 +182,8 @@ public class ShareActivity extends Activity {
         if (files.isEmpty()) {
             new Thread(() -> {
                 try {
-                    ask(new JSONObject().put("do", "clipboard.send").put("id", device).put("text", text.toString()));
+                    JSONObject r = new JSONObject().put("do", "clipboard.send").put("id", device);
+                    ask(picture != null ? r.put("picture", Base64.encodeToString(picture, Base64.NO_WRAP)) : r.put("text", text.toString()));
                     say(c, c.getString(R.string.share_done));
                 } catch (JSONException | IOException e) {
                     say(c, e.getMessage());

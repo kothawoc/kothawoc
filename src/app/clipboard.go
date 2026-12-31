@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"personalsync/clipboard"
 	"personalsync/identity"
 	"personalsync/link"
 )
@@ -26,7 +27,8 @@ const (
 )
 
 type clipMessage struct {
-	Auto bool `json:"auto,omitempty"`
+	Auto bool   `json:"auto,omitempty"`
+	Type string `json:"type,omitempty"` // "" for text, or "png"
 }
 
 type autoClip struct {
@@ -148,7 +150,7 @@ func (a *App) ClipChanged(text string) {
 			continue
 		}
 		a.wg.Go(func() {
-			if err := a.sendClip(d, text, true); err != nil && !errors.Is(err, errAway) {
+			if err := a.sendClip(d, []byte(text), clipMessage{Auto: true}); err != nil && !errors.Is(err, errAway) {
 				a.log.Info("clipboard not shared", "device", d.Fingerprint(), "err", err)
 			}
 		})
@@ -175,22 +177,37 @@ func (a *App) SendClip(id, text string) error {
 		return err
 	}
 	if text == "" {
-		return errors.New("there is no text on the clipboard")
+		return errors.New("there is no text or picture on the clipboard")
 	}
 	if len(text) > mostClip {
 		return errors.New("that is too long for the clipboard; send it as a file")
 	}
+	return a.sendClipNow(id, []byte(text), clipMessage{})
+}
+
+// SendPicture does so with a PNG file. Pictures are never sent by themselves.
+func (a *App) SendPicture(id string, b []byte) error {
+	if err := a.trusted(id); err != nil {
+		return err
+	}
+	if err := clipboard.CheckPicture(b); err != nil {
+		return err
+	}
+	return a.sendClipNow(id, b, clipMessage{Type: "png"})
+}
+
+func (a *App) sendClipNow(id string, b []byte, m clipMessage) error {
 	d, _ := identity.ParseOnion(id)
-	err := a.sendClip(d, text, false)
+	err := a.sendClip(d, b, m)
 	if errors.Is(err, errAway) {
 		return fmt.Errorf("%s is not connected", DeviceName(a.Profile, d))
 	}
 	return err
 }
 
-func (a *App) sendClip(to identity.ID, text string, auto bool) error {
-	m, _ := json.Marshal(clipMessage{Auto: auto})
-	ch, err := a.node.Open(to, clipService, m)
+func (a *App) sendClip(to identity.ID, what []byte, m clipMessage) error {
+	extra, _ := json.Marshal(m)
+	ch, err := a.node.Open(to, clipService, extra)
 	if errors.Is(err, link.ErrNotLinked) {
 		return errAway
 	}
@@ -198,8 +215,12 @@ func (a *App) sendClip(to identity.ID, text string, auto bool) error {
 		return err
 	}
 	defer ch.Close()
-	defer time.AfterFunc(30*time.Second, func() { ch.Close() }).Stop()
-	if _, err = io.WriteString(ch, text); err == nil {
+	limit := 30 * time.Second
+	if m.Type != "" {
+		limit = 5 * time.Minute
+	}
+	defer time.AfterFunc(limit, func() { ch.Close() }).Stop()
+	if _, err = ch.Write(what); err == nil {
 		err = ch.CloseWrite()
 	}
 	b, rerr := io.ReadAll(io.LimitReader(ch, 500))
@@ -220,6 +241,10 @@ func (a *App) receiveClip(l *link.Link, ch link.Channel, extra []byte) {
 	m := clipMessage{Auto: len(extra) == 0} // as older versions send it
 	if len(extra) > 0 && json.Unmarshal(extra, &m) != nil {
 		fmt.Fprint(ch, "not understood")
+		return
+	}
+	if m.Type != "" {
+		a.receivePicture(l, ch, m)
 		return
 	}
 	if a.o.SetClipboard == nil {
@@ -245,14 +270,53 @@ func (a *App) receiveClip(l *link.Link, ch link.Channel, extra []byte) {
 		return
 	}
 	fmt.Fprint(ch, "ok")
-	if !m.Auto && a.o.Notify != nil && !a.muted(l.Peer) { // or it would be a surprise
-		a.o.Notify(Note{ID: "clip " + l.Peer.Onion(), From: DeviceName(a.Profile, l.Peer), Title: "Sent you its clipboard", Text: "You can paste it now."})
+	if !m.Auto {
+		a.tellClip(l.Peer, "You can paste it now.")
 	}
+}
+
+// tellClip says that something is on the clipboard, or it would be a surprise.
+func (a *App) tellClip(from identity.ID, text string) {
+	if a.o.Notify != nil && !a.muted(from) {
+		a.o.Notify(Note{ID: "clip " + from.Onion(), From: DeviceName(a.Profile, from), Title: "Sent you its clipboard", Text: text})
+	}
+}
+
+func (a *App) receivePicture(l *link.Link, ch link.Channel, m clipMessage) {
+	if a.o.SetPicture == nil || m.Type != "png" || m.Auto {
+		fmt.Fprint(ch, "that device cannot take this on its clipboard")
+		return
+	}
+	b, err := io.ReadAll(io.LimitReader(ch, clipboard.MostPicture+1))
+	if err == nil {
+		err = clipboard.CheckPicture(b)
+	}
+	if err != nil {
+		fmt.Fprint(ch, clean(err.Error(), 200, false))
+		return
+	}
+	if err := a.o.SetPicture(b); err != nil {
+		a.log.Warn("clipboard", "err", err)
+		fmt.Fprint(ch, "that device cannot set its clipboard now")
+		return
+	}
+	fmt.Fprint(ch, "ok")
+	a.tellClip(l.Peer, "It is a picture. You can paste it now.")
 }
 
 // SendCurrent sends what is on the clipboard now. The window system may know that
 // better than the core; then that is given.
-func (a *App) SendCurrent(id, given string) error {
+func (a *App) SendCurrent(id, given string, picture []byte) error {
+	if a.o.GetPicture != nil {
+		if b, err := a.o.GetPicture(); err == nil {
+			picture = b
+		} else if !errors.Is(err, clipboard.ErrNone) {
+			return err
+		}
+	}
+	if len(picture) > 0 {
+		return a.SendPicture(id, picture)
+	}
 	if a.o.GetClipboard != nil {
 		if text, err := a.o.GetClipboard(); err == nil {
 			given = text
