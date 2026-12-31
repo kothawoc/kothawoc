@@ -31,15 +31,30 @@ func showScreen(p screen.Picture) {
 	}
 }
 
+// newest takes the picture, or returns nothing if it was taken already.
+func newest() screen.Picture {
+	picture.Lock()
+	defer picture.Unlock()
+	p := picture.p
+	picture.p, picture.told = screen.Picture{}, time.Time{}
+	if p.Stride != 4*p.W {
+		return screen.Picture{}
+	}
+	return p
+}
+
 // sg_picture returns the newest picture, four bytes for each point, or NULL if it
 // was taken already. It is to be freed with sg_free.
 //
 //export sg_picture
 func sg_picture(w, h *C.int) *C.char {
-	picture.Lock()
-	p := picture.p
-	picture.p, picture.told = screen.Picture{}, time.Time{}
-	picture.Unlock()
+	var p screen.Picture
+	if window != nil {
+		x := window.Picture()
+		p = screen.Picture{W: x.W, H: x.H, Stride: 4 * x.W, Pix: x.Pix}
+	} else {
+		p = newest()
+	}
 	if !p.Valid() || p.Stride != 4*p.W {
 		return nil
 	}

@@ -484,7 +484,7 @@ until the user switches it on, and Android then asks for permission.
 ### Android
 
 - A foreground service owns the core, and the window attaches to it. Its type is `connectedDevice`, as Android 15 stops `dataSync` after 6 hours a day.
-- Swiping the window away makes Qt end the process. Android starts the service again after about a second, and links come back a few seconds later.
+- Qt ends its process when the window is swiped away. So the window has a process of its own, and the core with its links goes on in another (`:core` in the manifest). `src/gui/far` connects the two over a socket in the app's private folder.
 - The profile is in the app's private storage, and Tor's data where backups never look. Shared storage would need broad
   permissions, and lets other apps read everything. A documents provider (`SyncedFiles.java`) gives other apps what the user picks.
 - Hard links are not allowed there, and Go cannot list the network addresses, so the service passes them on.

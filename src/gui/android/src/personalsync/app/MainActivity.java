@@ -9,18 +9,22 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.os.Process;
 import android.provider.DocumentsContract;
 import android.provider.Settings;
 
 import org.qtproject.qt.android.bindings.QtActivity;
 
-/** The window. The work is done by SyncService, which goes on without it. */
+/**
+ * The window. The work is done by SyncService, which goes on without it. That and all else is in a process of its
+ * own, as Qt ends this one when the window is swiped away. So nothing static is shared with the other classes.
+ */
 public class MainActivity extends QtActivity {
     private static MainActivity shown;
 
     @Override
     public void onCreate(Bundle state) {
-        SyncService.start(this);
+        SyncService.begin(this);
         super.onCreate(state);
         shown = this;
         if (Build.VERSION.SDK_INT >= 33)
@@ -29,8 +33,9 @@ public class MainActivity extends QtActivity {
 
     @Override
     public void onDestroy() {
-        if (shown == this)
-            shown = null;
+        // Qt would wait for its own thread, sometimes for ever, and the next window would never appear. Nothing else
+        // is in this process, and requests to the core are written at once.
+        Process.killProcess(Process.myPid());
         super.onDestroy();
     }
 
@@ -57,13 +62,6 @@ public class MainActivity extends QtActivity {
     }
 
     /** Where apps that did not come from a store have to be allowed to ask for that. */
-    /** Opens something if the window is in front. */
-    static void open(Intent i) {
-        MainActivity a = shown;
-        if (a != null)
-            a.startActivity(i);
-    }
-
     // stayLit keeps the display on, while a screen is watched.
     public static void stayLit(Context c, boolean yes) {
         if (!(c instanceof Activity)) return;
@@ -111,7 +109,7 @@ public class MainActivity extends QtActivity {
         super.onRequestPermissionsResult(code, names, results);
         if (code != 2 && code != 3)
             return;
-        PhoneData.look();
+        SyncService.look(this);
         // Android does not show the question again after two refusals.
         for (int i = 0; i < results.length; i++) {
             if (results[i] != PackageManager.PERMISSION_GRANTED && !shouldShowRequestPermissionRationale(names[i])) {
@@ -124,7 +122,7 @@ public class MainActivity extends QtActivity {
     @Override
     public void onResume() {
         super.onResume();
-        PhoneData.look(); // it may be allowed now
+        SyncService.look(this); // it may be allowed now
     }
 
     /** Whether Android lets it use the network while the phone sleeps. */

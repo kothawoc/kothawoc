@@ -69,7 +69,7 @@ class Screen {
                 .build());
         main.post(() -> {
             if (!Hands.open(i))
-                MainActivity.open(i);
+                c.startActivity(i); // Android ignores it if the window is not in front
         });
     }
 

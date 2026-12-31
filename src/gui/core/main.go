@@ -19,9 +19,11 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 	"unsafe"
 
 	"personalsync/app"
+	"personalsync/gui/far"
 	"personalsync/profile"
 	"personalsync/remote"
 	"personalsync/vault"
@@ -35,10 +37,13 @@ var (
 	networks []netip.Prefix
 	logFile  *profile.Log
 
-	outMu    sync.Mutex // for receiver, and one message at a time
-	receiver C.sg_receiver
-	context  unsafe.Pointer
-	kick     = make(chan struct{}, 1)
+	outMu sync.Mutex   // for tell, and one message at a time
+	tell  func([]byte) // the window, if there is one
+
+	server *far.Server // for a window in another process
+	window *far.Window // in such a process, which has no core
+
+	kick = make(chan struct{}, 1)
 
 	once  sync.Once
 	tried = make(chan struct{}) // closed after the first start
@@ -47,12 +52,22 @@ var (
 func main() {}
 
 func deliver(b []byte) {
-	s := C.CString(string(b))
-	defer C.free(unsafe.Pointer(s))
 	outMu.Lock()
 	defer outMu.Unlock()
-	if receiver != nil {
-		C.sg_deliver(receiver, context, s)
+	if tell != nil {
+		tell(b)
+	}
+}
+
+// to makes a function of a receiver in C.
+func to(f C.sg_receiver, ctx unsafe.Pointer) func([]byte) {
+	if f == nil {
+		return nil
+	}
+	return func(b []byte) {
+		s := C.CString(string(b))
+		defer C.free(unsafe.Pointer(s))
+		C.sg_deliver(f, ctx, s)
 	}
 }
 
@@ -73,6 +88,8 @@ type settings struct {
 	Key []byte `json:"key"`
 	// Inbox is where files from other devices go, if not to the downloads.
 	Inbox string `json:"inbox"`
+	// Window, if set, is where a window in another process finds the core. See sg_connect.
+	Window string `json:"window"`
 }
 
 // sg_start starts the core. It returns NULL, or what went wrong, to be freed
@@ -83,30 +100,79 @@ type settings struct {
 //
 //export sg_start
 func sg_start(json *C.char, f C.sg_receiver, ctx unsafe.Pointer) *C.char {
+	options := C.GoString(json)
+	listen(options)
 	mu.Lock()
-	failure = first(C.GoString(json))
+	failure = first(options)
 	mu.Unlock()
 	once.Do(func() { close(tried) })
-	return sg_attach(f, ctx)
+	return problem(attach(to(f, ctx)))
 }
 
-// sg_attach sets the receiver of a core that something else starts. It waits
-// for that, and returns the same as sg_start.
+// listen lets a window connect, which waits for the start then.
+func listen(options string) {
+	var s settings
+	if json.Unmarshal([]byte(options), &s) != nil || s.Window == "" || server != nil {
+		return
+	}
+	err := os.MkdirAll(filepath.Dir(s.Window), 0o700)
+	if err == nil {
+		server, err = far.Serve(s.Window, here{})
+	}
+	if err != nil {
+		slog.Error("no window can connect", "err", err)
+	}
+}
+
+// here is the core for a window that is not.
+type here struct{}
+
+func (here) Attach(f func([]byte)) string  { return attach(f) }
+func (here) Call(b []byte)                 { call(b) }
+func (here) Input(id string, event []byte) { input(id, event) }
+func (here) Unlock(code string)            { unlock(code) }
+func (here) StartOver()                    { startOver() }
+func (here) Picture() far.Picture {
+	p := newest()
+	return far.Picture{W: p.W, H: p.H, Pix: p.Pix}
+}
+
+func problem(s string) *C.char {
+	if s == "" {
+		return nil
+	}
+	return C.CString(s)
+}
+
+// sg_connect is for a window in a process of its own, where all other functions then go
+// to the core. It waits for that to start, and returns the same as sg_start.
 //
-//export sg_attach
-func sg_attach(f C.sg_receiver, ctx unsafe.Pointer) *C.char {
+//export sg_connect
+func sg_connect(path *C.char, f C.sg_receiver, ctx unsafe.Pointer) *C.char {
+	attached := to(f, ctx)
+	outMu.Lock()
+	tell = attached
+	outMu.Unlock()
+	w, s := far.Connect(C.GoString(path), time.Minute, deliver, func() { os.Exit(0) })
+	window = w
+	return problem(s)
+}
+
+// attach sets who is told what happens. It waits for the start, and returns what went
+// wrong with that.
+func attach(f func([]byte)) string {
 	<-tried
 	mu.Lock()
 	defer mu.Unlock()
 	if f != nil {
 		outMu.Lock()
-		receiver, context = f, ctx
+		tell = f
 		outMu.Unlock()
 	}
 	if failure != nil {
-		return C.CString(explain(failure))
+		return explain(failure)
 	}
-	return nil
+	return ""
 }
 
 // sg_unlock tries again to start, with a recovery code or without. It answers
@@ -114,7 +180,14 @@ func sg_attach(f C.sg_receiver, ctx unsafe.Pointer) *C.char {
 //
 //export sg_unlock
 func sg_unlock(code *C.char) {
-	c := C.GoString(code)
+	if c := C.GoString(code); window != nil {
+		window.Unlock(c)
+	} else {
+		unlock(c)
+	}
+}
+
+func unlock(c string) {
 	go func() {
 		mu.Lock()
 		if running == nil {
@@ -131,6 +204,14 @@ func sg_unlock(code *C.char) {
 //
 //export sg_start_over
 func sg_start_over() {
+	if window != nil {
+		window.StartOver()
+	} else {
+		startOver()
+	}
+}
+
+func startOver() {
 	go func() {
 		mu.Lock()
 		if running == nil && locked(failure) {
@@ -172,8 +253,11 @@ func explain(err error) string {
 //export sg_detach
 func sg_detach() {
 	outMu.Lock()
-	receiver = nil
+	tell = nil
 	outMu.Unlock()
+	if window != nil {
+		window.Close()
+	}
 }
 
 func first(b string) error {
@@ -337,7 +421,14 @@ func sg_networks(list *C.char) {
 //
 //export sg_call
 func sg_call(request *C.char) {
-	b := []byte(C.GoString(request))
+	if b := []byte(C.GoString(request)); window != nil {
+		window.Call(b)
+	} else {
+		call(b)
+	}
+}
+
+func call(b []byte) {
 	go func() {
 		mu.Lock() // also waits while it is busy, so not for the window
 		a := running
@@ -353,14 +444,22 @@ func sg_call(request *C.char) {
 //
 //export sg_input
 func sg_input(id, event *C.char) {
+	if id, b := C.GoString(id), []byte(C.GoString(event)); window != nil {
+		window.Input(id, b)
+	} else {
+		input(id, b)
+	}
+}
+
+func input(id string, event []byte) {
 	var e remote.Event
-	if json.Unmarshal([]byte(C.GoString(event)), &e) != nil || !mu.TryLock() {
+	if json.Unmarshal(event, &e) != nil || !mu.TryLock() {
 		return // while it starts or stops there is nothing to control
 	}
 	a := running
 	mu.Unlock()
 	if a != nil {
-		a.Input(C.GoString(id), e)
+		a.Input(id, e)
 	}
 }
 
@@ -368,6 +467,9 @@ func sg_input(id, event *C.char) {
 //
 //export sg_stop
 func sg_stop() {
+	if server != nil {
+		server.Close()
+	}
 	mu.Lock()
 	defer mu.Unlock()
 	sg_detach()

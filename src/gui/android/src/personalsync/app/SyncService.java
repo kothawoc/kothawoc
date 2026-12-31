@@ -52,7 +52,7 @@ import java.util.Map;
 
 /** Keeps the core running while the window is closed. */
 public class SyncService extends Service {
-    private static final String STOP = "personalsync.app.STOP";
+    private static final String STOP = "personalsync.app.STOP", LOOK = "personalsync.app.LOOK";
     static final String SOUND = "personalsync.app.SOUND", SCREEN = "personalsync.app.SCREEN", LEAVE = "leave", DEVICE = "device";
 
     private static volatile SyncService shown;
@@ -71,6 +71,20 @@ public class SyncService extends Service {
     /** Null until it starts. */
     static Context context() {
         return context;
+    }
+
+    /** From the window, which is in another process. */
+    static void begin(Context c) {
+        c.startForegroundService(new Intent(c, SyncService.class));
+    }
+
+    /** The user may have allowed something in the window. */
+    static void look(Context c) {
+        try {
+            c.startService(new Intent(c, SyncService.class).setAction(LOOK));
+        } catch (IllegalStateException e) { // the window is gone again
+            Log.i("personalsync", "not told", e);
+        }
     }
 
     static void start(Context c) {
@@ -98,6 +112,7 @@ public class SyncService extends Service {
                     .put("runtime", new File(c.getCacheDir(), "run").getPath())
                     .put("name", name == null || name.isEmpty() ? Build.MODEL : name)
                     .put("networks", new JSONArray())
+                    .put("window", new File(c.getCacheDir(), "run/window").getPath()) // as in core.cpp
                     .put("inbox", new File(c.getNoBackupFilesDir(), "inbox").getPath())
                     .put("key", DeviceKey.get(new File(data, "key.wrapped")))
                     .toString();
@@ -108,7 +123,7 @@ public class SyncService extends Service {
         Calls.watch(c);
         c.registerReceiver(new Unplugged(), new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
         Finder.loudness(c, false);
-        // Opening the files can take a while. The window waits for it in sg_attach.
+        // Opening the files can take a while. The window waits for it in sg_connect.
         new Thread(() -> {
             String error = startCore(ascii(options));
             if (error != null)
@@ -228,8 +243,7 @@ public class SyncService extends Service {
         });
     }
 
-    // When the window is swiped away, Qt ends the process. Android makes the
-    // service again in a new one, and may not call onStartCommand then.
+    // After a crash Android makes the service again, and may not call onStartCommand then.
     @Override
     public void onCreate() {
         super.onCreate();
@@ -248,6 +262,10 @@ public class SyncService extends Service {
                 Process.killProcess(Process.myPid());
             }).start();
             return START_NOT_STICKY;
+        }
+        if (i != null && LOOK.equals(i.getAction())) {
+            PhoneData.look();
+            return START_STICKY;
         }
         boolean sound = i != null && SOUND.equals(i.getAction()), screen = i != null && SCREEN.equals(i.getAction());
         soundGiven |= sound;

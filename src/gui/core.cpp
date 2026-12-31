@@ -43,7 +43,8 @@ Core::~Core() {
 
 bool Core::start(const QVariantMap &options) {
 #ifdef Q_OS_ANDROID
-    char *error = sg_attach(&Core::receive, this); // SyncService started it
+    // SyncService has it in a process of its own.
+    char *error = sg_connect((QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/run/window").toUtf8().data(), &Core::receive, this);
 #else
     char *error = sg_start(encode(options).data(), &Core::receive, this);
 #endif
