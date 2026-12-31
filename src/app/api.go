@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -425,6 +426,12 @@ func (a *App) Call(r Request) (any, error) {
 	case "media.now": // from Android
 		a.mediaNow(r.Players)
 		return nil, nil
+	case "picture": // of a player or a notification
+		b, err := a.thumbOf(r.ID, r.Key, time.Minute)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]string{"picture": "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(b)}, nil
 	case "media.do":
 		return nil, a.mediaDo(r.ID, r.Key, r.Action, r.Value)
 	case "mirror.allow":

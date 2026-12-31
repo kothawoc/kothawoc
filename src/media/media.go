@@ -4,8 +4,12 @@ package media
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
+	"fmt"
 	"math"
+	"net/url"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -58,8 +62,9 @@ func watch(ctx context.Context, changed func([]app.Player)) error {
 	if err := c.AddMatchSignal(dbus.WithMatchObjectPath(path), dbus.WithMatchInterface(player), dbus.WithMatchMember("Seeked")); err != nil {
 		return err
 	}
+	seen := covers{}
 	for {
-		l, err := list(ctx, c)
+		l, err := list(ctx, c, seen)
 		if err != nil {
 			return err
 		}
@@ -80,7 +85,7 @@ func watch(ctx context.Context, changed func([]app.Player)) error {
 	}
 }
 
-func list(ctx context.Context, c *dbus.Conn) ([]app.Player, error) {
+func list(ctx context.Context, c *dbus.Conn, seen covers) ([]app.Player, error) {
 	var names []string
 	if err := c.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.ListNames", 0).Store(&names); err != nil {
 		return nil, err
@@ -91,7 +96,7 @@ func list(ctx context.Context, c *dbus.Conn) ([]app.Player, error) {
 		if !strings.HasPrefix(n, prefix) || n == proxies || elsewhere(n) {
 			continue
 		}
-		if p, ok := describe(ctx, c, n); ok {
+		if p, ok := describe(ctx, c, n, seen); ok {
 			l = append(l, p)
 		}
 	}
@@ -106,7 +111,7 @@ func elsewhere(name string) bool {
 	return strings.HasPrefix(name, "kdeconnect") || strings.HasPrefix(name, "gsconnect")
 }
 
-func describe(ctx context.Context, c *dbus.Conn, name string) (app.Player, bool) {
+func describe(ctx context.Context, c *dbus.Conn, name string, seen covers) (app.Player, bool) {
 	// One that hangs must not keep the others.
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -136,9 +141,45 @@ func describe(ctx context.Context, c *dbus.Conn, name string) (app.Player, bool)
 		p.Length, p.Position = seconds(n), seconds(number(m["Position"]))
 		p.CanSeek, _ = m["CanSeek"].Value().(bool)
 	}
+	p.Art = seen.get(name, text(about["mpris:artUrl"]))
 	artists, _ := about["xesam:artist"].Value().([]string)
 	p.Artist = strings.Join(artists, ", ")
 	return p, status != "Stopped" || p.Title != ""
+}
+
+const mostCover = 8 << 20
+
+// covers has the last picture of each player, so that its file is not read again for
+// each change of the volume.
+type covers map[string]cover
+
+type cover struct{ url, stamp, art string }
+
+// get returns a picture in base64. One that is on the net is not fetched: the user
+// may not want this computer to be seen asking for it.
+func (l covers) get(player, address string) string {
+	if kind, data, ok := strings.Cut(address, ";base64,"); ok && strings.HasPrefix(kind, "data:image/") && len(data) < 4*mostCover/3 {
+		return data
+	}
+	u, err := url.Parse(address)
+	if err != nil || u.Scheme != "file" || u.Host != "" && u.Host != "localhost" {
+		return ""
+	}
+	i, err := os.Stat(u.Path)
+	if err != nil || !i.Mode().IsRegular() || i.Size() > mostCover {
+		return ""
+	}
+	stamp := fmt.Sprint(i.ModTime(), i.Size())
+	if x := l[player]; x.url == address && x.stamp == stamp {
+		return x.art
+	}
+	b, err := os.ReadFile(u.Path)
+	if err != nil || len(b) > mostCover {
+		return ""
+	}
+	x := cover{address, stamp, base64.StdEncoding.EncodeToString(b)}
+	l[player] = x
+	return x.art
 }
 
 // number reads one of microseconds. Some players do not use the type they should.

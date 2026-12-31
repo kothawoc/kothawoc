@@ -124,7 +124,11 @@ ScrollView {
                         required property string modelData
                         readonly property var now: (card.modelData.players || []).find(p => p.id === modelData) || ({})
                         function tell(action, value) { window.ask("media.do", { id: card.modelData.id, key: modelData, action: action, value: value || 0 }) }
-                        Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: [player.now.title, player.now.artist].filter(x => x).join("  \u00b7  ") || player.now.name || "" }
+                        RowLayout {
+                            spacing: 8
+                            Thumb { Layout.preferredWidth: side; Layout.preferredHeight: side; device: card.modelData.id; key: player.now.cover || ""; Accessible.name: qsTr("Cover") }
+                            Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: [player.now.title, player.now.artist].filter(x => x).join("  \u00b7  ") || player.now.name || "" }
+                        }
                         RowLayout {
                             Button { visible: player.now.canPrevious === true; text: qsTr("Previous"); onClicked: player.tell("previous") }
                             Button { text: player.now.playing ? qsTr("Pause") : qsTr("Play"); onClicked: player.tell("play") }

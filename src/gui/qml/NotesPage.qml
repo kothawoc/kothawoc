@@ -34,6 +34,7 @@ ScrollView {
                 Note { Layout.fillWidth: true; minor: true; textFormat: Text.PlainText; text: item.note.app + "  \u00b7  " + new Date(item.note.time).toLocaleTimeString(Qt.locale(), Locale.ShortFormat) }
                 Note { Layout.fillWidth: true; visible: text !== ""; font.bold: true; textFormat: Text.PlainText; text: item.note.title || "" }
                 Note { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: item.note.text || "" }
+                Thumb { side: 160; Layout.preferredWidth: side; Layout.preferredHeight: implicitWidth > 0 ? side * Math.min(1, implicitHeight / implicitWidth) : side; device: page.device.id || ""; key: item.note.picture || ""; Accessible.name: qsTr("Picture") }
                 RowLayout {
                     visible: item.note.canReply === true
                     TextField {

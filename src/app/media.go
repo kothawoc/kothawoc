@@ -28,8 +28,12 @@ type Player struct {
 	CanPrevious bool   `json:"canPrevious"`
 	Volume      int    `json:"volume"` // in percent, or -1 if unknown
 	CanSeek     bool   `json:"canSeek"`
-	Position    int    `json:"position"` // in the song, in seconds
-	Length      int    `json:"length"`   // of it, or 0 if unknown
+	Position    int    `json:"position"`        // in the song, in seconds
+	Length      int    `json:"length"`          // of it, or 0 if unknown
+	Cover       string `json:"cover,omitempty"` // name of a picture, for thumbService
+	// Art is the picture itself in base64, from what tells of the players here. It
+	// goes no further.
+	Art string `json:"art,omitempty"`
 }
 
 // moved gives the players as they are after some time, if nothing was done with
@@ -54,6 +58,7 @@ func unmoved(x, y Player) bool {
 // tidy makes sure that what is told about a player can be shown.
 func tidy(p *Player) {
 	p.Name, p.Title, p.Artist, p.Album = clean(p.Name, 60, false), clean(p.Title, maxTitle, false), clean(p.Artist, maxTitle, false), clean(p.Album, maxTitle, false)
+	p.Cover, p.Art = thumbName(p.Cover), ""
 	p.Volume = max(-1, min(100, p.Volume))
 	p.Length = max(0, min(longestSong, p.Length))
 	p.Position = max(0, min(p.Length, p.Position))
@@ -86,12 +91,15 @@ func (a *App) allowMedia(id string, yes bool) error {
 // mediaNow takes the list of what there is to play.
 func (a *App) mediaNow(l []Player) {
 	l = slices.Clone(l[:min(len(l), mostPlayers)])
+	use := map[string][]byte{}
 	for i := range l {
+		l[i].Cover = a.thumb(l[i].Art, use)
 		tidy(&l[i])
 	}
 	a.mu.Lock()
 	same := slices.EqualFunc(l, moved(a.players, time.Since(a.playersAt)), unmoved)
 	a.players, a.playersAt = l, time.Now()
+	a.offerThumbs(use)
 	to := slices.Clone(a.rules.Media)
 	a.mu.Unlock()
 	if !same {

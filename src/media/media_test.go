@@ -2,9 +2,11 @@ package media
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -87,6 +89,19 @@ func TestPlayers(t *testing.T) {
 	next(want)
 	props.SetMust(player, "PlaybackStatus", "Paused")
 	want.Playing = false
+	next(want)
+	file := t.TempDir() + "/a cover.png"
+	os.WriteFile(file, []byte("picture"), 0o600)
+	plain := props.GetMust(player, "Metadata").(map[string]dbus.Variant)
+	for _, x := range [][2]string{{"file://" + strings.ReplaceAll(file, " ", "%20"), "cGljdHVyZQ=="}, {"https://example.org/x.png", ""}, {"data:image/png;base64,AAAA", "AAAA"}, {"file:///dev/zero", ""}} {
+		m := maps.Clone(plain)
+		m["mpris:artUrl"] = dbus.MakeVariant(x[0])
+		props.SetMust(player, "Metadata", m)
+		want.Art = x[1]
+		next(want)
+	}
+	want.Art = ""
+	props.SetMust(player, "Metadata", plain)
 	next(want)
 	for _, a := range []string{"play", "next"} {
 		if err := Do("tape", a, 0); err != nil {

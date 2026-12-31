@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -22,6 +24,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -74,6 +78,8 @@ public class NoteListener extends NotificationListenerService {
         soon();
     }
 
+    private Map<String, String> pictures = new HashMap<>(); // of those shown, by key and time
+
     // Apps often change them several times at once.
     private void soon() {
         main.removeCallbacksAndMessages(this);
@@ -85,9 +91,16 @@ public class NoteListener extends NotificationListenerService {
             return;
         JSONArray l = new JSONArray();
         try {
+            Map<String, String> now = new HashMap<>();
             for (StatusBarNotification n : getActiveNotifications())
-                if (wanted(n))
-                    l.put(describe(n));
+                if (wanted(n)) {
+                    String id = n.getPostTime() + n.getKey(), art = pictures.get(id);
+                    if (art == null)
+                        art = picture(n);
+                    now.put(id, art);
+                    l.put(describe(n).put("art", art));
+                }
+            pictures = now;
         } catch (JSONException | RuntimeException e) {
             android.util.Log.w("personalsync", "notifications", e);
             return;
@@ -107,6 +120,22 @@ public class NoteListener extends NotificationListenerService {
                 && (x.flags & Notification.FLAG_GROUP_SUMMARY) == 0
                 && x.visibility != Notification.VISIBILITY_SECRET
                 && !Notification.CATEGORY_CALL.equals(x.category) && !Notification.CATEGORY_TRANSPORT.equals(x.category);
+    }
+
+    /** What it shows large, or else next to the text, such as who wrote. */
+    private String picture(StatusBarNotification n) {
+        Bundle b = n.getNotification().extras;
+        String s = "";
+        try {
+            Object large = b.get(Notification.EXTRA_PICTURE), icon = Build.VERSION.SDK_INT < 31 ? null : b.get(Notification.EXTRA_PICTURE_ICON);
+            if (large instanceof Bitmap)
+                s = Thumb.of(this, (Bitmap) large);
+            if (s.isEmpty() && icon instanceof Icon)
+                s = Thumb.of(this, (Icon) icon);
+        } catch (RuntimeException e) { // what the app has put there cannot be read
+            android.util.Log.i("personalsync", "picture", e);
+        }
+        return s.isEmpty() ? Thumb.of(this, n.getNotification().getLargeIcon()) : s;
     }
 
     private JSONObject describe(StatusBarNotification n) throws JSONException {

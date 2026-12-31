@@ -31,6 +31,9 @@ type AppNote struct {
 	CanReply bool   `json:"canReply"`
 	// The app's own buttons, those that do something without opening it.
 	Buttons [mostButtons]string `json:"buttons"`
+	// As with a Player: the name of a picture, and the picture itself from Android.
+	Picture string `json:"picture,omitempty"`
+	Art     string `json:"art,omitempty"`
 }
 
 type mirrorMessage struct {
@@ -55,6 +58,7 @@ type mirrorTo struct {
 
 func cleanNote(n AppNote) AppNote {
 	n.App, n.Title, n.Text = clean(n.App, 60, false), clean(n.Title, maxTitle, false), clean(n.Text, maxText, true)
+	n.Picture, n.Art = thumbName(n.Picture), ""
 	for i, b := range n.Buttons {
 		n.Buttons[i] = clean(b, 60, false)
 	}
@@ -81,7 +85,10 @@ func (a *App) allowMirror(id string, yes bool) error {
 func (a *App) mirrorNow(l []AppNote) {
 	slices.SortFunc(l, func(x, y AppNote) int { return cmp.Compare(y.Time, x.Time) })
 	l = l[:min(len(l), mostMirrored)]
-	m, fresh := map[string]AppNote{}, map[string]string{}
+	m, fresh, use := map[string]AppNote{}, map[string]string{}, map[string][]byte{}
+	for i := range l {
+		l[i].Picture = a.thumb(l[i].Art, use)
+	}
 	a.mu.Lock()
 	for _, n := range l {
 		if n.Key == "" || len(n.Key) >= 1000 {
@@ -93,6 +100,7 @@ func (a *App) mirrorNow(l []AppNote) {
 		}
 	}
 	a.appNotes = m
+	a.offerThumbs(use)
 	a.mu.Unlock()
 	if len(fresh) > 0 { // to choose from
 		if err := a.change(func(r *rules) error {
@@ -292,7 +300,7 @@ func (a *App) receiveMirror(from identity.ID, m mirrorMessage) error {
 			buttons = append(buttons, Button{strconv.Itoa(i), b})
 		}
 	}
-	a.o.Notify(Note{
+	note := Note{
 		Reply: reply,
 		ID:    noteID(n.Key), From: n.App + " (" + name + ")", Title: cmp.Or(n.Title, n.App), Text: n.Text,
 		Buttons: buttons,
@@ -307,9 +315,37 @@ func (a *App) receiveMirror(from identity.ID, m mirrorMessage) error {
 				a.o.Notify(Note{ID: noteID(n.Key) + " failed", From: n.App + " (" + name + ")", Title: "That did not work", Text: err.Error()})
 			}
 		},
+	}
+	if n.Picture == "" {
+		a.o.Notify(note)
+		return nil
+	}
+	// With its picture, if that comes soon. To add it later would show the note again,
+	// even if the user has closed it.
+	a.wg.Go(func() {
+		note.Picture, _ = a.thumbOf(id, n.Picture, pictureWait)
+		still := func() bool {
+			a.mu.Lock()
+			defer a.mu.Unlock()
+			return a.mirrored[id][n.Key] == n
+		}
+		if still() {
+			a.o.Notify(note)
+			if !still() {
+				a.mu.Lock()
+				_, other := a.mirrored[id][n.Key]
+				a.mu.Unlock()
+				if !other {
+					a.o.Notify(Note{ID: note.ID, Gone: true})
+				}
+			}
+		}
 	})
 	return nil
 }
+
+// pictureWait is how long a notification waits for its picture.
+const pictureWait = 4 * time.Second
 
 // mirrorDo dismisses a notification on a phone, answers it ("reply") or presses
 // one of its buttons.

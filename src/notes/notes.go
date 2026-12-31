@@ -3,9 +3,12 @@
 package notes
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"html"
+	"image/color"
+	"image/jpeg"
 	"slices"
 	"strings"
 	"sync"
@@ -91,6 +94,9 @@ func (d *desktop) show(n app.Note) error {
 		hints["urgency"] = dbus.MakeVariant(byte(2))
 		stay = 0 // until it is taken away
 	}
+	if p := pixels(n.Picture); p != nil {
+		hints["image-data"] = dbus.MakeVariant(*p)
+	}
 	var id uint32
 	err := o.CallWithContext(ctx, method+"Notify", 0, cmp.Or(n.From, "PersonalSync"), old, "personalsync", n.Title, text, buttons, hints, stay).Store(&id)
 	if err != nil {
@@ -104,6 +110,30 @@ func (d *desktop) show(n app.Note) error {
 		d.acts[id] = n
 	}
 	return nil
+}
+
+// raw is a picture as the standard wants it.
+type raw struct {
+	W, H, Stride   int32
+	Alpha          bool
+	Bits, Channels int32
+	Data           []byte
+}
+
+func pixels(b []byte) *raw {
+	p, err := jpeg.Decode(bytes.NewReader(b))
+	if err != nil {
+		return nil
+	}
+	r := p.Bounds()
+	out := &raw{int32(r.Dx()), int32(r.Dy()), int32(3 * r.Dx()), false, 8, 3, make([]byte, 0, 3*r.Dx()*r.Dy())}
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			c := color.RGBAModel.Convert(p.At(x, y)).(color.RGBA)
+			out.Data = append(out.Data, c.R, c.G, c.B)
+		}
+	}
+	return out
 }
 
 // listen keeps the connection, as the desktop tells only the one that has shown

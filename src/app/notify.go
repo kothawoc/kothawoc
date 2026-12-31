@@ -39,6 +39,7 @@ type Note struct {
 	Gone    bool             `json:"gone,omitempty"`   // take away the one with this ID
 	Urgent  bool             `json:"urgent,omitempty"` // and it stays until then
 	Buttons []Button         `json:"-"`
+	Picture []byte           `json:"-"` // a small JPEG file
 	Act     func(key string) `json:"-"` // when a button is pressed
 	// Reply, if set, takes an answer that is written in the note itself, where the
 	// desktop can do that. If it fails, the user gets the text back.

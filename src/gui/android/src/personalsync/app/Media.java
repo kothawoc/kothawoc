@@ -165,10 +165,18 @@ class Media extends MediaController.Callback implements MediaSessionManager.OnAc
         }
         return new JSONObject().put("id", p.getPackageName()).put("name", name)
                 .put("title", title).put("artist", text(m, MediaMetadata.METADATA_KEY_ARTIST)).put("album", text(m, MediaMetadata.METADATA_KEY_ALBUM))
-                .put("playing", playing)
+                .put("playing", playing).put("art", art(m))
                 .put("canNext", (can & PlaybackState.ACTION_SKIP_TO_NEXT) != 0).put("canPrevious", (can & PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0)
                 .put("canSeek", (can & PlaybackState.ACTION_SEEK_TO) != 0).put("length", length / 1000).put("position", Math.max(0, Math.min(at, length)) / 1000)
                 .put("volume", most <= 0 ? -1 : Math.round(100f * i.getCurrentVolume() / most));
+    }
+
+    private String art(MediaMetadata m) {
+        if (m != null)
+            for (String key : new String[] {MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON})
+                if (m.getBitmap(key) != null)
+                    return Thumb.of(context, m.getBitmap(key));
+        return "";
     }
 
     private static String text(MediaMetadata m, String key) {

@@ -62,6 +62,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   themselves from it, such as those of banks.
 - On X11 all screens are shown side by side. A phone that lies around is not shown without a touch: Android would allow pictures by way of the
   accessibility service, but such a phone is locked, and its lock is left out of them.
+- Covers that a player on a computer only has on the net (as with Spotify) are not shown, as they would have to be fetched from there. The
+  pictures of notifications and players are at most 400 points wide.
 - Pictures on the clipboard are only sent by hand, up to 10 MB.
 - Which loudspeaker plays the sound of another device is chosen in the desktop's volume control, where PersonalSync is listed while it plays.
 - Text messages with pictures or for several people (MMS) are not among those that a computer can read. A list has the threads of the last 5,000 messages.
