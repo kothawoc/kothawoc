@@ -74,30 +74,31 @@ type Device struct {
 
 // State is what the main window shows.
 type State struct {
-	Name        string          `json:"name"`
-	ID          string          `json:"id"`
-	Fingerprint string          `json:"fingerprint"`
-	Folder      string          `json:"folder"`
-	Removed     bool            `json:"removed"` // by another device of the group
-	UseTor      bool            `json:"useTor"`
-	Tor         TorState        `json:"tor"`
-	Devices     []Device        `json:"devices"`
-	Pair        PairState       `json:"pair"`
-	Held        int             `json:"held"` // messages that wait for an answer
-	Services    []Service       `json:"services"`
-	Tunnels     []Tunnel        `json:"tunnels"`
-	Allowed     []Allowed       `json:"allowed"`
-	Transfers   []Transfer      `json:"transfers"`
-	Features    map[string]bool `json:"features"`  // whether each is on
-	CanShare    bool            `json:"canShare"`  // the mouse and keyboard
-	HasMirror   bool            `json:"hasMirror"` // this phone can show its notifications elsewhere
-	HasCommands bool            `json:"hasCommands"`
-	Commands    []Command       `json:"commands"`
-	HasSound    bool            `json:"hasSound"`
-	HasSpeaker  bool            `json:"hasSpeaker"`
-	HasMedia    bool            `json:"hasMedia"`
-	KeepPlaying bool            `json:"keepPlaying"` // during the calls of a phone
-	HasCalls    bool            `json:"hasCalls"`    // this is a phone
+	Name        string               `json:"name"`
+	ID          string               `json:"id"`
+	Fingerprint string               `json:"fingerprint"`
+	Folder      string               `json:"folder"`
+	Removed     bool                 `json:"removed"` // by another device of the group
+	UseTor      bool                 `json:"useTor"`
+	Tor         TorState             `json:"tor"`
+	Devices     []Device             `json:"devices"`
+	Pair        PairState            `json:"pair"`
+	Held        int                  `json:"held"` // messages that wait for an answer
+	Services    []Service            `json:"services"`
+	Tunnels     []Tunnel             `json:"tunnels"`
+	Allowed     []Allowed            `json:"allowed"`
+	Transfers   []Transfer           `json:"transfers"`
+	Features    map[string]bool      `json:"features"`  // whether each is on
+	CanShare    bool                 `json:"canShare"`  // the mouse and keyboard
+	Apps        map[string]NotingApp `json:"apps"`      // whose notifications are shown elsewhere, or not
+	HasMirror   bool                 `json:"hasMirror"` // this phone can show its notifications elsewhere
+	HasCommands bool                 `json:"hasCommands"`
+	Commands    []Command            `json:"commands"`
+	HasSound    bool                 `json:"hasSound"`
+	HasSpeaker  bool                 `json:"hasSpeaker"`
+	HasMedia    bool                 `json:"hasMedia"`
+	KeepPlaying bool                 `json:"keepPlaying"` // during the calls of a phone
+	HasCalls    bool                 `json:"hasCalls"`    // this is a phone
 	// ShareProblem tells why that does not work now.
 	ShareProblem string     `json:"shareProblem"`
 	Protection   Protection `json:"protection"`
@@ -130,7 +131,7 @@ func (a *App) State() (State, error) {
 	defer a.mu.Unlock()
 	s.HasSound, s.HasSpeaker = a.o.Record != nil, a.o.Play != nil
 	s.HasMedia, s.HasCommands, s.Commands = a.o.Media != nil, a.o.Run != nil, a.rules.Commands
-	s.KeepPlaying = a.rules.KeepPlaying
+	s.KeepPlaying, s.Apps = a.rules.KeepPlaying, a.rules.Apps
 	s.HasCalls, s.HasMirror = a.o.Calls != nil, a.o.Mirror != nil
 	s.CanShare, s.ShareProblem = a.o.Capture != nil, a.shareProblem
 	for i := range s.Devices {
@@ -337,6 +338,8 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.mediaDo(r.ID, r.Key, r.Action, r.Value)
 	case "mirror.allow":
 		return nil, a.allowMirror(r.ID, r.Yes)
+	case "mirror.hide": // Name is the app's
+		return nil, a.hideApp(r.Name, r.Yes)
 	case "mirror.now": // from Android
 		a.mirrorNow(r.Notes)
 		return nil, nil

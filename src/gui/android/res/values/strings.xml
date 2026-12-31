@@ -15,4 +15,6 @@
     <string name="find">Finding this phone</string>
     <string name="finding">%s is looking for this phone</string>
     <string name="found">Found it</string>
+    <string name="send_clip">Send clipboard</string>
+    <string name="clip_empty">There is no text on the clipboard.</string>
 </resources>

@@ -252,6 +252,8 @@ public class SyncService extends Service {
                 .setSmallIcon(R.drawable.icon)
                 .setContentTitle(getString(R.string.running))
                 .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
+                .addAction(new Notification.Action.Builder(null, getString(R.string.send_clip),
+                        PendingIntent.getActivity(this, 0, new Intent(this, ShareActivity.class).setAction(ShareActivity.CLIP).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)).build())
                 .addAction(new Notification.Action.Builder(null, getString(R.string.stop),
                         PendingIntent.getService(this, 0, new Intent(this, SyncService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)).build())
                 .setOngoing(true)

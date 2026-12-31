@@ -151,7 +151,8 @@ To see the notifications of a phone's apps on another device, open that device
 under ⋮ on the phone, tick "See its notifications", and switch PersonalSync on
 in the settings that Android opens. The other device can then also dismiss them
 and answer messages. Those that apps mark as secret are left out, and so are
-lasting ones such as music players. Nothing of them is stored.
+lasting ones such as music players. "Choose apps" leaves out others, such as
+that of your bank. Nothing of them is stored, except the names of the apps.
 
     personalsync find phone [stop]
     personalsync notifications phone

@@ -2,6 +2,8 @@ package personalsync.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -29,6 +31,9 @@ import java.util.List;
 /** Gives files or text from another app to a device. Has no window of its own, only a list. */
 public class ShareActivity extends Activity {
     private static final String PICK = "personalsync.app.PICK", DEVICE = "device";
+    static final String CLIP = "personalsync.app.CLIP";
+
+    private boolean wantsClip;
 
     // In gui/core/jni_android.c.
     static native byte[] request(byte[] json);
@@ -50,6 +55,10 @@ public class ShareActivity extends Activity {
                         .setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1);
             return;
         }
+        if (CLIP.equals(i.getAction())) {
+            wantsClip = true;
+            return;
+        }
         List<Uri> files = new ArrayList<>();
         if (Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) {
             List<Uri> l = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
@@ -63,6 +72,27 @@ public class ShareActivity extends Activity {
             finish();
             return;
         }
+        offer(files, text);
+    }
+
+    /** Android shows the clipboard only to the app in front, which is known from here on. */
+    @Override
+    public void onWindowFocusChanged(boolean has) {
+        super.onWindowFocusChanged(has);
+        if (!has || !wantsClip)
+            return;
+        wantsClip = false;
+        ClipData d = getSystemService(ClipboardManager.class).getPrimaryClip();
+        CharSequence text = d == null || d.getItemCount() == 0 ? null : d.getItemAt(0).getText();
+        if (text == null || text.length() == 0) {
+            say(getApplicationContext(), getString(R.string.clip_empty));
+            finish();
+            return;
+        }
+        offer(new ArrayList<>(), text);
+    }
+
+    private void offer(List<Uri> files, CharSequence text) {
         new Thread(() -> {
             try {
                 JSONObject a = ask(new JSONObject().put("do", "state"));

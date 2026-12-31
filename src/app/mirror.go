@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"personalsync/identity"
@@ -72,14 +73,39 @@ func (a *App) allowMirror(id string, yes bool) error {
 func (a *App) mirrorNow(l []AppNote) {
 	slices.SortFunc(l, func(x, y AppNote) int { return cmp.Compare(y.Time, x.Time) })
 	l = l[:min(len(l), mostMirrored)]
-	m := map[string]AppNote{}
+	m, fresh := map[string]AppNote{}, map[string]string{}
+	a.mu.Lock()
 	for _, n := range l {
-		if n.Key != "" && len(n.Key) < 1000 {
-			m[n.Key] = cleanNote(n)
+		if n.Key == "" || len(n.Key) >= 1000 {
+			continue
+		}
+		m[n.Key] = cleanNote(n)
+		if p := appOf(n.Key); p != "" && a.rules.Apps[p].Name != m[n.Key].App {
+			fresh[p] = m[n.Key].App
 		}
 	}
-	a.mu.Lock()
 	a.appNotes = m
+	a.mu.Unlock()
+	if len(fresh) > 0 { // to choose from
+		if err := a.change(func(r *rules) error {
+			if r.Apps == nil {
+				r.Apps = map[string]NotingApp{}
+			}
+			for p, name := range fresh {
+				if len(r.Apps) < 1000 {
+					r.Apps[p] = NotingApp{Name: name, Hide: r.Apps[p].Hide}
+				}
+			}
+			return nil
+		}); err != nil {
+			a.log.Warn("cannot save the names of apps", "err", err)
+		}
+	}
+	a.mirrorAll()
+}
+
+func (a *App) mirrorAll() {
+	a.mu.Lock()
 	to := slices.Clone(a.rules.Mirror)
 	a.mu.Unlock()
 	for _, id := range to {
@@ -87,6 +113,36 @@ func (a *App) mirrorNow(l []AppNote) {
 			a.mirror(d, false)
 		}
 	}
+}
+
+// NotingApp is an app that had a notification on this phone.
+type NotingApp struct {
+	Name string `json:"name"`
+	Hide bool   `json:"hide,omitempty"` // from other devices
+}
+
+// appOf finds the app in the key of a notification: user|app|number|tag|uid.
+func appOf(key string) string {
+	if p := strings.Split(key, "|"); len(p) > 1 {
+		return p[1]
+	}
+	return ""
+}
+
+func (a *App) hideApp(app string, yes bool) error {
+	err := a.change(func(r *rules) error {
+		x, ok := r.Apps[app]
+		if !ok {
+			return errors.New("there is no such app")
+		}
+		x.Hide = yes
+		r.Apps[app] = x
+		return nil
+	})
+	if err == nil {
+		a.mirrorAll()
+	}
+	return err
 }
 
 // mirror brings a device up to date.
@@ -119,12 +175,16 @@ func (a *App) mirror(to identity.ID, afresh bool) {
 
 func (a *App) mirrorOnce(to identity.ID, t *mirrorTo) error {
 	a.mu.Lock()
-	allowed, begun, now := slices.Contains(a.rules.Mirror, to.Onion()), t.begun, a.appNotes
+	allowed, begun, now := slices.Contains(a.rules.Mirror, to.Onion()), t.begun, map[string]AppNote{}
+	if allowed {
+		for key, n := range a.appNotes {
+			if !a.rules.Apps[appOf(key)].Hide {
+				now[key] = n
+			}
+		}
+	}
 	t.begun = true
 	a.mu.Unlock()
-	if !allowed {
-		now = nil
-	}
 	if !begun {
 		t.sent = map[string]AppNote{}
 		if err := a.tell(to, mirrorService, mirrorMessage{Reset: true, Allowed: allowed}); err != nil {

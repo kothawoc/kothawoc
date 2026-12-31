@@ -36,6 +36,8 @@ type rules struct {
 	KeepPlaying bool `json:"keepPlaying,omitempty"`
 	// Mirror has the devices that may see the notifications of this phone's apps.
 	Mirror []string `json:"mirror,omitempty"`
+	// Apps has those that had notifications, by their Android names.
+	Apps map[string]NotingApp `json:"apps,omitempty"`
 	// Media has the devices that may see and control what plays here.
 	Media []string `json:"media,omitempty"`
 	// Sound has the devices that may play the sound of this one.

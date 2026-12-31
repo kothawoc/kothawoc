@@ -110,6 +110,7 @@ ScrollView {
                 }
             }
             Note { visible: core.state.hasMirror === true; Layout.fillWidth: true; minor: true; text: qsTr("Those of all apps, with their text. It can also dismiss and answer them. Android asks you to switch this on in its settings.") }
+            Button { visible: core.state.hasMirror === true && page.device.mayMirror === true; text: qsTr("Choose apps"); onClicked: window.apps() }
             Switch2 {
                 visible: core.state.hasCalls === true
                 text: qsTr("See and make calls, and send texts")

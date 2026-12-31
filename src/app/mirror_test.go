@@ -64,6 +64,16 @@ func TestMirror(t *testing.T) {
 	if s := <-done; s != "reply 0|chat|1 Yes" {
 		t.Error(s)
 	}
+	ok(t, b.hideApp("mail", true))
+	until(t, "hidden", func() bool { return len(d().Notes) == 1 })
+	if n := <-a.notes; !n.Gone {
+		t.Errorf("%+v", n)
+	}
+	ok(t, b.hideApp("mail", false))
+	until(t, "shown again", func() bool { return len(d().Notes) == 2 })
+	if b.hideApp("none", true) == nil || b.state().Apps["chat"].Name != "Chat" {
+		t.Error(b.state().Apps)
+	}
 	mum.Text = "Now!"
 	b.mirrorNow([]AppNote{mum})
 	if n := <-a.notes; !n.Gone || !strings.HasSuffix(n.ID, old.Key) {
