@@ -77,6 +77,7 @@ type Store struct {
 	history map[string][]Record // recent versions of files that can be merged
 	merger  Merger
 	keepFor func(path string) bool
+	trash   func(path string) bool
 	pruned  time.Time // when keptDir was last looked at
 	warned  map[string]bool
 	closed  bool
@@ -105,6 +106,8 @@ type Options struct {
 	// Keep picks files that OpenKept can still open for some time after they were
 	// deleted by another device or with Remove. They are not synced.
 	Keep func(path string) bool
+	// Trash picks files that Restore can bring back for some time.
+	Trash func(path string) bool
 	// Merge combines separate changes to files it knows about.
 	Merge Merger
 	// Free, if set, tells how much space there is. See ErrFull.
@@ -154,7 +157,7 @@ func Open(dir string, self identity.ID, o Options) (*Store, error) {
 		index: map[string]*entry{}, cursors: map[identity.ID]Cursor{},
 		changed: make(chan struct{}), warned: map[string]bool{},
 		parts: map[string]bool{}, free: o.Free,
-		history: map[string][]Record{}, merger: o.Merge, keepFor: o.Keep,
+		history: map[string][]Record{}, merger: o.Merge, keepFor: o.Keep, trash: o.Trash,
 		reset: make(chan struct{}), always: o.Always,
 	}
 	if s.always == nil {

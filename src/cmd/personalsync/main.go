@@ -35,8 +35,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   remove NAME            stop trusting a device, on all your devices (*). It keeps
                          the files it already has
   notify [-to DEVICE] TITLE [TEXT]
-                         show a notification on one of your devices, or on all
-                         that are connected (*)
+                         show a notification on one of your devices, or on all.
+                         Those that are away show it if they connect within 3 days (*)
   mute DEVICE            do not show those of a device here (*); see unmute
   tunnel                 list tunnels, and what other devices may reach (*)
   tunnel allow ADDRESS DEVICE|all
@@ -59,6 +59,9 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   skip list [FOLDER]     what your connected devices have and this one leaves out (*)
   skip fetch PATH        keep one of these files or folders here all the same (*)
   skip unfetch PATH      no longer (*). Large files that are here stay
+  deleted                list files that were deleted in the last 30 days and can be
+                         brought back, here or on a connected device (*)
+  restore PATH...        bring them back, on all devices (*)
   protect                show how keys, passwords and files are protected
   protect on|off         encrypt the device key and passwords with a key in the
                          system's key store (GNOME Keyring, KWallet, ...). The
@@ -148,7 +151,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -245,6 +248,10 @@ password     %s
 		return mailCommand(p, args)
 	case "run":
 		return daemon(p, args)
+	case "deleted":
+		return deleted(p)
+	case "restore":
+		return restore(p, args)
 	case "skip":
 		return skip(p, args)
 	case "protect":

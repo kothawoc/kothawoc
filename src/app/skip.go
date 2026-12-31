@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"time"
 
 	"personalsync/identity"
 	"personalsync/link"
@@ -109,35 +108,21 @@ func (a *App) Elsewhere(folder string) ([]store.Item, error) {
 		return nil, err
 	}
 	var mu sync.Mutex
-	var wg sync.WaitGroup
-	all, asked, answered := map[string]store.Item{}, map[identity.ID]bool{}, 0
-	for _, l := range a.node.Links() {
-		if asked[l.Peer] {
-			continue
+	all, answered := map[string]store.Item{}, 0
+	a.askAll(leftService, b, func(_ identity.ID, r io.Reader) {
+		var list []store.Item
+		if json.NewDecoder(r).Decode(&list) != nil {
+			return
 		}
-		asked[l.Peer] = true
-		wg.Go(func() {
-			ch, err := a.node.Open(l.Peer, leftService, b)
-			if err != nil {
-				return
+		mu.Lock()
+		defer mu.Unlock()
+		answered++
+		for _, it := range list {
+			if old, ok := all[it.Name]; !ok || it.Files > old.Files {
+				all[it.Name] = it
 			}
-			defer ch.Close()
-			defer time.AfterFunc(30*time.Second, func() { ch.Close() }).Stop()
-			var list []store.Item
-			if json.NewDecoder(io.LimitReader(ch, 64<<20)).Decode(&list) != nil {
-				return
-			}
-			mu.Lock()
-			defer mu.Unlock()
-			answered++
-			for _, it := range list {
-				if old, ok := all[it.Name]; !ok || it.Files > old.Files {
-					all[it.Name] = it
-				}
-			}
-		})
-	}
-	wg.Wait()
+		}
+	})
 	if answered == 0 {
 		return nil, errors.New("none of your other devices is connected now")
 	}

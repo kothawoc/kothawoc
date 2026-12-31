@@ -108,7 +108,7 @@ Show a notification on your other devices, such as when a long job is done:
     make; bin/personalsync notify "Build finished"
     bin/personalsync notify -to phone "Tea is ready"
 
-It is only shown on devices that are connected at that moment, also if they run without the window but have a desktop. `mute DEVICE` hides those of one device.
+Devices that are away show it when they connect, within 3 days. It is also shown by those that run without the window, if they have a desktop. `mute DEVICE` hides those of one device.
 
 A tunnel makes a program or server that one device can reach available on another. The device it goes through has to allow it first:
 
@@ -235,6 +235,15 @@ The same is in the settings of the application. It is each device's own choice.
 - The size limit is for files that are not here yet. Those made on this device are synced, whatever their size.
 - When less than 500 MB are free, the application warns. Files over 1 MB are not fetched if less than 200 MB would remain.
 - Mail, calendars and contacts cannot be left out. To have a device only store them, switch features off (see above).
+
+## Deleted files
+
+When you delete a file, your other devices keep it for 30 days, if it fits in a quarter of their free space:
+
+    bin/personalsync deleted               # list them, also those of connected devices
+    bin/personalsync restore "a/file.txt"  # bring it back, on all devices
+
+The application has this in its settings. It includes events and contacts. Deleted mail is in the mail program's own trash folder.
 
 ## Protection
 

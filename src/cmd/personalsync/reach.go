@@ -33,6 +33,9 @@ func notify(p *profile.Profile, args []string) error {
 		if s.Problem == "" {
 			shown++
 			s.Problem = "shown"
+			if s.Later {
+				s.Problem = "not connected; it is shown there if it connects within 3 days"
+			}
 		}
 		fmt.Printf("%s: %s\n", s.Device, s.Problem)
 	}

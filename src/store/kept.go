@@ -21,8 +21,11 @@ func keptPath(p string) string {
 	return path.Join(keptDir, hex.EncodeToString(h[:]))
 }
 
-// discard deletes one file, or sets it aside if Options.Keep says so.
+// discard deletes one file, or sets it aside if Options.Keep or Trash say so.
 func (s *Store) discard(p string) error {
+	if s.trash != nil && s.trash(p) {
+		return s.toTrash(p)
+	}
 	if s.keepFor == nil || !s.keepFor(p) {
 		return s.disk.Remove(p)
 	}
@@ -67,4 +70,5 @@ func (s *Store) pruneKept() {
 			s.disk.Remove(path.Join(keptDir, e.Name()))
 		}
 	}
+	s.pruneTrash()
 }

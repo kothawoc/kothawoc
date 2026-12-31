@@ -152,6 +152,7 @@ ApplicationWindow {
         onAccepted: core.startOver()
     }
 
+    Component { id: deletedPage; DeletedPage {} }
     Component { id: elsewherePage; ElsewherePage {} }
     Component { id: pairPage; PairPage {} }
     Component { id: accountPage; AccountPage {} }
@@ -159,6 +160,7 @@ ApplicationWindow {
 
     function tunnels() { stack.push(tunnelPage) }
     function elsewhere(folder) { stack.push(elsewherePage, { folder: folder || "" }) }
+    function deleted() { stack.push(deletedPage) }
     function addAccount() { stack.push(accountPage) }
     function pair(how) {
         stack.push(pairPage, { reading: how === "read" })

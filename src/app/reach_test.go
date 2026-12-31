@@ -64,14 +64,35 @@ func TestNotify(t *testing.T) {
 	}
 	b.Stop()
 	until(t, "gone", func() bool { return len(a.node.Links()) == 0 })
-	if s, _ = a.SendNote("", "x", ""); s[0].Problem != "not connected" {
-		t.Error(s)
+	for _, title := range []string{"first", "second"} {
+		if s, _ = a.SendNote("", title, ""); s[0].Problem != "" || !s[0].Later {
+			t.Error(s)
+		}
 	}
 	select {
 	case n := <-b.notes:
 		t.Error(n)
 	default:
 	}
+	// They are shown when it is back, also if this one was restarted.
+	a.Stop()
+	for _, d := range []*dev{a, b} {
+		p, err := d.Profile.Reopen()
+		ok(t, err)
+		d.start(p)
+	}
+	relink(a, b)
+	for _, title := range []string{"first", "second"} {
+		if n := <-b.notes; n.Title != title || n.From != "a" {
+			t.Error(n)
+		}
+	}
+	a.editWaiting(func(l []waitingNote) []waitingNote {
+		if len(l) != 0 {
+			t.Error("still waiting", l)
+		}
+		return l
+	})
 }
 
 // echo answers everything it got, only after the other side has ended.

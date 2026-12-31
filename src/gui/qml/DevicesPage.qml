@@ -121,6 +121,8 @@ ScrollView {
                     text: qsTr("Send")
                     enabled: note.text.trim() !== ""
                     onClicked: window.ask("notify", { id: about.device.id, title: note.text }, r => {
+                        if (r[0].later)
+                            window.say(qsTr("%1 is not connected. It is shown there if it connects within 3 days.").arg(r[0].device))
                         if (r[0].problem)
                             window.say(qsTr("Not shown on %1: %2").arg(r[0].device).arg(r[0].problem))
                         else

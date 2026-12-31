@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -38,10 +40,97 @@ type Note struct {
 type Sent struct {
 	Device  string `json:"device"`
 	Problem string `json:"problem,omitempty"`
+	Later   bool   `json:"later,omitempty"` // it is shown when the device connects
 }
 
-// SendNote shows a note on one device, or on all others if id is empty. It is
-// not kept for devices that are not connected.
+// waitingFile has the notes for devices that are not connected.
+const waitingFile = "notes_waiting"
+
+const (
+	waitFor  = 3 * 24 * time.Hour
+	mostWait = 50 // for one device; the oldest go first
+)
+
+type waitingNote struct {
+	To   string    `json:"to"`
+	Time time.Time `json:"time"`
+	Note Note      `json:"note"`
+}
+
+// editWaiting changes the notes that wait. Those that are too old go.
+func (a *App) editWaiting(f func([]waitingNote) []waitingNote) error {
+	a.waiting.Lock()
+	defer a.waiting.Unlock()
+	var list []waitingNote
+	b, err := a.Profile.ReadSecret(waitingFile)
+	if err == nil {
+		err = json.Unmarshal(b, &list)
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		a.log.Warn("notifications that waited are lost", "err", err)
+	}
+	was := len(list)
+	list = f(slices.DeleteFunc(list, func(w waitingNote) bool { return time.Since(w.Time) > waitFor }))
+	if len(list) == 0 && was == 0 {
+		return nil
+	}
+	if b, err = json.Marshal(list); err != nil {
+		return err
+	}
+	return a.Profile.WriteSecret(waitingFile, b)
+}
+
+func (a *App) keepNote(to identity.ID, n Note) error {
+	return a.editWaiting(func(list []waitingNote) []waitingNote {
+		mine := func(w waitingNote) bool { return w.To == to.Onion() }
+		n1 := 0
+		for _, w := range list {
+			if mine(w) {
+				n1++
+			}
+		}
+		if n1 >= mostWait {
+			i := slices.IndexFunc(list, mine)
+			list = slices.Delete(list, i, i+1)
+		}
+		return append(list, waitingNote{to.Onion(), time.Now(), n})
+	})
+}
+
+// sendWaiting sends a device what has waited for it.
+func (a *App) sendWaiting(to identity.ID) {
+	var mine []waitingNote
+	take := func(list []waitingNote) []waitingNote {
+		return slices.DeleteFunc(list, func(w waitingNote) bool {
+			if w.To == to.Onion() {
+				mine = append(mine, w)
+				return true
+			}
+			return false
+		})
+	}
+	if err := a.editWaiting(take); err != nil {
+		a.log.Warn("notifications that wait", "err", err)
+	}
+	for i, w := range mine {
+		b, err := json.Marshal(w.Note)
+		if err == nil {
+			err = a.sendNote(to, b)
+		}
+		if errors.Is(err, errAway) { // gone again
+			a.editWaiting(func(list []waitingNote) []waitingNote { return append(mine[i:], list...) })
+			return
+		}
+		if err != nil {
+			a.log.Info("a notification was not shown", "device", to.Fingerprint(), "err", err)
+		}
+	}
+}
+
+var errAway = errors.New("not connected")
+
+// SendNote shows a note on one device, or on all others if id is empty. For
+// devices that are not connected it is kept for some days.
 func (a *App) SendNote(id, title, text string) ([]Sent, error) {
 	n := Note{Title: clean(title, maxTitle, false), Text: clean(text, maxText, true)}
 	if n.Title == "" {
@@ -67,7 +156,13 @@ func (a *App) SendNote(id, title, text string) ([]Sent, error) {
 	for i, p := range peers {
 		wg.Go(func() {
 			out[i].Device = p.Name
-			if err := a.sendNote(p.ID, b); err != nil {
+			err := a.sendNote(p.ID, b)
+			if errors.Is(err, errAway) {
+				if err = a.keepNote(p.ID, n); err == nil {
+					out[i].Later = true
+				}
+			}
+			if err != nil {
 				out[i].Problem = err.Error()
 			}
 		})
@@ -79,7 +174,7 @@ func (a *App) SendNote(id, title, text string) ([]Sent, error) {
 func (a *App) sendNote(to identity.ID, note []byte) error {
 	ch, err := a.node.Open(to, notifyService, note)
 	if errors.Is(err, link.ErrNotLinked) {
-		return errors.New("not connected")
+		return errAway
 	}
 	if err != nil {
 		return err

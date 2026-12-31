@@ -487,6 +487,7 @@ func TestRemovedDevice(t *testing.T) {
 	p.wait(t, "x@x.example: waiting")
 	ok(t, laptop.submit("ann@home.example", "later", "x@x.example"))
 	p.wait(t, "x@x.example: later", "x@x.example: waiting")
+	until(t, "empty outbox", func() bool { return laptop.Count("outbox") == 0 })
 	phone.Pull(laptop.Device)
 	time.Sleep(300 * time.Millisecond)
 	p.wait(t, "x@x.example: later", "x@x.example: waiting")

@@ -173,6 +173,10 @@ func (a *App) Call(r Request) (any, error) {
 		return a.files.Folders(), nil
 	case "skip":
 		return nil, a.SetSkip(r.Folders, r.Larger)
+	case "deleted":
+		return a.Deleted(), nil
+	case "restore":
+		return nil, a.Restore(r.Name)
 	case "skip.want":
 		return nil, a.Want(r.Name, r.Yes)
 	case "elsewhere":

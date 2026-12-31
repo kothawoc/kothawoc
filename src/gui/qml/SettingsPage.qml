@@ -184,6 +184,7 @@ ScrollView {
                 text: qsTr("Files on other devices…")
                 onClicked: window.elsewhere("")
             }
+            Button { text: qsTr("Deleted files\u2026"); onClicked: window.deleted() }
             Note { Layout.fillWidth: true; visible: page.skip.waiting > 0; text: qsTr("%1 files stay here until another device has them.").arg(page.skip.waiting) }
         }
 

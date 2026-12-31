@@ -49,11 +49,12 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 
 ## Everything else
 
-- Notifications: passing on those of other apps on the phone, which needs a far-reaching Android permission, and keeping them for
-  devices that are away.
+- Notifications: passing on those of other apps on the phone, which needs a far-reaching Android permission, and saying whether a
+  note that waited was shown in the end.
 - Tunnels: only TCP.
 - LDAP: renaming a contact's entry (its `uid`), making address books, photos, and fields that LDAP has no name for here.
-- Deletions are remembered for good, and cannot be undone.
+- Deletions are remembered for good. A deleted file can be brought back for 30 days, but not an earlier version of a changed one, nor one
+  that was deleted while no other device had it. Moving a large file counts as a deletion, and uses space for a while.
 - Records are not signed.
 - Leaving out files: what other devices have is only shown while one is connected. A large file that was fetched singly cannot be
   removed from one device only.

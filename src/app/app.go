@@ -107,6 +107,7 @@ type App struct {
 	chosen   map[string]bool  // features.json
 	parts    map[string]*part // features that are on
 	rules    rules
+	waiting  sync.Mutex             // for waitingFile
 	open     map[string]*openTunnel // by Listen
 	inPhone  *phone.Sync            // nil if that is off
 	problem  string                 // of inPhone
@@ -150,6 +151,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	}
 	a.lan = &lan.Service{Node: a.node, Log: a.log, Networks: o.Networks}
 	a.node.Services[leftService] = a.sendLeft
+	a.node.Services[deletedService], a.node.Services[restoreService] = a.sendDeleted, a.receiveRestore
 	a.node.Services[notifyService] = a.receiveNote
 	a.node.Services[tunnel.Name] = tunnel.Handler(a.ctx, a.mayReach, a.log)
 	a.node.Services[lan.Name] = func(l *link.Link, ch link.Channel, b []byte) {
@@ -164,7 +166,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	}
 	a.files, err = store.Open(p.Dir, p.ID, store.Options{
 		Log: a.log, Disk: st.Disk, Lines: lines, Folder: st.Folder, Index: st.Index,
-		Merge: store.Mergers{pim.Merger{}, mail.Merger{}}, Keep: mail.Keep, Always: always, Free: a.free,
+		Merge: store.Mergers{pim.Merger{}, mail.Merger{}}, Keep: mail.Keep, Trash: trash, Always: always, Free: a.free,
 	})
 	if err != nil {
 		return nil, err
@@ -188,6 +190,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 			}
 		})
 		syncer.OnLink(a.ctx, l)
+		a.wg.Go(func() { a.sendWaiting(l.Peer) })
 		ping(l, a.log)
 		a.keepLAN(l)
 	}
