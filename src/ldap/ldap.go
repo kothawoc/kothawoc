@@ -1,5 +1,5 @@
 // Package ldap is an LDAP view of the contacts in the store, for programs that
-// look up addresses that way. Contacts can be deleted, but not added or edited.
+// look up addresses that way. They can also add, change and delete contacts.
 //
 //	dc=personalsync
 //	  ou=<address book>
@@ -53,6 +53,8 @@ func (s *Server) Serve(ln net.Listener, password string, stop <-chan struct{}) e
 	srv.BindFunc("", s)
 	srv.SearchFunc("", s)
 	srv.DeleteFunc("", s)
+	srv.AddFunc("", s)
+	srv.ModifyFunc("", s)
 	quit := make(chan bool)
 	srv.QuitChannel(quit)
 	go func() {
@@ -92,7 +94,13 @@ func (s *Server) Search(bound string, req ldap.SearchRequest, _ net.Conn) (ldap.
 		if len(base) == 0 {
 			base = parseDN(Base) // some programs leave it out
 		}
-		if !slices.ContainsFunc(all, func(e *entry) bool { return slices.Equal(e.name, base) }) {
+		if !slices.ContainsFunc(all, func(e *entry) bool {
+			if e.is(base) {
+				base = e.name
+				return true
+			}
+			return false
+		}) {
 			return fail(ldap.LDAPResultNoSuchObject)
 		}
 	}
@@ -117,7 +125,7 @@ func (s *Server) Delete(bound, dn string, _ net.Conn) (ldap.LDAPResultCode, erro
 	}
 	name := parseDN(dn)
 	for _, e := range s.entries() {
-		if !slices.Equal(e.name, name) {
+		if !e.is(name) {
 			continue
 		}
 		if e.path == "" {
@@ -164,7 +172,9 @@ func (s *Server) entries() []*entry {
 		dn := "ou=" + escapeDN(parts[1]) + "," + Base
 		if !books[parts[1]] {
 			books[parts[1]] = true
-			out = append(out, newEntry(dn, "objectClass", "top", "objectClass", "organizationalUnit", "ou", parts[1]))
+			book := newEntry(dn, "objectClass", "top", "objectClass", "organizationalUnit", "ou", parts[1])
+			book.book = parts[1]
+			out = append(out, book)
 		}
 		ext := path.Ext(parts[2])
 		if !strings.EqualFold(ext, ".vcf") {

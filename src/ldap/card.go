@@ -37,17 +37,7 @@ func fromCard(dn, id string, c vcard.Card, modified int64) *entry {
 		}
 	}
 	for _, t := range ordered(c[vcard.FieldTelephone]) {
-		attr := "telephoneNumber"
-		switch {
-		case has(t, "fax"):
-			attr = "facsimileTelephoneNumber"
-		case has(t, "pager"):
-			attr = "pager"
-		case has(t, "cell"):
-			attr = "mobile"
-		case has(t, "home"):
-			attr = "homePhone"
-		}
+		attr := phoneNames[phoneAttribute(t)]
 		v := t.Value
 		if len(v) > 4 && strings.EqualFold(v[:4], "tel:") {
 			v = v[4:]
@@ -89,6 +79,25 @@ func fromCard(dn, id string, c vcard.Card, modified int64) *entry {
 	e.add("description", c.PreferredValue(vcard.FieldNote))
 	e.add("modifyTimestamp", timestamp(modified))
 	return e
+}
+
+var phoneNames = map[string]string{
+	"telephonenumber": "telephoneNumber", "facsimiletelephonenumber": "facsimileTelephoneNumber", "pager": "pager",
+	"mobile": "mobile", "homephone": "homePhone",
+}
+
+func phoneAttribute(t *vcard.Field) string {
+	switch {
+	case has(t, "fax"):
+		return "facsimiletelephonenumber"
+	case has(t, "pager"):
+		return "pager"
+	case has(t, "cell"):
+		return "mobile"
+	case has(t, "home"):
+		return "homephone"
+	}
+	return "telephonenumber"
 }
 
 func first(s ...string) string {

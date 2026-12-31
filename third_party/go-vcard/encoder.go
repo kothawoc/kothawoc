@@ -84,7 +84,9 @@ func formatParam(k, v string) string {
 	return k + "=" + formatValue(v)
 }
 
-var valueFormatter = strings.NewReplacer("\\", "\\\\", "\n", "\\n", ",", "\\,")
+// Decoder leaves "\;" as it is, so that the parts of a name can be told apart.
+// Escaping it again would add a backslash each time.
+var valueFormatter = strings.NewReplacer("\\;", "\\;", "\\", "\\\\", "\n", "\\n", ",", "\\,")
 
 func formatValue(v string) string {
 	return valueFormatter.Replace(v)

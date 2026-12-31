@@ -165,6 +165,24 @@ type AddRequest struct {
 	dn         string
 	attributes []Attribute
 }
+
+// NewAddRequest, DN and Attributes were added for personalsync, so that an Adder
+// can read requests.
+func NewAddRequest(dn string, attrs ...PartialAttribute) AddRequest {
+	r := AddRequest{dn: dn}
+	for _, a := range attrs {
+		r.attributes = append(r.attributes, Attribute{attrType: a.AttrType, attrVals: a.AttrVals})
+	}
+	return r
+}
+func (r AddRequest) DN() string { return r.dn }
+func (r AddRequest) Attributes() (out []PartialAttribute) {
+	for _, a := range r.attributes {
+		out = append(out, PartialAttribute{AttrType: a.attrType, AttrVals: a.attrVals})
+	}
+	return out
+}
+
 type DeleteRequest struct {
 	dn string
 }

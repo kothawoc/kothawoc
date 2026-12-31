@@ -15,6 +15,7 @@ type entry struct {
 	dn    string
 	name  []string // the DN in a form that can be compared
 	path  string   // the contact's file, if it is one
+	book  string   // the folder, if it is an address book
 	attrs []*ldap.EntryAttribute
 }
 
@@ -152,6 +153,39 @@ func escapeDN(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// is says whether name is this entry. Programs that add a contact with "cn=" as
+// its name, which here becomes its uid, look for it like that too.
+func (e *entry) is(name []string) bool {
+	if slices.Equal(e.name, name) {
+		return true
+	}
+	id, ok := strings.CutPrefix(first(name...), "cn=")
+	return ok && e.path != "" && e.name[0] == "uid="+id && slices.Equal(e.name[1:], name[1:])
+}
+
+func unescapeDN(s string) string {
+	var out []byte
+	s = strings.TrimLeft(s, " ")
+	keep := 0
+	for i := 0; i < len(s); i++ {
+		if s[i] != '\\' || i+1 == len(s) {
+			out = append(out, s[i])
+			continue
+		}
+		if i+2 < len(s) {
+			if x, err := hex.DecodeString(s[i+1 : i+3]); err == nil {
+				out, i = append(out, x[0]), i+2
+				keep = len(out)
+				continue
+			}
+		}
+		i++
+		out = append(out, s[i])
+		keep = len(out)
+	}
+	return string(out[:keep]) + strings.TrimRight(string(out[keep:]), " ")
 }
 
 // parseDN splits a DN into parts such as "ou=personal" that can be compared.

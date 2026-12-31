@@ -53,7 +53,7 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 - Notifications: passing on those of other apps on the phone, which needs a far-reaching Android permission, keeping them for devices that are away, and
   showing them when `personalsync run` has no window.
 - Tunnels: only TCP. Nothing limits how many connections a device that is allowed may open.
-- Adding and changing contacts over LDAP. Only searching and deleting work.
+- LDAP: renaming a contact's entry (its `uid`), making address books, photos, and fields that LDAP has no name for here.
 - A calendar request (PROPFIND) without a body gets an error. The standard says to answer as if all was asked for. No program
   that does this has turned up yet.
 - Deletions are remembered for good, and cannot be undone.

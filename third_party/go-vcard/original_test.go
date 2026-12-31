@@ -38,3 +38,14 @@ func TestUnchangedFieldsKeepTheirText(t *testing.T) {
 		t.Errorf("a change was ignored: %q", s)
 	}
 }
+
+func TestEscapedSemicolon(t *testing.T) {
+	const line = `N:Smith\;Jones\\x\, y;Ann;;;`
+	card, err := NewDecoder(strings.NewReader("BEGIN:VCARD\r\nVERSION:3.0\r\n" + line + "\r\nEND:VCARD\r\n")).Decode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := formatLine("N", &Field{Value: card.Value("N")}); got != line {
+		t.Errorf("got %s, want %s", got, line)
+	}
+}
