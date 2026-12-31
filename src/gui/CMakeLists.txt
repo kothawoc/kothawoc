@@ -29,9 +29,28 @@ if(NOT ANDROID)
     set_target_properties(selfgroup-app PROPERTIES BUILD_RPATH "$ORIGIN" INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib/selfgroup")
 endif()
 
+if(ANDROID)
+    set_target_properties(selfgroup-app PROPERTIES
+        QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
+        QT_ANDROID_EXTRA_LIBS "${CORE_DIR}/libselfgroup.so"
+        QT_ANDROID_MIN_SDK_VERSION 28
+        QT_ANDROID_TARGET_SDK_VERSION 34
+        QT_ANDROID_VERSION_CODE 1
+        QT_ANDROID_VERSION_NAME "0.1")
+endif()
+
 # Reading QR codes needs a camera. Without these, codes can be pasted.
 find_package(Qt6 QUIET COMPONENTS Multimedia)
-find_package(ZXing QUIET)
+set(ZXING_SOURCE "" CACHE PATH "source of ZXing-C++, if it is not installed")
+if(ZXING_SOURCE)
+    set(BUILD_SHARED_LIBS OFF)
+    set(ZXING_READERS ON)
+    set(ZXING_WRITERS OFF)
+    add_subdirectory("${ZXING_SOURCE}/core" zxing EXCLUDE_FROM_ALL)
+    set(ZXing_FOUND TRUE)
+else()
+    find_package(ZXing QUIET)
+endif()
 if(Qt6Multimedia_FOUND AND ZXing_FOUND)
     target_sources(selfgroup-app PRIVATE scanner.cpp scanner.h)
     qt_target_qml_sources(selfgroup-app QML_FILES qml/ScanView.qml)

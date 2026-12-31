@@ -36,6 +36,22 @@ closing the window ends it.
 `bin/selfgroup run` does the same without a window, for machines without a screen. Only one of the two can use a profile at a time.
 The commands below work with either.
 
+### Android
+
+    make mirror                     # for the source of ZXing, which reads the codes
+    export ANDROID_SDK_ROOT=... ANDROID_NDK_ROOT=... QT_ROOT=...
+    scripts/android.sh arm64        # makes bin/selfgroup-arm64.apk; amd64 is for the emulator
+
+This needs Android SDK 35 with its build tools, NDK 26.1, Qt 6.8 for both Android and the desktop, with Multimedia, and the Rust target
+`aarch64-linux-android`. It is signed with a test key unless `ANDROID_KEYSTORE` names yours. Android only updates an app
+that has the same signature, and removing the app removes its key and files, so choose a key before using it for real.
+
+It goes on syncing when the window is swiped away, and after the phone restarts. Its notification has a Stop button. Settings can ask Android to let it
+work while the phone sleeps.
+
+The files are in the app's private storage. The Files app and the file pickers of other apps show them as "Selfgroup". The app
+needs no storage permission, and is left out of Android's backups, as a copy of the device key on another phone would be a clone of this device.
+
 ## Link two devices
 
 Choose "Show code" on one device and "Read code" on the other. Point the camera at the code, or copy it as text. Without a screen:

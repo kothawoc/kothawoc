@@ -39,7 +39,19 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; text: qsTr("The new name is used for pairing from now on.") }
             Note { Layout.fillWidth: true; minor: true; wrapMode: Text.WrapAnywhere; text: page.s.fingerprint || "" }
             CheckBox { visible: core.desktop; text: qsTr("Start with the computer, in the tray"); checked: core.autostart; onToggled: core.autostart = checked }
-            Button { visible: core.desktop; text: qsTr("Open the synced folder"); onClicked: core.openFolder(page.s.folder) }
+            Button { text: qsTr("Open the synced folder"); onClicked: core.openFolder(page.s.folder) }
+        }
+
+        Card {
+            id: battery
+            property bool allowed: core.mayStayAwake()
+            visible: !allowed
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Note { font.bold: true; text: qsTr("While the phone sleeps") }
+            Note { Layout.fillWidth: true; text: qsTr("Android stops the connection to your devices when the phone has not been used for a while. You can allow Selfgroup to go on. That uses more of the battery.") }
+            Button { text: qsTr("Allow"); onClicked: core.askToStayAwake() }
+            Connections { target: Application; function onStateChanged() { battery.allowed = core.mayStayAwake() } }
         }
 
         Card {

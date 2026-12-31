@@ -4,7 +4,11 @@
 #include <QThreadPool>
 #include <QVideoFrame>
 
+#if __has_include(<ZXing/ReadBarcode.h>)
 #include <ZXing/ReadBarcode.h>
+#else // built from source
+#include <ReadBarcode.h>
+#endif
 
 Scanner::~Scanner() {
     while (m_busy)

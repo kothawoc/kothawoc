@@ -5,6 +5,7 @@ import QtQuick.Layouts
 ScrollView {
     id: page
     readonly property string title: qsTr("Pair a device")
+    property bool reading: false // opened to read a code: only then use the camera
     readonly property var p: core.state.pair || ({ phase: "" })
     contentWidth: availableWidth
 
@@ -53,7 +54,7 @@ ScrollView {
                 visible: usable
                 Layout.fillWidth: true
                 Layout.preferredHeight: width * 0.75
-                active: core.scanner && page.p.phase === "" && window.visible
+                active: core.scanner && page.reading && page.p.phase === "" && window.visible
                 source: "ScanView.qml"
                 Connections {
                     target: camera.item

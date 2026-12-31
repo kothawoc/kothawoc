@@ -13,7 +13,7 @@ Item {
     CaptureSession {
         camera: Camera {
             active: view.usable && permission.status === Qt.PermissionStatus.Granted
-            focusMode: Camera.FocusModeAutoNear
+            focusMode: isFocusModeSupported(Camera.FocusModeAutoNear) ? Camera.FocusModeAutoNear : Camera.FocusModeAuto
         }
         videoOutput: picture
     }

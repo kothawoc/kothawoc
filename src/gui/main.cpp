@@ -7,7 +7,6 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
-#include <QSysInfo>
 
 #include "core.h"
 #ifdef HAVE_SCANNER
@@ -16,7 +15,6 @@
 
 #ifdef Q_OS_ANDROID
 #include <QGuiApplication>
-#include <QStandardPaths>
 using Application = QGuiApplication;
 #else
 #include <QApplication>
@@ -64,8 +62,6 @@ int main(int argc, char **argv) {
     bool hidden = false;
 #ifdef Q_OS_ANDROID
     QQuickStyle::setStyle("Material");
-    options["dir"] = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    options["name"] = QSysInfo::prettyProductName();
 #else
     QCommandLineParser cl;
     cl.addHelpOption();

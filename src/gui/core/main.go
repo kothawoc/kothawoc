@@ -1,5 +1,6 @@
 // The core as a C library, for the graphical application. It is linked into
-// the same process on Linux and Android.
+// the same process on Linux and Android. On Android, SyncService starts it and
+// the window attaches to it.
 package main
 
 /*
@@ -27,6 +28,7 @@ import (
 var (
 	mu       sync.Mutex // for running, networks
 	running  *app.App
+	failure  error // of the last start
 	networks []netip.Prefix
 	logFile  *os.File
 
@@ -34,6 +36,9 @@ var (
 	receiver C.sg_receiver
 	context  unsafe.Pointer
 	kick     = make(chan struct{}, 1)
+
+	once  sync.Once
+	tried = make(chan struct{}) // closed after the first start
 )
 
 func main() {}
@@ -70,14 +75,41 @@ type settings struct {
 //export sg_start
 func sg_start(options *C.char, f C.sg_receiver, ctx unsafe.Pointer) *C.char {
 	mu.Lock()
+	failure = start(C.GoString(options))
+	mu.Unlock()
+	once.Do(func() { close(tried) })
+	return sg_attach(f, ctx)
+}
+
+// sg_attach sets the receiver of a core that something else starts. It waits
+// for that, and returns the same as sg_start.
+//
+//export sg_attach
+func sg_attach(f C.sg_receiver, ctx unsafe.Pointer) *C.char {
+	<-tried
+	mu.Lock()
 	defer mu.Unlock()
-	if err := start(C.GoString(options), f, ctx); err != nil {
-		return C.CString(err.Error())
+	if failure != nil {
+		return C.CString(failure.Error())
+	}
+	if f != nil {
+		outMu.Lock()
+		receiver, context = f, ctx
+		outMu.Unlock()
 	}
 	return nil
 }
 
-func start(options string, f C.sg_receiver, ctx unsafe.Pointer) error {
+// sg_detach leaves the core running. The receiver is not called again.
+//
+//export sg_detach
+func sg_detach() {
+	outMu.Lock()
+	receiver = nil
+	outMu.Unlock()
+}
+
+func start(options string) error {
 	if running != nil {
 		return nil
 	}
@@ -141,9 +173,6 @@ func start(options string, f C.sg_receiver, ctx unsafe.Pointer) error {
 		}
 	}
 	o.Show = func() { deliver([]byte(`{"event":"show"}`)) }
-	outMu.Lock()
-	receiver, context = f, ctx
-	outMu.Unlock()
 	a, err := app.Start(p, o)
 	if err != nil {
 		return err
@@ -207,9 +236,7 @@ func sg_call(request *C.char) {
 func sg_stop() {
 	mu.Lock()
 	defer mu.Unlock()
-	outMu.Lock()
-	receiver = nil
-	outMu.Unlock()
+	sg_detach()
 	if running != nil {
 		running.Stop()
 		running = nil

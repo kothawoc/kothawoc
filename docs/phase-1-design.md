@@ -412,6 +412,14 @@ The application is one program with the core inside it, not a window for a separ
 tray. `src/gui/core` wraps the core as a C library: JSON requests in, JSON answers and "something changed" out. The same requests
 are accepted on the socket `control` in the profile, for the command line. Only the user's own account can open it.
 
+### Android
+
+- A foreground service owns the core, and the window attaches to it. Its type is `connectedDevice`, as Android 15 stops `dataSync` after 6 hours a day.
+- Swiping the window away makes Qt end the process. Android starts the service again after about a second, and links come back a few seconds later.
+- The profile is in the app's private storage, and Tor's data where backups never look. Shared storage would need broad
+  permissions, and lets other apps read everything. A documents provider (`SyncedFiles.java`) gives other apps what the user picks.
+- Hard links are not allowed there, and Go cannot list the network addresses, so the service passes them on.
+
 ## 8. Shortlist: what to reuse
 
 | Need | Best candidate | Plan |
@@ -452,10 +460,10 @@ are accepted on the socket `control` in the profile, for the command line. Only 
 5. **(Done)** Mail: synced mail, the local IMAP server, fetching, sending and signing. Optional TLS
    for local programs is done too
 6. **(Done)** QR pairing, introductions and revocation
-7. The application. Done: Linux. **(Next)** Android
+7. **(Done)** The application, for Linux and Android
 
 Tor comes early because LAN links and pairing both
-depend on it. It has not been tested on Android, behind a restrictive network, or between separate machines.
+depend on it. It has been tested in an Android emulator, but not on a real phone, behind a restrictive network, or between separate machines.
 
 ## 11. Decisions
 

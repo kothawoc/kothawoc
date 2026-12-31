@@ -8,35 +8,37 @@
 #include <QGuiApplication>
 #include <QJSEngine>
 #include <QJsonDocument>
-#include <QJsonArray>
 #include <QJsonObject>
-#include <QNetworkInterface>
 #include <QStandardPaths>
-#include <QTimer>
 #include <QUrl>
 #include <QtQml>
 
 #include "libselfgroup.h"
+
+#ifdef Q_OS_ANDROID
+#include <QCoreApplication>
+#include <QJniObject>
+#endif
 
 static QByteArray encode(const QVariantMap &m) {
     return QJsonDocument(QJsonObject::fromVariantMap(m)).toJson(QJsonDocument::Compact);
 }
 
 Core::~Core() {
+#ifdef Q_OS_ANDROID
+    sg_detach();
+#else
     if (m_running)
         sg_stop();
+#endif
 }
 
 bool Core::start(const QVariantMap &options) {
-    QVariantMap o = options;
 #ifdef Q_OS_ANDROID
-    m_networks = networks();
-    o["networks"] = m_networks;
-    auto *timer = new QTimer(this);
-    connect(timer, &QTimer::timeout, this, &Core::sendNetworks);
-    timer->start(10000);
+    char *error = sg_attach(&Core::receive, this); // SyncService started it
+#else
+    char *error = sg_start(encode(options).data(), &Core::receive, this);
 #endif
-    char *error = sg_start(encode(o).data(), &Core::receive, this);
     if (error) {
         const QString text = QString::fromUtf8(error);
         sg_free(error);
@@ -115,29 +117,25 @@ void Core::call(const QString &what, const QVariantMap &arguments, const QJSValu
     sg_call(encode(r).data());
 }
 
-QStringList Core::networks() {
-    QStringList out;
-    for (const auto &i : QNetworkInterface::allInterfaces())
-        if (i.flags() & QNetworkInterface::IsUp)
-            for (const auto &a : i.addressEntries()) {
-                QHostAddress ip = a.ip();
-                ip.setScopeId({});
-                out << ip.toString() + "/" + QString::number(a.prefixLength());
-            }
-    return out;
-}
-
-void Core::sendNetworks() {
-    const QStringList now = networks();
-    if (now == m_networks || !m_running)
-        return;
-    m_networks = now;
-    sg_networks(QJsonDocument(QJsonArray::fromStringList(now)).toJson(QJsonDocument::Compact).data());
-}
-
 void Core::copy(const QString &text) { QGuiApplication::clipboard()->setText(text); }
 QString Core::pasted() const { return QGuiApplication::clipboard()->text(); }
+
+#ifdef Q_OS_ANDROID
+static const char *activity = "selfgroup/app/MainActivity";
+void Core::openFolder(const QString &) {
+    QJniObject::callStaticMethod<void>(activity, "openFiles", QNativeInterface::QAndroidApplication::context());
+}
+bool Core::mayStayAwake() const {
+    return QJniObject::callStaticMethod<jboolean>(activity, "mayStayAwake", QNativeInterface::QAndroidApplication::context());
+}
+void Core::askToStayAwake() {
+    QJniObject::callStaticMethod<void>(activity, "askToStayAwake", QNativeInterface::QAndroidApplication::context());
+}
+#else
 void Core::openFolder(const QString &path) { QDesktopServices::openUrl(QUrl::fromLocalFile(path)); }
+bool Core::mayStayAwake() const { return true; }
+void Core::askToStayAwake() {}
+#endif
 
 bool Core::scanner() const {
 #ifdef HAVE_SCANNER

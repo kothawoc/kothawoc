@@ -110,7 +110,7 @@ ApplicationWindow {
 
     function addAccount() { stack.push(accountPage) }
     function pair(how) {
-        stack.push(pairPage)
+        stack.push(pairPage, { reading: how === "read" })
         if (how === "show")
             ask("pair.show")
     }

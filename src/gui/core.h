@@ -35,6 +35,9 @@ public:
     Q_INVOKABLE void copy(const QString &text);
     Q_INVOKABLE QString pasted() const;
     Q_INVOKABLE void openFolder(const QString &path);
+    // Whether Android lets it work while the phone sleeps.
+    Q_INVOKABLE bool mayStayAwake() const;
+    Q_INVOKABLE void askToStayAwake();
 
 signals:
     void stateChanged();
@@ -47,8 +50,6 @@ private:
     static void receive(void *self, const char *json);
     void handle(const QByteArray &json);
     void refresh();
-    void sendNetworks();
-    static QStringList networks();
 
     QVariantMap m_state;
     QString m_problem;
@@ -56,5 +57,4 @@ private:
     int m_next = 1;
     bool m_running = false;
     bool m_asked = false, m_again = false;
-    QStringList m_networks;
 };

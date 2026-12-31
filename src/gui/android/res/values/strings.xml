@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Selfgroup</string>
+    <string name="channel">Connection</string>
+    <string name="running">Syncing with your devices</string>
+    <string name="stop">Stop</string>
+    <string name="files">Synced files</string>
+</resources>

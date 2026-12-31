@@ -64,7 +64,12 @@ With 2 or 3 the server could read messages from the synced files, so that each i
 - Deletions are remembered for good, and cannot be undone.
 - Records are not signed. The device key is not encrypted.
 - Large files start again if a transfer is interrupted.
-- Scanning with a real camera has not been tried, only reading codes from pictures.
+- Android has only been tried in an emulator (Android 15), with a picture in front of its camera. Not tried: a real phone, direct
+  links on the local network, older Android versions, and how much battery it uses.
+- On Android, the service could be a process of its own, so that swiping the window away does not interrupt links.
+- On Android, held mail does not give a notification yet, and nothing warns when the phone's storage is nearly full. Everything is synced to every
+  device: a phone may need to leave out large folders.
+- Android has no copy of the calendars and contacts in its own apps yet. Programs such as DAVx5 should be able to connect.
 - The application has no translations, no installer or menu entry, and has not been tried with a screen reader.
 - On a phone, a Qt release has to follow the LGPL: offer Qt's source and let people replace the libraries.
 - Notes have not been tried in a real program, and nothing between two separate machines.
