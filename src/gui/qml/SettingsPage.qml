@@ -8,17 +8,25 @@ ScrollView {
     readonly property var s: core.state
     property var accounts: []
     property var programs: ({})
+    property var folders: ({})
+    readonly property var skip: s.skip || ({ folders: [], larger: 0, waiting: 0 })
     readonly property var guard: s.protection || ({})
 
     function load() {
         if (!visible)
             return
         core.call("accounts", {}, r => { if (r) accounts = r })
+        core.call("folders", {}, r => { if (r) folders = r })
         core.call("programs", {}, r => { if (r) programs = r })
     }
     onVisibleChanged: load()
     Timer { id: soon; interval: 400; onTriggered: page.load() }
     Connections { target: core; function onChanged() { if (!soon.running) soon.start() } }
+
+    function size(b) {
+        return b >= 1e9 ? qsTr("%1 GB").arg((b / 1e9).toFixed(1)) : b >= 1e6 ? qsTr("%1 MB").arg((b / 1e6).toFixed(1)) : qsTr("%1 kB").arg(Math.ceil(b / 1000))
+    }
+    function leaveOut(folders, larger) { window.ask("skip", { folders: folders, larger: larger }, page.load) }
 
     function service(name) {
         const l = (s.services || []).filter(x => x.name === name)
@@ -120,6 +128,44 @@ ScrollView {
                 }
             }
             Note { Layout.fillWidth: true; visible: !!page.s.features && !page.s.features.tor && !page.s.features.lan; text: qsTr("Without either kind of link, your devices cannot reach this one.") }
+        }
+
+        Card {
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Note { font.bold: true; text: qsTr("Files on this device") }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("Folders you untick are kept by your other devices only. Files are removed here once another device has them.") }
+            Repeater {
+                model: Object.keys(page.folders).concat(page.skip.folders).filter((f, i, all) => all.indexOf(f) === i).sort()
+                CheckBox {
+                    id: folder
+                    required property string modelData
+                    readonly property bool out: page.skip.folders.indexOf(modelData) >= 0
+                    Layout.fillWidth: true
+                    text: modelData + (page.folders[modelData] ? " (" + page.size(page.folders[modelData].bytes) + ")" : "")
+                    checked: !out
+                    onToggled: {
+                        const rest = page.skip.folders.filter(f => f !== modelData)
+                        page.leaveOut(checked ? rest : rest.concat([modelData]), page.skip.larger || 0)
+                        checked = Qt.binding(() => !out)
+                    }
+                }
+            }
+            RowLayout {
+                Label { text: qsTr("Large files") }
+                ComboBox {
+                    Layout.fillWidth: true
+                    Accessible.name: qsTr("Large files")
+                    readonly property var sizes: {
+                        const l = [0, 10e6, 100e6, 1e9], now = page.skip.larger || 0
+                        return l.indexOf(now) < 0 ? l.concat([now]) : l
+                    }
+                    model: sizes.map(b => b ? qsTr("fetch up to %1").arg(page.size(b)) : qsTr("fetch all"))
+                    currentIndex: sizes.indexOf(page.skip.larger || 0)
+                    onActivated: i => page.leaveOut(page.skip.folders, sizes[i])
+                }
+            }
+            Note { Layout.fillWidth: true; visible: page.skip.waiting > 0; text: qsTr("%1 files stay here until another device has them.").arg(page.skip.waiting) }
         }
 
         Card {

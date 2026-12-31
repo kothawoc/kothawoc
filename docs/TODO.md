@@ -59,12 +59,12 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
   that does this has turned up yet.
 - Deletions are remembered for good, and cannot be undone.
 - Records are not signed.
+- Leaving out files: showing which files exist elsewhere, and fetching a single one on request.
 - Large files start again if a transfer is interrupted.
 - Android has only been tried in an emulator (Android 15), with a picture in front of its camera. Not tried: a real phone, direct
   links on the local network, older Android versions, and how much battery it uses.
 - On Android, the service could be a process of its own, so that swiping the window away does not interrupt links.
-- On Android, nothing warns when the phone's storage is nearly full. Everything is synced to every
-  device: a phone may need to leave out large folders.
+- On Android, nothing warns when the phone's storage is nearly full.
 - Android has no copy of the calendars and contacts in its own apps yet. Programs such as DAVx5 should be able to connect.
 - The application has no translations, no installer or menu entry, and has not been tried with a screen reader.
 - On a phone, a Qt release has to follow the LGPL: offer Qt's source and let people replace the libraries.

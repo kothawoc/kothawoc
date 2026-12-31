@@ -66,6 +66,8 @@ type item struct {
 	Epoch  string        `json:"epoch,omitempty"`
 	Seq    uint64        `json:"seq,omitempty"`
 	Record *store.Record `json:"record,omitempty"`
+	// Leaving means that the sender will not keep the file.
+	Leaving bool `json:"leaving,omitempty"`
 }
 
 func (s *Service) sendChanges(_ *link.Link, ch link.Channel, extra []byte) {
@@ -84,7 +86,7 @@ func (s *Service) sendChanges(_ *link.Link, ch link.Channel, extra []byte) {
 			return
 		}
 		for _, x := range list {
-			if out.Encode(item{Seq: x.Seq, Record: &x.Record}) != nil {
+			if out.Encode(item{Seq: x.Seq, Record: &x.Record, Leaving: x.Leaving}) != nil {
 				return
 			}
 			c = store.Cursor{Epoch: epoch, Seq: x.Seq}
@@ -97,6 +99,9 @@ func (s *Service) sendChanges(_ *link.Link, ch link.Channel, extra []byte) {
 		}
 	}
 }
+
+// errAgain means that this device now wants something else.
+var errAgain = errors.New("starting again")
 
 type wanted struct {
 	Path string     `json:"path"`
@@ -221,6 +226,9 @@ func (s *Service) keepPulling(ctx context.Context, peer identity.ID, kick chan s
 		if moved {
 			continue
 		}
+		if errors.Is(err, errAgain) {
+			continue
+		}
 		if errors.Is(err, link.ErrRefused) {
 			log.Info("other device does not sync files")
 		} else {
@@ -280,7 +288,8 @@ func (p *progress) finish(seq uint64, changed bool, err error) {
 
 // pull takes in changes over l until it fails or ctx ends.
 func (s *Service) pull(ctx context.Context, l *link.Link, log *slog.Logger, ok func()) error {
-	cursor := s.Store.Cursor(l.Peer)
+	session := s.Store.Session(l.Peer)
+	cursor := session.Cursor
 	extra, err := json.Marshal(cursor)
 	if err != nil {
 		return err
@@ -307,21 +316,27 @@ func (s *Service) pull(ctx context.Context, l *link.Link, log *slog.Logger, ok f
 	fctx, cancel := context.WithCancel(ctx)
 	var wg sync.WaitGroup
 	defer wg.Wait()
-	defer cancel()
-	defer context.AfterFunc(fctx, func() { ch.Close() })()
+	defer func() {
+		cancel()
+		ch.Close() // or reading from it would go on
+	}()
 
 	p := &progress{done: map[uint64]bool{}, upTo: cursor.Seq, idle: make(chan struct{}, 1)}
 	save := func() error {
 		p.mu.Lock()
 		c := store.Cursor{Epoch: cursor.Epoch, Seq: p.upTo}
 		p.mu.Unlock()
-		return s.Store.SetCursor(l.Peer, c)
+		return s.Store.SetCursor(l.Peer, c, session)
 	}
 	defer save()
 	slots := make(chan struct{}, fetches)
 	fetch := s.fetch(l.Peer)
 	apply := func(x item) {
-		changed, err := s.Store.Apply(fctx, *x.Record, fetch)
+		holder := &session
+		if x.Leaving {
+			holder = nil
+		}
+		changed, err := s.Store.ApplyFrom(fctx, *x.Record, fetch, holder)
 		if errors.Is(err, store.ErrGone) {
 			err = nil // a newer record is on its way
 		}
@@ -349,6 +364,8 @@ func (s *Service) pull(ctx context.Context, l *link.Link, log *slog.Logger, ok f
 		select {
 		case err := <-ended:
 			return err
+		case <-session.Ended:
+			return errAgain
 		case x := <-items:
 			if x.Record == nil {
 				continue
@@ -361,6 +378,8 @@ func (s *Service) pull(ctx context.Context, l *link.Link, log *slog.Logger, ok f
 			}
 			select {
 			case slots <- struct{}{}:
+			case <-session.Ended:
+				return errAgain // and stop fetching what may not be wanted now
 			case <-fctx.Done():
 				return fctx.Err()
 			}

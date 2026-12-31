@@ -67,6 +67,7 @@ type State struct {
 	Allowed     []Allowed       `json:"allowed"`
 	Features    map[string]bool `json:"features"` // whether each is on
 	Protection  Protection      `json:"protection"`
+	Skip        Skipped         `json:"skip"`
 }
 
 // State describes the running program.
@@ -75,7 +76,7 @@ func (a *App) State() (State, error) {
 	s := State{
 		Name: a.Profile.Name(), ID: a.Profile.ID.Onion(), Fingerprint: a.Profile.ID.Fingerprint(),
 		Folder: a.files.Folder(), Removed: a.group.Removed(), UseTor: a.on("tor"), Held: a.held(), Devices: []Device{},
-		Protection: a.protection(),
+		Protection: a.protection(), Skip: a.skipped(),
 	}
 	links := a.node.Links()
 	for _, p := range peers {
@@ -118,6 +119,10 @@ type Request struct {
 	Listen  string `json:"listen"`
 	Target  string `json:"target"`
 
+	// For "skip": all that is left out from now on.
+	Folders []string `json:"folders"`
+	Larger  int64    `json:"larger"`
+
 	// For "account.add". Servers may leave out the port.
 	User      string   `json:"user"`
 	Password  string   `json:"password"`
@@ -159,6 +164,10 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.group.Remove(id)
 	case "feature":
 		return nil, a.SetFeature(r.Name, r.Yes)
+	case "folders":
+		return a.files.Folders(), nil
+	case "skip":
+		return nil, a.SetSkip(r.Folders, r.Larger)
 	case "protect":
 		return nil, a.Protect(r.Yes)
 	case "encrypt":

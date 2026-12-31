@@ -45,6 +45,19 @@ in use, and so is `mail/`, except the outbox; the other folders are still a plan
 One file per item matches the existing "vdir" convention for calendars and contacts, used by tools such as
 vdirsyncer.
 
+### Leaving files out
+
+A device can leave out folders, and files over a size. It keeps no records of what it leaves out, and does not pass any on. So
+it can neither look as if files were deleted, nor say anything about versions it does not have.
+
+- When a folder is left out, this device asks all others for all their records again. A file is dropped when a record includes
+  the version that is here. Until then it stays, is still offered, and conflicts are left to a device that keeps the folder.
+- A device that is about to drop a file says so with its record (`leaving`). That does not count as having it. Otherwise
+  two devices that leave out a folder at the same time could each rely on the other.
+- After each change of what is left out, a device counts its edits under a new random id in the versions. A new file with
+  the name of a forgotten one is then a separate version, and not the next one, so neither is lost.
+- The random tests (`TestSkipRandom`) check that no content that is current disappears from all devices.
+
 ### Encryption at rest
 
 Each profile can have a random master key (`vault.json`). It is stored encrypted, once with a random key from the system's key

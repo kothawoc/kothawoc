@@ -23,6 +23,12 @@ type Fetch func(ctx context.Context, r Record) (io.ReadCloser, error)
 // needed. Records may arrive in any order and any number of times. It reports
 // whether anything changed here.
 func (s *Store) Apply(ctx context.Context, r Record, fetch Fetch) (bool, error) {
+	return s.ApplyFrom(ctx, r, fetch, nil)
+}
+
+// ApplyFrom is Apply for a record from a device that has the file now, and will
+// keep it. holder is the session in which it said so, or nil if it did not.
+func (s *Store) ApplyFrom(ctx context.Context, r Record, fetch Fetch, holder *Session) (bool, error) {
 	if err := r.check(); err != nil {
 		return false, err
 	}
@@ -34,7 +40,7 @@ func (s *Store) Apply(ctx context.Context, r Record, fetch Fetch) (bool, error) 
 	}()
 	for {
 		s.mu.Lock()
-		changed, err := s.apply(r, tmp)
+		changed, err := s.apply(r, tmp, holder)
 		s.mu.Unlock()
 		if !errors.Is(err, errNeedContent) {
 			return changed, err
@@ -49,7 +55,7 @@ func (s *Store) Apply(ctx context.Context, r Record, fetch Fetch) (bool, error) 
 var errNeedContent = errors.New("content needed")
 
 // apply does one attempt. tmp is a file with r's content, or empty.
-func (s *Store) apply(r Record, tmp string) (bool, error) {
+func (s *Store) apply(r Record, tmp string, holder *Session) (bool, error) {
 	if err := s.present(); err != nil {
 		return false, err
 	}
@@ -58,6 +64,16 @@ func (s *Store) apply(r Record, tmp string) (bool, error) {
 		return false, err
 	}
 	have := s.index[r.Path]
+	if s.unwanted(have, r) {
+		return false, nil
+	}
+	if s.skip.folder(r.Path) {
+		if s.current(holder) && r.Version.includes(have.Version) {
+			return true, s.drop(r.Path)
+		}
+		// Merging is for a device that keeps the result.
+		return false, nil
+	}
 	result, lost := r, (*Record)(nil)
 	if have != nil {
 		result, lost = merge(have.Record, r)

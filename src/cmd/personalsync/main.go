@@ -51,6 +51,11 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   feature                list what this device does, and what is switched off
   feature NAME... on|off switch features, now and for later starts. For a server
                          that only stores files: feature imap smtp dav ldap fetch off
+  skip                   show the synced folders and what is left out here (*)
+  skip add FOLDER...     do not keep these folders on this device. Files that are
+                         here are removed once another device has them (*)
+  skip remove FOLDER...  keep them here again (*)
+  skip larger MB|off     do not fetch files over this size (*)
   protect                show how keys, passwords and files are protected
   protect on|off         encrypt the device key and passwords with a key in the
                          system's key store (GNOME Keyring, KWallet, ...). The
@@ -136,7 +141,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -230,6 +235,8 @@ password     %s
 		return mailCommand(p, args)
 	case "run":
 		return daemon(p, args)
+	case "skip":
+		return skip(p, args)
 	case "protect":
 		return protect(p, args)
 	case "code":

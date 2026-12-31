@@ -38,7 +38,10 @@ type line struct {
 	Old    *Record      `json:"old,omitempty"` // for merging, with its content in the history folder
 	Clean  bool         `json:"clean,omitempty"`
 	// Next is written just before a file is put in place, and Entry just after.
-	Next *Record `json:"next,omitempty"`
+	Next    *Record      `json:"next,omitempty"`
+	Skip    *Skip        `json:"skip,omitempty"`
+	Counter *identity.ID `json:"counter,omitempty"` // see Store.counter
+	Drop    string       `json:"drop,omitempty"`    // path of an entry to forget, see Skip
 }
 
 const indexFile = "index"
@@ -96,6 +99,13 @@ func (s *Store) loadJournal(next map[string]Record) error {
 			next[l.Next.Path] = *l.Next
 		case l.Old != nil && l.Old.check() == nil:
 			s.addHistory(*l.Old)
+		case l.Skip != nil:
+			s.skip = *l.Skip
+		case l.Counter != nil:
+			s.counter = *l.Counter
+		case l.Drop != "":
+			delete(s.index, l.Drop)
+			delete(next, l.Drop)
 		case l.Peer != nil && l.Cursor != nil:
 			s.cursors[*l.Peer] = *l.Cursor
 		}
@@ -134,6 +144,12 @@ func (s *Store) compact() error {
 		lines++
 	}
 	add(line{Epoch: s.epoch})
+	if !s.skip.equal(Skip{}) {
+		add(line{Skip: &s.skip})
+	}
+	if s.counter != (identity.ID{}) {
+		add(line{Counter: &s.counter})
+	}
 	for _, e := range s.index {
 		add(line{Entry: e})
 	}

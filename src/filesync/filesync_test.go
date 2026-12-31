@@ -344,3 +344,22 @@ func settled(t *testing.T, ok func() bool) {
 		}
 	}
 }
+
+// A file that cannot be stored is tried again, without waiting for a change or
+// another link.
+func TestFailedFileIsTriedAgain(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root can write everywhere")
+	}
+	a, b := start(t, 1, t.TempDir()), start(t, 2, t.TempDir())
+	a.write("d/one", "1")
+	a.connect(b)
+	waitSame(t, map[string]string{"d/one": "1"}, a, b)
+	d := filepath.Join(b.dir, "self", "d")
+	os.Chmod(d, 0o500)
+	defer os.Chmod(d, 0o700)
+	a.write("d/two", "2")
+	time.Sleep(500 * time.Millisecond) // for it to fail
+	os.Chmod(d, 0o700)
+	waitSame(t, map[string]string{"d/one": "1", "d/two": "2"}, a, b)
+}

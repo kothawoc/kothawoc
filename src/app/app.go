@@ -154,7 +154,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	}
 	a.files, err = store.Open(p.Dir, p.ID, store.Options{
 		Log: a.log, Disk: st.Disk, Lines: lines, Folder: st.Folder, Index: st.Index,
-		Merge: store.Mergers{pim.Merger{}, mail.Merger{}}, Keep: mail.Keep,
+		Merge: store.Mergers{pim.Merger{}, mail.Merger{}}, Keep: mail.Keep, Always: always,
 	})
 	if err != nil {
 		return nil, err

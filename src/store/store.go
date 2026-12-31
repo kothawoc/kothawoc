@@ -75,6 +75,14 @@ type Store struct {
 	pruned  time.Time // when keptDir was last looked at
 	warned  map[string]bool
 	closed  bool
+
+	skip Skip
+	// counter counts this device's changes in place of self, if it is set. Once
+	// files were forgotten, a new one of the same name is not the next version
+	// of what this device had, but a separate one. So SetSkip picks another.
+	counter identity.ID
+	reset   chan struct{}          // closed when skip changes
+	always  func(path string) bool // what cannot be left out
 }
 
 // Options are all optional.
@@ -84,6 +92,8 @@ type Options struct {
 	Disk disk.Opener
 	// Lines encrypts the index.
 	Lines disk.Lines
+	// Always, if set, has the paths that SetSkip must not leave out.
+	Always func(path string) bool
 	// Folder and Index are the names of the two folders in the profile. Default
 	// "self" and "sync".
 	Folder, Index string
@@ -137,6 +147,10 @@ func Open(dir string, self identity.ID, o Options) (*Store, error) {
 		index: map[string]*entry{}, cursors: map[identity.ID]Cursor{},
 		changed: make(chan struct{}), warned: map[string]bool{},
 		history: map[string][]Record{}, merger: o.Merge, keepFor: o.Keep,
+		reset: make(chan struct{}), always: o.Always,
+	}
+	if s.always == nil {
+		s.always = func(string) bool { return false }
 	}
 	index := filepath.Join(dir, cmp.Or(o.Index, "sync"))
 	if err := os.MkdirAll(index, 0o700); err != nil {
@@ -231,6 +245,8 @@ func (s *Store) Changed() <-chan struct{} {
 type Change struct {
 	Seq    uint64
 	Record Record
+	// Leaving means that this device will remove the file when others have it.
+	Leaving bool
 }
 
 // Since returns records changed after c, oldest first. If c is from another
@@ -243,7 +259,7 @@ func (s *Store) Since(c Cursor) (epoch string, out []Change) {
 	}
 	for _, e := range s.index {
 		if e.Seq > c.Seq {
-			out = append(out, Change{e.Seq, e.Record})
+			out = append(out, Change{e.Seq, e.Record, s.skip.folder(e.Path)})
 		}
 	}
 	slices.SortFunc(out, func(a, b Change) int { return cmp.Compare(a.Seq, b.Seq) })
@@ -257,10 +273,11 @@ func (s *Store) Cursor(peer identity.ID) Cursor {
 	return s.cursors[peer]
 }
 
-func (s *Store) SetCursor(peer identity.ID, c Cursor) error {
+// SetCursor stores how far a session got. If that has ended it does nothing.
+func (s *Store) SetCursor(peer identity.ID, c Cursor, x Session) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.cursors[peer] == c {
+	if s.cursors[peer] == c || !s.current(&x) {
 		return nil
 	}
 	s.cursors[peer] = c
@@ -313,7 +330,7 @@ func (s *Store) Scan(ctx context.Context) error {
 		}
 	}
 	for p, st := range seen {
-		if !s.known(p, st) {
+		if !s.known(p, st) && !s.ignored(p) {
 			check = append(check, p)
 		}
 	}
@@ -370,6 +387,7 @@ func (s *Store) walk(ctx context.Context, dir string, seen map[string]fs.FileInf
 			continue
 		}
 		switch {
+		case de.IsDir() && s.skipDir(p):
 		case de.IsDir():
 			s.walk(ctx, p, seen, unread)
 		case de.Type().IsRegular():
@@ -449,6 +467,9 @@ func sameState(a, b fs.FileInfo) bool {
 // hashing while locked; it is ignored if out of date. Call with mu held.
 func (s *Store) refresh(p string, h *hashed) error {
 	e := s.index[p]
+	if s.ignored(p) {
+		return nil
+	}
 	st, err := s.disk.Lstat(p)
 	if missing(err) || err == nil && !st.Mode().IsRegular() {
 		if e == nil || e.Deleted {
@@ -456,6 +477,9 @@ func (s *Store) refresh(p string, h *hashed) error {
 		}
 		if err := s.present(); err != nil {
 			return err
+		}
+		if s.skip.folder(p) {
+			return s.drop(p) // not a deletion: see there
 		}
 		return s.commit(entry{Record: Record{
 			Path: p, Deleted: true, Version: s.bump(e.Version), By: s.self,
@@ -504,7 +528,11 @@ func missing(err error) bool {
 // if the index is lost and starts again.
 func (s *Store) bump(v Version) Version {
 	out := join(Version{}, v)
-	out[s.self] = max(out[s.self]+1, uint64(max(s.now().UnixMilli(), 1)))
+	id := s.self
+	if s.counter != (identity.ID{}) {
+		id = s.counter
+	}
+	out[id] = max(out[id]+1, uint64(max(s.now().UnixMilli(), 1)))
 	return out
 }
 

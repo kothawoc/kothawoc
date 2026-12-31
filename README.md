@@ -200,6 +200,22 @@ Mail normally leaves from the device it was written on. To let it always leave f
 - Mail that cannot be sent is tried again for 3 days. You are told if it is refused.
 - If the program is stopped at just the wrong moment, a message can be sent twice, but it is not lost.
 
+## Leaving files out
+
+Normally everything is on every device. A phone can leave out large folders or files, while a machine that is always on keeps them:
+
+    bin/personalsync skip                  # show the folders, their sizes, and what is left out here
+    bin/personalsync skip add Films        # do not keep this folder here
+    bin/personalsync skip remove Films     # fetch it again
+    bin/personalsync skip larger 100       # do not fetch files over 100 MB; "off" for no limit
+
+The same is in the settings of the application. It is each device's own choice.
+
+- A file that is here is only removed when another device that keeps it has said that it has this version or a newer one.
+- Nothing you do in a folder that is left out reaches other devices. If you take it back, new files in it are synced then.
+- The size limit is for files that are not here yet. Those made on this device are synced, whatever their size.
+- Mail, calendars and contacts cannot be left out. To have a device only store them, switch features off (see above).
+
 ## Protection
 
 Links between devices are always encrypted. This is about what is stored on each device.
