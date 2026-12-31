@@ -125,6 +125,11 @@ ApplicationWindow {
 
     Connections {
         target: core
+        function onSaid(text) { window.say(text) }
+    }
+
+    Connections {
+        target: core
         enabled: !hasTray
         function onNote(from, title, text) { say((from ? from + ": " : "") + title + (text ? "\n" + text : "")) }
     }

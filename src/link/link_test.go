@@ -406,3 +406,41 @@ func TestCloseLeavesNoLink(t *testing.T) {
 	}
 	waitFor(t, "new links to end", func() bool { return len(a.Links())+len(b.Links()) == 0 })
 }
+
+// Requests go on while links are replaced all the time.
+func TestOpenDuringReplacement(t *testing.T) {
+	a, b := pair(t)
+	if _, err := a.Connect(t.Context(), a.tcp, b.id); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "link", func() bool { return len(b.Links()) == 1 })
+	go func() {
+		for _, d := range []*device{a, b} {
+			go func() {
+				for range d.links {
+				}
+			}()
+		}
+	}()
+	stop, done := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			select {
+			case <-stop:
+				return
+			case <-time.After(3 * time.Millisecond):
+				a.Connect(t.Context(), a.tcp, b.id)
+			}
+		}
+	}()
+	for i := range 1000 {
+		ch, err := b.Open(a.id, "echo@v1", nil)
+		if err != nil {
+			t.Fatal(i, err)
+		}
+		ch.Close()
+	}
+	close(stop)
+	<-done
+}

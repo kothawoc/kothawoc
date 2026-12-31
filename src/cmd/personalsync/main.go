@@ -19,11 +19,13 @@ import (
 	"github.com/skip2/go-qrcode"
 
 	"personalsync/app"
+	"personalsync/clipboard"
 	"personalsync/dav"
 	"personalsync/ldap"
 	"personalsync/localtls"
 	"personalsync/mail/moxserver"
 	"personalsync/profile"
+	"personalsync/vault"
 )
 
 const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
@@ -37,6 +39,9 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   notify [-to DEVICE] TITLE [TEXT]
                          show a notification on one of your devices, or on all.
                          Those that are away show it if they connect within 3 days (*)
+  send DEVICE FILE...    give files to a device, which puts them with its downloads (*)
+  clipboard DEVICE on|off
+                         share the clipboard with a device; needed on both (*)
   mute DEVICE            do not show those of a device here (*); see unmute
   tunnel                 list tunnels, and what other devices may reach (*)
   tunnel allow ADDRESS DEVICE|all
@@ -158,7 +163,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -257,6 +262,10 @@ password     %s
 		return daemon(p, args)
 	case "calendars", "contacts":
 		return collections(p, cmd, args)
+	case "send":
+		return sendFiles(p, args)
+	case "clipboard":
+		return shareClipboard(p, args)
 	case "deleted":
 		return deleted(p)
 	case "restore":
@@ -302,6 +311,10 @@ func daemon(p *profile.Profile, args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	o.Notify = desktopNotes()
+	o.Inbox = app.Downloads()
+	if vault.HasSession() {
+		o.SetClipboard, o.WatchClipboard, o.GetClipboard = clipboard.Set, clipboard.Watch, clipboard.Get
+	}
 	o.Log = slog.New(slog.NewTextHandler(os.Stderr, nil))
 	slog.SetDefault(o.Log) // the LDAP library uses the standard log
 	a, err := app.Start(p, o)

@@ -173,8 +173,8 @@ func (a *App) SendNote(id, title, text string) ([]Sent, error) {
 
 func (a *App) sendNote(to identity.ID, note []byte) error {
 	ch, err := a.node.Open(to, notifyService, note)
-	if errors.Is(err, link.ErrNotLinked) {
-		return errAway
+	if err != nil && !errors.Is(err, link.ErrRefused) {
+		return errAway // or it has just gone
 	}
 	if err != nil {
 		return err

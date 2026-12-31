@@ -48,6 +48,7 @@ type Device struct {
 	Fingerprint string   `json:"fingerprint"`
 	Via         []string `json:"via"` // how it is linked now, if it is
 	Muted       bool     `json:"muted"`
+	Clipboard   bool     `json:"clipboard"` // shared with it
 }
 
 // State is what the main window shows.
@@ -65,6 +66,7 @@ type State struct {
 	Services    []Service       `json:"services"`
 	Tunnels     []Tunnel        `json:"tunnels"`
 	Allowed     []Allowed       `json:"allowed"`
+	Transfers   []Transfer      `json:"transfers"`
 	Features    map[string]bool `json:"features"` // whether each is on
 	Protection  Protection      `json:"protection"`
 	Skip        Skipped         `json:"skip"`
@@ -96,6 +98,11 @@ func (a *App) State() (State, error) {
 	defer a.mu.Unlock()
 	for i := range s.Devices {
 		s.Devices[i].Muted = slices.Contains(a.rules.Muted, s.Devices[i].ID)
+		s.Devices[i].Clipboard = slices.Contains(a.rules.Clipboard, s.Devices[i].ID)
+	}
+	s.Transfers = []Transfer{}
+	for _, m := range a.moving {
+		s.Transfers = append(s.Transfers, m.t)
 	}
 	s.Tunnels, s.Allowed = a.tunnels()
 	s.Tor, s.Pair, s.Services = a.tor, a.pair.PairState, slices.Clone(a.services)
@@ -121,6 +128,8 @@ type Request struct {
 	Text    string `json:"text"`
 	Listen  string `json:"listen"`
 	Target  string `json:"target"`
+
+	Files []string `json:"files"` // for "file.send", with whole paths
 
 	// For "collections" and "collection.add": "calendars" or "contacts".
 	Kind  string `json:"kind"`
@@ -205,6 +214,15 @@ func (a *App) Call(r Request) (any, error) {
 		return a.SendNote(r.ID, r.Title, r.Text)
 	case "mute":
 		return nil, a.mute(r.ID, r.Yes)
+	case "file.send":
+		return nil, a.sendPaths(r.ID, r.Files)
+	case "clipboard.share":
+		return nil, a.shareClip(r.ID, r.Yes)
+	case "clipboard.send":
+		return nil, a.SendClip(r.ID, r.Text)
+	case "clipboard.changed":
+		a.ClipChanged(r.Text)
+		return nil, nil
 	case "tunnel.add":
 		return nil, a.addTunnel(r.Listen, r.ID, r.Target)
 	case "tunnel.remove":

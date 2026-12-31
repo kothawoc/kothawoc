@@ -69,6 +69,8 @@ type settings struct {
 	TLS      bool     `json:"tls"`
 	// Key protects the profile, where Go cannot use the system's key store.
 	Key []byte `json:"key"`
+	// Inbox is where files from other devices go, if not to the downloads.
+	Inbox string `json:"inbox"`
 }
 
 // sg_start starts the core. It returns NULL, or what went wrong, to be freed
@@ -253,6 +255,10 @@ func start(s settings, code string) error {
 	}
 	o.Notify = showNote
 	o.Phone = phoneData()
+	if o.Inbox = s.Inbox; o.Inbox == "" {
+		o.Inbox = app.Downloads()
+	}
+	desk(&o)
 	o.Show = func() { deliver([]byte(`{"event":"show"}`)) }
 	a, err := app.Start(p, o)
 	if err != nil {

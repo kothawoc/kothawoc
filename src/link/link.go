@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"slices"
 	"sync"
 	"time"
 
@@ -136,18 +137,37 @@ func (n *Node) Links() []*Link {
 	return out
 }
 
+// replaceTime is how long Open waits for a link that replaces one that has just
+// ended. That happens when both devices dial at once.
+const replaceTime = 3 * time.Second
+
 // Open asks a device for a service over the best link to it. Tor is the
 // slowest, so it is used only when nothing else works.
 func (n *Node) Open(peer identity.ID, service string, extra []byte) (Channel, error) {
 	err := ErrNotLinked
-	for _, l := range n.byPreference(peer) {
-		var ch Channel
-		ch, err = l.Open(service, extra)
-		if err == nil || errors.Is(err, ErrRefused) {
-			return ch, err
+	var ended []*Link
+	for until := time.Now().Add(replaceTime); ; time.Sleep(50 * time.Millisecond) {
+		for _, l := range n.byPreference(peer) {
+			if slices.Contains(ended, l) {
+				continue
+			}
+			var ch Channel
+			ch, err = l.Open(service, extra)
+			if err == nil || errors.Is(err, ErrRefused) {
+				return ch, err
+			}
+			ended = append(ended, l)
+		}
+		if len(ended) == 0 || time.Now().After(until) || n.isClosed() {
+			return nil, err
 		}
 	}
-	return nil, err
+}
+
+func (n *Node) isClosed() bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.closed
 }
 
 // Best returns the link Open would try first, or nil.

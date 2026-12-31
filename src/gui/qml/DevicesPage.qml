@@ -71,8 +71,17 @@ ScrollView {
             Card {
                 id: card
                 required property var modelData
+                readonly property bool linked: modelData.via.length > 0
                 Layout.leftMargin: 12
                 Layout.rightMargin: 12
+                DropArea {
+                    parent: card
+                    anchors.fill: parent
+                    enabled: core.desktop && card.linked
+                    onEntered: drag => drag.accepted = drag.hasUrls
+                    onDropped: drop => { drop.acceptProposedAction(); core.sendFiles(card.modelData.id, drop.urls) }
+                    Rectangle { anchors.fill: parent; visible: parent.containsDrag; color: "transparent"; border.width: 2; border.color: "#2e9e6b" }
+                }
                 RowLayout {
                     Layout.fillWidth: true
                     Rectangle {
@@ -91,6 +100,28 @@ ScrollView {
                         onClicked: { about.device = card.modelData; note.clear(); about.open() }
                     }
                 }
+                RowLayout {
+                    visible: card.linked
+                    Button { text: qsTr("Send files"); Accessible.name: qsTr("Send files to %1").arg(card.modelData.name); onClicked: core.pickFiles(card.modelData.id) }
+                    Button {
+                        visible: !!card.modelData.clipboard
+                        text: qsTr("Send clipboard")
+                        Accessible.name: qsTr("Send the clipboard to %1").arg(card.modelData.name)
+                        onClicked: window.ask("clipboard.send", { id: card.modelData.id, text: core.pasted() }, () => window.say(qsTr("Sent")))
+                    }
+                }
+            }
+        }
+
+        Repeater {
+            model: page.s.transfers
+            Card {
+                id: file
+                required property var modelData
+                Layout.leftMargin: 12
+                Layout.rightMargin: 12
+                Note { Layout.fillWidth: true; textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere; text: (file.modelData.out ? qsTr("Sending %1 to %2") : qsTr("Receiving %1 from %2")).arg(file.modelData.name).arg(file.modelData.device) }
+                ProgressBar { Layout.fillWidth: true; from: 0; to: Math.max(1, file.modelData.size); value: file.modelData.done }
             }
         }
 
@@ -135,6 +166,18 @@ ScrollView {
                 text: qsTr("Show its notifications here")
                 checked: about.device.muted !== true
                 onToggled: window.ask("mute", { id: about.device.id, yes: !checked })
+            }
+            CheckBox {
+                Layout.fillWidth: true
+                text: qsTr("Share the clipboard with it")
+                checked: about.device.clipboard === true
+                onToggled: window.ask("clipboard.share", { id: about.device.id, yes: checked })
+            }
+            Note {
+                Layout.fillWidth: true
+                minor: true
+                text: core.desktop ? qsTr("Switch this on at both devices. Text that you copy here then goes there at once, and the other way round. A phone sends its clipboard only with a button.")
+                                   : qsTr("Switch this on at both devices. Text that you copy there then comes here at once. Android does not let this app see what you copy on the phone, so use \"Send clipboard\" for that.")
             }
             Note {
                 Layout.fillWidth: true

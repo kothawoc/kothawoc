@@ -62,7 +62,7 @@ This needs Android SDK 35 with its build tools, NDK 26.1, Qt 6.8 for both Androi
 `aarch64-linux-android`. It is signed with a test key unless `ANDROID_KEYSTORE` names yours. Android only updates an app
 that has the same signature, and removing the app removes its key and files, so choose a key before using it for real.
 
-Settings has "Show in the phone's own calendar and contacts". With it, any calendar or contacts app on the phone shows and edits them, in an account
+The Calendars page has "Show them in the phone's apps". With it, any calendar or contacts app on the phone shows and edits them, in an account
 named PersonalSync. Todos and notes are not included, as Android has no place for them.
 
 It goes on syncing when the window is swiped away, and after the phone restarts. Its notification has a Stop button. Settings can ask Android to let it
@@ -118,6 +118,17 @@ A tunnel makes a program or server that one device can reach available on anothe
 `printer.lan:631` instead of a port allows an address in that device's network. `tunnel` lists everything, and `tunnel deny` takes it
 back, also for connections that are open. All programs and users on the device with the tunnel can use it. The rules are not
 synced, so that a device cannot give itself access to another.
+
+## Files and the clipboard
+
+"Send files" on a device's card gives it files, which land with its downloads and are not part of the synced folder. On a computer you can also
+drop them on the card. On Android, choose PersonalSync under "Share" in any app. Without a window:
+
+    bin/personalsync send phone photo.jpg notes.pdf
+
+The clipboard is shared only with devices you choose, and only if it is switched on at both (the menu on the card, or `clipboard DEVICE on`). Text you
+copy on a computer then goes there at once. Android does not let apps see what you copy, so the phone has "Send clipboard" instead; text from other
+devices arrives by itself. On Wayland this needs KDE's clipboard manager. What password managers mark as secret is not sent.
 
 ## Switching things off
 

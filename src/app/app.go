@@ -58,6 +58,16 @@ type Options struct {
 	// Notify, if set, shows a notification. Without it, those of other devices
 	// are refused.
 	Notify func(Note) error
+	// Inbox is the folder for files that other devices send. Without it, they are
+	// refused. Received, if set, is told about each one, and may move it.
+	Inbox    string
+	Received func(path string) error
+	// SetClipboard, if set, puts text on this device's clipboard.
+	SetClipboard func(text string) error
+	// WatchClipboard, if set, calls changed when something was copied, until ctx
+	// ends, and GetClipboard reads it. That is only done if it is shared.
+	WatchClipboard func(ctx context.Context, changed func())
+	GetClipboard   func() (string, error)
 	// Free tells how much space there is, instead of the system, for tests.
 	Free func() (int64, error)
 	// Show, if set, brings the window to the front.
@@ -112,6 +122,9 @@ type App struct {
 	inPhone  *phone.Sync            // nil if that is off
 	problem  string                 // of inPhone
 	space    Space
+	moving   []*moving // files on their way
+	lastMove int
+	clip     [32]byte      // hash of the last text on the clipboard
 	look     chan struct{} // for inPhone to look for changes
 }
 
@@ -153,6 +166,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.node.Services[leftService] = a.sendLeft
 	a.node.Services[deletedService], a.node.Services[restoreService] = a.sendDeleted, a.receiveRestore
 	a.node.Services[notifyService] = a.receiveNote
+	a.node.Services[fileService], a.node.Services[clipService] = a.receiveFile, a.receiveClip
 	a.node.Services[tunnel.Name] = tunnel.Handler(a.ctx, a.mayReach, a.log)
 	a.node.Services[lan.Name] = func(l *link.Link, ch link.Channel, b []byte) {
 		if a.on("lan") {
@@ -224,6 +238,9 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.wg.Go(func() { a.group.Run(a.ctx) })
 	a.wg.Go(a.watchFiles)
 	a.wg.Go(a.watchSpace)
+	if o.WatchClipboard != nil {
+		a.wg.Go(func() { o.WatchClipboard(a.ctx, a.readClip) })
+	}
 	a.serveControl()
 	if err := a.startFeatures(); err != nil {
 		return nil, err

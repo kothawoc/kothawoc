@@ -6,4 +6,10 @@
     <string name="running">Syncing with your devices</string>
     <string name="stop">Stop</string>
     <string name="files">Synced files</string>
+    <string name="share_file">Send to</string>
+    <string name="share_text">Put on the clipboard of</string>
+    <string name="share_none">None of your devices is connected.</string>
+    <string name="share_sending">Sending…</string>
+    <string name="share_done">Sent</string>
+    <string name="share_unreadable">A file could not be opened</string>
 </resources>

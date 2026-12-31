@@ -5,6 +5,7 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
+#include <QMimeData>
 #include <QGuiApplication>
 #include <QJSEngine>
 #include <QJsonDocument>
@@ -13,11 +14,15 @@
 #include <QUrl>
 #include <QtQml>
 
+#include <algorithm>
+
 #include "libpersonalsync.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
 #include <QJniObject>
+#else
+#include <QFileDialog>
 #endif
 
 static QByteArray encode(const QVariantMap &m) {
@@ -50,7 +55,36 @@ bool Core::start(const QVariantMap &options) {
     }
     m_started = true;
     refresh();
+    watchClipboard();
     return true;
+}
+
+// For window systems that let a program in the background see it. The core uses
+// the desktop's clipboard manager otherwise.
+void Core::watchClipboard() {
+#ifndef Q_OS_ANDROID
+    connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, [this] {
+        const auto devices = m_state["devices"].toList();
+        const bool shared = std::any_of(devices.begin(), devices.end(), [](const QVariant &d) { return d.toMap()["clipboard"].toBool(); });
+        const QMimeData *data = shared ? QGuiApplication::clipboard()->mimeData() : nullptr;
+        // Password managers set this.
+        if (!data || !data->hasText() || data->data("x-kde-passwordManagerHint") == "secret")
+            return;
+        call("clipboard.changed", {{"text", data->text()}});
+    });
+#endif
+}
+
+void Core::sendFiles(const QString &device, const QList<QUrl> &files) {
+    QStringList paths;
+    for (const QUrl &u : files)
+        if (u.isLocalFile())
+            paths << u.toLocalFile();
+    if (paths.isEmpty())
+        return;
+    const int id = m_next;
+    call("file.send", {{"id", device}, {"files", paths}});
+    m_sending.insert(id);
 }
 
 void Core::setProblem(const QString &error) {
@@ -93,6 +127,10 @@ void Core::handle(const QByteArray &json) {
         emit note(o["from"].toString(), o["title"].toString(), o["text"].toString());
         return;
     }
+    if (event == "clipboard") {
+        QGuiApplication::clipboard()->setText(o["text"].toString());
+        return;
+    }
     if (event == "busy") {
         setBusy(true);
         return;
@@ -123,6 +161,11 @@ void Core::handle(const QByteArray &json) {
         }
         if (m_again)
             refresh();
+        return;
+    }
+    if (m_sending.remove(id)) {
+        m_waiting.remove(id);
+        emit said(error.isEmpty() ? tr("Sent") : error);
         return;
     }
     QJSValue done = m_waiting.take(id);
@@ -171,7 +214,18 @@ void Core::askToStayAwake() {
 void Core::askForPhone() {
     QJniObject::callStaticMethod<void>(activity, "askForPhone", QNativeInterface::QAndroidApplication::context());
 }
+void Core::pickFiles(const QString &device) {
+    QJniObject::callStaticMethod<void>(activity, "pickFiles", "(Landroid/content/Context;Ljava/lang/String;)V",
+        QNativeInterface::QAndroidApplication::context().object(), QJniObject::fromString(device).object<jstring>());
+}
 #else
+void Core::pickFiles(const QString &device) {
+    auto *d = new QFileDialog(nullptr, tr("Send files"));
+    d->setAttribute(Qt::WA_DeleteOnClose);
+    d->setFileMode(QFileDialog::ExistingFiles);
+    connect(d, &QFileDialog::urlsSelected, this, [this, device](const QList<QUrl> &files) { sendFiles(device, files); });
+    d->open();
+}
 void Core::openFolder(const QString &path) { QDesktopServices::openUrl(QUrl::fromLocalFile(path)); }
 void Core::openFiles(const QString &address) {
     // Each desktop has its own name for it.

@@ -5,6 +5,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
@@ -14,9 +18,14 @@ import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.Process;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -27,7 +36,12 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -75,6 +89,7 @@ public class SyncService extends Service {
                     .put("runtime", new File(c.getCacheDir(), "run").getPath())
                     .put("name", name == null || name.isEmpty() ? Build.MODEL : name)
                     .put("networks", new JSONArray())
+                    .put("inbox", new File(c.getNoBackupFilesDir(), "inbox").getPath())
                     .put("key", DeviceKey.get(new File(data, "key.wrapped")))
                     .toString();
         } catch (JSONException | ErrnoException e) {
@@ -115,6 +130,53 @@ public class SyncService extends Service {
             b.setSubText(n.optString("from"));
         // One with an id replaces the last with the same.
         m.notify(id, id.isEmpty() ? ++notes : 2, b.build());
+    }
+
+    /** Called by the core. Android lets programs in the background set the clipboard, but not read it. */
+    private static void setClipboard(byte[] text) {
+        String s = new String(text, StandardCharsets.UTF_8);
+        new Handler(Looper.getMainLooper()).post(() ->
+                context.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("", s)));
+    }
+
+    /** Called by the core, with the path of a file that came from another device. */
+    private static void saveDownload(byte[] path) throws IOException {
+        File f = new File(new String(path, StandardCharsets.UTF_8));
+        if (Build.VERSION.SDK_INT < 29) { // needs no permission here
+            Files.move(f.toPath(), new File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), f.getName()).toPath(),
+                    StandardCopyOption.REPLACE_EXISTING);
+            return;
+        }
+        try {
+            addDownload(f, f.getName());
+        } catch (IOException | RuntimeException e) {
+            // Its list can still have a file of that name that is long gone.
+            String n = f.getName();
+            int dot = n.lastIndexOf('.') > 0 ? n.lastIndexOf('.') : n.length();
+            addDownload(f, n.substring(0, dot) + " " + System.currentTimeMillis() / 1000 + n.substring(dot));
+        }
+        f.delete();
+    }
+
+    private static void addDownload(File f, String name) throws IOException {
+        ContentResolver r = context.getContentResolver();
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+        String type = URLConnection.guessContentTypeFromName(f.getName());
+        v.put(MediaStore.Downloads.MIME_TYPE, type == null ? "application/octet-stream" : type);
+        v.put(MediaStore.Downloads.IS_PENDING, 1);
+        Uri u = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+        if (u == null)
+            throw new IOException("no downloads");
+        try (OutputStream out = r.openOutputStream(u)) {
+            Files.copy(f.toPath(), out);
+            v.clear();
+            v.put(MediaStore.Downloads.IS_PENDING, 0);
+            r.update(u, v, null, null);
+        } catch (IOException | RuntimeException e) {
+            r.delete(u, null, null);
+            throw e;
+        }
     }
 
     /** Tells the core the addresses on local networks. Go cannot find them on Android. */

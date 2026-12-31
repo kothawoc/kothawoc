@@ -15,10 +15,12 @@ import (
 
 type dev struct {
 	*App
-	t     *testing.T
-	notes chan Note
-	imap  string // address, "" for none
-	free  func() (int64, error)
+	t        *testing.T
+	notes    chan Note
+	imap     string // address, "" for none
+	free     func() (int64, error)
+	received string      // folder for received files
+	clips    chan string // nil if it has no clipboard
 }
 
 func newDev(t *testing.T, name string) *dev {
@@ -26,7 +28,7 @@ func newDev(t *testing.T, name string) *dev {
 	p, err := profile.Open(t.TempDir())
 	ok(t, err)
 	ok(t, p.SetName(name))
-	d := &dev{t: t, notes: make(chan Note, 20)}
+	d := &dev{t: t, notes: make(chan Note, 20), received: t.TempDir(), clips: make(chan string, 20)}
 	d.start(p)
 	t.Cleanup(func() { d.Stop() })
 	return d
@@ -34,7 +36,12 @@ func newDev(t *testing.T, name string) *dev {
 
 func (d *dev) start(p *profile.Profile) {
 	d.t.Helper()
+	var set func(string) error
+	if d.clips != nil {
+		set = func(s string) error { d.clips <- s; return nil }
+	}
 	a, err := Start(p, Options{
+		Inbox: d.received, SetClipboard: set,
 		IMAP: d.imap, Free: d.free, LAN: true, Listen: "127.0.0.1:0", // for relink
 		Notify: func(n Note) error { d.notes <- n; return nil }, Log: slog.New(slog.NewTextHandler(d.t.Output(), nil)).With("on", p.Name()),
 		Networks: func() []netip.Prefix { return []netip.Prefix{netip.MustParsePrefix("127.0.0.1/8")} },

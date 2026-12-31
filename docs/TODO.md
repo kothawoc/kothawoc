@@ -71,3 +71,18 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 - Notes have not been tried in a real program, and nothing between two separate machines.
 - Collect the licences of the Rust libraries before a release.
 - Offer our fixes to go-vcard and glauth/ldap.
+
+## Device features (as KDE Connect, and more)
+
+Done: notifications, sending files, clipboard. Each new one must be allowed per device, and be off at first if it could be abused.
+
+- Clipboard: Wayland desktops other than KDE (wlr or ext data-control; GNOME has nothing for it), pictures, and a button in Android's notification.
+- Phone as a remote: touchpad, keyboard, media keys (MPRIS), volume, slides. On Wayland input goes through the RemoteDesktop portal, which asks the
+  user, or uinput, which needs a udev rule. X11 has XTEST.
+- Mouse and keyboard of one computer on another: the same way in, and capturing at the edge of the screen with the InputCapture portal. Look at
+  Input Leap and lan-mouse first, and at their licences.
+- Calls: show who rings, mute the ringer, reject, answer, and dial. Android gives apps no sound of mobile calls; that needs Bluetooth hands-free,
+  which PipeWire can do.
+- Phone as a webcam over the local network: camera and hardware encoder on Android, and a PipeWire camera or v4l2loopback on Linux.
+- Sound from one device on another (PipeWire, Opus), and showing a screen (the ScreenCast portal, MediaProjection).
+- Also from KDE Connect: the phone's notifications on the computer, battery, find my phone, text messages, running commands.

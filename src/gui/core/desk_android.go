@@ -1,0 +1,78 @@
+package main
+
+/*
+#include <stdlib.h>
+int sg_set_clipboard(const char *text, int size);
+int sg_save_download(const char *path, int size);
+*/
+import "C"
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"unsafe"
+
+	"personalsync/app"
+)
+
+func desk(o *app.Options) {
+	o.SetClipboard = func(text string) error {
+		s := C.CString(text)
+		defer C.free(unsafe.Pointer(s))
+		if C.sg_set_clipboard(s, C.int(len(text))) == 0 {
+			return errors.New("Android refused")
+		}
+		return nil
+	}
+	// Only Java can put files with the downloads.
+	o.Received = func(path string) error {
+		s := C.CString(path)
+		defer C.free(unsafe.Pointer(s))
+		if C.sg_save_download(s, C.int(len(path))) == 0 {
+			return errors.New("Android refused")
+		}
+		return nil
+	}
+}
+
+func theApp() *app.App {
+	<-tried
+	mu.Lock()
+	defer mu.Unlock()
+	return running
+}
+
+// sg_request passes on a request and waits for the answer, to be freed.
+//
+//export sg_request
+func sg_request(request *C.char) *C.char {
+	b := []byte(C.GoString(request))
+	a := theApp()
+	if a == nil {
+		out, _ := json.Marshal(map[string]string{"error": "PersonalSync is not running, or is locked"})
+		return C.CString(string(out))
+	}
+	return C.CString(string(a.CallJSON(b)))
+}
+
+// sg_send_fd sends an open file, and closes it. It returns NULL, or what went
+// wrong, to be freed.
+//
+//export sg_send_fd
+func sg_send_fd(fd C.int, name, id *C.char) *C.char {
+	f := os.NewFile(uintptr(fd), "shared")
+	defer f.Close()
+	i, err := f.Stat()
+	if err == nil {
+		if a := theApp(); a == nil {
+			err = errors.New("PersonalSync is not running, or is locked")
+		} else {
+			err = a.SendFile(C.GoString(id), C.GoString(name), i.Size(), f)
+		}
+	}
+	if err != nil {
+		return C.CString(err.Error())
+	}
+	return nil
+}

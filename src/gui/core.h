@@ -3,6 +3,7 @@
 
 #include <QJSValue>
 #include <QObject>
+#include <QUrl>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
@@ -52,6 +53,9 @@ public:
     Q_INVOKABLE void askToStayAwake();
     // Asks Android for its calendar and contacts, if that is needed.
     Q_INVOKABLE void askForPhone();
+    // Lets the user choose files for a device.
+    Q_INVOKABLE void pickFiles(const QString &device);
+    Q_INVOKABLE void sendFiles(const QString &device, const QList<QUrl> &files);
 
 signals:
     void stateChanged();
@@ -60,18 +64,21 @@ signals:
     void autostartChanged();
     void changed(); // something in the files or links
     void show();
+    void said(const QString &text); // for the user
     void note(const QString &from, const QString &title, const QString &text);
 
 private:
     static void receive(void *self, const char *json);
     void handle(const QByteArray &json);
     void refresh();
+    void watchClipboard();
     void setProblem(const QString &error);
     void setBusy(bool busy);
 
     QVariantMap m_state;
     QString m_problem;
     QHash<int, QJSValue> m_waiting;
+    QSet<int> m_sending; // files
     int m_next = 1;
     bool m_started = false, m_locked = false, m_busy = false;
     bool m_asked = false, m_again = false;

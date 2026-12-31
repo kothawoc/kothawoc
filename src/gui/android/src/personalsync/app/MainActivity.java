@@ -70,6 +70,12 @@ public class MainActivity extends QtActivity {
         open(c, new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + c.getPackageName())));
     }
 
+    public static void pickFiles(Context c, String device) {
+        MainActivity a = shown;
+        if (a != null)
+            ShareActivity.pick(a, device);
+    }
+
     /** Shows the synced folder in the system's file manager. */
     public static void openFiles(Context c) {
         open(c, new Intent(Intent.ACTION_VIEW)

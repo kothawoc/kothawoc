@@ -23,6 +23,8 @@ type rules struct {
 	Muted   []string  `json:"muted,omitempty"`
 	Allowed []Allowed `json:"allowed,omitempty"`
 	Tunnels []Tunnel  `json:"tunnels,omitempty"`
+	// Clipboard has the devices to share it with.
+	Clipboard []string `json:"clipboard,omitempty"`
 }
 
 // Allowed is an address that other devices may reach through this one.
@@ -50,7 +52,7 @@ func (a *App) change(f func(*rules) error) error {
 	a.mu.Lock()
 	defer a.changed()
 	defer a.mu.Unlock()
-	r := rules{Muted: slices.Clone(a.rules.Muted), Tunnels: slices.Clone(a.rules.Tunnels)}
+	r := rules{Muted: slices.Clone(a.rules.Muted), Tunnels: slices.Clone(a.rules.Tunnels), Clipboard: slices.Clone(a.rules.Clipboard)}
 	for _, x := range a.rules.Allowed {
 		r.Allowed = append(r.Allowed, Allowed{x.Target, slices.Clone(x.Devices)})
 	}
@@ -82,7 +84,7 @@ func (a *App) forgetRemoved() {
 	gone := func(id string) bool { return id != all && a.trusted(id) != nil }
 	a.mu.Lock()
 	r := a.rules
-	old := slices.ContainsFunc(r.Muted, gone) || slices.ContainsFunc(r.Tunnels, func(t Tunnel) bool { return gone(t.Device) }) ||
+	old := slices.ContainsFunc(r.Muted, gone) || slices.ContainsFunc(r.Clipboard, gone) || slices.ContainsFunc(r.Tunnels, func(t Tunnel) bool { return gone(t.Device) }) ||
 		slices.ContainsFunc(r.Allowed, func(x Allowed) bool { return slices.ContainsFunc(x.Devices, gone) })
 	a.mu.Unlock()
 	if !old {
@@ -92,6 +94,7 @@ func (a *App) forgetRemoved() {
 	err := a.change(func(r *rules) error {
 		closed = nil
 		r.Muted = slices.DeleteFunc(r.Muted, gone)
+		r.Clipboard = slices.DeleteFunc(r.Clipboard, gone)
 		for i := range r.Allowed {
 			r.Allowed[i].Devices = slices.DeleteFunc(r.Allowed[i].Devices, gone)
 		}
