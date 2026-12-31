@@ -287,6 +287,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.lan = &lan.Service{Node: a.node, Log: a.log, Networks: o.Networks}
 	a.node.Services[leftService] = a.sendLeft
 	a.node.Services[deletedService], a.node.Services[restoreService] = a.sendDeleted, a.receiveRestore
+	a.node.Services[versionService] = a.receiveVersions
 	a.node.Services[notifyService] = a.receiveNote
 	a.node.Services[controlService] = a.receiveControl
 	a.node.Services[callService] = a.receiveCall

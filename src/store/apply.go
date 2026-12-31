@@ -134,6 +134,7 @@ func (s *Store) apply(r Record, tmp string, holder *Session) (bool, error) {
 	e := entry{Record: result}
 	switch {
 	case place:
+		s.tryKeepVersion(r.Path)
 		if err := s.write(line{Next: &result}); err != nil {
 			return false, err
 		}

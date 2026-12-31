@@ -79,8 +79,10 @@ type Store struct {
 	keepFor func(path string) bool
 	trash   func(path string) bool
 	pruned  time.Time // when keptDir was last looked at
-	warned  map[string]bool
-	closed  bool
+	// versions has when the last version of each file was kept, by versionName.
+	versions map[string]time.Time
+	warned   map[string]bool
+	closed   bool
 
 	skip Skip
 	// counter counts this device's changes in place of self, if it is set. Once

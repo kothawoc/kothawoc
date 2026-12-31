@@ -381,12 +381,19 @@ On Android, "Show them in the phone's apps" on that page puts them in the phone'
 switch it on, and Android asks for permission. Entries can then be added and changed there. On a computer, use a program such as
 Thunderbird; Settings shows how to connect it.
 
-## Deleted files
+## Deleted and changed files
 
 When you delete a file, your other devices keep it for 30 days, if it fits in a quarter of their free space:
 
     bin/personalsync deleted               # list them, also those of connected devices
     bin/personalsync restore "a/file.txt"  # bring it back, on all devices
+
+When a changed file arrives, a device also keeps what was there before, in the same space and for as long: at most one version every ten minutes,
+20 of each file, none larger than 100 MB:
+
+    bin/personalsync versions                 # of all files
+    bin/personalsync versions "a/file.txt"    # of this one, with a number for each
+    bin/personalsync versions "a/file.txt" 2  # make it that again, on all devices
 
 The application has this in its settings. It includes events and contacts. Deleted mail is in the mail program's own trash folder.
 

@@ -20,6 +20,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 ## Files
 
 - The list of files is in memory: 60 to 100 MB for 100,000 files, checked in 0.7 s (on a desktop).
+- Earlier versions of a file are on the devices that received the change, not on the one where another program made it. With only one device there
+  are none, but for calendars and contacts.
 - Deletions are remembered for good. A deleted file can be brought back for 30 days, but not if no other device had it. Moving a large file counts as a
   deletion, and uses space for a while.
 - An interrupted transfer goes on where it was, but reads what it has first.

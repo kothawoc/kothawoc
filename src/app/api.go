@@ -210,19 +210,20 @@ func (a *App) State() (State, error) {
 // Request is a call from the user interface. Only the fields that belong to Do
 // are used.
 type Request struct {
-	Do      string `json:"do"`
-	Code    string `json:"code"`
-	Yes     bool   `json:"yes"`
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Account string `json:"account"`
-	Folder  string `json:"folder"`
-	Title   string `json:"title"`
-	Text    string `json:"text"`
-	Picture []byte `json:"picture"` // a PNG file, for the clipboard
-	Listen  string `json:"listen"`
-	Target  string `json:"target"`
-	Side    string `json:"side"`
+	Do      string     `json:"do"`
+	Code    string     `json:"code"`
+	Yes     bool       `json:"yes"`
+	ID      string     `json:"id"`
+	Name    string     `json:"name"`
+	Account string     `json:"account"`
+	Folder  string     `json:"folder"`
+	Title   string     `json:"title"`
+	Text    string     `json:"text"`
+	Picture []byte     `json:"picture"` // a PNG file, for the clipboard
+	Version OldVersion `json:"version"`
+	Listen  string     `json:"listen"`
+	Target  string     `json:"target"`
+	Side    string     `json:"side"`
 
 	// For calls.
 	Action string `json:"action"`
@@ -306,6 +307,10 @@ func (a *App) Call(r Request) (any, error) {
 		return a.Deleted(), nil
 	case "restore":
 		return nil, a.Restore(r.Name)
+	case "versions":
+		return a.Versions(), nil
+	case "version.restore":
+		return nil, a.RestoreVersion(r.Version)
 	case "collections":
 		return dav.Collections(a.files, r.Kind)
 	case "collection.add":

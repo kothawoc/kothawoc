@@ -152,6 +152,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   deleted                list files that were deleted in the last 30 days and can be
                          brought back, here or on a connected device (*)
   restore PATH...        bring them back, on all devices (*)
+  versions [PATH]        list earlier versions of changed files, or of one (*)
+  versions PATH NUMBER   make the file that version again, on all devices (*)
   protect                show how keys, passwords and files are protected
   protect on|off         encrypt the device key and passwords with a key in the
                          system's key store (GNOME Keyring, KWallet, ...). The
@@ -244,7 +246,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "people", "me", "friend", "talk", "group":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "versions", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "people", "me", "friend", "talk", "group":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -384,6 +386,8 @@ password     %s
 		return deleted(p)
 	case "restore":
 		return restore(p, args)
+	case "versions":
+		return versions(p, args)
 	case "skip":
 		return skip(p, args)
 	case "protect":

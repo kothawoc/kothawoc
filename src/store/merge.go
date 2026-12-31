@@ -294,6 +294,7 @@ func (s *Store) Write(p string, b []byte, allow func(*Record) error) (Record, er
 	if err != nil {
 		return Record{}, err
 	}
+	s.tryKeepVersion(p)
 	return r, s.replace(tmp, r)
 }
 

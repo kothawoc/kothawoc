@@ -49,26 +49,40 @@ func (s *Store) toTrash(p string) error {
 	return s.disk.SetTime(trashPath(p), s.now())
 }
 
-// pruneTrash removes what is too old or, the oldest first, too much.
+// pruneTrash removes deleted files and earlier versions: what is too old or, the oldest first, too much.
 func (s *Store) pruneTrash() {
-	list, _ := s.disk.ReadDir(trashDir)
-	var all []fs.FileInfo
-	for _, e := range list {
-		if i, err := e.Info(); err == nil {
-			all = append(all, i)
+	type old struct {
+		fs.FileInfo
+		dir string
+	}
+	var all []old
+	for _, dir := range []string{trashDir, versionDir} {
+		list, _ := s.disk.ReadDir(dir)
+		for _, e := range list {
+			if i, err := e.Info(); err == nil {
+				all = append(all, old{i, dir})
+			}
 		}
 	}
-	slices.SortFunc(all, func(a, b fs.FileInfo) int { return b.ModTime().Compare(a.ModTime()) })
+	slices.SortFunc(all, func(a, b old) int { return b.ModTime().Compare(a.ModTime()) })
 	room, total := s.trashRoom(), int64(0)
 	if room >= 0 { // what it uses now is not free, but could be
 		for _, i := range all {
 			room += i.Size() / trashPart
 		}
 	}
+	count := map[string]int{} // of the versions of each file
 	for _, i := range all {
-		total += i.Size()
-		if s.now().Sub(i.ModTime()) > trashFor || room >= 0 && total > room {
-			s.disk.Remove(path.Join(trashDir, i.Name()))
+		many := false
+		if of, _, ok := versionTime(i.Name()); ok && i.dir == versionDir {
+			count[of]++
+			many = count[of] > mostVersions
+		}
+		if !many {
+			total += i.Size()
+		}
+		if many || s.now().Sub(i.ModTime()) > trashFor || room >= 0 && total > room {
+			s.disk.Remove(path.Join(i.dir, i.Name()))
 		}
 	}
 }
