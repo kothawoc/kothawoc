@@ -137,3 +137,53 @@ func notifications(p *profile.Profile, args []string) error {
 	}
 	return app.Ask(p, r, nil)
 }
+
+// control shows what plays on a device, or controls the first player there.
+func control(p *profile.Profile, args []string) error {
+	usage := errors.New("usage: media DEVICE [on|off | play | next | previous | volume PERCENT]")
+	if len(args) == 0 {
+		return usage
+	}
+	id, err := deviceNamed(p, args[0])
+	if err != nil {
+		return err
+	}
+	r := app.Request{Do: "media.do", ID: id.Onion()}
+	if len(args) == 2 && (args[1] == "on" || args[1] == "off") {
+		r.Do, r.Yes = "media.allow", args[1] == "on"
+		return app.Ask(p, r, nil)
+	}
+	var s app.State
+	if err := app.Ask(p, app.Request{Do: "state"}, &s); err != nil {
+		return err
+	}
+	var l []app.Player
+	for _, d := range s.Devices {
+		if d.ID == r.ID {
+			l = d.Players
+		}
+	}
+	if len(args) == 1 {
+		for _, x := range l {
+			state := "paused"
+			if x.Playing {
+				state = "playing"
+			}
+			fmt.Printf("%s, %s: %s  %s\n", x.Name, state, x.Title, x.Artist)
+		}
+		return nil
+	}
+	if len(l) == 0 {
+		return errors.New("nothing plays there, or it is not shown here")
+	}
+	r.Key, r.Action = l[max(0, slices.IndexFunc(l, func(x app.Player) bool { return x.Playing }))].ID, args[1]
+	switch {
+	case r.Action == "volume" && len(args) == 3:
+		if r.Value, err = strconv.Atoi(strings.TrimSuffix(args[2], "%")); err != nil {
+			return usage
+		}
+	case len(args) != 2 || !slices.Contains([]string{"play", "next", "previous"}, r.Action):
+		return usage
+	}
+	return app.Ask(p, r, nil)
+}

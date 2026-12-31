@@ -33,6 +33,11 @@
 
     <!-- The device key is the device's identity, so a backup must never bring
          it to another phone. -->
+    <!-- Android hides other apps, but their names are shown with what they play. -->
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+    </queries>
+
     <application
         android:name="org.qtproject.qt.android.bindings.QtApplication"
         android:label="@string/app_name"

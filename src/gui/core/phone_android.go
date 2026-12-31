@@ -31,6 +31,7 @@ type phoneRequest struct {
 	Number    string     `json:"number"`
 	Key       string     `json:"key"` // for "mirror"
 	Text      string     `json:"text"`
+	Value     int        `json:"value"`
 	Ops       []phone.Op `json:"ops,omitempty"`
 	ID        string     `json:"id"`
 }

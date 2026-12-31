@@ -47,6 +47,7 @@ public class NoteListener extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         running = this;
+        Media.start(this);
         try {
             SyncService.start(this);
         } catch (RuntimeException e) { // not now, says Android; it comes with the next start
@@ -58,6 +59,7 @@ public class NoteListener extends NotificationListenerService {
     @Override
     public void onListenerDisconnected() {
         running = null;
+        Media.stop();
     }
 
     @Override

@@ -157,6 +157,18 @@ lasting ones such as music players. Nothing of them is stored.
     personalsync notifications phone
     personalsync notifications phone reply 1 On my way
 
+## Music and videos
+
+A device can show and control what plays on another: pause, next, previous, and
+volume. Allow that on the device that plays, under ⋮ and "Let it control what
+plays here". On Linux this works with all players that follow the MPRIS
+standard, browsers too, and on Android with those that Android itself can
+control.
+
+    personalsync media phone
+    personalsync media phone play
+    personalsync media phone volume 30
+
 ## Calls
 
 A computer can show who calls your phone, and answer, reject, mute, hang up or make a call. Switch it on at the phone: open the menu

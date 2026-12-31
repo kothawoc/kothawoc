@@ -57,6 +57,8 @@ type Device struct {
 	Notes       []AppNote `json:"notes"`      // these, the latest first
 	Battery     *Battery  `json:"battery,omitempty"`
 	CanRing     bool      `json:"canRing"`
+	MayMedia    bool      `json:"mayMedia"`        // it may control what plays here
+	Players     []Player  `json:"players"`         // what plays there
 	MayCall     bool      `json:"mayCall"`         // it may see and make calls with this phone
 	Phone       *Call     `json:"phone,omitempty"` // the calls of that phone, if this device may see them
 	Controls    bool      `json:"controls"`        // this device, now
@@ -82,7 +84,8 @@ type State struct {
 	Features    map[string]bool `json:"features"`  // whether each is on
 	CanShare    bool            `json:"canShare"`  // the mouse and keyboard
 	HasMirror   bool            `json:"hasMirror"` // this phone can show its notifications elsewhere
-	HasCalls    bool            `json:"hasCalls"`  // this is a phone
+	HasMedia    bool            `json:"hasMedia"`
+	HasCalls    bool            `json:"hasCalls"` // this is a phone
 	// ShareProblem tells why that does not work now.
 	ShareProblem string     `json:"shareProblem"`
 	Protection   Protection `json:"protection"`
@@ -113,6 +116,7 @@ func (a *App) State() (State, error) {
 	slices.SortFunc(s.Devices, func(a, b Device) int { return cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	s.HasMedia = a.o.Media != nil
 	s.HasCalls, s.HasMirror = a.o.Calls != nil, a.o.Mirror != nil
 	s.CanShare, s.ShareProblem = a.o.Capture != nil, a.shareProblem
 	for i := range s.Devices {
@@ -122,6 +126,7 @@ func (a *App) State() (State, error) {
 		for _, c := range a.controlled {
 			s.Devices[i].Controls = s.Devices[i].Controls || c.by == id && c.active
 		}
+		s.Devices[i].MayMedia, s.Devices[i].Players = slices.Contains(a.rules.Media, id), a.media[id]
 		s.Devices[i].MayMirror = slices.Contains(a.rules.Mirror, id)
 		s.Devices[i].Battery = a.statuses[id].Battery
 		s.Devices[i].CanRing = a.statuses[id].Ring
@@ -172,6 +177,10 @@ type Request struct {
 	Action string `json:"action"`
 	Number string `json:"number"`
 	Phase  string `json:"phase"`
+
+	// For media players: Key is one of them.
+	Players []Player `json:"players"`
+	Value   int      `json:"value"`
 
 	// For the notifications of apps on a phone.
 	Key   string    `json:"key"`
@@ -291,6 +300,13 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, nil
 	case "find":
 		return nil, a.Find(r.ID, !r.Yes)
+	case "media.allow":
+		return nil, a.allowMedia(r.ID, r.Yes)
+	case "media.now": // from Android
+		a.mediaNow(r.Players)
+		return nil, nil
+	case "media.do":
+		return nil, a.mediaDo(r.ID, r.Key, r.Action, r.Value)
 	case "mirror.allow":
 		return nil, a.allowMirror(r.ID, r.Yes)
 	case "mirror.now": // from Android

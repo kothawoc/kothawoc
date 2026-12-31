@@ -1,0 +1,158 @@
+// Package media controls the media players of a Linux desktop: all those that
+// follow the MPRIS standard, which music players, video players and browsers do.
+package media
+
+import (
+	"context"
+	"errors"
+	"math"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/godbus/dbus/v5"
+
+	"personalsync/app"
+	"personalsync/vault"
+)
+
+const (
+	prefix  = "org.mpris.MediaPlayer2."
+	path    = "/org/mpris/MediaPlayer2"
+	root    = "org.mpris.MediaPlayer2"
+	player  = root + ".Player"
+	proxies = prefix + "playerctld" // it only repeats another one
+	timeout = 2 * time.Second
+)
+
+// Possible tells whether there is a desktop.
+func Possible() bool { return vault.HasSession() }
+
+// Watch tells what players there are, and each time that something about them
+// changes.
+func Watch(ctx context.Context, changed func([]app.Player)) {
+	for ctx.Err() == nil {
+		watch(ctx, changed)
+		changed(nil)
+		select { // the desktop may come later
+		case <-ctx.Done():
+		case <-time.After(time.Minute):
+		}
+	}
+}
+
+func watch(ctx context.Context, changed func([]app.Player)) error {
+	c, err := dbus.ConnectSessionBus()
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	news := make(chan *dbus.Signal, 100)
+	c.Signal(news)
+	if err := c.AddMatchSignal(dbus.WithMatchObjectPath(path), dbus.WithMatchInterface("org.freedesktop.DBus.Properties")); err != nil {
+		return err
+	}
+	if err := c.AddMatchSignal(dbus.WithMatchInterface("org.freedesktop.DBus"), dbus.WithMatchMember("NameOwnerChanged"), dbus.WithMatchArg0Namespace(root)); err != nil {
+		return err
+	}
+	for {
+		l, err := list(ctx, c)
+		if err != nil {
+			return err
+		}
+		changed(l)
+		select {
+		case <-ctx.Done():
+			return nil
+		case _, ok := <-news:
+			if !ok {
+				return errors.New("the desktop has gone")
+			}
+		}
+		// Several changes often come at once.
+		time.Sleep(150 * time.Millisecond)
+		for len(news) > 0 {
+			<-news
+		}
+	}
+}
+
+func list(ctx context.Context, c *dbus.Conn) ([]app.Player, error) {
+	var names []string
+	if err := c.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.ListNames", 0).Store(&names); err != nil {
+		return nil, err
+	}
+	slices.Sort(names)
+	var l []app.Player
+	for _, n := range names {
+		if !strings.HasPrefix(n, prefix) || n == proxies {
+			continue
+		}
+		if p, ok := describe(ctx, c, n); ok {
+			l = append(l, p)
+		}
+	}
+	return l, nil
+}
+
+func describe(ctx context.Context, c *dbus.Conn, name string) (app.Player, bool) {
+	// One that hangs must not keep the others.
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	o := c.Object(name, path)
+	var m map[string]dbus.Variant
+	if o.CallWithContext(ctx, "org.freedesktop.DBus.Properties.GetAll", dbus.FlagNoAutoStart, player).Store(&m) != nil {
+		return app.Player{}, false
+	}
+	p := app.Player{ID: strings.TrimPrefix(name, prefix), Volume: -1}
+	var v dbus.Variant
+	if o.CallWithContext(ctx, "org.freedesktop.DBus.Properties.Get", dbus.FlagNoAutoStart, root, "Identity").Store(&v) == nil {
+		p.Name = text(v)
+	}
+	if p.Name == "" {
+		p.Name = p.ID
+	}
+	status := text(m["PlaybackStatus"])
+	p.Playing = status == "Playing"
+	p.CanNext, _ = m["CanGoNext"].Value().(bool)
+	p.CanPrevious, _ = m["CanGoPrevious"].Value().(bool)
+	if x, ok := m["Volume"].Value().(float64); ok && !math.IsNaN(x) {
+		p.Volume = int(math.Round(100 * min(1, max(0, x))))
+	}
+	about, _ := m["Metadata"].Value().(map[string]dbus.Variant)
+	p.Title, p.Album = text(about["xesam:title"]), text(about["xesam:album"])
+	artists, _ := about["xesam:artist"].Value().([]string)
+	p.Artist = strings.Join(artists, ", ")
+	return p, status != "Stopped" || p.Title != ""
+}
+
+func text(v dbus.Variant) string {
+	s, _ := v.Value().(string)
+	return s
+}
+
+// Do tells a player to do something.
+func Do(id, action string, value int) error {
+	c, err := dbus.ConnectSessionBus()
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	o := c.Object(prefix+id, path)
+	method := map[string]string{"play": "PlayPause", "next": "Next", "previous": "Previous"}[action]
+	switch {
+	case action == "volume":
+		err = o.CallWithContext(ctx, "org.freedesktop.DBus.Properties.Set", dbus.FlagNoAutoStart, player, "Volume", dbus.MakeVariant(float64(value)/100)).Err
+	case method != "":
+		err = o.CallWithContext(ctx, player+"."+method, dbus.FlagNoAutoStart).Err
+	default:
+		err = errors.New("not understood")
+	}
+	var e dbus.Error
+	if errors.As(err, &e) && (e.Name == "org.freedesktop.DBus.Error.ServiceUnknown" || e.Name == "org.freedesktop.DBus.Error.NameHasNoOwner") {
+		return errors.New("that player is gone")
+	}
+	return err
+}

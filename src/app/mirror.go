@@ -43,9 +43,8 @@ type mirrorMessage struct {
 
 // mirrorTo is what a device was told so far.
 type mirrorTo struct {
-	busy, again bool
-	begun       bool
-	sent        map[string]AppNote
+	begun bool
+	sent  map[string]AppNote
 }
 
 func cleanNote(n AppNote) AppNote {
@@ -96,8 +95,7 @@ func (a *App) mirrorNow(l []AppNote) {
 	}
 }
 
-// mirror brings a device up to date. Only one does so at a time, to keep the
-// order.
+// mirror brings a device up to date.
 func (a *App) mirror(to identity.ID, afresh bool) {
 	if a.o.Mirror == nil {
 		return
@@ -112,30 +110,14 @@ func (a *App) mirror(to identity.ID, afresh bool) {
 	if afresh {
 		t.begun = false
 	}
-	t.again = true
-	busy := t.busy
-	t.busy = true
 	a.mu.Unlock()
-	if busy {
-		return
-	}
-	a.wg.Go(func() {
-		for {
+	a.soon("mirror "+id, func() {
+		if err := a.mirrorOnce(to, t); err != nil {
 			a.mu.Lock()
-			if !t.again {
-				t.busy = false
-				a.mu.Unlock()
-				return
-			}
-			t.again = false
+			t.begun = false // with the next link
 			a.mu.Unlock()
-			if err := a.mirrorOnce(to, t); err != nil {
-				a.mu.Lock()
-				t.begun = false // with the next link
-				a.mu.Unlock()
-				if !errors.Is(err, errAway) {
-					a.log.Info("notifications not shown", "device", to.Fingerprint(), "err", err)
-				}
+			if !errors.Is(err, errAway) {
+				a.log.Info("notifications not shown", "device", to.Fingerprint(), "err", err)
 			}
 		}
 	})
@@ -271,6 +253,7 @@ func (a *App) gone(from identity.ID) {
 	a.mu.Lock()
 	l := a.mirrored[id]
 	delete(a.mirrored, id)
+	delete(a.media, id)
 	delete(a.statuses, id)
 	a.mu.Unlock()
 	if a.o.Notify != nil {

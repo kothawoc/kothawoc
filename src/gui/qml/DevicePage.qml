@@ -113,6 +113,21 @@ ScrollView {
         }
 
         Section {
+            visible: core.state.hasMedia === true
+            Note { font.bold: true; text: qsTr("Music and videos") }
+            Switch2 {
+                text: qsTr("Let it control what plays here")
+                on: page.device.mayMedia === true
+                onChanged: yes => {
+                    window.ask("media.allow", { id: page.deviceId, yes: yes })
+                    if (yes)
+                        core.askForNotes()
+                }
+            }
+            Note { Layout.fillWidth: true; minor: true; text: core.desktop ? qsTr("It shows what plays, and can pause it, skip and set the volume.") : qsTr("It shows what plays, and can pause it, skip and set the volume. Android allows this together with seeing notifications, in its settings.") }
+        }
+
+        Section {
             Note { font.bold: true; text: qsTr("Clipboard") }
             Switch2 {
                 text: qsTr("Share the clipboard with it")

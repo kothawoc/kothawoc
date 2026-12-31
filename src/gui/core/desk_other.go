@@ -9,6 +9,7 @@ import (
 
 	"personalsync/app"
 	"personalsync/clipboard"
+	"personalsync/media"
 	"personalsync/notes"
 	"personalsync/remote"
 )
@@ -17,6 +18,9 @@ import (
 // system's by way of Qt, which tells about changes with "clipboard.changed".
 func desk(o *app.Options) {
 	o.Battery = app.LinuxBattery
+	if media.Possible() {
+		o.WatchMedia, o.Media = media.Watch, media.Do
+	}
 	if remote.Possible() {
 		o.Remote, o.Capture = remote.Open, remote.OpenCapture
 	}

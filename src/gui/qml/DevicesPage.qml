@@ -116,6 +116,33 @@ ScrollView {
                         Button { visible: phone.now.phase === "active"; text: qsTr("Hang up"); onClicked: phone.tell("end") }
                     }
                 }
+                Repeater {
+                    // By name, so that a slider being moved stays.
+                    model: (card.modelData.players || []).map(p => p.id)
+                    ColumnLayout {
+                        id: player
+                        required property string modelData
+                        readonly property var now: (card.modelData.players || []).find(p => p.id === modelData) || ({})
+                        function tell(action, value) { window.ask("media.do", { id: card.modelData.id, key: modelData, action: action, value: value || 0 }) }
+                        Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: [player.now.title, player.now.artist].filter(x => x).join("  \u00b7  ") || player.now.name || "" }
+                        RowLayout {
+                            Button { visible: player.now.canPrevious === true; text: qsTr("Previous"); onClicked: player.tell("previous") }
+                            Button { text: player.now.playing ? qsTr("Pause") : qsTr("Play"); onClicked: player.tell("play") }
+                            Button { visible: player.now.canNext === true; text: qsTr("Next"); onClicked: player.tell("next") }
+                            Slider {
+                                id: volume
+                                Layout.fillWidth: true
+                                visible: player.now.volume >= 0
+                                from: 0; to: 100; stepSize: 1
+                                Accessible.name: qsTr("Volume of %1").arg(player.now.name || "")
+                                onMoved: hold.restart()
+                                Binding on value { when: !volume.pressed && !hold.running; value: player.now.volume || 0 }
+                                Timer { id: hold; interval: 200; onTriggered: player.tell("volume", Math.round(volume.value)) }
+                            }
+                        }
+                        Note { Layout.fillWidth: true; minor: true; visible: !!player.now.title; textFormat: Text.PlainText; text: player.now.name || "" }
+                    }
+                }
                 RowLayout {
                     visible: card.modelData.controls === true
                     Note { Layout.fillWidth: true; font.bold: true; text: qsTr("It controls this computer now.") }

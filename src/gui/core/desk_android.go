@@ -33,6 +33,10 @@ func desk(o *app.Options) {
 		_, err := androidData{}.call(r)
 		return err
 	}
+	o.Media = func(player, action string, value int) error {
+		_, err := androidData{}.call(phoneRequest{Do: "media", Action: action, Key: player, Value: value})
+		return err
+	}
 	o.Mirror = func(action, key, text string) error {
 		_, err := androidData{}.call(phoneRequest{Do: "mirror", Action: action, Key: key, Text: text})
 		return err

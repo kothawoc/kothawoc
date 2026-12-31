@@ -93,6 +93,9 @@ class PhoneData {
                 else
                     Finder.stop(c);
                 break;
+            case "media":
+                Media.act(r.getString("action"), r.getString("key"), r.optInt("value"));
+                break;
             case "mirror":
                 NoteListener.act(r.getString("action"), r.getString("key"), r.optString("text"));
                 break;

@@ -105,6 +105,7 @@ public class SyncService extends Service {
                 Log.e("personalsync", error);
             follow(c); // the user may unlock it later
             NoteListener.look();
+            Media.look();
         }, "start").start();
     }
 

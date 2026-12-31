@@ -24,6 +24,7 @@ import (
 	"personalsync/ldap"
 	"personalsync/localtls"
 	"personalsync/mail/moxserver"
+	"personalsync/media"
 	"personalsync/notes"
 	"personalsync/profile"
 	"personalsync/remote"
@@ -48,9 +49,12 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   beside DEVICE left|right|above|below|off
                          use the mouse and keyboard of this one there too, by going over that edge of the screen (*)
   call DEVICE NUMBER|answer|reject|mute|end
-  find DEVICE [stop]                    make it ring, to find it
-  notifications DEVICE [dismiss N | reply N TEXT]
                          make a call with a phone, or do that with the one it has now (*)
+  find DEVICE [stop]     make a phone ring, to find it (*)
+  notifications DEVICE [dismiss N | reply N TEXT]
+                         list those of the apps on a phone, or do that with one (*)
+  media DEVICE [on|off | play | next | previous | volume PERCENT]
+                         show or control what plays on a device; "on" lets it do so here (*)
   mute DEVICE            do not show those of a device here (*); see unmute
   tunnel                 list tunnels, and what other devices may reach (*)
   tunnel allow ADDRESS DEVICE|all
@@ -172,7 +176,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -275,6 +279,8 @@ password     %s
 		return sendFiles(p, args)
 	case "call":
 		return call(p, args)
+	case "media":
+		return control(p, args)
 	case "find":
 		return find(p, args)
 	case "notifications":
@@ -332,6 +338,9 @@ func daemon(p *profile.Profile, args []string) error {
 	o.Notify = notes.Show()
 	o.Inbox = app.Downloads()
 	o.Battery = app.LinuxBattery
+	if media.Possible() {
+		o.WatchMedia, o.Media = media.Watch, media.Do
+	}
 	if remote.Possible() {
 		o.Remote, o.Capture = remote.Open, remote.OpenCapture
 	}

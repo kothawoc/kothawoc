@@ -17,18 +17,20 @@ import (
 
 type dev struct {
 	*App
-	t        *testing.T
-	notes    chan Note
-	imap     string // address, "" for none
-	free     func() (int64, error)
-	received string        // folder for received files
-	hand     remote.Device // nil if it cannot be controlled
-	capture  func(context.Context) (remote.Capture, error)
-	mirrorer func(action, key, text string) error
-	battery  func() *Battery
-	ring     func(bool, string) error
-	calls    func(action, number string) error
-	clips    chan string // nil if it has no clipboard
+	t          *testing.T
+	notes      chan Note
+	imap       string // address, "" for none
+	free       func() (int64, error)
+	received   string        // folder for received files
+	hand       remote.Device // nil if it cannot be controlled
+	capture    func(context.Context) (remote.Capture, error)
+	media      func(string, string, int) error
+	watchMedia func(context.Context, func([]Player))
+	mirrorer   func(action, key, text string) error
+	battery    func() *Battery
+	ring       func(bool, string) error
+	calls      func(action, number string) error
+	clips      chan string // nil if it has no clipboard
 }
 
 func newDev(t *testing.T, name string) *dev {
@@ -56,7 +58,8 @@ func (d *dev) start(p *profile.Profile) {
 		Remote:  control,
 		Capture: d.capture,
 		Calls:   d.calls,
-		Mirror:  d.mirrorer, Battery: d.battery, Ring: d.ring,
+		Media:   d.media, WatchMedia: d.watchMedia,
+		Mirror: d.mirrorer, Battery: d.battery, Ring: d.ring,
 		Inbox: d.received, SetClipboard: set,
 		IMAP: d.imap, Free: d.free, LAN: true, Listen: "127.0.0.1:0", // for relink
 		Notify: func(n Note) error { d.notes <- n; return nil }, Log: slog.New(slog.NewTextHandler(d.t.Output(), nil)).With("on", p.Name()),
