@@ -3,6 +3,7 @@ package remote
 import (
 	"context"
 	"math"
+	"strings"
 	"sync"
 	"time"
 
@@ -29,6 +30,7 @@ type xCapture struct {
 	armed  bool // the pointer was not at the edge since it came back
 	lx, ly int16
 	held   map[xproto.Keycode]bool
+	layout Layout // may be missing
 }
 
 const (
@@ -155,6 +157,7 @@ func (p *xCapture) leave(side string, x, y int16) {
 		xproto.UngrabPointer(p.c, 0)
 		return
 	}
+	p.readLayout()
 	p.away, p.side = true, side
 	clear(p.held)
 	p.lx, p.ly = x, y
@@ -249,7 +252,7 @@ func (p *xCapture) event(e xgb.Event) (out Captured, ok bool) {
 		name := map[xproto.Button]string{1: "left", 2: "middle", 3: "right", 8: "back", 9: "forward"}[b]
 		return Captured{Event: Event{Button: name, Down: down, Up: !down}}, name != ""
 	}
-	key := func(k xproto.Keycode, down bool) (Captured, bool) {
+	key := func(k xproto.Keycode, state uint16, down bool) (Captured, bool) {
 		if down {
 			p.held[k] = true
 		} else {
@@ -259,7 +262,12 @@ func (p *xCapture) event(e xgb.Event) (out Captured, ok bool) {
 			p.back(.5)
 			return Captured{Back: true}, true
 		}
-		return Captured{Event: Event{Code: uint16(k) - 8, Down: down, Up: !down}}, k > 8
+		v := Event{Code: uint16(k) - 8, Down: down, Up: !down}
+		if p.layout != nil && k > 8 {
+			p.layout.Set(uint32(state&0xff), int(state>>13&3))
+			v.Text, v.Dead = p.layout.Key(v.Code, down)
+		}
+		return Captured{Event: v}, k > 8
 	}
 	switch e := e.(type) {
 	case xproto.MotionNotifyEvent:
@@ -278,9 +286,30 @@ func (p *xCapture) event(e xgb.Event) (out Captured, ok bool) {
 	case xproto.ButtonReleaseEvent:
 		return button(e.Detail, false)
 	case xproto.KeyPressEvent:
-		return key(e.Detail, true)
+		return key(e.Detail, e.State, true)
 	case xproto.KeyReleaseEvent:
-		return key(e.Detail, false)
+		return key(e.Detail, e.State, false)
 	}
 	return out, false
+}
+
+// readLayout asks for the keyboard layout, which can have changed. p.mu is held.
+func (p *xCapture) readLayout() {
+	if NewLayout == nil {
+		return
+	}
+	a, err := xproto.InternAtom(p.c, true, uint16(len("_XKB_RULES_NAMES")), "_XKB_RULES_NAMES").Reply()
+	if err != nil || a.Atom == 0 {
+		return
+	}
+	r, err := xproto.GetProperty(p.c, false, p.root, a.Atom, xproto.AtomString, 0, 1024).Reply()
+	if err != nil || len(r.Value) == 0 {
+		return
+	}
+	if l, err := NewLayout("", strings.Split(string(r.Value), "\x00")); err == nil {
+		if p.layout != nil {
+			p.layout.Close()
+		}
+		p.layout = l
+	}
 }

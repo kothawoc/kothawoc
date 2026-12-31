@@ -19,6 +19,7 @@ type portalCapture struct {
 	watching sync.Mutex // one change of the edges at a time
 
 	mu    sync.Mutex
+	ei    *eiClient
 	zones []zone
 	set   uint32 // its number
 	fresh bool   // zones are known, and have not changed
@@ -123,6 +124,9 @@ func capturePortal(ctx context.Context) (_ Capture, err error) {
 	if err != nil {
 		return nil, err
 	}
+	p.mu.Lock()
+	p.ei = e
+	p.mu.Unlock()
 	go func() {
 		if err := e.run(); err != nil {
 			slog.Debug("input capture", "err", err)
@@ -261,6 +265,9 @@ func (p *portalCapture) signal(s *dbus.Signal) {
 		var at struct{ X, Y float64 }
 		o["cursor_position"].Store(&at)
 		p.away, p.number, p.side = true, number, ""
+		if p.ei != nil {
+			p.ei.begin()
+		}
 		for _, b := range barriers(p.zones, p.sides) {
 			if b.id == id {
 				p.side = b.side

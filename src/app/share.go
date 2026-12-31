@@ -205,6 +205,21 @@ func (a *App) share() {
 		}
 		a.Input(v.id, remote.Event{Place: []float64{v.x / (v.w - 1), v.y / (v.h - 1)}})
 	}
+	// A key that is held repeats. Computers do that themselves.
+	var held remote.Event
+	again := time.NewTimer(time.Hour)
+	defer again.Stop()
+	repeats := func(e remote.Event) {
+		switch {
+		case e.Code == 0:
+		case e.Down && !remote.Modifier(e.Code) && !e.Dead && a.isTouch(v.id):
+			held = e
+			held.Again = true
+			again.Reset(500 * time.Millisecond)
+		case e.Down || e.Code == held.Code:
+			held = remote.Event{}
+		}
+	}
 	tick := time.NewTicker(500 * time.Millisecond)
 	tick.Stop()
 	idle := time.NewTicker(time.Minute)
@@ -298,6 +313,7 @@ func (a *App) share() {
 			switch {
 			case e.Side != "":
 				id := beside[e.Side]
+				held = remote.Event{}
 				v = &visit{id: id, side: e.Side, at: e.At, since: time.Now(), buttons: map[string]bool{}}
 				tick.Reset(500 * time.Millisecond)
 				a.mu.Lock()
@@ -327,8 +343,16 @@ func (a *App) share() {
 					home(at)
 				} else {
 					a.Input(v.id, e.Event)
+					repeats(e.Event)
 				}
 			}
+		case <-again.C:
+			if v == nil || v.c == nil || held.Code == 0 {
+				held = remote.Event{}
+				break
+			}
+			a.Input(v.id, held)
+			again.Reset(50 * time.Millisecond)
 		case <-tick.C:
 			switch {
 			case v == nil:
@@ -351,6 +375,12 @@ func (a *App) share() {
 			}
 		}
 	}
+}
+
+func (a *App) isTouch(id string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.statuses[id].Touch
 }
 
 // follow keeps account of where the pointer is on the other computer. It tells

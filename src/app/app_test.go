@@ -25,6 +25,7 @@ type dev struct {
 	free       func() (int64, error)
 	received   string        // folder for received files
 	hand       remote.Device // nil if it cannot be controlled
+	touch      bool
 	capture    func(context.Context) (remote.Capture, error)
 	record     sound.Recorder
 	play       sound.Player
@@ -64,6 +65,7 @@ func (d *dev) start(p *profile.Profile) {
 	}
 	a, err := Start(p, Options{
 		Remote:  control,
+		Touch:   d.touch,
 		Capture: d.capture,
 		Calls:   d.calls, Text: d.text,
 		Record: d.record, Play: d.play,

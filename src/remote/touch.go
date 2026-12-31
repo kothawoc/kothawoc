@@ -35,6 +35,7 @@ type touch struct {
 
 	mu    sync.Mutex
 	mods  int
+	altGr bool
 	alone bool // super was pressed, and nothing else since
 	done  chan struct{}
 	once  sync.Once
@@ -132,6 +133,9 @@ func (t *touch) press(x Touch) error {
 	t.mu.Lock()
 	t.alone = false
 	x.Do, x.Mods = "key", t.mods
+	if t.altGr && x.Code {
+		x.Mods |= modAlt // it may as well be the other Alt
+	}
 	t.mu.Unlock()
 	return t.send(x)
 }
@@ -177,8 +181,31 @@ func init() {
 	}
 }
 
+// Typed is Code when it is known what the key types.
+func (t *touch) Typed(code uint16, text string) error {
+	if text == "" {
+		t.mu.Lock()
+		t.alone = false
+		t.mu.Unlock()
+		return nil
+	}
+	t.mu.Lock()
+	shortcut := t.mods&(modCtrl|modAlt|modSuper) != 0
+	t.mu.Unlock()
+	if shortcut && text[0] > 0x7e { // with a Russian layout, Ctrl and C still is that
+		return t.Code(code, true)
+	}
+	return t.press(Touch{Text: text})
+}
+
 func (t *touch) Code(code uint16, down bool) error {
 	if m := codeMods[code]; m != 0 {
+		if code == 100 {
+			t.mu.Lock()
+			t.altGr = down
+			t.mu.Unlock()
+			return nil
+		}
 		return t.mod(m, down)
 	}
 	if !down {

@@ -12,6 +12,7 @@ import (
 	"personalsync/media"
 	"personalsync/notes"
 	"personalsync/remote"
+	_ "personalsync/remote/xkb"
 	"personalsync/screen"
 	"personalsync/screen/vp8"
 	"personalsync/sound"

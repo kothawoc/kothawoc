@@ -20,7 +20,7 @@ Needs Go, a C compiler and Rust. The first build compiles Tor and takes several 
 
 The graphical application also needs cmake and the Qt 6 development files. On Debian:
 
-    sudo apt install cmake qt6-base-dev qt6-declarative-dev qt6-multimedia-dev libzxing-dev libvpx-dev libpipewire-0.3-dev
+    sudo apt install cmake qt6-base-dev qt6-declarative-dev qt6-multimedia-dev libzxing-dev libvpx-dev libxkbcommon-dev libpipewire-0.3-dev
     make app
 
 The last two packages are for reading codes with a camera, and can be left out.
@@ -245,7 +245,7 @@ notifications. What plays on the computer pauses during a call, unless you switc
 Open the menu on the other computer's card and choose where its screen is (or `beside DEVICE right`). Push the pointer over
 that edge, and it goes there, together with the keyboard; push it back over the same edge to return. The other computer has to let this
 one control it, as above. Keys are passed on by their place, so the keyboard layout of the other computer counts: set the same
-one there. The pointer also comes back when the connection is lost, or with Super+Shift+Esc.
+one there. A phone gets what this keyboard types. The pointer also comes back when the connection is lost, or with Super+Shift+Esc.
 
 On Wayland this needs the InputCapture portal (KDE 6.1 or GNOME 45, or later), and KDE asks for permission each time the program starts.
 

@@ -39,6 +39,7 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [goldmark](https://github.com/yuin/goldmark) | MIT | 2019 Yusuke Inuzuka | Reading Markdown in posts and messages (`markdown`) | v1.7.12 |
 | [Pion WebRTC](https://github.com/pion/webrtc) and the other Pion libraries it uses | MIT | 2026 The Pion community | Direct paths between devices (`direct`) | v4.2.32 |
 | [libvpx](https://chromium.googlesource.com/webm/libvpx) | BSD-3-Clause, with a patent grant | 2010 The WebM Project authors | Compressing pictures of a screen (`screen/vp8`) | from the system; v1.17.0 for Android |
+| [libxkbcommon](https://xkbcommon.org) | MIT | 2008, 2009 Dan Nicholson; Ran Benita, Daniel Stone and others | What keys type on this keyboard (`remote/xkb`), in the desktop application | from the system |
 | [PipeWire](https://gitlab.freedesktop.org/pipewire/pipewire) | MIT (its ALSA plugins, not used here, LGPL-2.1+) | 2018 Wim Taymans and others | Pictures of the screen on Wayland (`screen/pipewire`), optional | from the system |
 | [always-online-stun](https://github.com/pradt2/always-online-stun) | MIT | 2021 pradt2 | The list of open STUN servers (`direct/stun.txt`) | 2026-12-31 |
 | [go-qrcode](https://github.com/skip2/go-qrcode) | MIT | 2014 Tom Harwood | Pairing codes (`app`, `cmd/personalsync`) | [da1b656868](https://github.com/skip2/go-qrcode/tree/da1b6568686e89143e94f980a98bc2dbd5537f13) |

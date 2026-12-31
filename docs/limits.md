@@ -35,8 +35,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 ## Device features
 
 - Controlling a phone: typing works in the field that has the cursor. Below Android 13 the whole text of a field is written again, passwords
-  cannot be typed, and this was not tried. When the pointer comes from the edge of a computer's screen, the keys are those of a keyboard of
-  the United States, and do not repeat; from the "Remote control" page they are those of the computer. One finger only, so no zooming.
+  cannot be typed, and this was not tried. When the pointer comes from the edge of a computer's screen, its layout counts, but on
+  KDE only the first one if there are several. One finger only, so no zooming.
 - KDE before 6.4 or so types only characters of the keyboard layout. Its wrong scroll direction is corrected in `remote/portal.go`.
 - On Wayland, the pointer is put in place by way of a corner of the screen when it has rested, as the portal does not tell where it is.
 - KDE's input capture portal (6.3.5) enables the edges when asked to disable them, so the pointer was lost at an edge that was switched off. We

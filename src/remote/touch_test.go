@@ -54,6 +54,17 @@ func TestTouch(t *testing.T) {
 		{Event{Code: 125, Down: true}, ""},
 		{Event{Code: 125, Up: true}, "key super 100000"},
 		{Event{Code: 240, Down: true}, ""},
+		{Event{Code: 58, Up: true}, ""},
+		{Event{Code: 58, Down: true}, ""},
+		{Event{Code: 100, Down: true}, ""},
+		{Event{Code: 5, Down: true, Text: "\u20ac"}, "key \u20ac 0"},
+		{Event{Code: 5, Down: true}, ""}, // repeats by itself
+		{Event{Code: 5, Down: true, Again: true, Text: "\u20ac"}, "key \u20ac 0"},
+		{Event{Code: 15, Down: true}, "key TAB 12 code"},
+		{Event{Code: 100, Up: true}, ""},
+		{Event{Code: 40, Down: true, Dead: true}, ""},
+		{Event{Code: 29, Down: true}, ""},
+		{Event{Code: 46, Down: true, Text: "\u0441"}, "key C 3000 code"},
 	} {
 		did = nil
 		if err := h.Do(c.e); err != nil {

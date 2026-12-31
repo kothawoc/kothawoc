@@ -156,3 +156,46 @@ func TestShareWithoutHands(t *testing.T) {
 	}
 	until(t, "off", func() bool { return e.watched() == "" && a.state().Devices[0].Side == "" && len(e.backs()) == 1 })
 }
+
+// phoneHand is told what is typed.
+type phoneHand struct{ *desk }
+
+func (p phoneHand) Typed(_ uint16, text string) error { return p.add("typed %s", text) }
+
+// Keys that are held repeat on a phone, which does not do that itself.
+func TestShareRepeats(t *testing.T) {
+	a, b := linked(t)
+	k, e := &desk{done: make(chan struct{})}, newEdges()
+	p, q := a.Profile, b.Profile
+	ok(t, a.Stop())
+	ok(t, b.Stop())
+	a.capture = func(context.Context) (remote.Capture, error) { return e, nil }
+	b.hand, b.touch = phoneHand{k}, true
+	a.start(p)
+	b.start(q)
+	ok(t, b.allowControl(a.id(), true))
+	ok(t, a.setBeside(b.id(), "left"))
+	relink(a, b)
+	until(t, "watched", func() bool { return e.watched() == "left" && a.state().Devices[0].Touch })
+	e.leave("left", .5)
+	until(t, "arrives", func() bool { return strings.HasPrefix(k.all(), "place") })
+	n := func() int { return strings.Count(k.all(), "typed £") }
+	e.do(remote.Event{Code: 42, Down: true})
+	e.do(remote.Event{Code: 4, Down: true, Text: "£"})
+	until(t, "typed", func() bool { return n() == 1 })
+	until(t, "repeats", func() bool { return n() > 4 })
+	e.do(remote.Event{Code: 4, Up: true})
+	until(t, "up", func() bool { return strings.HasSuffix(k.all(), "code 4 false") })
+	had := n()
+	time.Sleep(700 * time.Millisecond)
+	if n() != had || strings.Count(k.all(), "code 42") != 1 {
+		t.Error("goes on", k.all())
+	}
+	e.do(remote.Event{Code: 5, Down: true, Text: "4"})
+	e.do(remote.Event{Move: []float64{9000, 0}}) // home, with the key held
+	until(t, "back", func() bool { return len(e.backs()) == 1 })
+	time.Sleep(700 * time.Millisecond)
+	if s := k.all(); strings.Count(s, "typed 4") != 1 {
+		t.Error("goes on after it went home", s)
+	}
+}

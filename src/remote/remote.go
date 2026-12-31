@@ -33,6 +33,11 @@ type Event struct {
 	// Code is a key by its place on the keyboard, as the kernel counts them, so
 	// that the layout of this computer counts. It needs Down or Up.
 	Code uint16 `json:"code,omitempty"`
+	// Text is, with Code, what the key types where it was pressed, for devices that
+	// have no keyboard layout. Dead says that it types nothing by itself, such as an
+	// accent. Again says that it is held and repeats, for those that do not do so.
+	Dead  bool `json:"dead,omitempty"`
+	Again bool `json:"again,omitempty"`
 	// Place puts the pointer somewhere: 0, 0 is the upper left corner of the
 	// screen, 1, 1 the lower right.
 	Place []float64 `json:"place,omitempty"`
@@ -61,6 +66,32 @@ type Device interface {
 	Done() <-chan struct{}
 	Close() error
 }
+
+// typer is a Device without a keyboard layout. It is told what a key types, which
+// may be nothing.
+type typer interface {
+	Typed(code uint16, text string) error
+}
+
+// Layout is that of the keyboard of this computer.
+type Layout interface {
+	// Key tells what a key of the kernel's list types when it goes down. dead says
+	// that it waits for the next one, such as an accent.
+	Key(code uint16, down bool) (text string, dead bool)
+	// Set is for desktops that tell which modifiers are held, and which of several
+	// layouts counts. Otherwise Key counts them.
+	Set(mods uint32, group int)
+	// Reset forgets what is held.
+	Reset()
+	Close()
+}
+
+// NewLayout, if set, makes one from the text of a keymap, or else from its names
+// in the way of X11: rules, model, layout, variant and options. See package xkb.
+var NewLayout func(text string, names []string) (Layout, error)
+
+// Modifier says whether a key of the kernel's list only changes others.
+func Modifier(code uint16) bool { return codeMods[code] != 0 || code == 58 || code == 69 }
 
 type Button int
 
@@ -156,13 +187,20 @@ func (h *Hand) Do(e Event) error {
 		if e.Code > mostCode || e.Down == e.Up {
 			return errors.New("no such key")
 		}
-		if e.Down == h.keys[e.Code] {
+		typer, ok := h.Device.(typer)
+		if e.Down == h.keys[e.Code] && !(ok && e.Down && e.Again) {
 			return nil // it repeats by itself
 		}
 		if e.Down {
 			h.keys[e.Code] = true
 		} else {
 			delete(h.keys, e.Code)
+		}
+		if ok && e.Down && (e.Text != "" || e.Dead) {
+			if !utf8.ValidString(e.Text) || utf8.RuneCountInString(e.Text) > 10 {
+				return errors.New("not usable as text")
+			}
+			return typer.Typed(e.Code, e.Text)
 		}
 		return h.Code(e.Code, e.Down)
 	case e.Button != "":

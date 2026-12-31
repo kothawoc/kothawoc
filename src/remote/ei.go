@@ -8,6 +8,7 @@ import (
 	"math"
 	"net"
 	"os"
+	"strings"
 	"sync"
 	"syscall"
 )
@@ -24,6 +25,8 @@ type eiClient struct {
 	mu      sync.Mutex
 	objects map[uint64]string // the interface of each
 	caps    uint64            // of the seat
+	fds     []int             // that came, and were not used
+	layout  Layout            // may be missing
 }
 
 const eiMost = 1 << 20 // bytes in a message
@@ -68,8 +71,7 @@ func (e *eiClient) send(id uint64, op uint32, args ...any) error {
 	return err
 }
 
-// next reads a message. File descriptors are closed; only keymaps have one, and
-// keys are passed on by their place.
+// next reads a message. Only keymaps have a file.
 func (e *eiClient) next() (id uint64, op uint32, body []byte, err error) {
 	for {
 		if len(e.in) >= 16 {
@@ -89,9 +91,7 @@ func (e *eiClient) next() (id uint64, op uint32, body []byte, err error) {
 			ms, _ := syscall.ParseSocketControlMessage(oob[:no])
 			for _, m := range ms {
 				fds, _ := syscall.ParseUnixRights(&m)
-				for _, fd := range fds {
-					syscall.Close(fd)
-				}
+				e.fds = append(e.fds, fds...)
 			}
 		}
 		if err != nil {
@@ -133,7 +133,13 @@ func (a *args) str() string {
 
 // run handles messages until the connection ends.
 func (e *eiClient) run() error {
-	defer e.c.Close()
+	defer func() {
+		e.c.Close()
+		for _, fd := range e.fds {
+			syscall.Close(fd)
+		}
+		e.setLayout(nil)
+	}()
 	for {
 		id, op, body, err := e.next()
 		if err != nil {
@@ -223,12 +229,69 @@ func (e *eiClient) handle(id uint64, op uint32, a *args) error {
 			}
 		}
 	case "ei_keyboard":
-		if op == 2 {
+		switch op {
+		case 1:
+			kind, size := a.u32(), a.u32()
+			e.keymap(kind, size)
+		case 2:
 			code, down := a.u32(), a.u32() == 1
 			if code > 0 && code <= mostCode {
-				e.emit(Event{Code: uint16(code), Down: down, Up: !down})
+				v := Event{Code: uint16(code), Down: down, Up: !down}
+				if l := e.getLayout(); l != nil {
+					v.Text, v.Dead = l.Key(v.Code, down)
+				}
+				e.emit(v)
+			}
+		case 3: // not from every desktop
+			a.u32()
+			mods, group := a.u32()|a.u32()|a.u32(), a.u32()
+			if l := e.getLayout(); l != nil && !a.bad {
+				l.Set(mods, int(min(group, 3)))
 			}
 		}
 	}
 	return nil
+}
+
+// keymap reads the keyboard layout. Without it keys still have their place.
+func (e *eiClient) keymap(kind, size uint32) {
+	if len(e.fds) == 0 {
+		return
+	}
+	f := os.NewFile(uintptr(e.fds[0]), "keymap")
+	e.fds = e.fds[1:]
+	defer f.Close()
+	if NewLayout == nil || kind != 1 || size == 0 || size > eiMost {
+		return
+	}
+	b := make([]byte, size)
+	if _, err := io.ReadFull(io.NewSectionReader(f, 0, int64(size)), b); err != nil {
+		return
+	}
+	if l, err := NewLayout(strings.TrimRight(string(b), "\x00"), nil); err == nil {
+		e.setLayout(l)
+	}
+}
+
+func (e *eiClient) getLayout() Layout {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.layout
+}
+
+func (e *eiClient) setLayout(l Layout) {
+	e.mu.Lock()
+	old := e.layout
+	e.layout = l
+	e.mu.Unlock()
+	if old != nil {
+		old.Close()
+	}
+}
+
+// begin is called when the pointer leaves: nothing is held then.
+func (e *eiClient) begin() {
+	if l := e.getLayout(); l != nil {
+		l.Reset()
+	}
 }
