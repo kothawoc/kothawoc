@@ -243,7 +243,7 @@ func (b *backend) article(e *news.Entry, missing error) (*lib.Article, error) {
 	if err != nil {
 		return nil, missing // deleted just now
 	}
-	a, err := split(raw)
+	a, err := split(dress(raw))
 	if err != nil {
 		b.s.Log.Warn("cannot show a post", "err", err)
 		return nil, missing

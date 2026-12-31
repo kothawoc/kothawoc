@@ -242,7 +242,7 @@ func (a *App) write(group, subject, text, answers string) (string, error) {
 		}
 	}
 	if p.Subject == "" {
-		first, _, _ := strings.Cut(strings.TrimSpace(text), "\n")
+		first, _, _ := strings.Cut(strings.TrimSpace(markdown.Plain(text)), "\n")
 		p.Subject = clean(first, 70, false)
 	}
 	return a.publish(p)

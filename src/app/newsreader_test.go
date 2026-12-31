@@ -200,6 +200,24 @@ func TestNewsreader(t *testing.T) {
 	r.do("205", "QUIT")
 }
 
+func TestNewsreaderMarkdown(t *testing.T) {
+	anna := somebody(t, "Anna")
+	g := anna.create(Request{Name: "Hills", Kind: "public"})
+	anna.post(g, "Who **walks**?\n\n- me", "")
+	r := anna.reader()
+	r.login(anna)
+	r.do("211", "GROUP %s", g)
+	all := strings.Join(r.lines("220", "ARTICLE"), "\n")
+	for _, x := range []string{"Subject: Who walks?\n", "multipart/alternative", "Who **walks**?", "Who <b>walks</b>?"} {
+		if !strings.Contains(all, x) {
+			t.Errorf("no %q in %s", x, all)
+		}
+	}
+	if head := strings.Join(r.lines("221", "HEAD"), "\n"); !strings.Contains(head, "multipart/alternative") || !strings.HasPrefix(all, head) {
+		t.Error("another header", head)
+	}
+}
+
 func TestNewsreaderTooMuch(t *testing.T) {
 	d := newDev(t, "laptop")
 	r := d.reader()
