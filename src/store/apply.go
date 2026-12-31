@@ -198,7 +198,7 @@ func (s *Store) install(tmp, p string, modified int64) error {
 
 // remove deletes a file and any directories that leaves empty.
 func (s *Store) remove(p string) error {
-	if err := s.disk.Remove(p); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := s.discard(p); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	dir := path.Dir(p)

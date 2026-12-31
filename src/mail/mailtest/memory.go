@@ -5,6 +5,7 @@ package mailtest
 import (
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 	"strings"
@@ -40,7 +41,8 @@ type message struct {
 	link     mail.Link
 	flags    []string
 	received time.Time
-	content  string
+	content  string // empty if it is linked
+	body     string // its hash then
 	gone     bool
 	changed  bool
 }
@@ -61,6 +63,8 @@ type Memory struct {
 	changed  chan struct{}
 	// Fail, if set, is asked before each Update is completed.
 	Fail func() error
+	// Bodies, if set, is used for messages that are linked.
+	Bodies mail.Bodies
 }
 
 func NewMemory() *Memory {
@@ -76,6 +80,9 @@ func NewMemory() *Memory {
 }
 
 func (m *Memory) id() int64 { m.next++; return m.next }
+
+// UseBodies sets Bodies.
+func (m *Memory) UseBodies(b mail.Bodies) { m.Bodies = b }
 
 func (m *Memory) Changed() <-chan struct{} { return m.changed }
 func (m *Memory) Close() error             { return nil }
@@ -94,6 +101,12 @@ func (m *Memory) Update(f func(mail.Tx) error) error {
 	} else if asked {
 		for id, v := range m.messages {
 			v.changed = false
+			m.messages[id] = v
+		}
+	}
+	for id, v := range m.messages {
+		if h, e := mail.MessageOf(v.link); err == nil && e == nil && m.Bodies != nil {
+			v.content, v.body = "", h
 			m.messages[id] = v
 		}
 	}
@@ -158,7 +171,29 @@ func (t memoryTx) Folders() (out []mail.LocalFolder, err error) {
 	return out, nil
 }
 
-func (t memoryTx) Content(id int64) ([]byte, error) { return []byte(t.messages[id].content), nil }
+func (t memoryTx) Content(id int64) ([]byte, error) {
+	return t.text(t.messages[id])
+}
+
+func (m *Memory) text(v message) ([]byte, error) {
+	if v.body == "" {
+		return []byte(v.content), nil
+	}
+	f, err := m.Bodies(v.body)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(f)
+}
+
+func (m *Memory) show(v message) string {
+	b, err := m.text(v)
+	if err != nil {
+		return "Subject: " + err.Error()
+	}
+	return string(b)
+}
 
 func (t memoryTx) Add(s mail.State, content []byte) (int64, error) {
 	f, ok := t.folder(s.Folder)
@@ -281,7 +316,7 @@ func (m *Memory) program(f func() error) error {
 func (m *Memory) find(name, subject string) (int64, message, error) {
 	f, _ := m.folder(name)
 	for id, v := range m.messages {
-		if v.folder == f && !v.gone && v.content == Text(subject) {
+		if v.folder == f && !v.gone && m.show(v) == Text(subject) {
 			return id, v, nil
 		}
 	}
@@ -415,7 +450,7 @@ func (m *Memory) View() (out []string, err error) {
 		out = append(out, f.name)
 		for _, v := range m.messages {
 			if v.folder == id && !v.gone {
-				out = append(out, Line(f.name, v.content, v.flags))
+				out = append(out, Line(f.name, m.show(v), v.flags))
 			}
 		}
 	}

@@ -28,7 +28,7 @@ func NewDevice(t *testing.T, n byte, server mail.Server, p Program) *Device {
 	t.Helper()
 	dir := t.TempDir()
 	log := slog.New(slog.NewTextHandler(t.Output(), &slog.HandlerOptions{Level: slog.LevelWarn}))
-	files, err := store.Open(dir, identity.ID{n}, store.Options{Log: log, Merge: mail.Merger{}})
+	files, err := store.Open(dir, identity.ID{n}, store.Options{Log: log, Merge: mail.Merger{}, Keep: mail.Keep})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,6 +41,9 @@ func NewDevice(t *testing.T, n byte, server mail.Server, p Program) *Device {
 // Use replaces the mail server.
 func (d *Device) Use(server mail.Server, n byte) {
 	log := slog.New(slog.NewTextHandler(d.t.Output(), &slog.HandlerOptions{Level: slog.LevelWarn}))
+	if s, ok := server.(interface{ UseBodies(mail.Bodies) }); ok {
+		s.UseBodies(mail.OpenBodies(d.Files))
+	}
 	d.Sync = &mail.Syncer{Files: d.Files, Server: server, Device: string('a' + rune(n)), Log: log}
 }
 

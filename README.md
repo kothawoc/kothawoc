@@ -103,6 +103,15 @@ A tunnel makes a program or server that one device can reach available on anothe
 back, also for connections that are open. All programs and users on the device with the tunnel can use it. The rules are not
 synced, so that a device cannot give itself access to another.
 
+## Switching things off
+
+Each device can do as much or as little as you want. The window has this under Settings, or:
+
+    bin/personalsync feature                                  # what is on
+    bin/personalsync feature imap smtp dav ldap fetch off     # such as for a server that only keeps files
+
+It applies at once and stays that way. `run -imap ...` and the like go before it, for that run.
+
 ## Synced files
 
 Everything in the profile's `self/` folder is kept the same on all your devices. `run` prints where it is. By default that is
@@ -209,10 +218,11 @@ With `-profile DIR` (`--profile` for the application), everything is in that one
 | `tls_ca.pem`, `tls_key.pem` | Only after using `-tls`: the certificate for programs to trust, and the private key. Delete both to get new ones |
 | `trusted_devices` | One trusted key per line, with a name. Use `remove` to remove a device: a line that is only deleted here comes back when your other devices still vouch for it. |
 | `device_name` | What other devices call this one |
+| `features.json` | What is switched on or off here. Not synced |
 | `rules.json` | Tunnels, what other devices may reach here, and which are muted. Not synced |
 | `log`, `log.old` | Messages of the graphical application, from this run and the last |
 | `self/` | Your synced files, unencrypted |
-| `mailserver/` | The mail server's own copy of your mail, unencrypted. While the program is stopped it can be deleted; it is filled again |
+| `mailserver/` | The mail server's index. It has links to your mail and not a second copy. While the program is stopped it can be deleted; it is filled again |
 | `sync/` | What has been synced. If you delete `self/` on purpose, delete this too |
 | `tor/` | Tor's own state |
 

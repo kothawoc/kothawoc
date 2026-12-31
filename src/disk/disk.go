@@ -17,6 +17,7 @@ import (
 // File is an open file.
 type File interface {
 	io.ReadWriteCloser
+	io.ReaderAt
 	// Stat gives the size of the content, however it is stored.
 	Stat() (fs.FileInfo, error)
 	Sync() error

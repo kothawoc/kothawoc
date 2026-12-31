@@ -57,6 +57,11 @@ func (f *scrambledFile) Read(b []byte) (int, error) {
 	copy(b, flip(b[:n]))
 	return n, err
 }
+func (f *scrambledFile) ReadAt(b []byte, off int64) (int, error) {
+	n, err := f.File.ReadAt(b, off+overhead)
+	copy(b, flip(b[:n]))
+	return n, err
+}
 func (f *scrambledFile) Write(b []byte) (int, error) { return f.File.Write(flip(b)) }
 func (f *scrambledFile) Stat() (fs.FileInfo, error) {
 	i, err := f.File.Stat()

@@ -156,7 +156,11 @@ func start(options string) error {
 	o.Log = slog.New(slog.NewTextHandler(logFile, nil))
 	slog.SetDefault(o.Log)
 	o.Tor, o.TLS = !s.NoTor, s.TLS
+	o.Must = map[string]bool{"tor": s.NoTor, "tls": s.TLS}
 	if s.NoApps {
+		for _, name := range []string{"dav", "ldap", "imap", "smtp"} {
+			o.Must[name] = true
+		}
 		o.DAV, o.LDAP, o.IMAP, o.SMTP = "", "", "", ""
 	}
 	if s.Networks != nil {

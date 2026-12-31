@@ -4,31 +4,22 @@ package app
 
 import (
 	"context"
-	"crypto/tls"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
 	"net/netip"
-	"path/filepath"
 	"sync"
 	"time"
 
-	"personalsync/dav"
 	"personalsync/disk"
 	"personalsync/filesync"
 	"personalsync/group"
 	"personalsync/identity"
 	"personalsync/lan"
-	"personalsync/ldap"
 	"personalsync/link"
-	"personalsync/localtls"
 	"personalsync/mail"
 	"personalsync/mail/account"
-	"personalsync/mail/fetch"
-	"personalsync/mail/moxserver"
 	"personalsync/mail/send"
-	"personalsync/mail/sign"
 	"personalsync/pim"
 	"personalsync/profile"
 	"personalsync/store"
@@ -53,6 +44,7 @@ type Options struct {
 	DAV, LDAP, IMAP, SMTP string
 	// Must has the services, such as "imap", that must work. Others are left
 	// out with a warning if their address is in use.
+	// Those in it also go before what the user has switched on or off.
 	Must map[string]bool
 	// Listen accepts direct TCP connections, and Connect has addresses of
 	// devices by name.
@@ -94,6 +86,9 @@ type App struct {
 	closer []func()
 
 	listening net.Addr // for Options.Listen
+	pass      string   // for programs on this device
+	sender    *send.Sender
+	switching sync.Mutex // one feature at a time
 
 	mu       sync.Mutex
 	err      error // why it stopped by itself
@@ -101,7 +96,9 @@ type App struct {
 	tor      TorState
 	torReady link.Transport // nil until it is
 	pair     pairState
-	kept     map[string]bool // devices that keepOne runs for, by transport
+	kept     map[string]bool  // devices that keepOne runs for, by transport
+	chosen   map[string]bool  // features.json
+	parts    map[string]*part // features that are on
 	rules    rules
 	open     map[string]*openTunnel // by Listen
 }
@@ -111,7 +108,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, open: map[string]*openTunnel{}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -126,6 +123,9 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if err := p.Load(rulesFile, &a.rules); err != nil {
 		return nil, err
 	}
+	if err := p.Load(featuresFile, &a.chosen); err != nil {
+		return nil, err
+	}
 	signer, err := p.Signer()
 	if err != nil {
 		return nil, err
@@ -137,10 +137,12 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.lan = &lan.Service{Node: a.node, Log: a.log, Networks: o.Networks}
 	a.node.Services[notifyService] = a.receiveNote
 	a.node.Services[tunnel.Name] = tunnel.Handler(a.ctx, a.mayReach, a.log)
-	if o.LAN {
-		a.node.Services[lan.Name] = a.lan.Handle
+	a.node.Services[lan.Name] = func(l *link.Link, ch link.Channel, b []byte) {
+		if a.on("lan") {
+			a.lan.Handle(l, ch, b)
+		}
 	}
-	a.files, err = store.Open(p.Dir, p.ID, store.Options{Log: a.log, Merge: store.Mergers{pim.Merger{}, mail.Merger{}}})
+	a.files, err = store.Open(p.Dir, p.ID, store.Options{Log: a.log, Merge: store.Mergers{pim.Merger{}, mail.Merger{}}, Keep: mail.Keep})
 	if err != nil {
 		return nil, err
 	}
@@ -164,9 +166,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 		})
 		syncer.OnLink(a.ctx, l)
 		ping(l, a.log)
-		if o.LAN && l.Via == "tor" {
-			a.lan.Keep(a.ctx, l)
-		}
+		a.keepLAN(l)
 	}
 
 	t := &tcp.Transport{ListenAddr: o.Listen}
@@ -198,7 +198,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.wg.Go(func() { a.group.Run(a.ctx) })
 	a.wg.Go(a.watchFiles)
 	a.serveControl()
-	if err := a.startServices(); err != nil {
+	if err := a.startFeatures(); err != nil {
 		return nil, err
 	}
 	a.startTunnels()
@@ -212,22 +212,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 		a.wg.Go(func() { a.node.Serve(a.ctx, t.Name(), ln) })
 	}
 	if len(o.Connect) > 0 {
-		a.wg.Go(func() { a.keepLinked(t, func(q profile.Peer) bool { return o.Connect[q.Name] != "" }) })
-	}
-	if o.Tor {
-		// Tor is slow to start, so nothing else waits for it.
-		a.setTor(TorState{Text: "Starting"})
-		tr, err := tor.Open(filepath.Join(p.State, "tor"), p.Key)
-		if err != nil {
-			return nil, err
-		}
-		a.closer = append(a.closer, func() { tr.Close() })
-		a.wg.Go(func() {
-			if err := a.runTor(tr); err != nil && a.ctx.Err() == nil {
-				a.log.Error("tor stopped", "err", err)
-				a.setTor(TorState{Problem: err.Error()})
-			}
-		})
+		a.wg.Go(func() { a.keepLinked(a.ctx, t, func(q profile.Peer) bool { return o.Connect[q.Name] != "" }) })
 	}
 	return a, nil
 }
@@ -240,6 +225,11 @@ func (a *App) Stop() error {
 			l.Close()
 		}
 	}
+	a.switching.Lock() // SetFeature starts nothing after this
+	for _, name := range Features {
+		a.stopPart(name)
+	}
+	a.switching.Unlock()
 	a.wg.Wait()
 	for i := len(a.closer) - 1; i >= 0; i-- {
 		a.closer[i]()
@@ -290,99 +280,6 @@ func (a *App) devicesChanged() {
 	a.changed()
 }
 
-func (a *App) startServices() error {
-	pass, err := a.Profile.AppPassword()
-	if err != nil {
-		return err
-	}
-	var cert tls.Certificate
-	if a.o.TLS {
-		if cert, err = localtls.Load(a.Profile.Dir); err != nil {
-			return err
-		}
-	}
-	// start starts a service for programs on this device.
-	start := func(name, addr string, serve func(net.Listener)) error {
-		if addr == "" {
-			return nil
-		}
-		ln, err := listenLocal(addr)
-		if err != nil {
-			if a.o.Must[name] {
-				return fmt.Errorf("-%s: %w", name, err)
-			}
-			// Such as another profile running.
-			a.log.Warn("not available to programs, choose another address with -"+name, "err", err)
-			a.addService(Service{Name: name, Addr: addr, Problem: err.Error()})
-			return nil
-		}
-		a.log.Info("ready for programs", "service", name, "addr", ln.Addr())
-		s := Service{Name: name, Addr: ln.Addr().String()}
-		var sec net.Listener
-		if a.o.TLS {
-			to := *ln.Addr().(*net.TCPAddr)
-			to.Port += TLSOffset
-			if sec, err = listenLocal(to.String()); err != nil {
-				ln.Close()
-				return fmt.Errorf("-tls: %w", err)
-			}
-			a.log.Info("ready for programs", "service", name+" with TLS", "addr", sec.Addr())
-			s.TLS = sec.Addr().String()
-			a.wg.Go(func() {
-				if err := localtls.Forward(a.ctx, sec, cert, s.Addr); err != nil {
-					a.log.Error("TLS stopped", "service", name, "err", err)
-				}
-			})
-		}
-		a.addService(s)
-		a.wg.Go(func() { serve(ln) })
-		return nil
-	}
-	sender := &send.Sender{
-		Files: a.files, Self: a.Profile.ID, Log: a.log,
-		Sign: func(message []byte) ([]byte, error) { return sign.Sign(message, a.Profile.Key) },
-		Name: func(id identity.ID) string { return DeviceName(a.Profile, id) },
-	}
-	a.wg.Go(func() { sender.Run(a.ctx) })
-	err = errors.Join(
-		start("smtp", a.o.SMTP, func(ln net.Listener) {
-			defer context.AfterFunc(a.ctx, func() { ln.Close() })()
-			if err := sender.Serve(ln, moxserver.User, pass); err != nil && a.ctx.Err() == nil {
-				a.log.Error("accepting mail stopped", "err", err)
-			}
-		}),
-		start("dav", a.o.DAV, func(ln net.Listener) {
-			serveDAV(a.ctx, ln, (&dav.Server{Store: a.files, Log: a.log}).Handler(pass), a.log)
-		}),
-		start("ldap", a.o.LDAP, func(ln net.Listener) {
-			if err := (&ldap.Server{Store: a.files}).Serve(ln, pass, a.ctx.Done()); err != nil {
-				a.log.Error("ldap stopped", "err", err)
-			}
-		}),
-		start("imap", a.o.IMAP, func(ln net.Listener) {
-			if err := serveMail(a.ctx, ln, a.Profile, a.files, pass, a.log); err != nil {
-				a.log.Error("mail stopped", "err", err)
-			}
-		}),
-	)
-	if err != nil || !a.o.Fetch {
-		return err
-	}
-	progress, err := disk.Plain(filepath.Join(a.Profile.Dir, "sync"))
-	if err != nil {
-		return err
-	}
-	a.closer = append(a.closer, func() { progress.Close() })
-	a.wg.Go(func() { (&fetch.Fetcher{Files: a.files, Progress: progress, Log: a.log}).Run(a.ctx) })
-	return nil
-}
-
-func (a *App) addService(s Service) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.services = append(a.services, s)
-}
-
 func (a *App) setTor(s TorState) {
 	a.mu.Lock()
 	same := a.tor == s
@@ -393,9 +290,11 @@ func (a *App) setTor(s TorState) {
 	}
 }
 
-func (a *App) runTor(tr *tor.Transport) error {
+func (a *App) runTor(ctx context.Context, tr *tor.Transport) error {
+	var wg sync.WaitGroup
+	defer wg.Wait() // tr is closed after this
 	last := -1
-	err := tr.Bootstrap(a.ctx, func(s tor.Status) {
+	err := tr.Bootstrap(ctx, func(s tor.Status) {
 		if s.Progress != last {
 			last = s.Progress
 			a.log.Info("tor starting", "percent", s.Progress, "status", s.Summary, "problem", s.Problem)
@@ -405,7 +304,7 @@ func (a *App) runTor(tr *tor.Transport) error {
 	if err != nil {
 		return err
 	}
-	ln, err := tr.Listen(a.ctx)
+	ln, err := tr.Listen(ctx)
 	if err != nil {
 		return err
 	}
@@ -414,12 +313,14 @@ func (a *App) runTor(tr *tor.Transport) error {
 	a.torReady = tr
 	a.mu.Unlock()
 	a.setTor(TorState{Ready: true, Percent: 100})
-	a.wg.Go(func() { a.keepLinked(tr, func(profile.Peer) bool { return true }) })
-	return a.node.Serve(a.ctx, tr.Name(), ln)
+	wg.Go(func() { a.keepLinked(ctx, tr, func(profile.Peer) bool { return true }) })
+	return a.node.Serve(ctx, tr.Name(), ln)
 }
 
 // keepLinked links to trusted devices, also ones added later.
-func (a *App) keepLinked(t link.Transport, want func(profile.Peer) bool) {
+func (a *App) keepLinked(ctx context.Context, t link.Transport, want func(profile.Peer) bool) {
+	var wg sync.WaitGroup
+	defer wg.Wait()
 	for {
 		peers, err := a.Profile.Peers()
 		if err != nil {
@@ -434,10 +335,15 @@ func (a *App) keepLinked(t link.Transport, want func(profile.Peer) bool) {
 			}
 			a.mu.Unlock()
 			if start {
-				a.wg.Go(func() { keepOne(a.ctx, a.node, t, a.log.With("name", q.Name, "via", t.Name()), q.ID) })
+				wg.Go(func() {
+					keepOne(ctx, a.node, t, a.log.With("name", q.Name, "via", t.Name()), q.ID)
+					a.mu.Lock()
+					delete(a.kept, key)
+					a.mu.Unlock()
+				})
 			}
 		}
-		if !sleep(a.ctx, 5*time.Second) {
+		if !sleep(ctx, 5*time.Second) {
 			return
 		}
 	}

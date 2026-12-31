@@ -255,6 +255,10 @@ func (s *Syncer) out(tx Tx) error {
 
 func (s *Syncer) outNew(tx Tx, m Message) error {
 	b, err := tx.Content(m.ID)
+	if errors.Is(err, fs.ErrNotExist) {
+		s.Log.Warn("the content of a message is lost", "folder", m.State.Folder)
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -298,6 +302,10 @@ func (s *Syncer) outChanged(tx Tx, m Message) error {
 	} else if errors.Is(err, fs.ErrNotExist) {
 		// Removed elsewhere, but still in use here. Keep it.
 		b, err := tx.Content(m.ID)
+		if errors.Is(err, fs.ErrNotExist) {
+			s.todo[m.Key] = nil // too late, so in removes it here as well
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -461,6 +469,11 @@ func (s *Syncer) inMessage(tx Tx, p string, add *[]string) error {
 		case m != nil && !have:
 			// Deleted by a device that did not know it is still in use.
 			b, err := tx.Content(m.ID)
+			if errors.Is(err, fs.ErrNotExist) {
+				// Such as deleted by hand. Another device may still have it.
+				s.Log.Warn("the content of a message is lost", "path", p)
+				continue
+			}
 			if err != nil {
 				return err
 			}

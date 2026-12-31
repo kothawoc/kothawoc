@@ -1,6 +1,31 @@
 package mail
 
-import "errors"
+import (
+	"errors"
+
+	"personalsync/disk"
+	"personalsync/store"
+)
+
+// Bodies opens a message by the hash of its content. A server should not keep
+// its own copy of a message that is linked, as that is in the files already. It
+// has to work for messages that were just deleted too.
+type Bodies func(hash string) (disk.File, error)
+
+// OpenBodies reads messages from the files. These need Keep in store.Options.
+func OpenBodies(files *store.Store) Bodies {
+	return func(hash string) (disk.File, error) { return files.OpenKept(messagePath(hash)) }
+}
+
+// Keep is for store.Options. A device may delete a message that another one
+// still uses. That other one then has to put it back.
+func Keep(path string) bool { return below(path, messages) }
+
+// MessageOf returns the hash of the message that a Link is for.
+func MessageOf(l Link) (hash string, err error) {
+	s, err := parseState(l.Synced)
+	return s.Message, err
+}
 
 // Server is a local mail server's own store. To use another mail server or
 // database, implement this and Tx, and check it with mailtest.Run.

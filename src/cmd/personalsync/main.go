@@ -48,6 +48,9 @@ const usage = `usage: personalsync [-profile DIR] COMMAND
                          make an address that DEVICE allows available at a port
                          on this one, for all programs here (*)
   tunnel remove PORT     (*)
+  feature                list what this device does, and what is switched off
+  feature NAME... on|off switch features, now and for later starts. For a server
+                         that only stores files: feature imap smtp dav ldap fetch off
   trust 'KEY' [NAME]     trust a device by hand, using the key its "id" shows. It
                          also has to trust this one
   peers                  list trusted devices
@@ -82,7 +85,8 @@ const usage = `usage: personalsync [-profile DIR] COMMAND
   mail drop ID           do not send it
   mail verify [FILE]     show which device signed a message
   run [options]          stay connected to trusted devices and sync the
-                         "self" folder in the profile
+                         "self" folder in the profile. Options go before
+                         what "feature" has switched
       -tor=false         do not use Tor
       -lan=false         do not move to the local network when possible
       -smtp HOST:PORT    where mail programs send, on this device only
@@ -122,7 +126,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "trust", "peers", "apps", "tls", "mail", "run":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -163,6 +167,8 @@ func run(args []string) error {
 			return err
 		}
 		return app.Ask(p, app.Request{Do: "mute", ID: id.Onion(), Yes: cmd == "mute"}, nil)
+	case "feature":
+		return feature(p, args)
 	case "tunnel":
 		return tunnels(p, args)
 	case "trust":

@@ -45,8 +45,6 @@ github.com/mjl-/autocert v0.0.0-20260807073006-86291c3fc55e h1:6HNDMgvF/qw+/ReA8
 github.com/mjl-/autocert v0.0.0-20260807073006-86291c3fc55e/go.mod h1:T5Rh/n4Lk8i1MydIPt09qt74RtN1Q4DXnH8D3vgL2KM=
 github.com/mjl-/flate v0.0.0-20250221133712-6372d09eb978 h1:Eg5DfI3/00URzGErujKus6a3O0kyXzF8vjoDZzH/gig=
 github.com/mjl-/flate v0.0.0-20250221133712-6372d09eb978/go.mod h1:QBkFtjai3AiQQuUu7pVh6PA06Vd3oa68E+vddf/UBOs=
-github.com/mjl-/mox v0.0.19-0.20261224171911-774d3e0521c7 h1:wKKYgfoCBZIELFbmuj+mMOcVQBoP1GKNOMBnJcNakS4=
-github.com/mjl-/mox v0.0.19-0.20261224171911-774d3e0521c7/go.mod h1:NpPqS3RfOsE4q4jCobKqIlr4E1hsafnGXYu27tGc1UM=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/prometheus/client_golang v1.18.0 h1:HzFfmkOzH5Q8L8G+kSJKUx5dtG87sewO+FoDDqP5Tbk=

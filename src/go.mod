@@ -53,3 +53,5 @@ require (
 replace github.com/emersion/go-vcard => ../third_party/go-vcard
 
 replace github.com/glauth/ldap => ../third_party/glauth-ldap
+
+replace github.com/mjl-/mox => ../third_party/mox

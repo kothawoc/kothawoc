@@ -52,19 +52,20 @@ type Device struct {
 
 // State is what the main window shows.
 type State struct {
-	Name        string    `json:"name"`
-	ID          string    `json:"id"`
-	Fingerprint string    `json:"fingerprint"`
-	Folder      string    `json:"folder"`
-	Removed     bool      `json:"removed"` // by another device of the group
-	UseTor      bool      `json:"useTor"`
-	Tor         TorState  `json:"tor"`
-	Devices     []Device  `json:"devices"`
-	Pair        PairState `json:"pair"`
-	Held        int       `json:"held"` // messages that wait for an answer
-	Services    []Service `json:"services"`
-	Tunnels     []Tunnel  `json:"tunnels"`
-	Allowed     []Allowed `json:"allowed"`
+	Name        string          `json:"name"`
+	ID          string          `json:"id"`
+	Fingerprint string          `json:"fingerprint"`
+	Folder      string          `json:"folder"`
+	Removed     bool            `json:"removed"` // by another device of the group
+	UseTor      bool            `json:"useTor"`
+	Tor         TorState        `json:"tor"`
+	Devices     []Device        `json:"devices"`
+	Pair        PairState       `json:"pair"`
+	Held        int             `json:"held"` // messages that wait for an answer
+	Services    []Service       `json:"services"`
+	Tunnels     []Tunnel        `json:"tunnels"`
+	Allowed     []Allowed       `json:"allowed"`
+	Features    map[string]bool `json:"features"` // whether each is on
 }
 
 // State describes the running program.
@@ -72,7 +73,7 @@ func (a *App) State() (State, error) {
 	peers, err := a.Profile.Peers()
 	s := State{
 		Name: a.Profile.Name(), ID: a.Profile.ID.Onion(), Fingerprint: a.Profile.ID.Fingerprint(),
-		Folder: a.files.Folder(), Removed: a.group.Removed(), UseTor: a.o.Tor, Held: a.held(), Devices: []Device{},
+		Folder: a.files.Folder(), Removed: a.group.Removed(), UseTor: a.on("tor"), Held: a.held(), Devices: []Device{},
 	}
 	links := a.node.Links()
 	for _, p := range peers {
@@ -93,6 +94,10 @@ func (a *App) State() (State, error) {
 	}
 	s.Tunnels, s.Allowed = a.tunnels()
 	s.Tor, s.Pair, s.Services = a.tor, a.pair.PairState, slices.Clone(a.services)
+	s.Features = map[string]bool{}
+	for _, name := range Features {
+		s.Features[name] = a.parts[name] != nil
+	}
 	return s, err
 }
 
@@ -150,6 +155,8 @@ func (a *App) Call(r Request) (any, error) {
 			return nil, err
 		}
 		return nil, a.group.Remove(id)
+	case "feature":
+		return nil, a.SetFeature(r.Name, r.Yes)
 	case "notify":
 		return a.SendNote(r.ID, r.Title, r.Text)
 	case "mute":

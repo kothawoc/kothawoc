@@ -18,8 +18,6 @@ later, mox's copy of all mail in `mailserver/` would still be readable. Options,
    - These changes would have to be carried along with every mox update. Offer them to the project.
 3. Write another `mail.Server` on go-imap's server and our own files. Storage, search and threading would be ours to write.
 
-With 2 or 3 the server could read messages from the synced files, so that each is stored once instead of twice.
-
 ## Mail
 
 - Thunderbird did not show new mail by itself within 15 s in 2 of about 20 test runs, right after moving a message.

@@ -178,7 +178,13 @@ encryption there and passes the content on to the ordinary port, so the services
 - `state/<id>.json`: folder, flags and arrival time. Separate changes to one message are combined.
 - `folders/<id>.json`: a folder and what it is for (sent, trash and so on). The id follows from the name.
 
-**The IMAP server is mox, unmodified, and can be replaced.** Its database is only a local copy in `<profile>/mailserver/`. Delete that
+**Each message is stored once.** mox wants a file for each message. For those that are in the synced files it gets a link that names the
+content instead, and reads go to the synced file. Only a message that a program just added is a real file, until the next sync, well under a second.
+400 messages of 48 kB took 20.4 MB in `mailserver/` before this, and 1.7 MB after. Older profiles are converted at the next start.
+As mox's copy can no longer save a message that another device deleted too early, the store sets deleted messages aside in
+`.sync/deleted/` for a week. That is not synced.
+
+**The IMAP server is mox, slightly modified, and can be replaced.** Its database is only a local copy in `<profile>/mailserver/`. Delete that
 and it is filled again from the files; mail programs then download the mail again.
 
 | Part | Knows about |
@@ -188,7 +194,7 @@ and it is filled again from the files; mail programs then download the mail agai
 | `mail/mailtest` | A server in memory, and `Run`: the checks that any server must pass |
 
 To use another server or database, write another `mail.Server`, pass `mailtest.Run`, and change one line in
-`cmd/personalsync`. Synced mail stays as it is.
+`app`. Synced mail stays as it is.
 
 How changes behave:
 
@@ -330,6 +336,11 @@ not synced: otherwise a stolen device could write itself a permission.
 - Data in a tunnel goes in pieces with a length, and an empty piece is the end. So when a link breaks, the program sees
   an error, and does not take half a file for a whole one.
 - Removing a device also forgets its rules, so that they do not come back if it is paired again.
+
+### Features
+
+`features.json` says what a device does: mail, sending, calendars, LDAP and TLS for its own programs, fetching mail, local links and Tor. Each
+can be stopped and started while the rest goes on. It is not synced, as a phone and a server need different things.
 
 ## 6. Pairing and introductions
 

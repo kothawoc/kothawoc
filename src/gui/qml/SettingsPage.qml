@@ -89,6 +89,36 @@ ScrollView {
         Card {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
+            Note { font.bold: true; text: qsTr("What this device does") }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("Your files are synced in any case. Switch off what you do not use here.") }
+            Repeater {
+                model: [
+                    ["imap", qsTr("Mail for programs on this device")],
+                    ["smtp", qsTr("Sending mail from programs on this device")],
+                    ["dav", qsTr("Calendars, notes and contacts for programs")],
+                    ["ldap", qsTr("Looking up contacts with LDAP")],
+                    ["tls", qsTr("Encryption for programs that insist on it")],
+                    ["fetch", qsTr("Fetching mail from your accounts")],
+                    ["lan", qsTr("Direct links on the local network")],
+                    ["tor", qsTr("Links through Tor")]
+                ]
+                CheckBox {
+                    id: box
+                    required property var modelData
+                    readonly property bool on: !!(page.s.features || {})[modelData[0]]
+                    Layout.fillWidth: true
+                    text: modelData[1]
+                    checked: on
+                    onOnChanged: checked = on
+                    onToggled: window.ask("feature", { name: modelData[0], yes: checked })
+                }
+            }
+            Note { Layout.fillWidth: true; visible: !!page.s.features && !page.s.features.tor && !page.s.features.lan; text: qsTr("Without either kind of link, your devices cannot reach this one.") }
+        }
+
+        Card {
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
             Note { font.bold: true; text: qsTr("Tunnels") }
             Note { Layout.fillWidth: true; minor: true; text: qsTr("Use a program or server that only another of your devices can reach.") }
             Button { text: qsTr("Set up"); onClicked: window.tunnels() }

@@ -14,6 +14,7 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 
+	"personalsync/mail"
 	"personalsync/mail/mailtest"
 )
 
@@ -157,9 +158,9 @@ func TestServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	addr := ln.Addr().(*net.TCPAddr)
-	ln.Close()
-	s, err := Open(t.TempDir(), addr, password)
+	addr := ln.Addr()
+	dir := t.TempDir()
+	s, err := Open(Options{Dir: dir, Password: password})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +172,7 @@ func TestServer(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	s.Serve()
+	s.Serve(ln)
 
 	if c, err := imapclient.DialInsecure(addr.String(), nil); err != nil {
 		t.Fatal(err)
@@ -181,7 +182,7 @@ func TestServer(t *testing.T) {
 		}
 		c.Close()
 	}
-	if _, err := Open(t.TempDir(), addr, password); err == nil || !strings.Contains(err.Error(), "only one") {
+	if _, err := Open(Options{Dir: t.TempDir(), Password: password}); err == nil || !strings.Contains(err.Error(), "only one") {
 		t.Error("second server:", err)
 	}
 	mailtest.Run(t, s, program{addr.String()})
@@ -197,4 +198,119 @@ func TestServer(t *testing.T) {
 		}
 	}
 	os.Remove(left)
+}
+
+// stored returns how many message files are real ones, and how many links.
+func stored(t *testing.T, dir string) (files, links int) {
+	t.Helper()
+	filepath.WalkDir(filepath.Join(dir, "data", "accounts", "me", "msg"), func(p string, d os.DirEntry, err error) error {
+		if err == nil && d.Type().IsRegular() {
+			files++
+		} else if linked(p) != "" {
+			links++
+		}
+		return nil
+	})
+	return files, links
+}
+
+// Each message is stored once, also after starting again, and also if there
+// were two copies before.
+func TestOneCopy(t *testing.T) {
+	dir := t.TempDir()
+	open := func() (*Server, program) {
+		t.Helper()
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := Open(Options{Dir: dir, Password: password})
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.Serve(ln)
+		return s, program{ln.Addr().String()}
+	}
+	s, p := open()
+	d := mailtest.NewDevice(t, 1, s, p)
+	step := func(what string, err error) {
+		t.Helper()
+		if err = errors.Join(err, d.Sync.Sync()); err != nil {
+			t.Fatal(what, err)
+		}
+	}
+	var want []string
+	same := func(what string, links int) {
+		t.Helper()
+		got, err := d.View()
+		if err != nil || want != nil && !slices.Equal(got, want) {
+			t.Fatalf("%s: %v\n%v\nwant\n%v", what, err, got, want)
+		}
+		if f, l := stored(t, dir); f != 0 || l != links {
+			t.Errorf("%s: %d messages stored twice, %d links, want %d", what, f, l, links)
+		}
+	}
+	step("start", nil)
+	for _, n := range []string{"one", "two", "three"} {
+		step("add", d.Append("Inbox", n))
+	}
+	step("copy", d.Copy("Inbox", "one", "Trash"))
+	step("move", d.Move("Inbox", "two", "Sent"))
+	same("new", 4)
+	want, _ = d.View()
+
+	// Programs that are connected do not keep it from closing.
+	c, err := imapclient.DialInsecure(p.addr, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if err := c.Login(User, password).Wait(); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	// As an earlier version left it.
+	n := 0
+	filepath.WalkDir(filepath.Join(dir, "data", "accounts", "me", "msg"), func(p string, _ os.DirEntry, _ error) error {
+		if h := linked(p); h != "" {
+			b, err := os.ReadFile(filepath.Join(d.Files.Folder(), "mail/main/messages", h[:2], h+".eml"))
+			if err = errors.Join(err, os.Remove(p), os.WriteFile(p, b, 0o600)); err != nil {
+				t.Fatal(err)
+			}
+			n++
+		}
+		return nil
+	})
+	if f, _ := stored(t, dir); f != n || n != 4 {
+		t.Fatal("the test did not make copies")
+	}
+	// Links need the files, so make them only when those can be read.
+	s, err = Open(Options{Dir: dir, Password: password, Bodies: mail.OpenBodies(d.Files)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f, l := stored(t, dir); f != 0 || l != 4 {
+		t.Errorf("after an upgrade: %d stored twice, %d links", f, l)
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Serve(ln)
+	d.Program = program{ln.Addr().String()}
+	d.Use(s, 1)
+	step("again", nil)
+	same("after an upgrade", 4)
+
+	// Deleting a message file by hand loses that message only.
+	os.RemoveAll(filepath.Join(d.Files.Folder(), "mail/main/messages"))
+	step("deleted by hand", errors.Join(d.Files.Scan(t.Context()), d.Append("Inbox", "four")))
+	if err := (program{ln.Addr().String()}).message("Inbox", "four", func(c *imapclient.Client, ids imap.UIDSet) error { return nil }); err != nil {
+		t.Error("a missing message breaks others:", err)
+	}
+	if err := s.Close(); err != nil {
+		t.Error(err)
+	}
 }

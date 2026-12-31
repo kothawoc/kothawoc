@@ -71,6 +71,8 @@ type Store struct {
 	changed chan struct{}
 	history map[string][]Record // recent versions of files that can be merged
 	merger  Merger
+	keepFor func(path string) bool
+	pruned  time.Time // when keptDir was last looked at
 	warned  map[string]bool
 	closed  bool
 }
@@ -80,6 +82,9 @@ type Options struct {
 	Log *slog.Logger
 	// Disk opens the folders used. Default disk.Plain.
 	Disk disk.Opener
+	// Keep picks files that OpenKept can still open for some time after they were
+	// deleted by another device or with Remove. They are not synced.
+	Keep func(path string) bool
 	// Merge combines separate changes to files it knows about.
 	Merge Merger
 }
@@ -126,7 +131,7 @@ func Open(dir string, self identity.ID, o Options) (*Store, error) {
 		self: self, log: log, now: time.Now,
 		index: map[string]*entry{}, cursors: map[identity.ID]Cursor{},
 		changed: make(chan struct{}), warned: map[string]bool{},
-		history: map[string][]Record{}, merger: o.Merge,
+		history: map[string][]Record{}, merger: o.Merge, keepFor: o.Keep,
 	}
 	index := filepath.Join(dir, "sync")
 	if err := os.MkdirAll(index, 0o700); err != nil {
@@ -174,6 +179,7 @@ func Open(dir string, self identity.ID, o Options) (*Store, error) {
 	for _, r := range finished {
 		s.remember(r)
 	}
+	s.pruneKept()
 	opened = true
 	return s, nil
 }
@@ -272,6 +278,7 @@ func (s *Store) Scan(ctx context.Context) error {
 	if err := s.present(); err != nil {
 		return err
 	}
+	s.pruneKept()
 	seen := map[string]fs.FileInfo{}
 	var unread []string // directories we could not read
 	s.walk(ctx, ".", seen, &unread)

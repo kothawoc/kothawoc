@@ -5,6 +5,7 @@ package moxserver
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
@@ -12,7 +13,9 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/mjl-/mox/config"
 	"github.com/mjl-/mox/imapserver"
@@ -21,6 +24,7 @@ import (
 	"github.com/mjl-/mox/store"
 	"xmjl.nl/bstore"
 
+	"personalsync/disk"
 	"personalsync/mail"
 )
 
@@ -52,30 +56,56 @@ type personalsyncPosition struct {
 
 // Server is a mox server with one account.
 type Server struct {
-	log     mlog.Log
-	acc     *store.Account
-	comm    *store.Comm
-	stop    func()
-	serving bool
+	log   mlog.Log
+	acc   *store.Account
+	comm  *store.Comm
+	stop  func()
+	files *files
+
+	mu     sync.Mutex
+	closed bool
+	ln     net.Listener
+	conns  map[net.Conn]bool
+	wg     sync.WaitGroup
 }
 
-var used atomic.Bool
+// Options say how to open a Server.
+type Options struct {
+	Dir      string
+	Password string
+	// Bodies reads messages that are linked, see mail.OpenBodies.
+	Bodies mail.Bodies
+	// Disk opens the folder for messages that are not linked yet. Default
+	// disk.Plain.
+	Disk disk.Opener
+}
 
-// Open opens or creates the store in dir. mox keeps its settings in global
-// variables, so this can only be done once in a process. Nothing can connect
-// to addr until Serve is called.
-func Open(dir string, addr *net.TCPAddr, password string) (_ *Server, err error) {
+var (
+	used atomic.Bool
+	once sync.Once
+)
+
+// Open opens or creates the store. mox keeps its settings in global variables,
+// so only one can be open in a process. Nothing can connect until Serve is
+// called.
+func Open(o Options) (_ *Server, err error) {
 	if !used.CompareAndSwap(false, true) {
 		return nil, errors.New("only one mail server can run in a process")
 	}
-	dir, err = filepath.Abs(dir)
+	defer func() {
+		if err != nil {
+			used.Store(false)
+		}
+	}()
+	dir, err := filepath.Abs(o.Dir)
 	if err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	data := filepath.Join(dir, "data")
+	if err := os.MkdirAll(data, 0o700); err != nil {
 		return nil, err
 	}
-	static := strings.NewReplacer("<user>", fmt.Sprint(os.Getuid()), "<ip>", addr.IP.String(), "<port>", fmt.Sprint(addr.Port)).Replace(staticConfig)
+	static := strings.NewReplacer("<user>", fmt.Sprint(os.Getuid())).Replace(staticConfig)
 	moxconfig.ConfigStaticPath = filepath.Join(dir, "mox.conf")
 	moxconfig.ConfigDynamicPath = filepath.Join(dir, "domains.conf")
 	moxconfig.FilesImmediate = true // it does not run as root
@@ -94,19 +124,33 @@ func Open(dir string, addr *net.TCPAddr, password string) (_ *Server, err error)
 	if errs := moxconfig.LoadConfig(ctx, log, false, false); len(errs) > 0 {
 		return nil, fmt.Errorf("mail server settings: %w", errors.Join(errs...))
 	}
-	store.DBTypes = append(store.DBTypes, personalsyncMessage{}, personalsyncFolder{}, personalsyncPosition{})
+	once.Do(func() {
+		store.DBTypes = append(store.DBTypes, personalsyncMessage{}, personalsyncFolder{}, personalsyncPosition{})
+		store.StartAuthCache()
+	})
+	if o.Disk == nil {
+		o.Disk = disk.Plain
+	}
+	s := &Server{log: log, conns: map[net.Conn]bool{}, files: &files{root: data, bodies: o.Bodies}}
+	if s.files.disk, err = o.Disk(data); err != nil {
+		return nil, err
+	}
+	store.MessageFiles = s.files
 	if err := store.Init(ctx); err != nil {
+		s.files.disk.Close()
 		return nil, fmt.Errorf("mail server store: %w", err)
 	}
-	s := &Server{log: log, stop: store.Switchboard()}
+	s.stop = store.Switchboard()
 	s.acc, err = store.OpenAccount(log, account, false)
 	if err == nil {
-		err = s.acc.SetPassword(log, password)
+		err = s.acc.SetPassword(log, o.Password)
+	}
+	if err == nil {
+		err = s.linkAll()
 	}
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("mail server store: %w", err), s.Close())
 	}
-	store.StartAuthCache()
 	s.comm = store.RegisterComm(s.acc)
 	return s, nil
 }
@@ -118,11 +162,7 @@ Hostname: localhost
 Listeners:
 	local:
 		IPs:
-			- <ip>
-		IMAP:
-			Enabled: true
-			Port: <port>
-			NoRequireSTARTTLS: true
+			- 127.0.0.1
 Postmaster:
 	Account: me
 	Mailbox: Inbox
@@ -137,17 +177,64 @@ Accounts:
 			me@personalsync: nil
 `
 
-// Serve lets mail programs connect. The address must be free, as mox ends the
-// whole process if it is not.
-func (s *Server) Serve() {
-	imapserver.Listen()
-	imapserver.Serve()
-	s.serving = true
+// Serve lets mail programs connect, until Close. It returns at once.
+func (s *Server) Serve(ln net.Listener) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		ln.Close()
+		return
+	}
+	s.ln = ln
+	s.wg.Go(func() {
+		for {
+			c, err := ln.Accept()
+			if errors.Is(err, net.ErrClosed) {
+				return
+			}
+			if err != nil { // such as too many open files
+				time.Sleep(100 * time.Millisecond)
+				continue
+			}
+			s.mu.Lock()
+			if s.closed {
+				s.mu.Unlock()
+				c.Close()
+				return
+			}
+			s.conns[c] = true
+			s.wg.Go(func() {
+				imapserver.ServeConn(c)
+				s.mu.Lock()
+				delete(s.conns, c)
+				s.mu.Unlock()
+			})
+			s.mu.Unlock()
+		}
+	})
 }
 
+// Close ends all connections. After it, another Server can be opened.
 func (s *Server) Close() error {
-	if s.serving {
-		moxconfig.ShutdownCancel() // tells programs that are connected
+	s.mu.Lock()
+	s.closed = true
+	if s.ln != nil {
+		s.ln.Close()
+	}
+	moxconfig.ShutdownCancel() // tells programs that are connected
+	s.mu.Unlock()
+	done := make(chan struct{})
+	go func() { s.wg.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(500 * time.Millisecond):
+		moxconfig.ContextCancel()
+		s.mu.Lock()
+		for c := range s.conns {
+			c.Close()
+		}
+		s.mu.Unlock()
+		<-done
 	}
 	if s.comm != nil {
 		s.comm.Unregister()
@@ -157,7 +244,9 @@ func (s *Server) Close() error {
 		err = s.acc.Close()
 	}
 	s.stop()
-	return errors.Join(err, store.Close())
+	err = errors.Join(err, store.Close(), s.files.disk.Close())
+	used.Store(false)
+	return err
 }
 
 func (s *Server) Changed() <-chan struct{} { return s.comm.Pending }
@@ -171,7 +260,7 @@ func (s *Server) Update(f func(mail.Tx) error) (err error) {
 		}
 	}
 	s.acc.WithWLock(func() {
-		t := &tx{s: s}
+		t := &tx{s: s, linked: map[*store.Message]string{}}
 		defer func() {
 			if err != nil {
 				for _, id := range t.added {
@@ -186,6 +275,11 @@ func (s *Server) Update(f func(mail.Tx) error) (err error) {
 			}
 			return t.finish()
 		})
+		if err == nil {
+			for m, synced := range t.linked {
+				s.link(*m, synced)
+			}
+		}
 		if err == nil && len(t.changes) > 0 {
 			store.BroadcastChanges(s.acc, t.changes)
 		}
@@ -201,6 +295,7 @@ type tx struct {
 	asked   bool         // Changes was called
 	changes []store.Change
 	added   []int64
+	linked  map[*store.Message]string // and the state it was linked with
 }
 
 func (t *tx) finish() error {
@@ -368,6 +463,13 @@ func (t *tx) Add(st mail.State, content []byte) (int64, error) {
 		Flags: flags, Keywords: keywords, Size: int64(len(content)), Received: st.Received,
 		CreateSeq: t.seq, ModSeq: t.seq,
 	}
+	if _, err := hex.DecodeString(st.Message); err == nil && st.Message != "" {
+		if f, err := t.s.files.bodies(st.Message); err == nil { // it is in the synced files
+			f.Close()
+			t.s.files.adding = st.Message
+			defer func() { t.s.files.adding = "" }()
+		}
+	}
 	if err := t.s.acc.MessageAdd(t.s.log, t.Tx, &mb, &m, f, store.AddOpts{SkipTraining: true}); err != nil {
 		return 0, err
 	}
@@ -432,6 +534,11 @@ func (t *tx) Remove(id int64) error {
 }
 
 func (t *tx) Link(id int64, key, synced string) error {
+	m := store.Message{ID: id}
+	if err := t.Get(&m); err != nil {
+		return err
+	}
+	t.linked[&m] = synced
 	return put(t.Tx, &personalsyncMessage{ID: id}, &personalsyncMessage{ID: id, Key: key, Synced: synced})
 }
 

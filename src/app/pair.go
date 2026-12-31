@@ -148,7 +148,7 @@ func (a *App) paired(id int, them pairing.Info, err error) {
 // device that knows the code can pair.
 func (a *App) ShowCode() error {
 	offer, stopLAN := []netip.AddrPort(nil), func() {}
-	if a.o.LAN {
+	if a.on("lan") {
 		offer, stopLAN = a.lan.Invite(a.ctx)
 		// Few, as each makes the QR code harder to read. IPv4 first, as it is
 		// what home networks always have.
@@ -230,7 +230,7 @@ func (a *App) ReadCode(text string) error {
 	if code.ID == a.Profile.ID {
 		return errors.New("this is the code of this device; read it with the other one")
 	}
-	if !a.o.Tor && (!a.o.LAN || len(code.Addrs) == 0) {
+	if !a.on("tor") && (!a.on("lan") || len(code.Addrs) == 0) {
 		return errors.New("there is no way to reach the other device while Tor is off")
 	}
 	ctx, id := a.begin(joinLasts, PairState{Phase: "join", Text: "Connecting"})
@@ -266,12 +266,12 @@ func (a *App) visit(ctx context.Context, id int, code pairing.Code) (_ link.Chan
 	}
 	err = errors.New("cannot reach the other device")
 	for try := 1; ; try++ {
-		if a.o.LAN {
+		if a.on("lan") {
 			if ch, e := a.lan.Visit(ctx, code.ID, code.Addrs); e == nil {
 				return ch, true, nil
 			} else if errors.Is(e, link.ErrRefused) {
 				return nil, false, errNotShowing
-			} else if !errors.Is(e, lan.ErrNoRoute) || !a.o.Tor {
+			} else if !errors.Is(e, lan.ErrNoRoute) || !a.on("tor") {
 				err = e
 			}
 		}
@@ -290,7 +290,7 @@ func (a *App) visit(ctx context.Context, id int, code pairing.Code) (_ link.Chan
 			}
 			a.log.Info("cannot reach the other device yet", "err", e)
 			err = e
-		case a.o.Tor:
+		case a.on("tor"):
 			say(fmt.Sprintf("Waiting for Tor to start (%d%%)", state.Percent))
 		case try == 3:
 			return nil, false, err
