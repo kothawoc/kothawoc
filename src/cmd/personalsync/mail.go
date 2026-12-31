@@ -53,6 +53,9 @@ func mailCommand(p *profile.Profile, args []string) error {
 			if a.Protocol != "" {
 				fmt.Printf("\tfetch from %s, %s (%s)\n", a.Server, a.Protocol, a.Security)
 			}
+			if a.Back != 0 {
+				fmt.Println("\treading, moving and deleting is sent back")
+			}
 			for _, f := range a.Folders {
 				fmt.Printf("\t\t%s -> %s\n", f.Remote, f.Local)
 			}
@@ -77,6 +80,8 @@ func mailCommand(p *profile.Profile, args []string) error {
 		return checkAccount(p, a)
 	case cmd == "remove" && len(args) == 1:
 		return errors.Join(account.Remove(d, args[0]), p.SetMailPassword(args[0], ""))
+	case cmd == "back" && len(args) == 2 && (args[0] == "on" || args[0] == "off"):
+		return app.SendBack(d, args[1], args[0] == "on")
 	case cmd == "only" && len(args) == 2 && (args[0] == "here" || args[0] == "everywhere"):
 		return app.OnlyHere(p, d, args[1], args[0] == "here")
 	case cmd == "via" && len(args) >= 1:
@@ -141,7 +146,7 @@ func mailCommand(p *profile.Profile, args []string) error {
 		}
 		return errors.Join(app.SendHeld(d, list, args[0], args[1], *always), loadErr)
 	}
-	return errors.New("usage: mail [add | check | remove | via | only | outbox | send | take | drop | verify], see personalsync -h")
+	return errors.New("usage: mail [add | check | remove | via | only | back | outbox | send | take | drop | verify], see personalsync -h")
 }
 
 // checkAccount logs in. For one that is only used through Tor, the running program

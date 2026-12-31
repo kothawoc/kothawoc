@@ -13,7 +13,7 @@ ScrollView {
         spacing: 8
         enabled: !page.busy
 
-        Note { Layout.fillWidth: true; Layout.margins: 16; Layout.bottomMargin: 4; text: qsTr("Mail is copied from the account, and nothing is changed there. Many providers want an app password here, which you make in their settings.") }
+        Note { Layout.fillWidth: true; Layout.margins: 16; Layout.bottomMargin: 4; text: qsTr("Mail is copied from the account, and nothing is changed there unless you allow it in the settings. Many providers want an app password here, which you make in their settings.") }
         GridLayout {
             Layout.fillWidth: true
             Layout.margins: 16

@@ -202,6 +202,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   mail only here|everywhere NAME
                          keep the password on this device, which then does all
                          fetching and sending, or sync it to all of them
+  mail back on|off NAME  whether reading, moving and deleting mail also happens at
+                         the provider. What you delete goes to the trash there
   mail outbox            list mail that is not sent yet
   mail sent              show which way the last messages went (*)
   mail send [-always] ID NAME

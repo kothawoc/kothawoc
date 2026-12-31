@@ -134,7 +134,7 @@ func (f *Fetcher) once(t *testing.T, a account.Account) error {
 	}
 	defer c.Close()
 	for _, folder := range a.Folders {
-		if err := f.folder(c, a, folder, p, f.Log); err != nil {
+		if err := f.folder(c, a, folder, p, nil, f.Log); err != nil {
 			return err
 		}
 	}

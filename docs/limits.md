@@ -6,6 +6,10 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 
 - Only one mail server per process, as mox keeps its settings in global variables.
 - Renaming a large folder writes one small file for each message in it.
+- Reading, moving and deleting is sent back only if the user wants it, and only from then on. What is changed at the provider is not taken over
+  here. A message deleted here goes to the trash there, and is never removed from that. Without a trash there, or a folder of the same name, it
+  stays where it is. If more than half of an account's mail (and over 50 messages) is deleted here at once, it all stays there. Not tried with a
+  real provider.
 - Messages over 100 MB are left at the provider, with a warning. Smaller ones are in memory while they are fetched: 190 to 320 MB in all for one of
   60 MB. 20,000 messages took 70 s to fetch from a server on the same computer and 30 s to show, with 170 MB; 2,000 took 60 s over a link with
   0.6 s delay and 400 kB/s.

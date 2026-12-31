@@ -504,6 +504,8 @@ func (a *App) Call(r Request) (any, error) {
 		return a.checkAccount(r.Name)
 	case "account.remove":
 		return nil, errors.Join(a.outside(func(d disk.FS) error { return account.Remove(d, r.Name) }), a.Profile.SetMailPassword(r.Name, ""))
+	case "account.back":
+		return nil, a.outside(func(d disk.FS) error { return SendBack(d, r.Name, r.Yes) })
 	case "account.only":
 		return nil, a.outside(func(d disk.FS) error { return OnlyHere(a.Profile, d, r.Name, r.Yes) })
 	case "account.via":
@@ -701,7 +703,9 @@ type Account struct {
 	Fetch      string   `json:"fetch,omitempty"`
 	Send       string   `json:"send,omitempty"`
 	Addresses  []string `json:"addresses"`
-	Via        string   `json:"via,omitempty"`    // onion address of the device that always sends
+	Via        string   `json:"via,omitempty"` // onion address of the device that always sends
+	IMAP       bool     `json:"imap,omitempty"`
+	Back       bool     `json:"back,omitempty"`   // changes are sent back to the provider
 	Holder     string   `json:"holder,omitempty"` // onion address of the only device with the password
 	HolderName string   `json:"holderName,omitempty"`
 	Problem    string   `json:"problem,omitempty"`
@@ -712,7 +716,7 @@ func (a *App) accounts() []Account {
 	for _, x := range account.All(a.files, func(name string, err error) {
 		out = append(out, Account{Name: name, Problem: err.Error(), Addresses: []string{}})
 	}) {
-		v := Account{Name: x.Name, User: x.User, Fetch: x.Server, Send: x.Send.Server, Addresses: append([]string{}, x.Addresses...)}
+		v := Account{Name: x.Name, User: x.User, Fetch: x.Server, IMAP: x.Protocol == "imap", Back: x.Back != 0, Send: x.Send.Server, Addresses: append([]string{}, x.Addresses...)}
 		if x.Send.Device != (identity.ID{}) {
 			v.Via = x.Send.Device.Onion()
 		}

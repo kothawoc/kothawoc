@@ -16,12 +16,18 @@ import (
 // folder there. Headers include when and how a message was delivered, so no
 // two messages have the same.
 func Incoming(source string, header []byte) (key string) {
+	return fmt.Sprintf("%s/in-%s.json", states, hash(slices.Concat([]byte(source), []byte{0}, trimHeader(header)))[:32])
+}
+
+// HeaderHash is for comparing headers.
+func HeaderHash(header []byte) string { return hash(trimHeader(header))[:16] }
+
+func trimHeader(header []byte) []byte {
 	header = bytes.ReplaceAll(header, []byte("\r\n"), []byte("\n"))
 	if i := bytes.Index(header, []byte("\n\n")); i >= 0 {
 		header = header[:i]
 	}
-	header = bytes.TrimRight(header, "\n")
-	return fmt.Sprintf("%s/in-%s.json", states, hash(slices.Concat([]byte(source), []byte{0}, header))[:32])
+	return bytes.TrimRight(header, "\n")
 }
 
 // Deliver adds a message from elsewhere. key is from Incoming. All else but the
@@ -49,6 +55,22 @@ func Deliver(files *store.Store, key string, content []byte, s State) (bool, err
 		return false, err
 	}
 	return true, Mark(files, key, flags)
+}
+
+// Never makes sure that a message is not delivered from a place, as it is here
+// already. key and s are as for Deliver there.
+func Never(files *store.Store, key string, s State) error {
+	s.Flags = nil
+	if files.Known(key) {
+		return nil
+	}
+	if _, err := files.Import(key, []byte(s.encode()), s.Received); err != nil {
+		return err
+	}
+	if err := files.Remove(key, nil); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 var errChanged = errors.New("already changed")

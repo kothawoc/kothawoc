@@ -109,6 +109,18 @@ ScrollView {
                         text: qsTr("Only %1 has the password, so it fetches and sends.").arg(row.modelData.holderName || "")
                     }
                     CheckBox {
+                        id: back
+                        readonly property bool on: row.modelData.back === true
+                        visible: row.modelData.imap === true
+                        text: qsTr("Read, move and delete at the provider too")
+                        checked: on
+                        onToggled: {
+                            window.ask("account.back", { name: row.modelData.name, yes: checked }, page.load)
+                            checked = Qt.binding(() => on)
+                        }
+                    }
+                    Note { Layout.fillWidth: true; minor: true; visible: back.visible && back.on; text: qsTr("From now on. What you delete goes to the trash there.") }
+                    CheckBox {
                         readonly property bool on: row.modelData.holder === page.s.id
                         visible: !row.modelData.problem && (on || !row.modelData.holder)
                         text: qsTr("Password only on this device, which fetches and sends")

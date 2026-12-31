@@ -55,6 +55,11 @@ func TestPasswordOnlyHere(t *testing.T) {
 		t.Error("still in the synced folder")
 	}
 
+	d.call(Request{Do: "account.back", Name: "home", Yes: true})
+	if get().Back == 0 || !d.accounts()[0].Back || get().Holder != d.Profile.ID {
+		t.Error("changes are not sent back", get())
+	}
+
 	// Another device cannot change it.
 	other, err := profile.Open(t.TempDir())
 	ok(t, err)

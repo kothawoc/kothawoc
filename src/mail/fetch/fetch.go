@@ -116,6 +116,9 @@ func wait(ctx context.Context, d time.Duration) {
 	}
 }
 
+// calm is how long to wait after a change here, before it is sent.
+func (f *Fetcher) calm() time.Duration { return min(2*time.Second, f.every()) }
+
 func (f *Fetcher) every() time.Duration {
 	if f.Every > 0 {
 		return f.Every
@@ -196,6 +199,7 @@ type progress struct {
 	Folders map[string]position `json:"folders,omitempty"` // IMAP
 	Seen    map[string]bool     `json:"seen,omitempty"`    // POP3: the server's message IDs
 	Days    int                 `json:"days,omitempty"`    // the limit that was used
+	Back    int64               `json:"back,omitempty"`    // as in the account, when places were noted
 }
 
 type position struct {
@@ -219,6 +223,16 @@ func (f *Fetcher) load(a account.Account) (*progress, error) {
 			p = &progress{} // older mail is wanted now
 		}
 		p.Days = a.Days
+	}
+	if p.Back != a.Back {
+		if a.Back != 0 {
+			// Look at all messages again, to find out where they are.
+			p.Folders = nil
+			if err := f.Progress.Remove(placesFile(a)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return nil, err
+			}
+		}
+		p.Back = a.Back
 	}
 	if p.Folders == nil {
 		p.Folders = map[string]position{}

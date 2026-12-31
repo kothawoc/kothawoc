@@ -35,6 +35,10 @@ type Account struct {
 	// Days limits fetching to mail that is not older. 0 is no limit.
 	Days int `json:"days,omitempty"`
 
+	// Back is since when moving, reading and deleting is sent back to the provider,
+	// in milliseconds as in the records of files. 0 is not at all. IMAP only.
+	Back int64 `json:"back,omitempty"`
+
 	// Tor connects through it, for both, and not at all without it.
 	Tor bool `json:"tor,omitempty"`
 
@@ -90,6 +94,8 @@ func (a Account) Check() error {
 		return errors.New("STARTTLS is not supported with POP3")
 	case a.Protocol == "imap" && len(a.Folders) == 0:
 		return errors.New("no folders")
+	case a.Back != 0 && a.Protocol != "imap":
+		return errors.New("changes can only be sent back with IMAP")
 	case a.Days < 0:
 		return errors.New("the number of days cannot be negative")
 	case a.Tor && (a.Security == "none" || a.Send.Security == "none"):

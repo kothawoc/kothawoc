@@ -78,6 +78,12 @@ func (f *Fetcher) imap(ctx context.Context, a account.Account, p *progress, log 
 	}
 	defer c.Close()
 	defer context.AfterFunc(ctx, func() { c.Close() })()
+	var pl *places
+	if a.Back != 0 {
+		if pl, err = f.loadPlaces(a); err != nil {
+			return err
+		}
+	}
 
 	for {
 		var failed error
@@ -87,7 +93,7 @@ func (f *Fetcher) imap(ctx context.Context, a account.Account, p *progress, log 
 			case <-news:
 			default:
 			}
-			if err := f.folder(c, a, folder, p, log); err != nil {
+			if err := f.folder(c, a, folder, p, pl, log); err != nil {
 				var no *imap.Error
 				if !errors.As(err, &no) {
 					return err // the connection is of no more use
@@ -95,8 +101,19 @@ func (f *Fetcher) imap(ctx context.Context, a account.Account, p *progress, log 
 				failed = errors.Join(failed, fmt.Errorf("folder %s: %w", folder.Remote, err))
 			}
 		}
+		worked, err := f.back(c, a, pl, log)
+		if err != nil {
+			var no *imap.Error
+			if !errors.As(err, &no) {
+				return err
+			}
+			failed = errors.Join(failed, fmt.Errorf("sending changes back: %w", err))
+		}
 		if failed != nil {
 			return failed
+		}
+		if worked {
+			continue // new mail is only told about while the first folder is selected
 		}
 		if !c.Caps().Has(imap.CapIdle) && !c.Caps().Has(imap.CapIMAP4rev2) {
 			return c.Logout().Wait() // keep comes back later
@@ -106,13 +123,28 @@ func (f *Fetcher) imap(ctx context.Context, a account.Account, p *progress, log 
 			return err
 		}
 		timer := time.NewTimer(min(idleFor, max(f.every(), time.Second)))
-		select {
-		case <-ctx.Done():
-		case <-c.Closed():
-			timer.Stop()
-			return errors.New("the server closed the connection")
-		case <-news:
-		case <-timer.C:
+	waiting:
+		for {
+			var here <-chan struct{}
+			if pl != nil {
+				here = f.Files.Changed()
+				if len(f.differ(pl)) > 0 {
+					break waiting // it was changed since back looked
+				}
+			}
+			select {
+			case <-ctx.Done():
+				break waiting
+			case <-c.Closed():
+				timer.Stop()
+				return errors.New("the server closed the connection")
+			case <-news:
+				break waiting
+			case <-timer.C:
+				break waiting
+			case <-here:
+				wait(ctx, f.calm()) // more often follows
+			}
 		}
 		timer.Stop()
 		if err := errors.Join(idle.Close(), idle.Wait()); err != nil {
@@ -125,7 +157,7 @@ func (f *Fetcher) imap(ctx context.Context, a account.Account, p *progress, log 
 }
 
 // folder fetches what is new in one folder.
-func (f *Fetcher) folder(c *imapclient.Client, a account.Account, folder account.Folder, p *progress, log *slog.Logger) error {
+func (f *Fetcher) folder(c *imapclient.Client, a account.Account, folder account.Folder, p *progress, pl *places, log *slog.Logger) error {
 	sel, err := c.Select(folder.Remote, &imap.SelectOptions{ReadOnly: true}).Wait()
 	if err != nil {
 		return err
@@ -146,12 +178,15 @@ func (f *Fetcher) folder(c *imapclient.Client, a account.Account, folder account
 	slices.Sort(uids)
 	added := 0
 	defer func() {
+		if err := f.savePlaces(a, pl); err != nil {
+			log.Warn("cannot remember where mail is", "err", err)
+		}
 		if added > 0 {
 			log.Info("fetched mail", "folder", folder.Local, "messages", added)
 		}
 	}()
 	for part := range slices.Chunk(uids, headerBatch) {
-		n, err := f.batch(c, a, folder, part, log)
+		n, err := f.batch(c, a, folder, part, sel.UIDValidity, pl, log)
 		added += n
 		if err != nil {
 			return err
@@ -167,7 +202,7 @@ func (f *Fetcher) folder(c *imapclient.Client, a account.Account, folder account
 
 // batch fetches the messages that are not known yet. It looks at the headers
 // first, as another device may already have fetched them.
-func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.Folder, uids []imap.UID, log *slog.Logger) (added int, err error) {
+func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.Folder, uids []imap.UID, validity uint32, pl *places, log *slog.Logger) (added int, err error) {
 	header := &imap.FetchItemBodySection{Specifier: imap.PartSpecifierHeader, Peek: true}
 	list, err := c.Fetch(imap.UIDSetNum(uids...), &imap.FetchOptions{
 		UID: true, Flags: true, InternalDate: true, RFC822Size: true, BodySection: []*imap.FetchItemBodySection{header},
@@ -176,7 +211,8 @@ func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.
 		return 0, err
 	}
 	type item struct {
-		key string
+		key    string
+		header []byte
 		*imapclient.FetchMessageBuffer
 	}
 	var want []item
@@ -193,13 +229,14 @@ func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.
 			if err := mail.Mark(f.Files, key, names(m.Flags)); err != nil {
 				return added, err
 			}
+			f.note(pl, key, folder.Remote, validity, m.UID, h)
 			continue
 		}
 		if m.RFC822Size > largest {
 			log.Warn("message too large, left on the server", "folder", folder.Remote, "bytes", m.RFC822Size)
 			continue
 		}
-		want = append(want, item{key, m})
+		want = append(want, item{key, h, m})
 	}
 	if len(want) == 0 {
 		return 0, nil
@@ -236,6 +273,7 @@ func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.
 		if ok {
 			added++
 		}
+		f.note(pl, m.key, folder.Remote, validity, m.UID, m.header)
 	}
 	if err := bodies.Close(); err != nil {
 		return added, err

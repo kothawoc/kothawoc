@@ -16,7 +16,6 @@ How things are and will stay for now is in `limits.md`.
 - [ ] OAuth, which Outlook.com and others need
 - [ ] Show in mail programs whether a signature is good
 - [ ] A separate signing key for an account, as a choice
-- [ ] Send moving, reading and deleting back to the provider, as a choice
 - [ ] Thunderbird did not show new mail within 15 s in 2 of about 20 runs, right after moving a message; not explained
 
 ## Friends and groups

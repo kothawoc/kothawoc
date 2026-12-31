@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"personalsync/disk"
 	"personalsync/identity"
@@ -34,6 +35,23 @@ func OnlyHere(p *profile.Profile, d disk.FS, name string, only bool) error {
 		return err
 	}
 	return SaveAccount(p, d, x, password, false)
+}
+
+// SendBack decides whether reading, moving and deleting mail here also happens at
+// the provider.
+func SendBack(d disk.FS, name string, yes bool) error {
+	list, err := account.Load(d)
+	i := slices.IndexFunc(list, func(x account.Account) bool { return x.Name == name })
+	if i < 0 {
+		return errors.Join(fmt.Errorf("no usable account %q", name), err)
+	}
+	switch {
+	case !yes:
+		list[i].Back = 0
+	case list[i].Back == 0:
+		list[i].Back = time.Now().UnixMilli()
+	}
+	return account.Save(d, list[i], list[i].Password)
 }
 
 // SaveAccount adds or replaces an account. With only, the password stays on this
