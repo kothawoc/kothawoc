@@ -81,7 +81,7 @@ Done: notifications, sending files, clipboard, remote control (touchpad, keyboar
   virtual-keyboard, layer-shell). KDE before 6.4 or so types only characters that the keyboard layout has. Presenting slides. Taking a dragged file or a
   held key along. With several screens of different sizes, the place where the pointer arrives is not exact.
 - KDE scrolls the wrong way up to at least 6.8.4 (`NotifyPointerAxis` in xdg-desktop-portal-kde); corrected in `remote/portal.go`. Report it to them.
-- Clipboard: Wayland desktops other than KDE (wlr or ext data-control; GNOME has nothing for it), pictures, and a button in Android's notification.
+- Clipboard: GNOME on Wayland, which has nothing for it, pictures, and a button in Android's notification.
 - Calls: the sound on the computer needs Bluetooth hands-free, where the computer is a headset for the phone (PipeWire and oFono or its own backend
   can do that). Open `tel:` links. A list of missed calls, also of when the computer was away. Only tried in an emulator, not with two SIM cards or a second
   call that waits. Google Play allows the call log permission to few kinds of apps; elsewhere it does not matter.

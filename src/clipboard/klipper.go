@@ -1,13 +1,15 @@
-// Package clipboard uses the desktop's clipboard manager. A program without a
-// window in front cannot use the clipboard itself on Wayland.
+// Package clipboard uses the desktop's clipboard without a window in front, which
+// programs usually need for that on Wayland.
 //
-// So far this is KDE's Klipper. It leaves out what password managers mark as
-// secret.
+// On KDE this goes through its clipboard manager, Klipper, and on other Wayland
+// desktops through what they have for such managers. Both leave out what password
+// managers mark as secret.
 package clipboard
 
 import (
 	"context"
 	"errors"
+	"os"
 	"time"
 
 	"github.com/godbus/dbus/v5"
@@ -46,9 +48,17 @@ func with(f func(context.Context, dbus.BusObject) error) error {
 
 // Set puts text on the clipboard.
 func Set(text string) error {
-	return with(func(ctx context.Context, o dbus.BusObject) error {
+	err := with(func(ctx context.Context, o dbus.BusObject) error {
 		return o.CallWithContext(ctx, iface+".setClipboardContents", 0, text).Err
 	})
+	if !errors.Is(err, ErrNone) {
+		return err
+	}
+	w, err := current()
+	if err != nil {
+		return err
+	}
+	return w.set(text)
 }
 
 // Get returns the text on the clipboard, or "".
@@ -56,16 +66,26 @@ func Get() (text string, err error) {
 	err = with(func(ctx context.Context, o dbus.BusObject) error {
 		return o.CallWithContext(ctx, iface+".getClipboardContents", 0).Store(&text)
 	})
-	return text, err
+	if !errors.Is(err, ErrNone) {
+		return text, err
+	}
+	w, err := current()
+	if err != nil {
+		return "", err
+	}
+	return w.get()
 }
 
 // Watch calls changed when something was copied, until ctx ends. It also works
 // if the manager starts later. Without a desktop it returns at once.
 func Watch(ctx context.Context, changed func()) {
-	if !vault.HasSession() {
+	if !vault.HasSession() && os.Getenv("WAYLAND_DISPLAY") == "" {
 		return
 	}
 	for ctx.Err() == nil {
+		if errors.Is(with(func(context.Context, dbus.BusObject) error { return nil }), ErrNone) {
+			watchWayland(ctx, changed)
+		}
 		watch(ctx, changed)
 		select {
 		case <-ctx.Done():

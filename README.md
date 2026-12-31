@@ -128,7 +128,7 @@ drop them on the card. On Android, choose PersonalSync under "Share" in any app.
 
 The clipboard is shared only with devices you choose, and only if it is switched on at both (the menu on the card, or `clipboard DEVICE on`). Text you
 copy on a computer then goes there at once. Android does not let apps see what you copy, so the phone has "Send clipboard" instead; text from other
-devices arrives by itself. On Wayland this needs KDE's clipboard manager. What password managers mark as secret is not sent.
+devices arrives by itself. On Wayland this works with KDE, and with sway, Hyprland and others that let clipboard managers in, but not with GNOME. What password managers mark as secret is not sent.
 
 ## Remote control
 
