@@ -42,6 +42,7 @@ require (
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.2.0 // indirect
 	github.com/danieljoos/wincred v1.2.3 // indirect
+	github.com/kothawoc/go-nntp v0.0.0-00010101000000-000000000000
 	github.com/matttproud/golang_protobuf_extensions/v2 v2.0.0 // indirect
 	github.com/mjl-/adns v0.0.0-20260809141028-22f885debe71 // indirect
 	github.com/mjl-/autocert v0.0.0-20260807073006-86291c3fc55e // indirect
@@ -63,3 +64,5 @@ replace github.com/glauth/ldap => ../third_party/glauth-ldap
 replace github.com/mjl-/mox => ../third_party/mox
 
 replace go.etcd.io/bbolt => ../third_party/bbolt
+
+replace github.com/kothawoc/go-nntp => ../third_party/go-nntp

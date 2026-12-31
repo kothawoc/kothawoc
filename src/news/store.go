@@ -67,6 +67,7 @@ type Entry struct {
 	Size    int64       `json:"size"`
 	Control string      `json:"control,omitempty"`
 	Path    []string    `json:"path"`
+	Num     int64       `json:"num,omitempty"` // in its group, for newsreaders
 }
 
 func (e *Entry) newer(than *Entry) bool {
@@ -94,6 +95,7 @@ type line struct {
 	Peer    *identity.ID      `json:"peer,omitempty"`
 	Cursor  *cursor           `json:"cursor,omitempty"`
 	Horizon *horizon          `json:"horizon,omitempty"`
+	High    *high             `json:"high,omitempty"`
 	Gone    *person.Statement `json:"-"`
 	GoneIs  string            `json:"gone,omitempty"`
 }
@@ -103,6 +105,13 @@ type line struct {
 type horizon struct {
 	Group string    `json:"group"`
 	Until time.Time `json:"until"`
+}
+
+// high is the last number given to a post in a group. Newsreaders remember what
+// they have by number, so none is used twice.
+type high struct {
+	Group string `json:"group"`
+	Num   int64  `json:"num"`
 }
 
 type group struct {
@@ -218,11 +227,18 @@ func (s *Store) load() error {
 			s.seq = max(s.seq, l.Seq)
 		case l.Add != nil:
 			all[l.Add.Key] = l.Add
+			if l.Add.Num > 0 {
+				g := s.group(l.Add.Group)
+				g.High = max(g.High, l.Add.Num)
+			}
 			s.seq = max(s.seq, l.Add.Seq)
 		case l.Drop != "":
 			delete(all, l.Drop)
 		case l.Peer != nil && l.Cursor != nil:
 			s.cursors[*l.Peer] = *l.Cursor
+		case l.High != nil:
+			g := s.group(l.High.Group)
+			g.High = max(g.High, l.High.Num)
 		case l.Horizon != nil:
 			s.group(l.Horizon.Group).horizon = l.Horizon.Until
 		case l.GoneIs != "":
@@ -374,6 +390,9 @@ func (s *Store) compact() error {
 		add(line{Peer: &id, Cursor: &c})
 	}
 	for name, g := range s.groups {
+		if g.High > 0 {
+			add(line{High: &high{name, g.High}})
+		}
 		if !g.horizon.IsZero() {
 			add(line{Horizon: &horizon{name, g.horizon}})
 		}
@@ -493,6 +512,18 @@ func (s *Store) Group(name string) (Group, bool) {
 		return Group{}, false
 	}
 	return s.groups[name].Group, true
+}
+
+// ByID returns the posts with a Message-ID in any group, the first one to arrive
+// first.
+func (s *Store) ByID(id string) (out []*Entry) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for name := range s.keep {
+		out = append(out, s.groups[name].byID[id]...)
+	}
+	slices.SortFunc(out, func(x, y *Entry) int { return cmp.Compare(x.Seq, y.Seq) })
+	return out
 }
 
 // Entries returns the posts of a group in the order in which they arrived,
@@ -709,7 +740,7 @@ func (s *Store) take(raw []byte, from *Peer) (string, error) {
 		return "", err
 	}
 	s.seq++
-	e.Seq = s.seq
+	e.Seq, e.Num = s.seq, s.number(g)
 	if err := s.write(line{Add: e}); err != nil {
 		s.disk.Remove(file(key))
 		return "", err
@@ -891,9 +922,24 @@ func (s *Store) goneIn(name string) []person.Statement {
 	return out
 }
 
+// number returns the next number in a group. The first one comes from the time, so
+// that numbers go on rising when the index was lost or the group was away.
+func (s *Store) number(g *group) int64 {
+	if g.High == 0 {
+		return max(1, int64(s.o.Now().Sub(numbersFrom)/time.Minute))
+	}
+	return g.High + 1
+}
+
+var numbersFrom = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+
 // put adds an entry to what is in memory.
 func (s *Store) put(e *Entry) {
 	g := s.group(e.Group)
+	if e.Num == 0 {
+		e.Num = s.number(g)
+	}
+	g.High = max(g.High, e.Num)
 	s.entries[e.Key] = e
 	s.total += e.Size
 	g.entries = append(g.entries, e)

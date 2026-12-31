@@ -24,6 +24,7 @@ import (
 	"personalsync/mail/moxserver"
 	"personalsync/mail/send"
 	"personalsync/mail/sign"
+	"personalsync/nntp"
 )
 
 // Service is something that programs on this device can connect to.
@@ -386,7 +387,7 @@ func (a *App) Call(r Request) (any, error) {
 	case "programs":
 		pass, err := a.Profile.AppPassword()
 		return map[string]string{
-			"password": pass, "mailUser": moxserver.User, "davUser": dav.User, "ldapUser": ldap.User, "ldapBase": ldap.Base,
+			"password": pass, "mailUser": moxserver.User, "davUser": dav.User, "ldapUser": ldap.User, "ldapBase": ldap.Base, "newsUser": nntp.User,
 		}, err
 	case "outbox":
 		return a.outbox(), nil

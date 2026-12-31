@@ -118,6 +118,7 @@ ScrollView {
                     ["smtp", qsTr("Sending mail from programs on this device")],
                     ["dav", qsTr("Calendars, notes and contacts for programs")],
                     ["ldap", qsTr("Looking up contacts with LDAP")],
+                    ["nntp", qsTr("Groups for newsreaders")],
                     ["tls", qsTr("Encryption for programs that insist on it")],
                     ["fetch", qsTr("Fetching mail from your accounts")],
                     ["lan", qsTr("Direct links on the local network")],
@@ -276,6 +277,8 @@ ScrollView {
                 Key { text: qsTr("Their user") } Value { text: page.programs.davUser || "" }
                 Key { text: qsTr("LDAP") } Value { text: page.service("ldap") }
                 Key { text: qsTr("LDAP user") } Value { text: page.programs.ldapUser || "" }
+                Key { text: qsTr("Groups (NNTP)") } Value { text: page.service("nntp") }
+                Key { text: qsTr("Newsreader user") } Value { text: page.programs.newsUser || "" }
                 Key { text: qsTr("Password") } Value { text: show.checked ? page.programs.password || "" : "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" }
             }
             RowLayout {

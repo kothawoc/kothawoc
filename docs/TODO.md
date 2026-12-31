@@ -109,3 +109,5 @@ Done: notifications, sending files, clipboard, remote control (touchpad, keyboar
 - Enhancement, for later: links over Bluetooth, for devices that share no network and to spare them Tor. BlueZ on Linux (RFCOMM or L2CAP over D-Bus) and
   Android's Bluetooth sockets could both be a `Transport` below SSH, as Tor and TCP are, with the addresses swapped over an existing link.
 - Left out for now, as the user decided: phone as a webcam over the local network: camera and hardware encoder on Android, and a PipeWire camera or v4l2loopback on Linux.
+- Newsreaders and the app each remember by themselves what was read. Newsreaders show the long names of groups; the title is only in the description.
+- The commands cannot reach a program whose profile folder has a path of over 100 characters, as a socket's path is limited.

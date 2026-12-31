@@ -288,6 +288,11 @@ listed; and whole posts are loaded to list subjects.
 
 The server signs what a program posts. It accepts `cancel` and `newgroup` from the user's own programs, so a newsreader that can send them can manage groups.
 
+As built: log in as `me` with the password that `personalsync apps` and the settings show. Only groups that this device carries are listed. Posts of ignored people are left
+out. Numbers count up in each group and are never used twice. What the program says about the user (address, name, program, Message-ID) is not passed on, and broken lines are
+joined. Only plain text is taken; attachments, HTML alone, and posts to several groups are refused. `newgroup` makes a public group with the user's identity in front of the
+name; a "moderated" one is where only the owner begins and everyone may answer. Tried with Thunderbird 153 and slrn's `slrnpull`.
+
 **Matrix and XMPP** come later, as gateways. Conversations and people are kept apart from how they are shown, so that a gateway needs no change to the rest.
 
 ## 11. The app
@@ -334,7 +339,7 @@ One file for each post, and an index that can be rebuilt, as for mail. If encryp
 | 8 | Direct mail; learning keys from signed mail (see `TODO.md`) | A key from mail never connects anybody by itself |
 | 9 | Markdown | |
 
-Steps 1 and 2 are built (2026-12-31) and tested with simulated people, and over Tor between sessions on one laptop and a phone in the emulator. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
+Step 6 is built as well. Steps 1 and 2 are built (2026-12-31) and tested with simulated people, and over Tor between sessions on one laptop and a phone in the emulator. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
 
 Step 3 is built as well. Conversations are in `self/conversations/<id>/`, so all own devices have them, with a small file for each message that has arrived. Both sides can delete only what they wrote. A person may leave at most 200 MB there.
 

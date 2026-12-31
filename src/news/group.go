@@ -142,6 +142,7 @@ type Group struct {
 	Known    bool // the settings have arrived
 	Removed  bool // by its owner
 	Changed  time.Time
+	High     int64 // the last number given to a post
 }
 
 // Member says whether somebody may see the group.

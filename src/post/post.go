@@ -83,15 +83,10 @@ func New(p Post, key ed25519.PrivateKey, s person.Statement) (Post, error) {
 			fmt.Fprintf(&b, "%s: %s\r\n", name, value)
 		}
 	}
-	from := (&netmail.Address{Name: line(p.Name), Address: s.Person.String() + "@" + Domain}).String()
-	field("From", fold(from))
+	field("From", fold(From(p.Name, s.Person)))
 	field("Newsgroups", p.Group)
-	subject := line(p.Subject)
-	if subject == "" {
-		subject = "(no subject)" // the standard wants one
-	}
-	field("Subject", fold(mime.QEncoding.Encode("utf-8", subject)))
-	field("Date", p.Date.Format(time.RFC1123Z))
+	field("Subject", fold(Subject(p.Subject)))
+	field("Date", Date(p.Date))
 	field("Message-ID", "<"+p.ID+">")
 	if len(p.References) > 0 {
 		field("References", "<"+strings.Join(p.References, ">\r\n <")+">")
@@ -114,6 +109,21 @@ func New(p Post, key ed25519.PrivateKey, s person.Statement) (Post, error) {
 }
 
 // fold puts long encoded text on several lines, as lines have a limit.
+// From, Subject and Date are what those header fields say, on one line.
+func From(name string, id person.ID) string {
+	return (&netmail.Address{Name: line(name), Address: id.String() + "@" + Domain}).String()
+}
+
+func Subject(s string) string {
+	if s = line(s); s == "" {
+		s = "(no subject)" // the standard wants one
+	}
+	return mime.QEncoding.Encode("utf-8", s)
+}
+
+// Date does not tell where in the world the author is.
+func Date(t time.Time) string { return t.UTC().Format(time.RFC1123Z) }
+
 func fold(s string) string { return strings.ReplaceAll(s, "?= =?", "?=\r\n =?") }
 
 // line is text without anything that moves or hides other text.
@@ -178,12 +188,12 @@ func Parse(raw []byte) (p Post, err error) {
 	if p.Group == "" || strings.ContainsAny(p.Group, ", \t") {
 		return p, errors.New("the post is not for one group")
 	}
-	ids, ok := messageIDs(h.Get("Message-ID"))
+	ids, ok := MessageIDs(h.Get("Message-ID"))
 	if !ok || len(ids) != 1 {
 		return p, errors.New("the post has no usable Message-ID")
 	}
 	p.ID = ids[0]
-	if p.References, ok = messageIDs(h.Get("References")); !ok || len(p.References) > 100 {
+	if p.References, ok = MessageIDs(h.Get("References")); !ok || len(p.References) > 100 {
 		return p, errors.New("the post has unusable references")
 	}
 	if p.Date, err = netmail.ParseDate(h.Get("Date")); err != nil {
@@ -218,8 +228,8 @@ func textOf(e *message.Entity) string {
 	return text
 }
 
-// messageIDs reads IDs in angle brackets.
-func messageIDs(s string) (out []string, ok bool) {
+// MessageIDs reads IDs in angle brackets.
+func MessageIDs(s string) (out []string, ok bool) {
 	for _, f := range strings.Fields(strings.ReplaceAll(s, "><", "> <")) {
 		id, a := strings.CutPrefix(f, "<")
 		id, b := strings.CutSuffix(id, ">")
@@ -243,7 +253,7 @@ func (p Post) Cancels() (id string, ok bool) {
 	if len(f) != 2 || !strings.EqualFold(f[0], "cancel") {
 		return "", false
 	}
-	ids, ok := messageIDs(f[1])
+	ids, ok := MessageIDs(f[1])
 	if !ok || len(ids) != 1 {
 		return "", false
 	}

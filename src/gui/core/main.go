@@ -236,10 +236,10 @@ func start(s settings, code string) error {
 	o.Tor, o.TLS = !s.NoTor, s.TLS
 	o.Must = map[string]bool{"tor": s.NoTor, "tls": s.TLS}
 	if s.NoApps {
-		for _, name := range []string{"dav", "ldap", "imap", "smtp"} {
+		for _, name := range []string{"dav", "ldap", "nntp", "imap", "smtp"} {
 			o.Must[name] = true
 		}
-		o.DAV, o.LDAP, o.IMAP, o.SMTP = "", "", "", ""
+		o.DAV, o.LDAP, o.NNTP, o.IMAP, o.SMTP = "", "", "", "", ""
 	}
 	if s.Networks != nil {
 		o.Networks = func() []netip.Prefix {

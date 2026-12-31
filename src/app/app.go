@@ -38,6 +38,7 @@ import (
 const (
 	DefaultDAV  = "127.0.0.1:5233"
 	DefaultLDAP = "127.0.0.1:5389"
+	DefaultNNTP = "127.0.0.1:1119"
 	DefaultIMAP = "127.0.0.1:5143"
 	DefaultSMTP = "127.0.0.1:5587"
 	TLSOffset   = 10000 // from the port without encryption
@@ -47,7 +48,7 @@ const (
 type Options struct {
 	Tor, LAN, TLS, Fetch bool
 	// Addresses for programs on this device. Empty means none.
-	DAV, LDAP, IMAP, SMTP string
+	DAV, LDAP, NNTP, IMAP, SMTP string
 	// Must has the services, such as "imap", that must work. Others are left
 	// out with a warning if their address is in use.
 	// Those in it also go before what the user has switched on or off.
@@ -116,7 +117,7 @@ type Options struct {
 
 // Defaults has everything on.
 func Defaults() Options {
-	return Options{Tor: true, LAN: true, Fetch: true, DAV: DefaultDAV, LDAP: DefaultLDAP, IMAP: DefaultIMAP, SMTP: DefaultSMTP}
+	return Options{Tor: true, LAN: true, Fetch: true, DAV: DefaultDAV, LDAP: DefaultLDAP, NNTP: DefaultNNTP, IMAP: DefaultIMAP, SMTP: DefaultSMTP}
 }
 
 // App is a running program.
@@ -175,6 +176,8 @@ type App struct {
 	talk        talks
 	news        *news.Store
 	passer      *news.Passer
+	sentMu      sync.Mutex
+	sentIDs     map[string]time.Time // Message-IDs that programs gave
 	asksMu      sync.Mutex
 	askCount    map[string]int    // requests passed on, by device and day
 	newsMu      sync.Mutex        // for the files about groups
@@ -212,7 +215,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, sentIDs: map[string]time.Time{}, space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {

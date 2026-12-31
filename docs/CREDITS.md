@@ -1,6 +1,6 @@
 # Credits and licence log
 
-**No third-party code has been copied into our own files. Two libraries are included with small
+**No third-party code has been copied into our own files. Several libraries are included with small
 changes (see the code log).** This lists what is used, what has been checked and how it is expected to be used. Licences were read from each project's own files on 2026-12-30.
 
 ## In use
@@ -21,6 +21,7 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [Wayland](https://gitlab.freedesktop.org/wayland/wayland), its [protocols](https://gitlab.freedesktop.org/wayland/wayland-protocols) and [those of wlroots](https://gitlab.freedesktop.org/wlroots/wlr-protocols) | MIT, and HPND for data control | See the files there | The protocol descriptions, for `clipboard/wayland.go`; no code | |
 | [xorgproto](https://gitlab.freedesktop.org/xorg/proto/xorgproto) | MIT (X11) | The Open Group, Digital | The table in `remote/keysyms.go`, made from `keysymdef.h` | as in Debian 13 |
 | [golang.org/x/net](https://cs.opensource.google/go/x/net) | BSD-3-Clause | 2009 The Go Authors | WebDAV access to files (`dav`) | See `go.mod` |
+| [go-nntp](https://github.com/kothawoc/go-nntp) | MIT | 2015 Simon Schmidt; 2012-2014 Dustin Sallings | NNTP for newsreaders (`nntp`) | With changes: see the code log |
 | [bbolt](https://github.com/etcd-io/bbolt) | MIT | 2013 Ben Johnson | mox's database, and encrypting it (`mail/moxserver`) | With changes: see the code log |
 | [gofrs/flock](https://github.com/gofrs/flock) | BSD-3-Clause | See `LICENSES/` | Locking a profile | v0.13.0 |
 | [fsnotify](https://github.com/fsnotify/fsnotify) | BSD-3-Clause | See `LICENSES/` | Noticing file changes (`filesync`) | v1.10.1 |
@@ -113,6 +114,7 @@ Add a row whenever code is copied or adapted.
 | `third_party/go-vcard/` | All of [go-vcard 3f59d540ed](https://github.com/emersion/go-vcard/tree/3f59d540edef42a9cdc14301fae19a6f48a3aa61) | MIT | Added `original.go` and its test, and calls to it in `card.go`, `decoder.go` and `encoder.go`, so that unchanged fields are written exactly as they were read. `encoder.go` no longer escapes `\;` twice, or anything in `data:` addresses. Two tests adjusted for this; `go.mod` needs Go 1.21 | 2026-12-30 |
 | `third_party/glauth-ldap/` | [glauth/ldap a3afdd19db](https://github.com/glauth/ldap/tree/a3afdd19db09), without `examples/` | BSD-3-Clause | `search.go`, `server_search.go`, `server.go`: searches also get the filter as it was received, and can give a result code without closing the connection. `ldap.go`: requests to add an entry can be read | 2026-12-30 |
 | `third_party/mox/` | The packages we use of [mox 774d3e0521](https://github.com/mjl-/mox/tree/774d3e0521c70a2298412cb9204decfcd95e58f2), without tests | MIT; `publicsuffix/` data MPL-2.0 | Added `store/messagefiles.go`, `store/memfile_*.go` and `imapserver/serveconn.go`. Calls to them in `store/account.go`, `msgreader.go`, `tmp.go`, `cleanuptemp.go` and `imapserver/server.go`, so that message files can be kept elsewhere and connections come from us | 2026-12-31 |
+| `third_party/go-nntp/` | [kothawoc/go-nntp](https://github.com/kothawoc/go-nntp), without `client/` and `examples/` | MIT | `server/`: ranges, single overviews, article numbers, `NEXT`/`LAST`, `NEWGROUPS`, logging in, empty lists and folded header fields follow RFC 3977 and 4643; subjects are listed without reading whole posts; nothing is answered before login, and what one command may send is limited; `IHAVE` only if the backend has it; passwords are not logged | 2026-12-31 |
 | `third_party/bbolt/` | [bbolt v1.3.13](https://github.com/etcd-io/bbolt/tree/v1.3.13), without tests and commands | MIT | Added `encrypted*.go` and `convert.go`. `db.go` reads and maps the file through them; `tx.go` refuses backups of encrypted databases. `go.mod` needs `golang.org/x/crypto` | 2026-12-31 |
 
 ## Rules

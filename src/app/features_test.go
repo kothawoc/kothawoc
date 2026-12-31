@@ -34,7 +34,7 @@ func TestFeatures(t *testing.T) {
 		return true
 	}
 	// Other addresses than a program of the user's may have.
-	for _, p := range []*string{&a.o.IMAP, &a.o.SMTP, &a.o.DAV, &a.o.LDAP} {
+	for _, p := range []*string{&a.o.IMAP, &a.o.SMTP, &a.o.DAV, &a.o.LDAP, &a.o.NNTP} {
 		*p = "127.0.0.1:0"
 	}
 	for _, name := range forPrograms {

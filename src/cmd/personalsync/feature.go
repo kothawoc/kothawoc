@@ -13,6 +13,7 @@ var featureText = map[string]string{
 	"smtp":  "mail programs on this device can send",
 	"dav":   "calendar and contact programs can connect",
 	"ldap":  "programs can look up contacts",
+	"nntp":  "newsreaders can read and write in groups",
 	"tls":   "these also accept encrypted connections",
 	"fetch": "this device fetches mail from your accounts",
 	"lan":   "direct links on the local network",
