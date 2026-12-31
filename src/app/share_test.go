@@ -199,3 +199,31 @@ func TestShareRepeats(t *testing.T) {
 		t.Error("goes on after it went home", s)
 	}
 }
+
+// What the mouse does before the other computer is ready is made up for.
+func TestShareEarly(t *testing.T) {
+	a, b := linked(t)
+	k, e, ready := &desk{done: make(chan struct{})}, newEdges(), make(chan bool)
+	p, q := a.Profile, b.Profile
+	ok(t, a.Stop())
+	ok(t, b.Stop())
+	a.capture = func(context.Context) (remote.Capture, error) { return e, nil }
+	b.hand = k
+	a.start(p)
+	b.start(q)
+	b.o.Remote = func(context.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error) {
+		<-ready
+		return k, nil
+	}
+	ok(t, b.allowControl(a.id(), true))
+	ok(t, a.setBeside(b.id(), "right"))
+	relink(a, b)
+	until(t, "watched", func() bool { return e.watched() == "right" })
+	e.leave("right", .5)
+	e.do(remote.Event{Move: []float64{80, 40}})
+	e.do(remote.Event{Move: []float64{20, 10}})
+	ready <- true
+	until(t, "arrives further on", func() bool { return k.all() == "place 112 300" })
+	e.do(remote.Event{Move: []float64{-113, 0}})
+	until(t, "back", func() bool { return len(e.backs()) == 1 })
+}

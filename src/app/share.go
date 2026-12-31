@@ -96,6 +96,7 @@ type visit struct {
 	x, y     float64      // where it should be there
 	w, h     float64
 	buttons  map[string]bool
+	early    [2]float64 // how far it was moved until then
 }
 
 type captureResult struct {
@@ -202,6 +203,10 @@ func (a *App) share() {
 			v.y = in
 		case remote.SideAbove:
 			v.y = v.h - 1 - in
+		}
+		if at, back := v.follow(remote.Event{Move: v.early[:]}); back {
+			home(at)
+			return
 		}
 		a.Input(v.id, remote.Event{Place: []float64{v.x / (v.w - 1), v.y / (v.h - 1)}})
 	}
@@ -345,6 +350,9 @@ func (a *App) share() {
 					a.Input(v.id, e.Event)
 					repeats(e.Event)
 				}
+			case v != nil && len(e.Event.Move) == 2:
+				v.early[0] += e.Event.Move[0]
+				v.early[1] += e.Event.Move[1]
 			}
 		case <-again.C:
 			if v == nil || v.c == nil || held.Code == 0 {
