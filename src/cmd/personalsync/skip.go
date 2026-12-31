@@ -31,6 +31,9 @@ func skip(p *profile.Profile, args []string) error {
 		for _, f := range folders {
 			fmt.Printf("%-30s left out\n", f+"/")
 		}
+		for _, f := range s.Skip.Except {
+			fmt.Printf("%-30s kept all the same\n", f)
+		}
 		if larger > 0 {
 			fmt.Printf("Files over %s are not fetched.\n", size(larger))
 		}
@@ -38,6 +41,21 @@ func skip(p *profile.Profile, args []string) error {
 			fmt.Printf("%d files stay until another device has them.\n", s.Skip.Waiting)
 		}
 		return nil
+	case args[0] == "list" && len(args) <= 2:
+		var list []store.Item
+		if err := app.Ask(p, app.Request{Do: "elsewhere", Folder: strings.Join(args[1:], "")}, &list); err != nil {
+			return err
+		}
+		for _, it := range list {
+			if it.Folder {
+				fmt.Printf("%-50s %8s  %d files\n", it.Name+"/", size(it.Bytes), it.Files)
+			} else {
+				fmt.Printf("%-50s %8s\n", it.Name, size(it.Bytes))
+			}
+		}
+		return nil
+	case (args[0] == "fetch" || args[0] == "unfetch") && len(args) == 2:
+		return app.Ask(p, app.Request{Do: "skip.want", Name: args[1], Yes: args[0] == "fetch"}, nil)
 	case args[0] == "add" && len(args) > 1:
 		folders = append(folders, args[1:]...)
 	case args[0] == "remove" && len(args) > 1:
@@ -57,7 +75,7 @@ func skip(p *profile.Profile, args []string) error {
 			larger = int64(mb * 1e6)
 		}
 	default:
-		return errors.New("expected add FOLDER, remove FOLDER or larger MB|off")
+		return errors.New("expected add FOLDER, remove FOLDER, larger MB|off, list [FOLDER], fetch PATH or unfetch PATH")
 	}
 	return app.Ask(p, app.Request{Do: "skip", Folders: folders, Larger: larger}, nil)
 }

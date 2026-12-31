@@ -9,7 +9,7 @@ ScrollView {
     property var accounts: []
     property var programs: ({})
     property var folders: ({})
-    readonly property var skip: s.skip || ({ folders: [], larger: 0, waiting: 0 })
+    readonly property var skip: s.skip || ({ folders: [], larger: 0, except: [], waiting: 0 })
     readonly property var guard: s.protection || ({})
 
     function load() {
@@ -170,6 +170,19 @@ ScrollView {
                     currentIndex: sizes.indexOf(page.skip.larger || 0)
                     onActivated: i => page.leaveOut(page.skip.folders, sizes[i])
                 }
+            }
+            Repeater {
+                model: page.skip.except
+                RowLayout {
+                    required property string modelData
+                    Note { Layout.fillWidth: true; textFormat: Text.PlainText; wrapMode: Text.Wrap; text: qsTr("%1 is kept here").arg(modelData) }
+                    Button { text: qsTr("Undo"); onClicked: window.ask("skip.want", { name: modelData, yes: false }) }
+                }
+            }
+            Button {
+                visible: page.skip.folders.length > 0 || page.skip.larger > 0
+                text: qsTr("Files on other devices…")
+                onClicked: window.elsewhere("")
             }
             Note { Layout.fillWidth: true; visible: page.skip.waiting > 0; text: qsTr("%1 files stay here until another device has them.").arg(page.skip.waiting) }
         }

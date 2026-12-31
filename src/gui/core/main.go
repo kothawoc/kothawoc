@@ -118,18 +118,46 @@ func sg_unlock(code *C.char) {
 		}
 		err := failure
 		mu.Unlock()
-		out := map[string]string{"event": "started"}
-		if err != nil {
-			out = map[string]string{"event": "failed", "error": explain(err)}
-		}
-		b, _ := json.Marshal(out)
-		deliver(b)
+		answer(err)
 	}()
 }
 
+// sg_start_over begins with a new identity, if the old one is locked. What
+// cannot be opened is set aside. It answers like sg_unlock.
+//
+//export sg_start_over
+func sg_start_over() {
+	go func() {
+		mu.Lock()
+		if running == nil && locked(failure) {
+			place, err := where(options)
+			if err == nil {
+				_, err = profile.StartOver(place)
+			}
+			if failure = err; err == nil {
+				failure = start(options, "")
+			}
+		}
+		err := failure
+		mu.Unlock()
+		answer(err)
+	}()
+}
+
+func answer(err error) {
+	out := map[string]string{"event": "started"}
+	if err != nil {
+		out = map[string]string{"event": "failed", "error": explain(err)}
+	}
+	b, _ := json.Marshal(out)
+	deliver(b)
+}
+
+func locked(err error) bool { return errors.Is(err, vault.ErrLocked) || errors.Is(err, vault.ErrCode) }
+
 // explain marks the problem that the user can solve with a recovery code.
 func explain(err error) string {
-	if errors.Is(err, vault.ErrLocked) || errors.Is(err, vault.ErrCode) {
+	if locked(err) {
 		return "locked:" + err.Error()
 	}
 	return err.Error()
@@ -155,7 +183,7 @@ func first(b string) error {
 	return start(options, "")
 }
 
-func start(s settings, code string) error {
+func where(s settings) (profile.Place, error) {
 	place, err := profile.Default()
 	if s.Dir != "" {
 		place, err = profile.At(s.Dir), nil
@@ -166,6 +194,11 @@ func start(s settings, code string) error {
 			place.Runtime = s.Runtime
 		}
 	}
+	return place, err
+}
+
+func start(s settings, code string) error {
+	place, err := where(s)
 	if err != nil {
 		return err
 	}

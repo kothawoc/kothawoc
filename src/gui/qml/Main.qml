@@ -105,7 +105,11 @@ ApplicationWindow {
             Accessible.name: placeholderText
             onAccepted: core.unlock(text)
         }
-        Button { visible: core.locked; text: code.text ? qsTr("Unlock") : qsTr("Try again"); onClicked: core.unlock(code.text) }
+        RowLayout {
+            visible: core.locked
+            Button { text: code.text ? qsTr("Unlock") : qsTr("Try again"); onClicked: core.unlock(code.text) }
+            Button { flat: true; text: qsTr("Lost both?"); onClicked: startOver.open() }
+        }
     }
 
     ColumnLayout {
@@ -131,11 +135,30 @@ ApplicationWindow {
         }
     }
 
+    Dialog {
+        id: startOver
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 420)
+        modal: true
+        title: qsTr("Start again as a new device?")
+        ColumnLayout {
+            anchors.fill: parent
+            Note { Layout.fillWidth: true; text: qsTr("If neither the wallet nor the recovery code can be had back, this device can start with a new identity. Then link it with your other devices again, and remove the old one there.\n\nNothing is deleted. Files that are not encrypted stay in place. The rest is moved to a folder named \"locked\" with today's date, in case the key turns up.") }
+        }
+        footer: DialogButtonBox {
+            Button { text: qsTr("Cancel"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            Button { text: qsTr("Start again"); DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
+        }
+        onAccepted: core.startOver()
+    }
+
+    Component { id: elsewherePage; ElsewherePage {} }
     Component { id: pairPage; PairPage {} }
     Component { id: accountPage; AccountPage {} }
     Component { id: tunnelPage; TunnelPage {} }
 
     function tunnels() { stack.push(tunnelPage) }
+    function elsewhere(folder) { stack.push(elsewherePage, { folder: folder || "" }) }
     function addAccount() { stack.push(accountPage) }
     function pair(how) {
         stack.push(pairPage, { reading: how === "read" })

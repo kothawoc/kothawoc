@@ -33,6 +33,17 @@ ScrollView {
         Card {
             Layout.margins: 12
             Layout.bottomMargin: 0
+            visible: page.s.space !== undefined && page.s.space.low
+            Note {
+                Layout.fillWidth: true
+                font.bold: true
+                text: qsTr("Storage is nearly full. Large files are not fetched until there is more space. Settings can leave out folders or large files on this device.")
+            }
+        }
+
+        Card {
+            Layout.margins: 12
+            Layout.bottomMargin: 0
             visible: page.s.useTor === true && page.s.tor.ready !== true
             Note {
                 Layout.fillWidth: true

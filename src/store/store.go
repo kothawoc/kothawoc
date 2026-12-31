@@ -57,8 +57,10 @@ type Store struct {
 	now  func() time.Time
 	disk disk.FS // the synced folder
 
-	partMu sync.Mutex
-	parts  map[string]bool // unfinished downloads in use
+	partMu   sync.Mutex
+	parts    map[string]bool // unfinished downloads in use
+	free     func() (int64, error)
+	expected int64 // what is still to come for them
 
 	// WatchDir, if set, is called with each directory before it is read.
 	WatchDir func(absolute string)
@@ -105,6 +107,8 @@ type Options struct {
 	Keep func(path string) bool
 	// Merge combines separate changes to files it knows about.
 	Merge Merger
+	// Free, if set, tells how much space there is. See ErrFull.
+	Free func() (int64, error)
 }
 
 // Merger combines two versions of a file that were changed separately. win is
@@ -149,7 +153,7 @@ func Open(dir string, self identity.ID, o Options) (*Store, error) {
 		self: self, log: log, now: time.Now,
 		index: map[string]*entry{}, cursors: map[identity.ID]Cursor{},
 		changed: make(chan struct{}), warned: map[string]bool{},
-		parts:   map[string]bool{},
+		parts: map[string]bool{}, free: o.Free,
 		history: map[string][]Record{}, merger: o.Merge, keepFor: o.Keep,
 		reset: make(chan struct{}), always: o.Always,
 	}

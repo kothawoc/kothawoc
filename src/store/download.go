@@ -25,6 +25,34 @@ const (
 	partsFor  = 7 * 24 * time.Hour
 )
 
+// ErrFull means that a download would leave too little space.
+var ErrFull = errors.New("not enough space on this device")
+
+// Reserve is the space that large downloads leave free, so that mail and other
+// small things still work.
+const Reserve = 200 << 20
+
+// room claims space for a large download, until done is called.
+func (s *Store) room(size int64) (done func(), err error) {
+	if s.free == nil || size < resumable {
+		return func() {}, nil
+	}
+	free, err := s.free()
+	s.partMu.Lock()
+	defer s.partMu.Unlock()
+	// Counts twice what others have received by now, which only errs on the
+	// safe side for a while.
+	if err == nil && free-s.expected-size < Reserve {
+		return nil, ErrFull
+	}
+	s.expected += size
+	return func() {
+		s.partMu.Lock()
+		defer s.partMu.Unlock()
+		s.expected -= size
+	}, nil
+}
+
 func tempName() string { return path.Join(tmpDir, rand.Text()) }
 
 // partName is where r's content is downloaded to. It is the same after a
@@ -140,6 +168,12 @@ func (s *Store) download(ctx context.Context, r Record, fetch Fetch) (name strin
 		}
 	}
 	if have < r.Size || f == nil {
+		done, err := s.room(r.Size - have)
+		if err != nil {
+			keep = true
+			return name, err
+		}
+		defer done()
 		body, err := fetch(ctx, r, have)
 		if err != nil {
 			keep = !errors.Is(err, ErrGone)

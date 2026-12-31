@@ -56,6 +56,9 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
                          here are removed once another device has them (*)
   skip remove FOLDER...  keep them here again (*)
   skip larger MB|off     do not fetch files over this size (*)
+  skip list [FOLDER]     what your connected devices have and this one leaves out (*)
+  skip fetch PATH        keep one of these files or folders here all the same (*)
+  skip unfetch PATH      no longer (*). Large files that are here stay
   protect                show how keys, passwords and files are protected
   protect on|off         encrypt the device key and passwords with a key in the
                          system's key store (GNOME Keyring, KWallet, ...). The
@@ -63,6 +66,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   code                   make a recovery code, for when the key store is lost.
                          Without a key store, use -key-file FILE: the code is
                          written there, and FILE is needed for every command
+  start-over             become a new device, if the key store and the recovery code
+                         are both lost. What cannot be opened is set aside
   encrypt on|off         also encrypt all files on this device. It needs a
                          recovery code. Other programs can reach the files at
                          http://127.0.0.1:5233/files/ (WebDAV)
@@ -141,7 +146,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -157,6 +162,9 @@ func run(args []string) error {
 		return err
 	}
 	p, err := profile.OpenWith(place, k)
+	if cmd == "start-over" {
+		return startOver(place, err)
+	}
 	if err != nil {
 		return err
 	}

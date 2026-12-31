@@ -68,6 +68,7 @@ type State struct {
 	Features    map[string]bool `json:"features"` // whether each is on
 	Protection  Protection      `json:"protection"`
 	Skip        Skipped         `json:"skip"`
+	Space       Space           `json:"space"`
 	Phone       string          `json:"phone"` // why Android's calendar and contacts are not in sync
 }
 
@@ -98,7 +99,7 @@ func (a *App) State() (State, error) {
 	}
 	s.Tunnels, s.Allowed = a.tunnels()
 	s.Tor, s.Pair, s.Services = a.tor, a.pair.PairState, slices.Clone(a.services)
-	s.Phone = a.problem
+	s.Phone, s.Space = a.problem, a.space
 	s.Features = map[string]bool{}
 	for _, name := range Features {
 		s.Features[name] = a.parts[name] != nil
@@ -170,6 +171,10 @@ func (a *App) Call(r Request) (any, error) {
 		return a.files.Folders(), nil
 	case "skip":
 		return nil, a.SetSkip(r.Folders, r.Larger)
+	case "skip.want":
+		return nil, a.Want(r.Name, r.Yes)
+	case "elsewhere":
+		return a.Elsewhere(r.Folder)
 	case "protect":
 		return nil, a.Protect(r.Yes)
 	case "encrypt":

@@ -58,6 +58,8 @@ type Options struct {
 	// Notify, if set, shows a notification. Without it, those of other devices
 	// are refused.
 	Notify func(Note) error
+	// Free tells how much space there is, instead of the system, for tests.
+	Free func() (int64, error)
 	// Show, if set, brings the window to the front.
 	Show func()
 	// Phone, if set, is Android's calendar and contacts.
@@ -108,7 +110,8 @@ type App struct {
 	open     map[string]*openTunnel // by Listen
 	inPhone  *phone.Sync            // nil if that is off
 	problem  string                 // of inPhone
-	look     chan struct{}          // for inPhone to look for changes
+	space    Space
+	look     chan struct{} // for inPhone to look for changes
 }
 
 // Start runs a profile until Stop.
@@ -116,7 +119,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, look: make(chan struct{}, 1)}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, look: make(chan struct{}, 1), space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -146,6 +149,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 		Services: map[string]link.Handler{pingService: servePing},
 	}
 	a.lan = &lan.Service{Node: a.node, Log: a.log, Networks: o.Networks}
+	a.node.Services[leftService] = a.sendLeft
 	a.node.Services[notifyService] = a.receiveNote
 	a.node.Services[tunnel.Name] = tunnel.Handler(a.ctx, a.mayReach, a.log)
 	a.node.Services[lan.Name] = func(l *link.Link, ch link.Channel, b []byte) {
@@ -160,7 +164,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	}
 	a.files, err = store.Open(p.Dir, p.ID, store.Options{
 		Log: a.log, Disk: st.Disk, Lines: lines, Folder: st.Folder, Index: st.Index,
-		Merge: store.Mergers{pim.Merger{}, mail.Merger{}}, Keep: mail.Keep, Always: always,
+		Merge: store.Mergers{pim.Merger{}, mail.Merger{}}, Keep: mail.Keep, Always: always, Free: a.free,
 	})
 	if err != nil {
 		return nil, err
@@ -216,6 +220,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	})
 	a.wg.Go(func() { a.group.Run(a.ctx) })
 	a.wg.Go(a.watchFiles)
+	a.wg.Go(a.watchSpace)
 	a.serveControl()
 	if err := a.startFeatures(); err != nil {
 		return nil, err

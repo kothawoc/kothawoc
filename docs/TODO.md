@@ -6,8 +6,6 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 
 - The mail index is kept in memory as a whole. Measured with a few thousand messages; try it with 100,000.
 - Show encrypted files as an ordinary folder with FUSE. WebDAV needs a file manager or program that knows it.
-- If the key store and recovery code are both lost, the application only says that it is locked. It could offer to start afresh
-  with a new identity.
 - Tor's state (which relays it uses) and the log are not encrypted.
 - Protection against older copies being put back, and against changes to the mail index.
 - Offer the change to bbolt to its project.
@@ -56,12 +54,12 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 - LDAP: renaming a contact's entry (its `uid`), making address books, photos, and fields that LDAP has no name for here.
 - Deletions are remembered for good, and cannot be undone.
 - Records are not signed.
-- Leaving out files: showing which files exist elsewhere, and fetching a single one on request.
+- Leaving out files: what other devices have is only shown while one is connected. A large file that was fetched singly cannot be
+  removed from one device only.
 - An interrupted transfer of a large file goes on where it was, but reads what it has first. A change to a large file sends all of it again.
 - Android has only been tried in an emulator (Android 15), with a picture in front of its camera. Not tried: a real phone, direct
   links on the local network, older Android versions, and how much battery it uses.
 - On Android, the service could be a process of its own, so that swiping the window away does not interrupt links.
-- On Android, nothing warns when the phone's storage is nearly full.
 - Android's own calendar and contacts: todos and notes have no place there. New contacts go to one address book ("personal", if there is one).
   Contact groups, relations and phonetic names are not shown. An answer to an invitation is saved but not sent. Alarms after the start of an event are not shown.
   An event with an unknown time zone is left out, with a line in the log. Contacts already on the phone, in other accounts, are not taken over.

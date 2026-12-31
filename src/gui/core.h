@@ -42,6 +42,8 @@ public:
     Q_INVOKABLE QString pasted() const;
     // Tries again to start. The code may be empty.
     Q_INVOKABLE void unlock(const QString &code);
+    // Begins with a new identity if this one is locked for good.
+    Q_INVOKABLE void startOver();
     Q_INVOKABLE void openFolder(const QString &path);
     // Opens an address in the file manager.
     Q_INVOKABLE void openFiles(const QString &address);

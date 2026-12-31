@@ -224,12 +224,15 @@ Normally everything is on every device. A phone can leave out large folders or f
     bin/personalsync skip add Films        # do not keep this folder here
     bin/personalsync skip remove Films     # fetch it again
     bin/personalsync skip larger 100       # do not fetch files over 100 MB; "off" for no limit
+    bin/personalsync skip list Films       # what is in it, on devices that are connected now
+    bin/personalsync skip fetch Films/One.mkv   # keep only this here; "skip unfetch" takes it back
 
 The same is in the settings of the application. It is each device's own choice.
 
 - A file that is here is only removed when another device that keeps it has said that it has this version or a newer one.
 - Nothing you do in a folder that is left out reaches other devices. If you take it back, new files in it are synced then.
 - The size limit is for files that are not here yet. Those made on this device are synced, whatever their size.
+- When less than 500 MB are free, the application warns. Files over 1 MB are not fetched if less than 200 MB would remain.
 - Mail, calendars and contacts cannot be left out. To have a device only store them, switch features off (see above).
 
 ## Protection
@@ -246,7 +249,7 @@ store, they are stored readable, as before.
     bin/personalsync code             # make a recovery code
 
 Without the key store, only the **recovery code** opens the profile. If both are lost, so is this device's identity: it has to
-be set up and paired again. Its files are only lost if they are encrypted too.
+be set up and paired again ("Lost both?" in the window, or `personalsync start-over`). Its files are only lost if they are encrypted too.
 
 **All files.** If the disk is not encrypted already, this encrypts the content and names of all synced files here, and
 the mail server's index:

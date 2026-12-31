@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -21,25 +22,31 @@ type Skip struct {
 	// Folders are left out with everything in them. What a program puts there
 	// stays on this device.
 	Folders []string `json:"folders,omitempty"`
+	// Except are files and folders that are wanted all the same.
+	Except []string `json:"except,omitempty"`
 	// Larger is the size in bytes above which files are not fetched. 0 means
 	// no limit. Files that are here stay, and new ones made here are synced.
 	Larger int64 `json:"larger,omitempty"`
 }
 
 func (k Skip) equal(l Skip) bool {
-	return k.Larger == l.Larger && slices.Equal(k.Folders, l.Folders)
+	return k.Larger == l.Larger && slices.Equal(k.Folders, l.Folders) && slices.Equal(k.Except, l.Except)
 }
 
 // folder says whether p is in a folder that is left out, or is one. The lost
 // versions of its files are part of it.
 func (k Skip) folder(p string) bool {
 	p = strings.TrimPrefix(p, conflicts+"/")
-	for _, f := range k.Folders {
-		if p == f || strings.HasPrefix(p, f+"/") {
-			return true
-		}
-	}
-	return false
+	return under(p, k.Folders) && !under(p, k.Except)
+}
+
+func under(p string, list []string) bool {
+	return slices.ContainsFunc(list, func(f string) bool { return p == f || strings.HasPrefix(p, f+"/") })
+}
+
+// out says whether a file that is not here is left out.
+func (k Skip) out(p string, size int64) bool {
+	return k.folder(p) || k.Larger > 0 && size > k.Larger && !under(strings.TrimPrefix(p, conflicts+"/"), k.Except)
 }
 
 // Skip returns what is left out, and how many files are still here because no
@@ -54,13 +61,13 @@ func (s *Store) Skip() (k Skip, waiting int) {
 			}
 		}
 	}
-	return Skip{slices.Clone(s.skip.Folders), s.skip.Larger}, waiting
+	return Skip{slices.Clone(s.skip.Folders), slices.Clone(s.skip.Except), s.skip.Larger}, waiting
 }
 
 // SetSkip changes what is left out. All devices are then asked for everything
 // again, to fetch what is wanted now, or to find out what they have.
 func (s *Store) SetSkip(k Skip) error {
-	k.Folders = slices.Clone(k.Folders)
+	k.Folders, k.Except = slices.Clone(k.Folders), slices.Clone(k.Except)
 	for i, f := range k.Folders {
 		f = strings.Trim(f, "/")
 		if err := checkPath(f); err != nil {
@@ -73,6 +80,15 @@ func (s *Store) SetSkip(k Skip) error {
 	}
 	slices.Sort(k.Folders)
 	k.Folders = slices.Compact(k.Folders)
+	for i, f := range k.Except {
+		f = strings.Trim(f, "/")
+		if err := checkPath(f); err != nil {
+			return err
+		}
+		k.Except[i] = f
+	}
+	slices.Sort(k.Except)
+	k.Except = slices.Compact(k.Except)
 	if k.Larger < 0 {
 		return errors.New("the size cannot be negative")
 	}
@@ -137,8 +153,7 @@ func (s *Store) unwanted(have *entry, r Record) bool {
 	if have != nil && !have.Deleted {
 		return false
 	}
-	return s.skip.folder(r.Path) ||
-		s.skip.Larger > 0 && !r.Deleted && r.Size > s.skip.Larger && !s.always(strings.TrimPrefix(r.Path, conflicts+"/"))
+	return s.skip.out(r.Path, r.Size) && !s.always(strings.TrimPrefix(r.Path, conflicts+"/"))
 }
 
 // drop forgets a file in a folder that is left out, and removes it.
@@ -163,7 +178,8 @@ func (s *Store) drop(p string) error {
 func (s *Store) skipDir(p string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return slices.Contains(s.skip.Folders, p) && !s.hasFiles(p)
+	return slices.Contains(s.skip.Folders, p) && !s.hasFiles(p) &&
+		!slices.ContainsFunc(s.skip.Except, func(f string) bool { return strings.HasPrefix(f, p+"/") })
 }
 
 func (s *Store) ignored(p string) bool { return s.index[p] == nil && s.skip.folder(p) }
@@ -188,4 +204,41 @@ func (s *Store) Folders() map[string]Usage {
 		out[top] = Usage{u.Files + 1, u.Bytes + e.Size}
 	}
 	return out
+}
+
+// Item is a file or a folder.
+type Item struct {
+	Name   string `json:"name"`
+	Folder bool   `json:"folder,omitempty"`
+	Usage
+}
+
+// Left lists what is in a folder, "" for the top, and would be left out by k.
+// It is for another device to ask, as that has no records of it.
+func (s *Store) Left(dir string, k Skip) []Item {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	prefix := ""
+	if dir != "" {
+		prefix = dir + "/"
+	}
+	all := map[string]Item{}
+	for p, e := range s.index {
+		rest, ok := strings.CutPrefix(p, prefix)
+		if !ok || e.Deleted || strings.HasPrefix(p, conflicts+"/") || s.always(p) || !k.out(p, e.Size) {
+			continue
+		}
+		name, _, folder := strings.Cut(rest, "/")
+		it := all[name]
+		all[name] = Item{name, folder, Usage{it.Files + 1, it.Bytes + e.Size}}
+	}
+	return slices.Collect(maps.Values(all))
+}
+
+// Has says whether a file is here.
+func (s *Store) Has(p string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e := s.index[p]
+	return e != nil && !e.Deleted
 }

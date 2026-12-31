@@ -69,6 +69,11 @@ void Core::unlock(const QString &code) {
     sg_unlock(code.toUtf8().data());
 }
 
+void Core::startOver() {
+    setBusy(true);
+    sg_start_over();
+}
+
 // Called from any thread.
 void Core::receive(void *self, const char *json) {
     QByteArray copy(json);
