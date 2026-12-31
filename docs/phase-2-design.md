@@ -1,9 +1,9 @@
-# Phase 2 design: people, groups and sharing (draft 1)
+# Phase 2 design: people, groups and sharing (draft 2)
 
 Phase 1 connects one person's own devices. Phase 2 connects people: they talk, post in groups, and share calendars and address books.
 
 Scope: `brief-pt-2-of-3.txt`, changed by what the user decided on 2026-12-31. Part 3 has not been read. **Nothing here is built yet.**
-Points marked **(proposal)** were not decided by the user. Open questions are in section 13.
+Points marked **(proposal)** were not decided by the user. Smaller points still to settle are in section 13.
 
 ## 1. Principles
 
@@ -127,9 +127,9 @@ to split this**, before any friend can connect:
 - A friend's device that asks for anything else gets the same answer as for an unknown service.
 - Taking the tick away closes the links at once.
 
-**Links between people.** Two people need one link, not one between all of their devices. A device tries the other's in the order of `PREF`, and
-stops at the first that answers. Own devices then pass things on to each other. A phone can leave links to friends to an
-always-on device **(proposal)**.
+**Links between people.** Two people need one lasting link, not one between all of their devices. A device that comes online asks each of the other's
+devices once for what is waiting, in the order of `PREF`, and keeps the first link that works. Own devices then pass things on to each other. A phone
+can leave links to friends to an always-on device **(proposal)**.
 
 ## 5. Groups
 
@@ -148,6 +148,9 @@ Based on ideas of kothawoc, and on netnews: a group is a newsgroup, a post is an
 | How long posts are kept | days, or for good | 1 year |
 | Members (private only) | people | |
 | Name to show, description | text | |
+
+A group for friends only is a private group with those friends as members. When making one, "add all my friends" fills in the list. Friends who are
+added later are not put in by themselves **(proposal)**.
 
 The kind is fixed, because making a private group public would expose what was said in it.
 
@@ -175,7 +178,7 @@ opened. Friends see public groups, and private ones that both are in. A group ca
 ## 6. Posts
 
 ```
-Path: ...
+Path: <Ben's laptop>!<Ben's server>!<Anna's phone>!.POSTED
 From: Anna <abc...xyz@personalsync.invalid>
 Newsgroups: abc...xyz.holidays
 Subject: Where to go?
@@ -194,6 +197,15 @@ X-Personalsync-Signature: <by the device key>
   device that posted, and may see when it is online. They are refused if they try to connect. Tor has a way to hide this from strangers (client
   authorization), which would not trouble the user; whether go-arti can do it has to be found out.
 - `.invalid` is reserved for addresses that never work, so answering one by mail by mistake reaches nobody.
+
+**`Path`** is that of ordinary netnews (RFC 5536 and 5537): each device that passes a post on puts its ID in front, so everyone can see which devices it went
+through. A post is not offered to a device that is in its `Path` already.
+
+- The device that hands over a post is known for certain from the link. The receiver checks that it is the first one in `Path`, and otherwise adds the
+  `.MISMATCH` mark that the standard has for this. So a dishonest device can invent what came before it, but cannot leave itself out unnoticed.
+- The author's signature does not depend on this.
+- The cost: readers of a public group see who is connected to whom, and the Tor addresses of the devices that passed a post on. In private groups only members do.
+  The app says so when a device is set to carry a public group.
 
 **Accepting a post.** A device drops it unless all of these hold: the signature and statement are valid; the device was not removed; the author may post
 there; it is not too large, not from the future, not too old, not deleted, and not here already. The Message-ID counts together with the author, so
@@ -218,7 +230,7 @@ tell others who reads. An editor with buttons later.
 **Ignoring** a person hides their posts for you, in the app and in newsreaders on your devices. It is private, synced between your own devices, and does not stop
 your device passing their posts on.
 
-**Tracing.** Each post is signed by its author's device and names the person. How much of the way it took is shown is question 1 in section 13.
+**Tracing.** The signature names the device and person that wrote a post, and `Path` the devices it came through.
 
 ## 8. Conversations
 
@@ -226,14 +238,28 @@ A conversation between two people is a private group with exactly these two as m
 delete only their own.
 
 - Its name follows from both IDs, so both make the same one, even if they start at the same time.
-- Messages go to whichever device of the other can be reached, and that one passes them to the rest. An always-on headless device makes this reliable.
+- Messages go to whichever device of the other can be reached, and that one passes them to the rest. 
 - If none can be reached, the message waits. As it is synced between the sender's own devices, any of them can deliver it.
+- **One always-on device between the two is enough.** Messages to and from its owner meet there: the other person's devices fetch what waits, and leave
+  their own, whenever they come online.
 - Shown for each message: waiting, or arrived at a device. Whether it was read is not told **(proposal)**.
 - Several people: a private group.
 - In a newsreader it is a slow chat: the other side has a message at once, but most newsreaders only look every few minutes.
 
-**Direct mail.** Each person gets a mail address that only works here, on their card, so that mail programs complete it. Such mail is signed, goes straight to
-a device of the other, and lands in their inbox. It is never sent through a provider, and waits in the outbox until it can be delivered.
+**Direct mail.** Mail to a trusted friend goes straight to them, without a provider, also if it is written to their normal address. It is signed, and lands in
+their inbox.
+
+| Rule for a person | Does |
+|---|---|
+| Direct if possible (default) | Goes to any of their devices. If none is reached within 10 minutes, it goes through the provider **(proposal)** |
+| Only direct | Waits until one is reached, and never goes through a provider |
+| Never direct | Always through the provider, for example for who reads mail elsewhere |
+
+- With several recipients, friends get theirs directly and the provider gets the others. `To` and `Cc` stay as they were written.
+- **Whose address is it?** A friend's card could claim the address of someone else, and so receive their mail. So an address only counts for this once the user has
+  written or confirmed it for that contact, and not if two contacts have it.
+- If it is not certain whether mail arrived directly, it is sent again with the same Message-ID, and the receiver keeps one.
+- The app shows which way a message went.
 
 ## 9. Sharing calendars and address books
 
@@ -275,7 +301,7 @@ Two new pages. On the phone the bar at the bottom then has six places, which is 
    ` New post
  People          Me (devices, backup) | friends | known | requests
    ` A person    conversation, connect directly, order of devices,
-                 what is shared with them, ignore
+                 what is shared with them, rule for mail, ignore
 ```
 
 - Answers are shown in threads. Whoever may delete a post sees the button; nobody else does.
@@ -310,15 +336,13 @@ One file for each post, and an index that can be rebuilt, as for mail. If encryp
 
 Phase 1 profiles are converted at the first start of step 1. Devices with the old version should be updated at the same time.
 
-## 13. Open questions
+## 13. Still to settle while building
 
-1. **The way a post took.** `Path` lists who passed a post on. If everyone can see it, it can be followed at once, but it also shows all readers who is friends with whom.
-   The other way: each device only remembers which friend a post came from, and it is followed by asking one after another. *Suggested: the second.* The author's
-   signature is there either way.
-2. **Mail to friends at their normal address.** Should it go directly when both are linked, or only if the special address is used? *Suggested: only the special one, so
-   that it is clear which way mail goes.*
-3. **Joining as a friend's guest.** Should friends of friends be able to read all public groups, or should an owner be able to limit a group to direct friends?
-   *Suggested: add "friends only" as a third kind.*
+- Whether statements can be SSH certificates (section 2).
+- Whether go-arti can hide a device's Tor address from strangers (section 6).
+- The defaults marked **(proposal)**: sizes, times, and the pages of the app.
+
+Tests use simulated people: many profiles on one machine, linked in chains, circles and separate islands, with devices that come and go, and dishonest ones.
 
 ## 14. Decisions
 
@@ -331,6 +355,10 @@ Phase 1 profiles are converted at the first start of step 1. Devices with the ol
 | Owners | Can do anything in their groups, with signed control messages |
 | Private groups | Only on devices of members, who pass posts to each other |
 | How long posts are kept | Set by the owner; anyone can keep them longer |
+| Friends only | A private group with friends as members, not a kind of its own |
+| The way a post took | Ordinary `Path`, naming the devices it went through, for everyone to see |
+| Mail to friends | Directly, also at their normal address, unless there is a rule against it |
+| Testing | Simulated people for now |
 | Moderation | By the people themselves. Ignoring only hides |
 | Chat | In the app first, also with NNTP programs. Matrix and XMPP later as gateways |
 | kothawoc | Ideas only; `go-nntp` is kept |
