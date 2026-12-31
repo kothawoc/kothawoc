@@ -122,6 +122,10 @@ type Request struct {
 	Listen  string `json:"listen"`
 	Target  string `json:"target"`
 
+	// For "collections" and "collection.add": "calendars" or "contacts".
+	Kind  string `json:"kind"`
+	Color string `json:"color"`
+
 	// For "skip": all that is left out from now on.
 	Folders []string `json:"folders"`
 	Larger  int64    `json:"larger"`
@@ -177,6 +181,15 @@ func (a *App) Call(r Request) (any, error) {
 		return a.Deleted(), nil
 	case "restore":
 		return nil, a.Restore(r.Name)
+	case "collections":
+		return dav.Collections(a.files, r.Kind)
+	case "collection.add":
+		id, err := dav.Create(a.files, r.Kind, r.Name, r.Color)
+		return map[string]string{"id": id}, err
+	case "collection.change":
+		return nil, dav.Change(a.files, r.ID, r.Name, r.Color)
+	case "collection.remove":
+		return nil, dav.Delete(a.files, r.ID)
 	case "skip.want":
 		return nil, a.Want(r.Name, r.Yes)
 	case "elsewhere":

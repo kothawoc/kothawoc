@@ -236,6 +236,18 @@ The same is in the settings of the application. It is each device's own choice.
 - When less than 500 MB are free, the application warns. Files over 1 MB are not fetched if less than 200 MB would remain.
 - Mail, calendars and contacts cannot be left out. To have a device only store them, switch features off (see above).
 
+## Calendars and address books
+
+The application's Calendars page makes, renames, colours and deletes them, on all your devices. Without a window:
+
+    bin/personalsync calendars add Family "#0b8043"
+    bin/personalsync calendars rename Family Home
+    bin/personalsync contacts add Work
+
+On Android, "Show them in the phone's apps" on that page puts them in the phone's own calendar and contacts. It is off until you
+switch it on, and Android asks for permission. Entries can then be added and changed there. On a computer, use a program such as
+Thunderbird; Settings shows how to connect it.
+
 ## Deleted files
 
 When you delete a file, your other devices keep it for 30 days, if it fits in a quarter of their free space:

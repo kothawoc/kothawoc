@@ -59,6 +59,13 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   skip list [FOLDER]     what your connected devices have and this one leaves out (*)
   skip fetch PATH        keep one of these files or folders here all the same (*)
   skip unfetch PATH      no longer (*). Large files that are here stay
+  calendars              list the calendars (*). They also hold tasks and notes
+  calendars add NAME [#COLOUR]
+                         make a new one, on all your devices (*)
+  calendars rename NAME NEW [#COLOUR]
+                         change its name, and its colour (*)
+  calendars remove NAME  delete it, with all that is in it (*)
+  contacts ...           the same for address books, which have no colour (*)
   deleted                list files that were deleted in the last 30 days and can be
                          brought back, here or on a connected device (*)
   restore PATH...        bring them back, on all devices (*)
@@ -151,7 +158,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -248,6 +255,8 @@ password     %s
 		return mailCommand(p, args)
 	case "run":
 		return daemon(p, args)
+	case "calendars", "contacts":
+		return collections(p, cmd, args)
 	case "deleted":
 		return deleted(p)
 	case "restore":

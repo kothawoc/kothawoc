@@ -143,8 +143,12 @@ var dataColumns = []string{"data1", "data2", "data3", "data4", "data5", "data6",
 // usualBook is where new contacts go.
 func (s *Sync) usualBook() string {
 	first := ""
-	for p := range s.files("contacts", ".vcf") {
-		book := strings.Split(p, "/")[1]
+	for _, r := range s.Store.List("contacts") { // also empty ones
+		parts := strings.Split(r.Path, "/")
+		if len(parts) < 3 || parts[1][0] == '.' {
+			continue
+		}
+		book := parts[1]
 		if book == "personal" {
 			return book
 		}

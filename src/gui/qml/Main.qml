@@ -63,6 +63,7 @@ ApplicationWindow {
         id: tabs
         visible: stack.depth === 1 && core.problem === "" && !core.busy
         TabButton { text: qsTr("Devices") }
+        TabButton { text: qsTr("Calendars") }
         TabButton { text: window.s.held > 0 ? qsTr("Mail (%1)").arg(window.s.held) : qsTr("Mail") }
         TabButton { text: qsTr("Settings") }
     }
@@ -74,6 +75,7 @@ ApplicationWindow {
         initialItem: StackLayout {
             currentIndex: tabs.currentIndex
             DevicesPage {}
+            CollectionsPage {}
             MailPage {}
             SettingsPage {}
         }

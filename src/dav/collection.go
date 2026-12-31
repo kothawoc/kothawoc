@@ -151,6 +151,26 @@ func (s *Server) setDetail(dir, file, value string) error {
 	return err
 }
 
+func (s *Server) create(k kind, dir, name string) error {
+	// Programs may be using the default one, which must not disappear.
+	if def := path.Join(k.dir, defaultName); len(s.stored(k)) == 0 && dir != def {
+		if err := s.setDetail(def, nameFile, "Personal"); err != nil {
+			return err
+		}
+	}
+	// This is also what makes an empty collection exist.
+	return s.setDetail(dir, nameFile, name)
+}
+
+func (s *Server) drop(dir string) error {
+	for _, f := range s.Store.List(dir) {
+		if err := s.Store.Remove(f.Path, nil); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // manageCollection handles requests that make, change or delete a whole
 // collection. It reports false if this is not one.
 func (s *Server) manageCollection(w http.ResponseWriter, r *http.Request) bool {
@@ -187,11 +207,9 @@ func (s *Server) manageCollection(w http.ResponseWriter, r *http.Request) bool {
 			http.NotFound(w, r)
 			return true
 		}
-		for _, f := range s.Store.List(dir) {
-			if err := s.Store.Remove(f.Path, nil); err != nil {
-				fail(err)
-				return true
-			}
+		if err := s.drop(dir); err != nil {
+			fail(err)
+			return true
 		}
 		w.WriteHeader(http.StatusNoContent)
 		return true
@@ -212,15 +230,7 @@ func (s *Server) manageCollection(w http.ResponseWriter, r *http.Request) bool {
 			http.Error(w, "already exists", http.StatusMethodNotAllowed)
 			return true
 		}
-		// Programs may be using the default one, which must not disappear.
-		if def := path.Join(k.dir, defaultName); len(stored) == 0 && dir != def {
-			if err := s.setDetail(def, nameFile, "Personal"); err != nil {
-				fail(err)
-				return true
-			}
-		}
-		// This is also what makes an empty collection exist.
-		if err := s.setDetail(dir, nameFile, fromFile(path.Base(dir))); err != nil {
+		if err := s.create(k, dir, fromFile(path.Base(dir))); err != nil {
 			fail(err)
 			return true
 		}
