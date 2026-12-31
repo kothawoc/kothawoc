@@ -25,6 +25,9 @@ The graphical application also needs cmake and the Qt 6 development files. On De
 
 The last two packages are for reading codes with a camera, and can be left out.
 
+`make install` copies the programs to `~/.local`, with an entry in the desktop's menu. `make install PREFIX=/usr/local` (with sudo) does it for
+all users, and `make uninstall` removes them. Your files and settings stay.
+
 The code is in `src/`, and changed copies of other projects are in `third_party/`. `make mirror` copies every repository
 that this uses into `mirrors/` (about 1 GB), in case one disappears.
 
@@ -38,6 +41,16 @@ closing the window ends it.
 
 `bin/personalsync run` does the same without a window, for machines without a screen. Only one of the two can use a profile at a time.
 The commands below work with either.
+
+### Without a screen
+
+After `make install`, systemd can start it with the computer, and again if it ever fails:
+
+    systemctl --user enable --now personalsync
+    loginctl enable-linger              # also run while you are not logged in
+    journalctl --user -u personalsync   # its messages
+
+For a machine that only stores files, switch off what it does not need: `personalsync feature imap smtp dav ldap fetch off`.
 
 ### Android
 

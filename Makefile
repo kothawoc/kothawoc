@@ -4,13 +4,17 @@
 # make test    run the tests
 # make tor     build the Tor library (first time only; needs Rust, about 1 GB
 #              of temporary space and several minutes)
+# make install copy what was built to PREFIX, by default ~/.local, with a menu entry
+#              and a systemd service that is not started. "make uninstall" undoes it
 # make mirror  copy or update every repository that this uses, into mirrors/
 
 ARTI := third_party/go-arti
 LIB  := $(ARTI)/lib/$(shell go env GOOS)_$(shell go env GOARCH)/libarti_ffi.a
 BIN  := $(CURDIR)/bin
 
-.PHONY: build app test tor licenses mirror
+PREFIX ?= $(HOME)/.local
+
+.PHONY: build app test tor licenses mirror install uninstall
 build: $(LIB)
 	cd src && go build -trimpath -o $(BIN)/personalsync ./cmd/personalsync
 
@@ -26,6 +30,30 @@ test: $(LIB)
 tor $(LIB):
 	git submodule update --init $(ARTI)
 	$(MAKE) -C $(ARTI) lib
+
+TO := $(DESTDIR)$(PREFIX)
+# The application is left out if it was not built.
+install:
+	@test -x bin/personalsync || { echo 'run "make" first, and "make app" for the application'; exit 1; }
+	install -Dm755 bin/personalsync '$(TO)/lib/personalsync/personalsync'
+	install -d '$(TO)/bin'
+	ln -sfn ../lib/personalsync/personalsync '$(TO)/bin/personalsync'
+	install -Dm644 README.md '$(TO)/share/doc/personalsync/README.md'
+	install -Dm644 -t '$(TO)/share/doc/personalsync/LICENSES' LICENSE LICENSES/*
+	install -d '$(TO)/share/systemd/user' '$(TO)/share/applications'
+	sed 's|@BIN@|$(PREFIX)/bin|' src/packaging/personalsync.service >'$(TO)/share/systemd/user/personalsync.service'
+	@if [ -x bin/personalsync-app ]; then set -ex; \
+	install -Dm644 bin/libpersonalsync.so '$(TO)/lib/personalsync/libpersonalsync.so'; \
+	install -m755 bin/personalsync-app '$(TO)/lib/personalsync/personalsync-app'; \
+	ln -sfn ../lib/personalsync/personalsync-app '$(TO)/bin/personalsync-app'; \
+	sed 's|@BIN@|$(PREFIX)/bin|' src/packaging/personalsync.desktop >'$(TO)/share/applications/personalsync.desktop'; \
+	install -Dm644 src/packaging/personalsync.svg '$(TO)/share/icons/hicolor/scalable/apps/personalsync.svg'; fi
+
+# Profiles, which are in other folders, stay.
+uninstall:
+	rm -rf '$(TO)/lib/personalsync' '$(TO)/share/doc/personalsync'
+	rm -f '$(TO)/bin/personalsync' '$(TO)/bin/personalsync-app' '$(TO)/share/systemd/user/personalsync.service' \
+	    '$(TO)/share/applications/personalsync.desktop' '$(TO)/share/icons/hicolor/scalable/apps/personalsync.svg'
 
 mirror:
 	scripts/mirror.sh

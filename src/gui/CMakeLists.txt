@@ -26,7 +26,7 @@ target_link_libraries(personalsync-app PRIVATE Qt6::Quick Qt6::QuickControls2 Qt
 if(NOT ANDROID)
     find_package(Qt6 REQUIRED COMPONENTS Widgets)
     target_link_libraries(personalsync-app PRIVATE Qt6::Widgets)
-    set_target_properties(personalsync-app PROPERTIES BUILD_RPATH "$ORIGIN" INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib/personalsync")
+    set_target_properties(personalsync-app PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib/personalsync")
 endif()
 
 if(ANDROID)

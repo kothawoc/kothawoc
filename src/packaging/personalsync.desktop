@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PersonalSync
+GenericName=Device Sync
+Comment=Keep files, mail, calendars and contacts the same on your own devices
+Exec="@BIN@/personalsync-app"
+Icon=personalsync
+Categories=Network;Qt;
+Keywords=sync;mail;calendar;contacts;tunnel;
+StartupNotify=true

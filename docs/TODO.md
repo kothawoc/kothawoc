@@ -54,7 +54,6 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
   showing them when `personalsync run` has no window.
 - Tunnels: only TCP. Nothing limits how many connections a device that is allowed may open.
 - Adding and changing contacts over LDAP. Only searching and deleting work.
-- A systemd service for `personalsync run`.
 - A calendar request (PROPFIND) without a body gets an error. The standard says to answer as if all was asked for. No program
   that does this has turned up yet.
 - Deletions are remembered for good, and cannot be undone.
@@ -66,7 +65,7 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 - On Android, the service could be a process of its own, so that swiping the window away does not interrupt links.
 - On Android, nothing warns when the phone's storage is nearly full.
 - Android has no copy of the calendars and contacts in its own apps yet. Programs such as DAVx5 should be able to connect.
-- The application has no translations, no installer or menu entry, and has not been tried with a screen reader.
+- The application has no translations, no packages for distributions, and has not been tried with a screen reader.
 - On a phone, a Qt release has to follow the LGPL: offer Qt's source and let people replace the libraries.
 - Notes have not been tried in a real program, and nothing between two separate machines.
 - Collect the licences of the Rust libraries before a release.

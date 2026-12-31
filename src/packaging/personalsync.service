@@ -1,0 +1,20 @@
+# For a machine without a screen. Not together with the application: only one of
+# them can use a profile. See "Without a screen" in README.md.
+[Unit]
+Description=PersonalSync
+
+[Service]
+ExecStart="@BIN@/personalsync" run
+Restart=on-failure
+RestartSec=30
+# Mail that is being sent gets the time to finish.
+TimeoutStopSec=60
+UMask=0077
+NoNewPrivileges=yes
+# For a recovery code in place of a key store (see "Protection"), add with
+# "systemctl --user edit personalsync":
+# [Service]
+# LoadCredentialEncrypted=personalsync-code:%h/.config/personalsync-code.cred
+
+[Install]
+WantedBy=default.target
