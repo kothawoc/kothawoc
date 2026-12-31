@@ -10,11 +10,13 @@ Page {
     property string thread
     property string who
     property string number
+    property bool group: false // of several people
     readonly property var device: (core.state.devices || []).find(d => d.id === deviceId) || ({ via: [], texts: false, name: "" })
     readonly property bool may: device.texts === true && device.via.length > 0
     readonly property bool canWrite: thread !== "" && !!device.phone && /^\+?[0-9 ()\/.-]{2,}$/.test(number)
     title: thread ? who : qsTr("Text messages on %1").arg(device.name)
     property var messages: []
+    property var pictures: ({}) // those that were fetched
     property bool asked: false
     property bool busy: false
     property bool more: false
@@ -46,6 +48,10 @@ Page {
             messages = all
             Qt.callLater(() => { if (thread && end) list.positionViewAtBeginning(); else list.contentY = at })
         })
+    }
+    // What to show in place of the text, if there is none.
+    function shown(m) {
+        return m.text || (m.pictures ? qsTr("Picture") : (m.files || []).join(", "))
     }
     function send() {
         window.ask("text", { id: deviceId, number: number, text: text.text }, () => { text.clear(); soon.restart() })
@@ -82,10 +88,10 @@ Page {
             contentItem: ColumnLayout {
                 spacing: 0
                 RowLayout {
-                    Note { Layout.fillWidth: true; font.bold: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: modelData.name || modelData.number || qsTr("Unknown number") }
+                    Note { Layout.fillWidth: true; font.bold: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: modelData.group || modelData.name || modelData.number || qsTr("Unknown number") }
                     Note { minor: true; text: new Date(modelData.time).toLocaleString(Qt.locale(), Locale.ShortFormat) }
                 }
-                Note { Layout.fillWidth: true; font.bold: modelData.unread === true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: (modelData.mine ? qsTr("You: %1") : "%1").arg(modelData.text.split("\n")[0]) }
+                Note { Layout.fillWidth: true; font.bold: modelData.unread === true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: (modelData.mine ? qsTr("You: %1") : "%1").arg(page.shown(modelData).split("\n")[0]) }
             }
         }
     }
@@ -109,8 +115,35 @@ Page {
                     x: 10
                     y: 7
                     spacing: 3
-                    width: Math.min(list.width * 0.8 - 44, Math.max(body.implicitWidth, foot.implicitWidth))
-                    Note { id: body; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: item.modelData.text }
+                    width: Math.min(list.width * 0.8 - 44, Math.max(body.implicitWidth, foot.implicitWidth, item.modelData.pictures ? 320 : 0))
+                    Note { minor: true; visible: page.group && !item.modelData.mine; textFormat: Text.PlainText; text: item.modelData.name || item.modelData.number }
+                    Repeater {
+                        model: item.modelData.pictures || []
+                        Image {
+                            id: picture
+                            required property string modelData
+                            readonly property real by: status === Image.Ready ? Math.min(1, inner.width / implicitWidth, 320 / implicitHeight) : 0
+                            source: page.pictures[modelData] || ""
+                            width: by ? implicitWidth * by : 120
+                            height: by ? implicitHeight * by : 90
+                            Accessible.name: qsTr("Picture")
+                            Component.onCompleted: {
+                                const k = modelData, at = page
+                                if (!at.pictures[k])
+                                    core.call("texts.picture", { id: at.deviceId, key: k }, (r, error) => {
+                                        if (r && !error)
+                                            at.pictures[k] = r.picture
+                                        if (picture)
+                                            picture.source = error ? "" : r.picture
+                                        if (picture && error)
+                                            missing.text = error
+                                    })
+                            }
+                            Note { id: missing; minor: true; anchors.fill: parent; visible: picture.status !== Image.Ready; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; textFormat: Text.PlainText; text: qsTr("Picture") }
+                        }
+                    }
+                    Note { minor: true; visible: !!(item.modelData.text || item.modelData.pictures) && (item.modelData.files || []).length > 0; textFormat: Text.PlainText; text: (item.modelData.files || []).join(", ") }
+                    Note { id: body; visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: item.modelData.pictures ? item.modelData.text : page.shown(item.modelData) }
                     Note { id: foot; minor: true; text: new Date(item.modelData.time).toLocaleString(Qt.locale(), Locale.ShortFormat) + (item.modelData.failed ? "  \u00b7  " + qsTr("not sent") : "") }
                 }
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: menu.popup() }

@@ -69,7 +69,9 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   pictures of notifications and players are at most 400 points wide.
 - Pictures on the clipboard are only sent by hand, up to 10 MB.
 - Which loudspeaker plays the sound of another device is chosen in the desktop's volume control, where PersonalSync is listed while it plays.
-- Text messages with pictures or for several people (MMS) are not among those that a computer can read. A list has the threads of the last 5,000 messages.
+- Of text messages with pictures or for several people (MMS), a computer shows text and pictures, but only the names of videos and other files. It
+  cannot write such messages, nor answer a group: Android only lets the phone's own app for messages do that. Nor does it show those that the phone has not fetched yet. A list has the threads of the last
+  5,000 messages.
 - A phone remembers up to 20 missed calls for a computer that is away, until PersonalSync is restarted there.
 - The sound of a screen goes over the ordinary link. If that is Tor and the picture has a direct path, the sound is about a second late.
 - Google Play allows the call log permission to few kinds of apps.

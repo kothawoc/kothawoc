@@ -93,6 +93,8 @@ type Options struct {
 	// Texts, if set, reads the messages of a thread until some time, or for "" the
 	// latest of each, the latest first.
 	Texts func(thread string, before int64, most int) ([]PhoneText, error)
+	// TextPicture returns one of PhoneText.Pictures.
+	TextPicture func(id string) ([]byte, error)
 	// Battery, if set, tells how full it is, or nil.
 	Battery func() *Battery
 	// Ring, if set, makes a noise so that the device can be found, or stops it.

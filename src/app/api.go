@@ -457,6 +457,12 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.allowTexts(r.ID, r.Yes)
 	case "texts": // of another phone
 		return a.readTexts(r.ID, r.Key, r.Before)
+	case "texts.picture":
+		b, err := a.textPicture(r.ID, r.Key)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]string{"picture": "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(b)}, nil
 	case "calls.allow":
 		return nil, a.allowCalls(r.ID, r.Yes)
 	case "call.do": // on another phone

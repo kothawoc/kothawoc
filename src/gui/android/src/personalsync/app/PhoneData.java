@@ -100,6 +100,9 @@ class PhoneData {
             case "texts":
                 out.put("texts", Texts.read(c, r.getString("key"), r.getLong("before"), r.getInt("value")));
                 break;
+            case "text picture":
+                out.put("photo", Texts.picture(c, r.getString("key")));
+                break;
             case "capture":
                 if (Build.VERSION.SDK_INT < 29)
                     throw new Exception("this version of Android cannot give its sound");

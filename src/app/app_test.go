@@ -42,6 +42,7 @@ type dev struct {
 	text       func(number, text string) error
 	calls      func(action, number string) error
 	texts      func(thread string, before int64, most int) ([]PhoneText, error)
+	textArt    func(id string) ([]byte, error)
 	clips      chan string // nil if it has no clipboard
 	pictures   chan []byte
 }
@@ -71,7 +72,7 @@ func (d *dev) start(p *profile.Profile) {
 		Remote: control, DesktopAsks: d.asks,
 		Touch:   d.touch,
 		Capture: d.capture,
-		Calls:   d.calls, Text: d.text, Texts: d.texts,
+		Calls:   d.calls, Text: d.text, Texts: d.texts, TextPicture: d.textArt,
 		Record: d.record, RecordQuiet: d.quiet, Play: d.play,
 		Screen: d.screen, Compress: func() screen.Encoder { return plain{} },
 		Expand: func() (screen.Decoder, error) { return plain{}, nil }, ShowScreen: d.seen.show,

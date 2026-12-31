@@ -37,7 +37,9 @@ const (
 
 // shrink makes a small JPEG file of any picture. What comes from elsewhere goes
 // through it too, so that the window only gets files that were made here.
-func shrink(b []byte) ([]byte, error) {
+func shrink(b []byte) ([]byte, error) { return shrinkTo(b, thumbSide, mostThumb) }
+
+func shrinkTo(b []byte, side, most int) ([]byte, error) {
 	c, _, err := image.DecodeConfig(bytes.NewReader(b))
 	if err != nil {
 		return nil, err
@@ -53,15 +55,15 @@ func shrink(b []byte) ([]byte, error) {
 	draw.Draw(full, full.Rect, image.White, image.Point{}, draw.Src)
 	draw.Draw(full, full.Rect, p, p.Bounds().Min, draw.Over)
 	w, h := full.Rect.Dx(), full.Rect.Dy()
-	if m := max(w, h); m > thumbSide {
-		w, h = max(1, w*thumbSide/m), max(1, h*thumbSide/m)
+	if m := max(w, h); m > side {
+		w, h = max(1, w*side/m), max(1, h*side/m)
 		full = average(full, w, h)
 	}
 	var out bytes.Buffer
 	if err := jpeg.Encode(&out, full, &jpeg.Options{Quality: 85}); err != nil {
 		return nil, err
 	}
-	if out.Len() > mostThumb {
+	if out.Len() > most {
 		return nil, errors.New("too large")
 	}
 	return out.Bytes(), nil

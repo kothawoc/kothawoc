@@ -322,9 +322,16 @@ func texts(p *profile.Profile, args []string) error {
 			who = "to " + who
 		}
 		if r.Key == "" {
-			thread = "[" + t.Thread + "]  "
+			who, thread = cmp.Or(t.Group, who), "["+t.Thread+"]  "
 		}
-		fmt.Printf("%s  %s%s: %s\n", time.UnixMilli(t.Time).Format("2006-01-02 15:04"), thread, who, strings.ReplaceAll(t.Text, "\n", "\n    "))
+		text := t.Text
+		for range t.Pictures {
+			text += " [picture]"
+		}
+		for _, f := range t.Files {
+			text += " [" + f + "]"
+		}
+		fmt.Printf("%s  %s%s: %s\n", time.UnixMilli(t.Time).Format("2006-01-02 15:04"), thread, who, strings.ReplaceAll(strings.TrimSpace(text), "\n", "\n    "))
 	}
 	return nil
 }

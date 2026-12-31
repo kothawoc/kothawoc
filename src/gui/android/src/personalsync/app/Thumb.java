@@ -16,23 +16,27 @@ class Thumb {
     private static final int SIDE = 400;
 
     static String of(Context c, Bitmap b) {
-        return b == null ? "" : of(new BitmapDrawable(c.getResources(), b), b.getWidth(), b.getHeight());
+        return of(c, b, SIDE);
+    }
+
+    static String of(Context c, Bitmap b, int side) {
+        return b == null ? "" : of(new BitmapDrawable(c.getResources(), b), b.getWidth(), b.getHeight(), side);
     }
 
     /** An app may give anything as its picture, so what cannot be used is left out. */
     static String of(Context c, Icon i) {
         try {
             Drawable d = i == null ? null : i.loadDrawable(c);
-            return d == null ? "" : of(d, d.getIntrinsicWidth(), d.getIntrinsicHeight());
+            return d == null ? "" : of(d, d.getIntrinsicWidth(), d.getIntrinsicHeight(), SIDE);
         } catch (RuntimeException e) {
             return "";
         }
     }
 
-    private static String of(Drawable d, int w, int h) {
+    private static String of(Drawable d, int w, int h, int side) {
         if (w < 1 || h < 1)
             return "";
-        float by = Math.min(1, (float) SIDE / Math.max(w, h));
+        float by = Math.min(1, (float) side / Math.max(w, h));
         w = Math.max(1, Math.round(w * by));
         h = Math.max(1, Math.round(h * by));
         try {
