@@ -121,6 +121,7 @@ type State struct {
 	Watchers     []ScreenUser         `json:"watchers"`           // who sees it
 	Watching     *ScreenUser          `json:"watching,omitempty"` // whose screen is seen here
 	HasMedia     bool                 `json:"hasMedia"`
+	Answers      bool                 `json:"answers"` // to invitations are sent by mail
 	CanQuiet     bool                 `json:"canQuiet"`
 	Quiet        bool                 `json:"quiet"`       // this device is silent while its sound plays elsewhere
 	KeepPlaying  bool                 `json:"keepPlaying"` // during the calls of a phone
@@ -160,6 +161,7 @@ func (a *App) State() (State, error) {
 	s.HasSound, s.HasSpeaker = a.o.Record != nil, a.o.Play != nil
 	a.screenState(&s)
 	s.HasMedia, s.HasCommands, s.Commands = a.o.Media != nil, a.o.Run != nil, a.rules.Commands
+	s.Answers = a.rules.Answers
 	s.CanQuiet, s.Quiet = a.o.RecordQuiet != nil, a.rules.Quiet
 	s.KeepPlaying, s.Apps = a.rules.KeepPlaying, a.rules.Apps
 	s.HasCalls, s.HasMirror, s.HasTexts = a.o.Calls != nil, a.o.Mirror != nil, a.o.Texts != nil
@@ -320,6 +322,8 @@ func (a *App) Call(r Request) (any, error) {
 		return a.Versions(), nil
 	case "version.restore":
 		return nil, a.RestoreVersion(r.Version)
+	case "phone.answers":
+		return nil, a.change(func(l *rules) error { l.Answers = r.Yes; return nil })
 	case "phone.sources":
 		return a.phoneSources()
 	case "phone.take": // Kind and Name are those of the source

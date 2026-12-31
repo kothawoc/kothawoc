@@ -35,6 +35,8 @@ type rules struct {
 	// Calls has the devices that may see the calls of this phone, answer them and
 	// make some.
 	Calls []string `json:"calls,omitempty"`
+	// Answers to invitations in the phone's calendar are sent by mail.
+	Answers bool `json:"answers,omitempty"`
 	// Texts has the devices that may read the text messages on this phone.
 	Texts []string `json:"texts,omitempty"`
 	// KeepPlaying says not to pause players during the calls of a phone.

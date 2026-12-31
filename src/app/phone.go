@@ -31,7 +31,7 @@ func (a *App) startPhone(p *part) error {
 	if err != nil {
 		return err
 	}
-	s := &phone.Sync{Store: a.files, System: a.o.Phone, Copies: copies, Log: a.log, Report: func(problem string) {
+	s := &phone.Sync{Own: a.ownAddresses, Answered: a.answered, Store: a.files, System: a.o.Phone, Copies: copies, Log: a.log, Report: func(problem string) {
 		a.mu.Lock()
 		a.problem = problem
 		a.mu.Unlock()

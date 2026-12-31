@@ -83,6 +83,16 @@ ScrollView {
             }
             Note { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: page.s.phone || "" }
             Button { visible: !!page.s.phone; text: qsTr("Allow"); onClicked: core.askForPhone() }
+            CheckBox {
+                readonly property bool on: page.s.answers === true
+                Layout.fillWidth: true
+                visible: page.inPhone
+                text: qsTr("Send my answers to invitations by mail")
+                checked: on
+                onOnChanged: checked = on
+                onToggled: window.ask("phone.answers", { yes: checked })
+            }
+            Note { Layout.fillWidth: true; minor: true; visible: page.inPhone; text: qsTr("When you answer one in the calendar app, whoever invited you gets a mail. This needs a mail account with the address that was invited.") }
             Button {
                 visible: page.inPhone && !page.s.phone && page.sources === null
                 text: qsTr("Copy contacts from other accounts")

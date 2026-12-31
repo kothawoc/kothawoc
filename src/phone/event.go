@@ -29,6 +29,7 @@ type event struct {
 	values    Row
 	reminders []int // minutes before
 	people    []person
+	organizer person
 	at        int64 // for a changed instance: when it would have been
 }
 
@@ -43,6 +44,7 @@ type series struct {
 	event  event
 	over   map[int64]*ical.Component
 	events map[int64]event
+	guest  bool           // the event is somebody else's
 	local  *time.Location // for times that are the same everywhere
 }
 
@@ -207,6 +209,9 @@ func (s *series) read(c *ical.Component) (event, error) {
 		}
 	}
 	slices.Sort(e.reminders)
+	if p := c.Props.Get(ical.PropOrganizer); p != nil {
+		e.organizer = readPerson(p)
+	}
 	for i := range c.Props[ical.PropAttendee] {
 		if p := readPerson(&c.Props[ical.PropAttendee][i]); p.mail != "" {
 			e.people = append(e.people, p)
@@ -350,19 +355,22 @@ func (s *series) change(e event, instances []event, now time.Time) ([]byte, erro
 				return nil, err
 			}
 			s.cal.Children = slices.DeleteFunc(s.cal.Children, func(d *ical.Component) bool { return c != nil && d == c })
-			stamp(s.master, now)
+			s.stamp(s.master, now)
 			continue
 		}
 		if !known {
 			c = ical.NewComponent(ical.CompEvent)
 			raw(c, ical.PropUID, value(s.master, ical.PropUID))
 			raw(c, ical.PropDateTimeStamp, now.UTC().Format(stampFormat))
-			l := pim.LoadZone(e.values["eventTimezone"])
-			if l == nil {
-				l = time.UTC
+			s.setTime(c, ical.PropRecurrenceID, at.In(zoneOf(e)), e.values["allDay"] == "1")
+			for _, name := range []string{ical.PropOrganizer, ical.PropSequence} {
+				if p := s.master.Props.Get(name); p != nil {
+					q := *p
+					c.Props.Set(&q)
+				}
 			}
-			s.setTime(c, ical.PropRecurrenceID, at.In(l), e.values["allDay"] == "1")
 			s.cal.Children = append(s.cal.Children, c)
+			s.over[x.at] = c
 			old = event{values: canonical(nil)}
 		}
 		if err := s.write(c, old, x, now); err != nil {
@@ -427,9 +435,10 @@ func (s *series) setTime(c *ical.Component, name string, t time.Time, day bool) 
 	}
 }
 
-func stamp(c *ical.Component, now time.Time) {
-	n, _ := strconv.Atoi(value(c, ical.PropSequence))
-	raw(c, ical.PropSequence, strconv.Itoa(n+1))
+func (s *series) stamp(c *ical.Component, now time.Time) {
+	if !s.guest { // only the organizer counts
+		raw(c, ical.PropSequence, sequenceAfter(value(c, ical.PropSequence)))
+	}
 	raw(c, ical.PropLastModified, now.UTC().Format(stampFormat))
 }
 
@@ -536,7 +545,7 @@ func (s *series) write(c *ical.Component, old, now event, clock time.Time) error
 	word("accessLevel", ical.PropClass, map[string]string{"1": "CONFIDENTIAL", "2": "PRIVATE", "3": "PUBLIC"})
 	s.writeReminders(c, old.reminders, now.reminders, start)
 	writePeople(c, old.people, now.people)
-	stamp(c, clock)
+	s.stamp(c, clock)
 	return nil
 }
 
@@ -576,11 +585,7 @@ func writePeople(c *ical.Component, old, now []person) {
 		q := readPerson(&p)
 		if i := find(now, q); i >= 0 {
 			if now[i].status != q.status {
-				for word, status := range statuses {
-					if status == now[i].status {
-						p.Params.Set(ical.ParamParticipationStatus, word)
-					}
-				}
+				p.Params.Set(ical.ParamParticipationStatus, partstat(now[i].status))
 			}
 		} else if find(old, q) >= 0 {
 			continue // removed
@@ -596,7 +601,7 @@ func writePeople(c *ical.Component, old, now []person) {
 		if q.name != "" {
 			p.Params.Set(ical.ParamCommonName, strings.NewReplacer(`"`, "'", "\r", "", "\n", " ").Replace(q.name))
 		}
-		p.Params.Set(ical.ParamParticipationStatus, "NEEDS-ACTION")
+		p.Params.Set(ical.ParamParticipationStatus, partstat(q.status))
 		if q.kind == "2" {
 			p.Params.Set(ical.ParamRole, "OPT-PARTICIPANT")
 		}

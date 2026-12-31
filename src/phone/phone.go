@@ -76,7 +76,7 @@ type System interface {
 
 // version is a part of what is remembered of a row. When the mapping changes,
 // so does this, and all rows are written again.
-const version = "3:"
+const version = "4:"
 
 // Sync does the work.
 type Sync struct {
@@ -87,12 +87,17 @@ type Sync struct {
 	Log    *slog.Logger
 	// Report, if set, is told about a problem, or "" when there is none.
 	Report func(problem string)
+	// Own, if set, returns what knows the user's mail addresses.
+	Own func() func(address string) bool
+	// Answered, if set, is told when the user has answered an invitation.
+	Answered func(Answer)
 
 	info   Info
 	zone   *time.Location
 	used   map[string]bool // copies
 	bad    map[string]store.Hash
 	groups groupTable
+	own    func(address string) bool
 	mu     sync.Mutex
 }
 
@@ -157,7 +162,10 @@ func (s *Sync) Once() error {
 	if s.zone = pim.LoadZone(info.Zone); s.zone == nil {
 		s.zone = time.UTC
 	}
-	s.used = map[string]bool{}
+	s.used, s.own = map[string]bool{}, nil
+	if s.Own != nil {
+		s.own = s.Own()
+	}
 	if s.bad == nil {
 		s.bad = map[string]store.Hash{}
 	}

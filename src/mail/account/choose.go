@@ -42,6 +42,14 @@ func match(configured, from string) int {
 	return 0
 }
 
+// Own tells whether an address is one of the user's. All those of a domain are not
+// enough for that, as colleagues may have others there.
+func Own(list []Account, address string) bool {
+	return slices.ContainsFunc(list, func(a Account) bool {
+		return slices.ContainsFunc(a.Addresses, func(s string) bool { return match(s, address) > 1 })
+	})
+}
+
 // Choose finds the account to send with, from the From address. If there is
 // no account that fits, or several fit equally well, ok is false. likely then has
 // the ones worth suggesting first.

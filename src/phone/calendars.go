@@ -318,8 +318,8 @@ func (s *Sync) belongings(id string) (reminders []int, people []person, err erro
 	slices.Sort(reminders)
 	l, err = s.System.Query(s.uri(calendarAuthority+"/attendees"), []string{"_id", "attendeeName", "attendeeEmail", "attendeeStatus", "attendeeType", "attendeeRelationship"}, "event_id=?", []string{id})
 	for _, r := range l {
-		// Android adds the owner, whose address is not one.
-		if strings.Contains(r["attendeeEmail"], "@") {
+		// The account stands for the user, see unmask.
+		if strings.Contains(r["attendeeEmail"], "@") || r["attendeeEmail"] == s.info.Account {
 			people = append(people, person{r["attendeeName"], r["attendeeEmail"], r["attendeeStatus"], r["attendeeType"]})
 		}
 	}
@@ -331,7 +331,8 @@ func (s *Sync) saveEvent(uri, p, id, mark string) error {
 	if err != nil {
 		return err
 	}
-	return s.save(p, mark, func(base []byte) ([]byte, error) {
+	var answers []Answer
+	err = s.save(p, mark, func(base []byte) ([]byte, error) {
 		now := time.Now()
 		c := newSeries(strings.TrimSuffix(path.Base(p), ".ics"), s.zone, now)
 		if base != nil {
@@ -339,8 +340,16 @@ func (s *Sync) saveEvent(uri, p, id, mark string) error {
 				return nil, err
 			}
 		}
-		return c.change(master, instances, now)
+		var b []byte
+		b, answers, err = s.edit(c, master, instances, now)
+		return b, err
 	})
+	if err == nil && s.Answered != nil {
+		for _, a := range answers {
+			s.Answered(a)
+		}
+	}
+	return err
 }
 
 // eventGroup makes the changes that give a row the content of a file. id is
@@ -373,6 +382,11 @@ func (s *Sync) eventGroup(calendar string, f store.Record, id, dirty string) (gr
 				empty = append(empty, k)
 			}
 		}
+		// Else the user would seem to be the one who invites.
+		me := s.invited(e)
+		if v["organizer"] = s.info.Account; me >= 0 {
+			v["organizer"] = e.organizer.mail
+		}
 		at := len(ops)
 		if id == "" {
 			ops = append(ops, Op{Do: "insert", URI: uri, Values: v, Empty: empty})
@@ -401,7 +415,10 @@ func (s *Sync) eventGroup(calendar string, f store.Record, id, dirty string) (gr
 		for _, m := range e.reminders {
 			child("reminders", Row{"minutes": strconv.Itoa(m), "method": "1"})
 		}
-		for _, p := range e.people {
+		for i, p := range e.people {
+			if i == me {
+				p.mail = s.info.Account
+			}
 			child("attendees", Row{"attendeeName": p.name, "attendeeEmail": p.mail, "attendeeStatus": p.status, "attendeeType": p.kind, "attendeeRelationship": "1"})
 		}
 	}
