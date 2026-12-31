@@ -52,8 +52,8 @@ glauth/ldap) and
 `golang.org/x/sys` (BSD-3-Clause). go-imap and go-pop3 bring in go-message and go-sasl (MIT). mox brings in xxhash, perks,
 sconf and xfmt (MIT), adns, autocert, flate, `golang.org/x/text` and protobuf (BSD-3-Clause), and Prometheus client
 libraries and golang_protobuf_extensions (Apache-2.0). The only MPL-2.0 part of mox is the Public Suffix List, a data file used
-unchanged. go-arti also links Arti and its Rust dependencies; their licence texts still need
-collecting before any release.
+unchanged. go-arti also links Arti and about 400 Rust libraries. `LICENSES/rust.txt` lists them with their licences, all of them permissive but
+`option-ext` (see below). `make licenses` makes that file again and stops if one comes with a licence that is not known to be fine.
 
 ## Expected to be used
 

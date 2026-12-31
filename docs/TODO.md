@@ -47,5 +47,5 @@ How things are and will stay for now is in `limits.md`.
 
 - [ ] Translations: the core's texts need codes or a table (the window's are ready)
 - [ ] Packages for distributions
-- [ ] Licences of the Rust libraries; Qt's source for the Android package (LGPL)
+- [ ] Qt's source for the Android package (LGPL)
 - [ ] Android: the service as a process of its own, so that swiping the window away does not interrupt links

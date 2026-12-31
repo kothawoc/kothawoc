@@ -69,3 +69,4 @@ licenses:
 	    [ -n "$$f" ] || { echo "no licence file: $$path"; exit 1; }; \
 	    cat $$f > "../LICENSES/$$(echo $$path | tr / _).txt"; echo "$$path"; \
 	done
+	@python3 scripts/rustlicenses.py $(ARTI)/rust/arti-ffi LICENSES/rust.txt | cut -d, -f1
