@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"personalsync/disk"
@@ -179,6 +180,7 @@ type App struct {
 	sentMu      sync.Mutex
 	sentIDs     map[string]time.Time // Message-IDs that programs gave
 	lendMu      sync.Mutex           // while fetching what others share
+	postSpace   atomic.Int64         // MB
 	mailMu      sync.Mutex
 	mailQuota   map[person.ID]quota
 	takeMu      sync.Mutex

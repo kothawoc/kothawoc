@@ -60,6 +60,16 @@ func (d *dev) groupInfoOf(id string) GroupInfo {
 	return GroupInfo{}
 }
 
+// Subscribing by name works without having looked around first.
+func TestSubscribeUnseen(t *testing.T) {
+	anna, ben := somebody(t, "Anna"), somebody(t, "Ben")
+	befriended(t, anna, ben)
+	g := anna.create(Request{Name: "Lakes", Kind: "public"})
+	anna.post(g, "Hello", "")
+	ben.call(Request{Do: "group.subscribe", ID: g, Yes: true})
+	until(t, "Ben reads it", func() bool { return ben.reads() == "Anna: Hello" })
+}
+
 // Anna - Ben - Carl: a public group reaches the friend of a friend, who can answer.
 func TestGroups(t *testing.T) {
 	anna, ben, carl := somebody(t, "Anna"), somebody(t, "Ben"), somebody(t, "Carl")

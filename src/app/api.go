@@ -112,6 +112,7 @@ type State struct {
 	Protection   Protection `json:"protection"`
 	Skip         Skipped    `json:"skip"`
 	Space        Space      `json:"space"`
+	GroupSpace   GroupSpace `json:"groupSpace"`
 	Phone        string     `json:"phone"` // why Android's calendar and contacts are not in sync
 }
 
@@ -121,7 +122,7 @@ func (a *App) State() (State, error) {
 	s := State{
 		Name: a.Profile.Name(), ID: a.Profile.ID.Onion(), Fingerprint: a.Profile.ID.Fingerprint(),
 		Folder: a.files.Folder(), Removed: a.group.Removed(), UseTor: a.on("tor"), Held: a.held(), Devices: []Device{},
-		Protection: a.protection(), Skip: a.skipped(), Me: a.myself(), People: a.friends(), Groups: a.groupList(), Asked: a.asked(), Writers: a.writers(),
+		Protection: a.protection(), Skip: a.skipped(), Me: a.myself(), People: a.friends(), Groups: a.groupList(), Asked: a.asked(), Writers: a.writers(), GroupSpace: GroupSpace{(a.news.Size() + 999_999) / 1e6, a.postSpace.Load()},
 	}
 	links := a.node.Links()
 	for _, p := range peers {

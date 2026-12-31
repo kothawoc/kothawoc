@@ -90,6 +90,7 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   group carry GROUP DEVICE on|off [DAYS]
                          which of your devices has it, and how long it keeps
                          posts: 0 as the owner says, -1 for good (*)
+  group space [MB]       how much all groups may take on this device (*)
   group post GROUP TEXT  write in it; "-" as TEXT reads the standard input (*)
   group answer GROUP POST TEXT
   group delete GROUP POST

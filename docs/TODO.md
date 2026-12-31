@@ -40,7 +40,7 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 - Show in mail programs whether a signature is good. A header field added on delivery, or a mark, are options.
 - Offer a separate signing key for an account, besides the device key. One key for all links them. Decided on 2026-12-30: both
   are to be possible, the device key comes first. Contacts have to learn each key.
-- Friends, conversations and groups work over Tor between separate sessions on one laptop and a phone in the emulator (2026-12-31). Not tried: two networks, and a real phone.
+- Friends, conversations, groups, shared calendars, direct mail (58 kB/s) and asking through a friend work over Tor between separate sessions on one laptop, the first three also with a phone in the emulator (2026-12-31). Not tried: two networks, and a real phone.
 - If the device that always sends is only switched off, mail that waits for it has to be released by hand (`mail via`, then
   `mail send`). If it was removed from the group, another takes over. A removed device could still send what it has, so
   a message may go out twice.
@@ -103,6 +103,5 @@ Done: notifications, sending files, clipboard, remote control (touchpad, keyboar
   Android's Bluetooth sockets could both be a `Transport` below SSH, as Tor and TCP are, with the addresses swapped over an existing link.
 - Left out for now, as the user decided: phone as a webcam over the local network: camera and hardware encoder on Android, and a PipeWire camera or v4l2loopback on Linux.
 - Newsreaders and the app each remember by themselves what was read. Newsreaders show the long names of groups; the title is only in the description.
-- The commands cannot reach a program whose profile folder has a path of over 100 characters, as a socket's path is limited.
 - Shared calendars: sending a single contact as a card; sharing with a whole private group; free/busy of all calendars together. On the phone, contacts of a book that is only to
   be read can be changed, and are then changed back.

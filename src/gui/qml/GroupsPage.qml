@@ -56,6 +56,22 @@ ScrollView {
         BusyIndicator { Layout.alignment: Qt.AlignHCenter; running: page.looking; visible: running }
         Note { Layout.fillWidth: true; Layout.margins: 16; minor: true; visible: !page.looking && page.others.length === 0; text: qsTr("There are no others on the devices that are connected now.") }
         Repeater { model: page.others; Row {} }
+        Card {
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            id: room
+            readonly property var space: core.state.groupSpace || ({ used: 0, most: 1000 })
+            Note { font.bold: true; text: qsTr("Space on this device") }
+            ComboBox {
+                readonly property var sizes: { const l = [100, 1000, 5000, 20000], now = room.space.most; return l.indexOf(now) < 0 ? l.concat([now]) : l }
+                Layout.fillWidth: true
+                Accessible.name: qsTr("Space for posts")
+                model: sizes.map(n => n < 1000 ? qsTr("%1 MB").arg(n) : qsTr("%1 GB").arg(n / 1000))
+                currentIndex: sizes.indexOf(room.space.most)
+                onActivated: i => { window.ask("group.space", { larger: sizes[i] }); currentIndex = Qt.binding(() => sizes.indexOf(room.space.most)) }
+            }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("The posts take %1 MB now. When there is no more room, the oldest are deleted here.").arg(room.space.used) }
+        }
         Item { Layout.preferredHeight: 1 }
     }
 }

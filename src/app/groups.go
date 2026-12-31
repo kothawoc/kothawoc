@@ -37,9 +37,11 @@ const (
 	newestService = "newest-posts@personalsync.v1" // to look into one without carrying it
 
 	groupsDir    = "groups"
-	mostPosts    = 1 << 30 // bytes, of all groups on this device
-	mostListed   = 500     // groups
-	mostNewest   = 100     // posts
+	mostPosts    = 1000 // MB, of all groups on this device, unless the user chooses
+	leastPosts   = 10
+	groupsFile   = "groups.json" // in the profile
+	mostListed   = 500           // groups
+	mostNewest   = 100           // posts
 	newestBytes  = 4 << 20
 	mostReadKeys = 500
 )
@@ -103,7 +105,45 @@ type GroupDevice struct {
 	Days int    `json:"days"` // 0 as the owner says
 }
 
+// GroupSpace is what the groups take on this device, in MB, and what they may.
+type GroupSpace struct {
+	Used int64 `json:"used"`
+	Most int64 `json:"most"`
+}
+
+type groupChoice struct {
+	Most int64 `json:"most"`
+}
+
+func (a *App) loadPostSpace() error {
+	x := groupChoice{}
+	if err := a.Profile.Load(groupsFile, &x); err != nil {
+		return err
+	}
+	if x.Most < leastPosts {
+		x.Most = mostPosts
+	}
+	a.postSpace.Store(x.Most)
+	return nil
+}
+
+// setPostSpace changes that. If it is less than before, the oldest posts are
+// deleted here at once.
+func (a *App) setPostSpace(mb int64) error {
+	if mb < leastPosts || mb > 1e6 {
+		return fmt.Errorf("choose between %d MB and 1000000 MB", leastPosts)
+	}
+	if err := a.Profile.Save(groupsFile, groupChoice{mb}); err != nil {
+		return err
+	}
+	a.postSpace.Store(mb)
+	return a.news.Expire()
+}
+
 func (a *App) startNews(st profile.Storage) error {
+	if err := a.loadPostSpace(); err != nil {
+		return err
+	}
 	dir := filepath.Join(a.Profile.Dir, st.Groups)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
@@ -123,7 +163,7 @@ func (a *App) startNews(st profile.Storage) error {
 		return err
 	}
 	a.news, err = news.Open(d, news.Options{
-		Index: index, Lines: lines, Log: a.log, Limit: func() int64 { return mostPosts },
+		Index: index, Lines: lines, Log: a.log, Limit: func() int64 { return a.postSpace.Load() * 1e6 },
 		Gone: func(id person.ID) (out []person.Statement) {
 			for _, s := range a.persons.Get(id).Statements {
 				if s.Removed {
@@ -296,7 +336,16 @@ func (a *App) carry(d identity.ID, group string, yes bool, days int) error {
 
 func (a *App) subscribe(group string, yes bool) error {
 	if yes {
-		if _, here := a.news.Group(group); !here {
+		if g, here := a.news.Group(group); !here || !g.Known {
+			a.mu.Lock()
+			seen := a.found[group] != nil
+			a.mu.Unlock()
+			if owner, ok := news.OwnerOf(group); ok && !seen {
+				// Friends are only asked for groups with known settings.
+				if me, has := a.group.Person(); !has || owner != me {
+					a.browse()
+				}
+			}
 			if err := a.carry(a.Profile.ID, group, true, 0); err != nil {
 				return err
 			}

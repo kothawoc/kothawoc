@@ -192,6 +192,20 @@ func groups(p *profile.Profile, args []string) error {
 			}
 		}
 		return do(app.Request{Do: "group.carry", ID: g.ID, Key: id.Onion(), Yes: yes, Days: days})
+	case "space":
+		if len(args) == 0 {
+			var s app.State
+			if err := app.Ask(p, app.Request{Do: "state"}, &s); err != nil {
+				return err
+			}
+			fmt.Printf("The posts here take %d MB of at most %d MB.\n", s.GroupSpace.Used, s.GroupSpace.Most)
+			return nil
+		}
+		mb, err := strconv.ParseInt(args[0], 10, 64)
+		if err != nil || len(args) != 1 {
+			return errors.New("usage: group space [MB]")
+		}
+		return app.Ask(p, app.Request{Do: "group.space", Larger: mb}, nil)
 	case "post":
 		text, err := textArg(args)
 		if err != nil {

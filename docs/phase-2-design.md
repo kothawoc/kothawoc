@@ -379,7 +379,7 @@ Step 4 is built, and step 5 as well. As built:
 - A group of a stranger is only found at somebody who carries it, so it spreads as friends subscribe.
 - Devices ask others only about private groups in which the other person is a member, so that nobody else hears of them.
 - A post from a device that its owner has removed counts only if it is dated before that. The settings of a group are signed again if the device that signed them is removed.
-- Limits for each device: 1 GB for all groups, and 1000 posts by one person in a group for one day. The space cannot be changed yet.
+- Limits for each device: 1 GB for all groups, which can be changed on the page with the groups, and 1000 posts by one person in a group for one day.
 
 ## 13. Still to settle while building
 

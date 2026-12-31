@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -16,16 +17,36 @@ import (
 // whether that has a user interface or not. Only this user can open it.
 const controlFile = "control"
 
+// controlPath returns where the socket is. The system limits such paths to about
+// 100 bytes, so a long one goes by way of the open folder. done is for when the
+// socket is closed.
+func controlPath(dir string) (p string, done func(), err error) {
+	p = filepath.Join(dir, controlFile)
+	if len(p) < 100 {
+		return p, func() {}, nil
+	}
+	d, err := os.Open(dir)
+	if err != nil {
+		return "", nil, err
+	}
+	return fmt.Sprintf("/proc/self/fd/%d/%s", d.Fd(), controlFile), func() { d.Close() }, nil
+}
+
 func (a *App) serveControl() {
-	path := filepath.Join(a.Profile.Runtime, controlFile)
+	path, done, err := controlPath(a.Profile.Runtime)
+	if err != nil {
+		a.log.Warn("commands cannot reach this program", "err", err)
+		return
+	}
 	os.Remove(path) // left by a crash; this profile is locked by us
 	ln, err := net.Listen("unix", path)
-	if err != nil { // such as a path that is too long
+	if err != nil {
+		done()
 		a.log.Warn("commands cannot reach this program", "err", err)
 		return
 	}
 	os.Chmod(path, 0o600)
-	a.closer = append(a.closer, func() { ln.Close() })
+	a.closer = append(a.closer, func() { ln.Close(); done() })
 	a.wg.Go(func() {
 		<-a.ctx.Done()
 		ln.Close()
@@ -53,7 +74,12 @@ var ErrNotRunning = errors.New("this needs the application or \"personalsync run
 
 // Ask sends a request to the program that runs a profile. result may be nil.
 func Ask(p *profile.Profile, r Request, result any) error {
-	c, err := net.DialTimeout("unix", filepath.Join(p.Runtime, controlFile), 5*time.Second)
+	path, done, err := controlPath(p.Runtime)
+	if err != nil {
+		return ErrNotRunning
+	}
+	defer done()
+	c, err := net.DialTimeout("unix", path, 5*time.Second)
 	if err != nil {
 		return ErrNotRunning
 	}

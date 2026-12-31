@@ -327,6 +327,7 @@ func init() {
 		"group.subscribe": does(func(a *App, r Request) error { return a.subscribe(r.ID, r.Yes) }),
 		"group.notify":    does(func(a *App, r Request) error { return a.changeMine(r.ID, func(m *mine) { m.Notify = r.Yes }) }),
 		// Key is the device; "" for this one.
+		"group.space": does(func(a *App, r Request) error { return a.setPostSpace(r.Larger) }),
 		"group.carry": does(func(a *App, r Request) error {
 			d := a.Profile.ID
 			if r.Key != "" {
