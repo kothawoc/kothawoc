@@ -28,7 +28,7 @@ import (
 	"github.com/emersion/go-webdav/caldav"
 	"github.com/emersion/go-webdav/carddav"
 
-	"selfgroup/store"
+	"personalsync/store"
 )
 
 const (
@@ -68,7 +68,7 @@ func (s *Server) Handler(password string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		u, p, _ := r.BasicAuth()
 		if got := sha256.Sum256([]byte(u + ":" + p)); subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
-			w.Header().Set("WWW-Authenticate", `Basic realm="selfgroup", charset="UTF-8"`)
+			w.Header().Set("WWW-Authenticate", `Basic realm="personalsync", charset="UTF-8"`)
 			http.Error(w, "wrong user name or password", http.StatusUnauthorized)
 			return
 		}

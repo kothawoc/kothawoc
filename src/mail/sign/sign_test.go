@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"selfgroup/identity"
+	"personalsync/identity"
 )
 
 const text = "From: Ann <ann@example.org>\r\nTo: bob@example.net,\r\n carol@example.net\r\nSubject: Lunch =?utf-8?q?caf=C3=A9?= tomorrow\r\n" +

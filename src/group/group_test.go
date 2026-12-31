@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"selfgroup/identity"
-	"selfgroup/profile"
-	"selfgroup/store"
+	"personalsync/identity"
+	"personalsync/profile"
+	"personalsync/store"
 )
 
 type dev struct {

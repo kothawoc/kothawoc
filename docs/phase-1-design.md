@@ -1,4 +1,4 @@
-# Phase 1 design: the Self Group foundation (draft 4)
+# Phase 1 design: PersonalSync (draft 4)
 
 Scope: `brief-pt-1-of-3.txt` plus later clarifications. Parts 2 and 3 have not been read or designed for.
 Status: steps 1 to 4 of section 10 are built. Everything else is design only. Code sources and licences are in `CREDITS.md`.
@@ -95,8 +95,8 @@ both changed separately, without relying on clocks. Records are kept in an index
 
 ### Protocol
 
-Each device pulls from the others. It asks for records after the last one it saw, using `changes@selfgroup.v1`, and leaves
-that open to hear about new changes. It fetches missing content with `content@selfgroup.v1`, up to 32 files at once
+Each device pulls from the others. It asks for records after the last one it saw, using `changes@personalsync.v1`, and leaves
+that open to hear about new changes. It fetches missing content with `content@personalsync.v1`, up to 32 files at once
 because each takes a round trip over Tor. An interrupted file starts again from its beginning. Changes also pass
 through devices in between, so two devices that are never online together still catch up.
 
@@ -124,7 +124,7 @@ App support for `VJOURNAL` is patchy and needs testing. An IMAP notes folder is 
 
 ### LDAP
 
-`ldap/` offers the same contacts, to look up or delete, at `ldap://127.0.0.1:5389/` under `dc=selfgroup`, with an `ou` for each address
+`ldap/` offers the same contacts, to look up or delete, at `ldap://127.0.0.1:5389/` under `dc=personalsync`, with an `ou` for each address
 book. It uses the same password, and only this device can connect. CardDAV is the better choice where a program has both,
 because it can also make changes and work offline.
 
@@ -146,7 +146,7 @@ encryption there and passes the content on to the ordinary port, so the services
 - The certificate is signed by an authority made for it. That is only valid for `localhost`, `127.0.0.1` and `::1`, and its
   key is never saved, so trusting it gives nobody the means to make other certificates. Each profile has its own, for 10
   years.
-- `selfgroup tls` shows the fingerprint, and how to trust it. The program does not change what the system trusts.
+- `personalsync tls` shows the fingerprint, and how to trust it. The program does not change what the system trusts.
 - Left out: STARTTLS, and trusting it automatically. [smallstep/truststore](https://github.com/smallstep/truststore) could do the latter,
   but needs administrator rights and `certutil`, and does not look for Thunderbird's profiles.
 - On Android, apps ignore certificates added by the user unless they opt in, so this may not help there.
@@ -155,7 +155,7 @@ encryption there and passes the content on to the ordinary port, so the services
 
 - **Stored as received.** Tags such as `[External]` stay in the stored and displayed message.
 - **Signing.** The device a message is written on signs it with its own key, in the format of DKIM but in a header of its
-  own, `X-Selfgroup-Signature`. The domain is the onion address, which is the public key. It covers the sender,
+  own, `X-Personalsync-Signature`. The domain is the onion address, which is the public key. It covers the sender,
   recipients, date, subject, type and body. What is signed always begins with `from:`, so it cannot be reused in SSH.
 - **Which key.** For now the device key for all accounts, or none (`-unsigned`). A separate key for an account is to
   become a choice, for those who do not want their addresses linked. `mail/sign` works with any ed25519 key; what is missing
@@ -185,7 +185,7 @@ and it is filled again from the files; mail programs then download the mail agai
 | `mail/mailtest` | A server in memory, and `Run`: the checks that any server must pass |
 
 To use another server or database, write another `mail.Server`, pass `mailtest.Run`, and change one line in
-`cmd/selfgroup`. Synced mail stays as it is.
+`cmd/personalsync`. Synced mail stays as it is.
 
 How changes behave:
 
@@ -264,7 +264,7 @@ Built in `lan/`.
 ```
    Device A (dialled over Tor)                    Device B
         |<============ trusted link over Tor =============>|
-        |----- open "lan@selfgroup.v1" ------------------->|
+        |----- open "lan@personalsync.v1" ------------------->|
         |                                                  | opens a random high port
         |<---- my LAN addresses and that port -------------|
         |                                                  |

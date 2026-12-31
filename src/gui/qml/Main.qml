@@ -8,7 +8,7 @@ ApplicationWindow {
     height: 720
     minimumWidth: 320
     minimumHeight: 420
-    title: "Selfgroup"
+    title: "PersonalSync"
     visible: false // main.cpp decides
 
     readonly property var s: core.state
@@ -54,7 +54,7 @@ ApplicationWindow {
                 Layout.margins: 10
                 elide: Text.ElideRight
                 font.bold: true
-                text: stack.depth > 1 ? (stack.currentItem.title || "") : (window.s.name || "Selfgroup")
+                text: stack.depth > 1 ? (stack.currentItem.title || "") : (window.s.name || "PersonalSync")
             }
         }
     }
@@ -92,7 +92,7 @@ ApplicationWindow {
         Note {
             Layout.fillWidth: true
             font.bold: true
-            text: qsTr("Selfgroup cannot run")
+            text: qsTr("PersonalSync cannot run")
         }
         Note { Layout.fillWidth: true; text: core.problem }
     }

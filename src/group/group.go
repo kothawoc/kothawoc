@@ -19,16 +19,16 @@ import (
 	"strings"
 	"time"
 
-	"selfgroup/identity"
-	"selfgroup/profile"
-	"selfgroup/store"
+	"personalsync/identity"
+	"personalsync/profile"
+	"personalsync/store"
 )
 
 const (
 	dir = "devices"
 	// intro starts everything that is signed here, so that a signature cannot
 	// be used for anything else.
-	intro = "selfgroup device statement v1\n"
+	intro = "personalsync device statement v1\n"
 )
 
 // Statement says that a device is in the group, or no longer.

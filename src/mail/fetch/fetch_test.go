@@ -25,10 +25,10 @@ import (
 	"github.com/emersion/go-imap/v2/imapserver"
 	"github.com/emersion/go-imap/v2/imapserver/imapmemserver"
 
-	"selfgroup/disk"
-	"selfgroup/mail"
-	"selfgroup/mail/account"
-	"selfgroup/mail/mailtest"
+	"personalsync/disk"
+	"personalsync/mail"
+	"personalsync/mail/account"
+	"personalsync/mail/mailtest"
 )
 
 var arrived = time.Date(2026, 3, 4, 5, 6, 7, 0, time.FixedZone("", 7200))

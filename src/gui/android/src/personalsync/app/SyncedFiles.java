@@ -1,4 +1,4 @@
-package selfgroup.app;
+package personalsync.app;
 
 import android.database.Cursor;
 import android.database.MatrixCursor;
@@ -22,7 +22,7 @@ import java.util.Locale;
  * picks for it.
  */
 public class SyncedFiles extends DocumentsProvider {
-    static final String AUTHORITY = "selfgroup.app.files";
+    static final String AUTHORITY = "personalsync.app.files";
     static final String ROOT = "self";
     private static final String[] ROOTS = {Root.COLUMN_ROOT_ID, Root.COLUMN_FLAGS, Root.COLUMN_ICON, Root.COLUMN_TITLE,
             Root.COLUMN_SUMMARY, Root.COLUMN_DOCUMENT_ID, Root.COLUMN_AVAILABLE_BYTES};

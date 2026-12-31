@@ -15,10 +15,10 @@ import (
 	"sync"
 	"time"
 
-	"selfgroup/disk"
-	"selfgroup/mail"
-	"selfgroup/mail/account"
-	"selfgroup/store"
+	"personalsync/disk"
+	"personalsync/mail"
+	"personalsync/mail/account"
+	"personalsync/store"
 )
 
 // Fetcher fetches for all accounts.

@@ -1,4 +1,4 @@
-package selfgroup.app;
+package personalsync.app;
 
 import android.Manifest;
 import android.content.Context;
@@ -41,7 +41,7 @@ public class MainActivity extends QtActivity {
         try {
             c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (android.content.ActivityNotFoundException e) {
-            android.util.Log.w("selfgroup", "nothing can open this", e);
+            android.util.Log.w("personalsync", "nothing can open this", e);
         }
     }
 }

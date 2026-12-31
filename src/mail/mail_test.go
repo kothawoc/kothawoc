@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"selfgroup/mail"
-	"selfgroup/mail/mailtest"
+	"personalsync/mail"
+	"personalsync/mail/mailtest"
 )
 
 func TestMemory(t *testing.T) {

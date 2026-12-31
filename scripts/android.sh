@@ -17,8 +17,8 @@ export CC=$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/$cc$api-cl
 [ -d "$zxing" ] || git clone -q --depth 1 -b v2.3.0 "file://$PWD/mirrors/github.com/zxing-cpp/zxing-cpp.git" "$zxing"
 mkdir -p "$out"
 # 16 KB pages, for newer phones.
-(cd src && go build -trimpath -buildmode=c-shared -o "$out/libselfgroup.so" \
-    -ldflags '-s -w -extldflags "-Wl,-soname,libselfgroup.so -Wl,-z,max-page-size=16384"' ./gui/core)
+(cd src && go build -trimpath -buildmode=c-shared -o "$out/libpersonalsync.so" \
+    -ldflags '-s -w -extldflags "-Wl,-soname,libpersonalsync.so -Wl,-z,max-page-size=16384"' ./gui/core)
 "$QT_ROOT/$qt/bin/qt-cmake" -S src/gui -B "$out/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DQT_HOST_PATH="$QT_ROOT/gcc_64" \
     -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" -DANDROID_ABI=$abi \
     -DCORE_DIR="$out" -DZXING_SOURCE="$zxing"
@@ -32,7 +32,7 @@ export KEY_PASS=${ANDROID_KEYSTORE_PASS:-testtest}
 if [ -z "${ANDROID_KEYSTORE:-}" ] && [ ! -f "$key" ]; then
     keytool -genkeypair -keystore "$key" -storepass:env KEY_PASS -alias test -keyalg EC -dname CN=test -validity 9999
 fi
-"$tools/zipalign" -f -P 16 4 "$out/build/android-build/selfgroup-app.apk" "$out/aligned.apk"
-"$tools/apksigner" sign --ks "$key" --ks-pass env:KEY_PASS --out "bin/selfgroup-$arch.apk" "$out/aligned.apk"
+"$tools/zipalign" -f -P 16 4 "$out/build/android-build/personalsync-app.apk" "$out/aligned.apk"
+"$tools/apksigner" sign --ks "$key" --ks-pass env:KEY_PASS --out "bin/personalsync-$arch.apk" "$out/aligned.apk"
 rm "$out/aligned.apk"
-ls -l "bin/selfgroup-$arch.apk"
+ls -l "bin/personalsync-$arch.apk"

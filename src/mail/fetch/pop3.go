@@ -14,8 +14,8 @@ import (
 
 	"github.com/knadh/go-pop3"
 
-	"selfgroup/mail"
-	"selfgroup/mail/account"
+	"personalsync/mail"
+	"personalsync/mail/account"
 )
 
 // connected hands over a connection that is already there.

@@ -15,11 +15,11 @@ import (
 	"strings"
 	"time"
 
-	"selfgroup/disk"
-	"selfgroup/identity"
-	"selfgroup/mail"
-	"selfgroup/mail/account"
-	"selfgroup/store"
+	"personalsync/disk"
+	"personalsync/identity"
+	"personalsync/mail"
+	"personalsync/mail/account"
+	"personalsync/store"
 )
 
 // Outbox is the folder with mail that is not sent yet. For each message there

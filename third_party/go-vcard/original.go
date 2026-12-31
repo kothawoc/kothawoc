@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// This file is an addition to the upstream project, made for selfgroup. It lets
+// This file is an addition to the upstream project, made for personalsync. It lets
 // Encoder write fields that have not been changed exactly as Decoder read them.
 // Otherwise escaping is lost: "CATEGORIES:a,b" would become "CATEGORIES:a\,b".
 

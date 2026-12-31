@@ -21,11 +21,11 @@ import (
 	"github.com/emersion/go-sasl"
 	"github.com/emersion/go-smtp"
 
-	"selfgroup/identity"
-	"selfgroup/mail"
-	"selfgroup/mail/account"
-	"selfgroup/mail/sign"
-	"selfgroup/store"
+	"personalsync/identity"
+	"personalsync/mail"
+	"personalsync/mail/account"
+	"personalsync/mail/sign"
+	"personalsync/store"
 )
 
 // Sender sends what is in the outbox.
@@ -141,7 +141,7 @@ func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 			if written && time.Since(e.Created) > tellAfter {
 				s.tell(e, "late", "Mail is waiting to be sent: "+e.Subject,
 					fmt.Sprintf("It is sent by %s, which has not done so yet. It may be switched off.\n\n"+
-						"To let another device send it, change that with \"selfgroup mail via\" and then:\n\n    selfgroup mail send %s %s\n",
+						"To let another device send it, change that with \"personalsync mail via\" and then:\n\n    personalsync mail send %s %s\n",
 						s.Name(p.Device), e.ID, p.Account.Name))
 			}
 			continue
@@ -397,12 +397,12 @@ func (s *Sender) ask(e Entry, p Plan) {
 		likely = []string{"ACCOUNT"}
 	}
 	for _, name := range likely {
-		fmt.Fprintf(&b, "\n    selfgroup mail send %s %s\n", e.ID, name)
+		fmt.Fprintf(&b, "\n    personalsync mail send %s %s\n", e.ID, name)
 	}
 	if !e.Status.Failed {
 		b.WriteString("\nAdd -always to use that account for this address from now on.\n")
 	}
-	fmt.Fprintf(&b, "\nNot to send it at all:\n\n    selfgroup mail drop %s\n\nThis works on any of your devices.\n", e.ID)
+	fmt.Fprintf(&b, "\nNot to send it at all:\n\n    personalsync mail drop %s\n\nThis works on any of your devices.\n", e.ID)
 	s.tell(e, askKind(e.Status.Tries), "Mail not sent: "+e.Subject, b.String())
 }
 
@@ -412,7 +412,7 @@ func askKind(tries int) string { return fmt.Sprint("ask", tries) }
 func (s *Sender) exists(p string) bool { _, ok := s.Files.Stat(p); return ok }
 
 func noticeKey(id, kind string) string {
-	return mail.Incoming("selfgroup outbox", []byte(id+" "+kind))
+	return mail.Incoming("personalsync outbox", []byte(id+" "+kind))
 }
 
 // tell puts a message for the user in the inbox, once.
@@ -422,9 +422,9 @@ func (s *Sender) tell(e Entry, kind, title, text string) {
 		return
 	}
 	now := time.Now()
-	b := fmt.Sprintf("From: selfgroup <me@selfgroup>\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s.%s@selfgroup>\r\n"+
+	b := fmt.Sprintf("From: personalsync <me@personalsync>\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s.%s@personalsync>\r\n"+
 		"MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\nAuto-Submitted: auto-generated\r\n\r\n%s",
-		"me@selfgroup", mime.QEncoding.Encode("utf-8", title), now.Format(time.RFC1123Z), e.ID, kind,
+		"me@personalsync", mime.QEncoding.Encode("utf-8", title), now.Format(time.RFC1123Z), e.ID, kind,
 		strings.ReplaceAll(text, "\n", "\r\n"))
 	if _, err := mail.Deliver(s.Files, key, []byte(b), mail.State{Folder: "Inbox", Received: now}); err != nil {
 		s.Log.Error("cannot tell the user about mail", "err", err)

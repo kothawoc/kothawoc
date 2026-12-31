@@ -13,7 +13,7 @@
 #include <QUrl>
 #include <QtQml>
 
-#include "libselfgroup.h"
+#include "libpersonalsync.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -121,7 +121,7 @@ void Core::copy(const QString &text) { QGuiApplication::clipboard()->setText(tex
 QString Core::pasted() const { return QGuiApplication::clipboard()->text(); }
 
 #ifdef Q_OS_ANDROID
-static const char *activity = "selfgroup/app/MainActivity";
+static const char *activity = "personalsync/app/MainActivity";
 void Core::openFolder(const QString &) {
     QJniObject::callStaticMethod<void>(activity, "openFiles", QNativeInterface::QAndroidApplication::context());
 }
@@ -154,7 +154,7 @@ bool Core::desktop() const {
 }
 
 static QString autostartFile() {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/autostart/selfgroup.desktop";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/autostart/personalsync.desktop";
 }
 
 bool Core::autostart() const { return QFile::exists(autostartFile()); }
@@ -166,7 +166,7 @@ void Core::setAutostart(bool on) {
         QString path = QCoreApplication::applicationFilePath();
         path.replace('\\', "\\\\\\\\").replace('"', "\\\\\"").replace('`', "\\\\`").replace('$', "\\\\$").replace('%', "%%");
         if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
-            f.write("[Desktop Entry]\nType=Application\nName=Selfgroup\nExec=\"" + path.toUtf8() + "\" --hidden\n"
+            f.write("[Desktop Entry]\nType=Application\nName=PersonalSync\nExec=\"" + path.toUtf8() + "\" --hidden\n"
                     "X-KDE-autostart-after=panel\nX-GNOME-Autostart-Delay=5\n"); // the tray must be there
     } else {
         QFile::remove(autostartFile());

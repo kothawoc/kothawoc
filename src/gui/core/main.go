@@ -21,8 +21,8 @@ import (
 	"sync"
 	"unsafe"
 
-	"selfgroup/app"
-	"selfgroup/profile"
+	"personalsync/app"
+	"personalsync/profile"
 )
 
 var (

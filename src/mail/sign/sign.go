@@ -19,13 +19,13 @@ import (
 
 	"github.com/emersion/go-msgauth/dkim"
 
-	"selfgroup/identity"
-	"selfgroup/mail"
+	"personalsync/identity"
+	"personalsync/mail"
 )
 
 const (
 	// Field is the header field with the signature.
-	Field    = "X-Selfgroup-Signature"
+	Field    = "X-Personalsync-Signature"
 	dkimName = "DKIM-Signature"
 	selector = "device"
 )

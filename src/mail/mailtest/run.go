@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"selfgroup/identity"
-	"selfgroup/mail"
-	"selfgroup/store"
+	"personalsync/identity"
+	"personalsync/mail"
+	"personalsync/store"
 )
 
 // Device is one device's files and mail server.

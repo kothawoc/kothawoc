@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"selfgroup/identity"
+	"personalsync/identity"
 )
 
 // Hash is the SHA-256 of a file's contents.

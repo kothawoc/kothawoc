@@ -49,7 +49,7 @@ ScrollView {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
             Note { font.bold: true; text: qsTr("While the phone sleeps") }
-            Note { Layout.fillWidth: true; text: qsTr("Android stops the connection to your devices when the phone has not been used for a while. You can allow Selfgroup to go on. That uses more of the battery.") }
+            Note { Layout.fillWidth: true; text: qsTr("Android stops the connection to your devices when the phone has not been used for a while. You can allow PersonalSync to go on. That uses more of the battery.") }
             Button { text: qsTr("Allow"); onClicked: core.askToStayAwake() }
             Connections { target: Application; function onStateChanged() { battery.allowed = core.mayStayAwake() } }
         }

@@ -7,7 +7,7 @@ import (
 	"net"
 	"sync"
 
-	"selfgroup/identity"
+	"personalsync/identity"
 )
 
 type Transport struct {

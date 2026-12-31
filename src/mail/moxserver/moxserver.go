@@ -21,31 +21,31 @@ import (
 	"github.com/mjl-/mox/store"
 	"xmjl.nl/bstore"
 
-	"selfgroup/mail"
+	"personalsync/mail"
 )
 
 const account = "me"
 
 // User is the name to log in with.
-const User = account + "@selfgroup"
+const User = account + "@personalsync"
 
 // These are kept in mox's own database, with the mail. The names of the types
 // and fields are part of the database.
 
-type selfgroupMessage struct {
+type personalsyncMessage struct {
 	ID     int64  `bstore:"noauto"` // of the message
 	Key    string `bstore:"unique"`
 	Synced string
 }
 
-type selfgroupFolder struct {
+type personalsyncFolder struct {
 	ID     int64 `bstore:"noauto"` // of the mailbox
 	Key    string
 	Name   string // when it was linked
 	Synced string
 }
 
-type selfgroupPosition struct {
+type personalsyncPosition struct {
 	ID     int64
 	ModSeq store.ModSeq // changes up to here are dealt with
 }
@@ -89,12 +89,12 @@ func Open(dir string, addr *net.TCPAddr, password string) (_ *Server, err error)
 	// process if a message file is left over from a crash, which is harmless.
 	store.CheckConsistencyOnClose = false
 	store.MsgFilesPerDirShiftSet(13) // as mox itself does
-	log := mlog.New("selfgroup", nil)
+	log := mlog.New("personalsync", nil)
 	ctx := context.Background()
 	if errs := moxconfig.LoadConfig(ctx, log, false, false); len(errs) > 0 {
 		return nil, fmt.Errorf("mail server settings: %w", errors.Join(errs...))
 	}
-	store.DBTypes = append(store.DBTypes, selfgroupMessage{}, selfgroupFolder{}, selfgroupPosition{})
+	store.DBTypes = append(store.DBTypes, personalsyncMessage{}, personalsyncFolder{}, personalsyncPosition{})
 	if err := store.Init(ctx); err != nil {
 		return nil, fmt.Errorf("mail server store: %w", err)
 	}
@@ -129,12 +129,12 @@ Postmaster:
 `
 
 const dynamicConfig = `Domains:
-	selfgroup: nil
+	personalsync: nil
 Accounts:
 	me:
-		Domain: selfgroup
+		Domain: personalsync
 		Destinations:
-			me@selfgroup: nil
+			me@personalsync: nil
 `
 
 // Serve lets mail programs connect. The address must be free, as mox ends the
@@ -207,7 +207,7 @@ func (t *tx) finish() error {
 	if !t.asked {
 		return nil
 	}
-	pos := selfgroupPosition{ID: 1}
+	pos := personalsyncPosition{ID: 1}
 	err := t.Get(&pos)
 	if err != nil && err != bstore.ErrAbsent {
 		return err
@@ -247,7 +247,7 @@ func (t *tx) message(m store.Message, folder string) mail.Message {
 }
 
 func (t *tx) Changes() ([]mail.Message, error) {
-	pos := selfgroupPosition{ID: 1}
+	pos := personalsyncPosition{ID: 1}
 	if err := t.Get(&pos); err != nil && err != bstore.ErrAbsent {
 		return nil, err
 	}
@@ -264,7 +264,7 @@ func (t *tx) Changes() ([]mail.Message, error) {
 		t.last = max(t.last, m.ModSeq)
 	}
 	// mox does not mark the messages in a renamed mailbox as changed.
-	links, err := bstore.QueryTx[selfgroupFolder](t.Tx).List()
+	links, err := bstore.QueryTx[personalsyncFolder](t.Tx).List()
 	if err != nil {
 		return nil, err
 	}
@@ -281,7 +281,7 @@ func (t *tx) Changes() ([]mail.Message, error) {
 	var out []mail.Message
 	for _, m := range list {
 		msg := t.message(m, boxes[m.MailboxID].Name)
-		l := selfgroupMessage{ID: m.ID}
+		l := personalsyncMessage{ID: m.ID}
 		if err := t.Get(&l); err == nil {
 			msg.Link = mail.Link{Key: l.Key, Synced: l.Synced}
 		} else if err != bstore.ErrAbsent {
@@ -293,7 +293,7 @@ func (t *tx) Changes() ([]mail.Message, error) {
 }
 
 func (t *tx) Message(key string) (*mail.Message, error) {
-	l, err := bstore.QueryTx[selfgroupMessage](t.Tx).FilterNonzero(selfgroupMessage{Key: key}).Get()
+	l, err := bstore.QueryTx[personalsyncMessage](t.Tx).FilterNonzero(personalsyncMessage{Key: key}).Get()
 	if err == bstore.ErrAbsent {
 		return nil, nil
 	}
@@ -322,7 +322,7 @@ func (t *tx) get(id int64) (m store.Message, mb store.Mailbox, err error) {
 }
 
 func (t *tx) Linked() (keys []string, err error) {
-	err = bstore.QueryTx[selfgroupMessage](t.Tx).ForEach(func(l selfgroupMessage) error {
+	err = bstore.QueryTx[personalsyncMessage](t.Tx).ForEach(func(l personalsyncMessage) error {
 		keys = append(keys, l.Key)
 		return nil
 	})
@@ -432,7 +432,7 @@ func (t *tx) Remove(id int64) error {
 }
 
 func (t *tx) Link(id int64, key, synced string) error {
-	return put(t.Tx, &selfgroupMessage{ID: id}, &selfgroupMessage{ID: id, Key: key, Synced: synced})
+	return put(t.Tx, &personalsyncMessage{ID: id}, &personalsyncMessage{ID: id, Key: key, Synced: synced})
 }
 
 func put[T any](t *bstore.Tx, old, v *T) error {
@@ -447,7 +447,7 @@ func put[T any](t *bstore.Tx, old, v *T) error {
 }
 
 func (t *tx) Unlink(key string) error {
-	_, err := bstore.QueryTx[selfgroupMessage](t.Tx).FilterNonzero(selfgroupMessage{Key: key}).Delete()
+	_, err := bstore.QueryTx[personalsyncMessage](t.Tx).FilterNonzero(personalsyncMessage{Key: key}).Delete()
 	return err
 }
 
@@ -462,7 +462,7 @@ func (t *tx) Folders() (out []mail.LocalFolder, err error) {
 	if err != nil {
 		return nil, err
 	}
-	links, err := bstore.QueryTx[selfgroupFolder](t.Tx).List()
+	links, err := bstore.QueryTx[personalsyncFolder](t.Tx).List()
 	if err != nil {
 		return nil, err
 	}
@@ -539,7 +539,7 @@ func (t *tx) LinkFolder(id int64, key, synced string) error {
 	if err := t.Get(&mb); err != nil {
 		return err
 	}
-	return put(t.Tx, &selfgroupFolder{ID: id}, &selfgroupFolder{ID: id, Key: key, Name: mb.Name, Synced: synced})
+	return put(t.Tx, &personalsyncFolder{ID: id}, &personalsyncFolder{ID: id, Key: key, Name: mb.Name, Synced: synced})
 }
 
-func (t *tx) UnlinkFolder(id int64) error { return t.Delete(&selfgroupFolder{ID: id}) }
+func (t *tx) UnlinkFolder(id int64) error { return t.Delete(&personalsyncFolder{ID: id}) }

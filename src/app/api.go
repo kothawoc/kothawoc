@@ -13,16 +13,16 @@ import (
 	"strings"
 	"time"
 
-	"selfgroup/dav"
-	"selfgroup/disk"
-	"selfgroup/identity"
-	"selfgroup/ldap"
-	"selfgroup/mail"
-	"selfgroup/mail/account"
-	"selfgroup/mail/fetch"
-	"selfgroup/mail/moxserver"
-	"selfgroup/mail/send"
-	"selfgroup/mail/sign"
+	"personalsync/dav"
+	"personalsync/disk"
+	"personalsync/identity"
+	"personalsync/ldap"
+	"personalsync/mail"
+	"personalsync/mail/account"
+	"personalsync/mail/fetch"
+	"personalsync/mail/moxserver"
+	"personalsync/mail/send"
+	"personalsync/mail/sign"
 )
 
 // Service is something that programs on this device can connect to.
@@ -116,7 +116,7 @@ func (a *App) Call(r Request) (any, error) {
 		return a.State()
 	case "show":
 		if a.o.Show == nil {
-			return nil, errors.New("it runs without a window, as \"selfgroup run\"")
+			return nil, errors.New("it runs without a window, as \"personalsync run\"")
 		}
 		a.o.Show()
 		return nil, nil

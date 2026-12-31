@@ -1,4 +1,4 @@
-package selfgroup.app;
+package personalsync.app;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -32,7 +32,7 @@ import java.util.Map;
 
 /** Keeps the core running while the window is closed. */
 public class SyncService extends Service {
-    private static final String STOP = "selfgroup.app.STOP";
+    private static final String STOP = "personalsync.app.STOP";
 
     // In gui/core/jni_android.c.
     private static native String startCore(String options);
@@ -69,12 +69,12 @@ public class SyncService extends Service {
         } catch (JSONException | ErrnoException e) {
             throw new RuntimeException(e);
         }
-        System.loadLibrary("selfgroup");
+        System.loadLibrary("personalsync");
         // Opening the files can take a while. The window waits for it in sg_attach.
         new Thread(() -> {
             String error = startCore(options);
             if (error != null)
-                Log.e("selfgroup", error);
+                Log.e("personalsync", error);
             else
                 follow(c);
         }, "start").start();

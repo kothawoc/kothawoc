@@ -15,8 +15,8 @@ import (
 	"net/netip"
 	"strings"
 
-	"selfgroup/identity"
-	"selfgroup/profile"
+	"personalsync/identity"
+	"personalsync/profile"
 )
 
 // Code is what the QR code holds.
@@ -26,7 +26,7 @@ type Code struct {
 	Addrs  []netip.AddrPort // on the local network; saves waiting for Tor
 }
 
-const prefix = "SELFGROUP:1:"
+const prefix = "PERSONALSYNC:1:"
 
 var enc = base32.StdEncoding.WithPadding(base32.NoPadding)
 
@@ -54,7 +54,7 @@ func Parse(s string) (Code, error) {
 	bad := errors.New("this is not a pairing code")
 	s, ok := strings.CutPrefix(strings.ToUpper(strings.Join(strings.Fields(s), "")), prefix)
 	if !ok || len(s) > 2000 {
-		if strings.HasPrefix(s, "SELFGROUP:") {
+		if strings.HasPrefix(s, "PERSONALSYNC:") {
 			return c, errors.New("this pairing code is for a newer version")
 		}
 		return c, bad
@@ -122,7 +122,7 @@ type message struct {
 // Both have proved their keys already.
 func (s *Side) proof(who string, shows, reads identity.ID) []byte {
 	m := hmac.New(sha256.New, s.Secret[:])
-	fmt.Fprintf(m, "selfgroup pairing v1 %s ", who)
+	fmt.Fprintf(m, "personalsync pairing v1 %s ", who)
 	m.Write(shows[:])
 	m.Write(reads[:])
 	return m.Sum(nil)

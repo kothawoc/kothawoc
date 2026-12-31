@@ -13,9 +13,9 @@ import (
 
 	gossh "golang.org/x/crypto/ssh"
 
-	"selfgroup/identity"
-	"selfgroup/link"
-	"selfgroup/transport/tcp"
+	"personalsync/identity"
+	"personalsync/link"
+	"personalsync/transport/tcp"
 )
 
 func signer(t *testing.T, seed byte) (gossh.Signer, identity.ID) {

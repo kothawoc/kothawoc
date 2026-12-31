@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="selfgroup.app"
+    package="personalsync.app"
     android:installLocation="internalOnly"
     android:versionCode="-- %%INSERT_VERSION_CODE%% --"
     android:versionName="-- %%INSERT_VERSION_NAME%% --">
@@ -58,7 +58,7 @@
         <!-- Only the system's file picker can use this directly. -->
         <provider
             android:name=".SyncedFiles"
-            android:authorities="selfgroup.app.files"
+            android:authorities="personalsync.app.files"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS">

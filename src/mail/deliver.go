@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"selfgroup/store"
+	"personalsync/store"
 )
 
 // Incoming names a message from an account elsewhere. It is the same on every

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"selfgroup/disk"
+	"personalsync/disk"
 )
 
 // scrambled stands in for an encrypting disk: what is stored differs from the

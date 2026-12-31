@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"selfgroup/mail"
+	"personalsync/mail"
 )
 
 // Program does what a mail program does. Subjects identify messages; tests use

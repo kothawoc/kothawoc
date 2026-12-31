@@ -26,8 +26,8 @@ import (
 	"sync"
 	"time"
 
-	"selfgroup/disk"
-	"selfgroup/identity"
+	"personalsync/disk"
+	"personalsync/identity"
 )
 
 var (

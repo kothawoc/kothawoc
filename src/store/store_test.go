@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"selfgroup/disk"
-	"selfgroup/identity"
-	"selfgroup/pim"
+	"personalsync/disk"
+	"personalsync/identity"
+	"personalsync/pim"
 )
 
 type dev struct {

@@ -13,10 +13,10 @@ import (
 
 	"github.com/skip2/go-qrcode"
 
-	"selfgroup/identity"
-	"selfgroup/lan"
-	"selfgroup/link"
-	"selfgroup/pairing"
+	"personalsync/identity"
+	"personalsync/lan"
+	"personalsync/link"
+	"personalsync/pairing"
 )
 
 const (

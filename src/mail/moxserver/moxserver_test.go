@@ -14,7 +14,7 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 
-	"selfgroup/mail/mailtest"
+	"personalsync/mail/mailtest"
 )
 
 const password = "test password"

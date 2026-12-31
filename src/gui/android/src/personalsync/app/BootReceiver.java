@@ -1,4 +1,4 @@
-package selfgroup.app;
+package personalsync.app;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

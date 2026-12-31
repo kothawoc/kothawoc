@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"selfgroup/profile"
+	"personalsync/profile"
 )
 
 // controlFile is a socket for the command line program to reach a running one,
@@ -49,7 +49,7 @@ func (a *App) serveControl() {
 }
 
 // ErrNotRunning means that no program is running with a profile.
-var ErrNotRunning = errors.New("this needs the application or \"selfgroup run\" to be running")
+var ErrNotRunning = errors.New("this needs the application or \"personalsync run\" to be running")
 
 // Ask sends a request to the program that runs a profile. result may be nil.
 func Ask(p *profile.Profile, r Request, result any) error {

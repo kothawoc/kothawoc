@@ -9,20 +9,20 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"selfgroup/app"
+	"personalsync/app"
 	"slices"
 	"strings"
 	"time"
 
 	"golang.org/x/term"
 
-	"selfgroup/disk"
-	"selfgroup/identity"
-	"selfgroup/mail/account"
-	"selfgroup/mail/fetch"
-	"selfgroup/mail/send"
-	"selfgroup/mail/sign"
-	"selfgroup/profile"
+	"personalsync/disk"
+	"personalsync/identity"
+	"personalsync/mail/account"
+	"personalsync/mail/fetch"
+	"personalsync/mail/send"
+	"personalsync/mail/sign"
+	"personalsync/profile"
 )
 
 func mailCommand(p *profile.Profile, args []string) error {
@@ -113,7 +113,7 @@ func mailCommand(p *profile.Profile, args []string) error {
 		}
 		return errors.Join(app.SendHeld(d, list, args[0], args[1], *always), loadErr)
 	}
-	return errors.New("usage: mail [add | check | remove | via | outbox | send | drop | verify], see selfgroup -h")
+	return errors.New("usage: mail [add | check | remove | via | outbox | send | drop | verify], see personalsync -h")
 }
 
 func checkAccount(a account.Account) error {

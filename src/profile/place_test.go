@@ -12,7 +12,7 @@ func TestDefaultPlace(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", "")
 	t.Setenv("XDG_STATE_HOME", "relative") // must be ignored
 	t.Setenv("XDG_RUNTIME_DIR", h+"/run")
-	want := Place{h + "/.local/share/selfgroup/default", h + "/.local/state/selfgroup/default", h + "/run/selfgroup/default"}
+	want := Place{h + "/.local/share/personalsync/default", h + "/.local/state/personalsync/default", h + "/run/personalsync/default"}
 	got, err := Default()
 	if err != nil || got != want {
 		t.Fatal(got, err)
@@ -22,7 +22,7 @@ func TestDefaultPlace(t *testing.T) {
 		t.Fatal(got)
 	}
 	t.Setenv("XDG_DATA_HOME", h+"/d")
-	if got, _ = Default(); got.Data != h+"/d/selfgroup/default" {
+	if got, _ = Default(); got.Data != h+"/d/personalsync/default" {
 		t.Fatal(got)
 	}
 	p, err := OpenAt(want)

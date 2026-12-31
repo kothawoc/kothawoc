@@ -67,7 +67,7 @@ ScrollView {
                 Layout.fillWidth: true
                 wrapMode: TextEdit.WrapAnywhere
                 inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhSensitiveData
-                placeholderText: "SELFGROUP:1:\u2026"
+                placeholderText: "PERSONALSYNC:1:\u2026"
             }
             RowLayout {
                 Button { text: qsTr("Paste"); onClicked: code.text = core.pasted() }

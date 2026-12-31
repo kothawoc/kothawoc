@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"selfgroup/mail"
-	"selfgroup/mail/mailtest"
+	"personalsync/mail"
+	"personalsync/mail/mailtest"
 )
 
 // If the program is stopped between storing a message and marking it, the mark

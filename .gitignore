@@ -8,3 +8,5 @@
 
 # Copies of all repositories that are used, from "make mirror"
 /mirrors/
+
+/private-no-commit/

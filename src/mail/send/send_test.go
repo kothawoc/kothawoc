@@ -23,12 +23,12 @@ import (
 	"github.com/emersion/go-sasl"
 	"github.com/emersion/go-smtp"
 
-	"selfgroup/disk"
-	"selfgroup/identity"
-	"selfgroup/mail"
-	"selfgroup/mail/account"
-	"selfgroup/mail/mailtest"
-	"selfgroup/mail/sign"
+	"personalsync/disk"
+	"personalsync/identity"
+	"personalsync/mail"
+	"personalsync/mail/account"
+	"personalsync/mail/mailtest"
+	"personalsync/mail/sign"
 )
 
 // provider is a mail provider. Recipients can start with "no" (refused),
@@ -307,7 +307,7 @@ func TestAskAndAnswerElsewhere(t *testing.T) {
 	a.account("work", q, "none", nil, "ann@work.example")
 	ok(t, a.submit("info@work.example", "hello", "x@x.example"))
 	until(t, "asked", func() bool { return len(a.inbox()) == 1 })
-	if s := a.inbox()[0]; !strings.Contains(s, "selfgroup mail send "+a.one().ID+" work\r\n") || strings.Contains(s, " home\r\n") {
+	if s := a.inbox()[0]; !strings.Contains(s, "personalsync mail send "+a.one().ID+" work\r\n") || strings.Contains(s, " home\r\n") {
 		t.Errorf("notice:\n%s", s)
 	}
 	time.Sleep(200 * time.Millisecond)
@@ -335,7 +335,7 @@ func TestAskAndAnswerElsewhere(t *testing.T) {
 		t.Error("left over on the other device")
 	}
 
-	ok(t, a.submit("me@selfgroup", "oops", "x@x.example"))
+	ok(t, a.submit("me@personalsync", "oops", "x@x.example"))
 	until(t, "asked", func() bool { return len(a.inbox()) == 1 })
 	a.outside(func(fs disk.FS) error { return Drop(fs, a.one()) })
 	until(t, "dropped", func() bool { return a.Count("outbox") == 0 && len(a.inbox()) == 0 })

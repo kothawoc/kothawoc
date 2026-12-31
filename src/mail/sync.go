@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"selfgroup/store"
+	"personalsync/store"
 )
 
 const (

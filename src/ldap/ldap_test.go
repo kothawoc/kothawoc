@@ -9,8 +9,8 @@ import (
 	"github.com/glauth/ldap"
 	ber "github.com/go-asn1-ber/asn1-ber"
 
-	"selfgroup/identity"
-	"selfgroup/store"
+	"personalsync/identity"
+	"personalsync/store"
 )
 
 const ann = "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:1\r\nFN:Zoë Ann (work)\r\nN:Smith\\;Jones;Zoë;;;\r\nORG:A\\, B;Sales\r\n" +
@@ -88,7 +88,7 @@ func code(err error) int {
 
 func TestAccess(t *testing.T) {
 	e := start(t)
-	for _, dn := range []string{User, "me", "cn=me", "CN=Me, DC=SelfGroup"} {
+	for _, dn := range []string{User, "me", "cn=me", "CN=Me, DC=PersonalSync"} {
 		if _, err := e.dial(dn, "secret"); err != nil {
 			t.Errorf("%q: %v", dn, err)
 		}
@@ -143,7 +143,7 @@ func TestSearch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const zoe, all = `uid=zoe_1`, "dc=selfgroup ou=personal uid=bob uid=zoe_1 ou=work uid=carol"
+	const zoe, all = `uid=zoe_1`, "dc=personalsync ou=personal uid=bob uid=zoe_1 ou=work uid=carol"
 	for _, x := range []struct {
 		base   string
 		scope  int
@@ -152,9 +152,9 @@ func TestSearch(t *testing.T) {
 	}{
 		{Base, ldap.ScopeWholeSubtree, "(objectClass=*)", all},
 		{"", ldap.ScopeWholeSubtree, "(objectClass=*)", all},
-		{"DC=selfgroup", ldap.ScopeSingleLevel, "(objectClass=*)", "ou=personal ou=work"},
-		{"ou=Work, dc=selfgroup", ldap.ScopeWholeSubtree, "(mail=*)", ""},
-		{"ou=Work, dc=selfgroup", ldap.ScopeWholeSubtree, "(cn=*)", "uid=carol"},
+		{"DC=personalsync", ldap.ScopeSingleLevel, "(objectClass=*)", "ou=personal ou=work"},
+		{"ou=Work, dc=personalsync", ldap.ScopeWholeSubtree, "(mail=*)", ""},
+		{"ou=Work, dc=personalsync", ldap.ScopeWholeSubtree, "(cn=*)", "uid=carol"},
 		{`uid=zoe\,1,ou=personal,` + Base, ldap.ScopeBaseObject, "(objectClass=person)", zoe},
 		{`uid=zoe\2c1,ou=personal,` + Base, ldap.ScopeBaseObject, "(objectClass=person)", zoe},
 		{Base, 2, "(cn=*ZOË*)", zoe},

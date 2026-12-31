@@ -17,13 +17,13 @@ import (
 	"sync"
 	"time"
 
-	"selfgroup/identity"
-	"selfgroup/link"
+	"personalsync/identity"
+	"personalsync/link"
 )
 
 const (
 	// Name is the service name.
-	Name = "lan@selfgroup.v1"
+	Name = "lan@personalsync.v1"
 	// Via is the transport name of links made here.
 	Via = "lan"
 

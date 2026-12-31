@@ -1,4 +1,4 @@
-// Command selfgroup links devices that trust each other and keeps the
+// Command personalsync links devices that trust each other and keeps the
 // files in their "self" folders the same.
 package main
 
@@ -18,15 +18,15 @@ import (
 
 	"github.com/skip2/go-qrcode"
 
-	"selfgroup/app"
-	"selfgroup/dav"
-	"selfgroup/ldap"
-	"selfgroup/localtls"
-	"selfgroup/mail/moxserver"
-	"selfgroup/profile"
+	"personalsync/app"
+	"personalsync/dav"
+	"personalsync/ldap"
+	"personalsync/localtls"
+	"personalsync/mail/moxserver"
+	"personalsync/profile"
 )
 
-const usage = `usage: selfgroup [-profile DIR] COMMAND
+const usage = `usage: personalsync [-profile DIR] COMMAND
 
   id                     show this device's public key and onion address
   name [NAME]            show or change what other devices call this one
@@ -86,18 +86,18 @@ const usage = `usage: selfgroup [-profile DIR] COMMAND
       -connect NAME=HOST:PORT
                          also reach a device directly over TCP (repeatable)
 
-(*) needs the application or "selfgroup run" to be running on this device
+(*) needs the application or "personalsync run" to be running on this device
 `
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "selfgroup:", err)
+		fmt.Fprintln(os.Stderr, "personalsync:", err)
 		os.Exit(1)
 	}
 }
 
 func run(args []string) error {
-	top := flag.NewFlagSet("selfgroup", flag.ExitOnError)
+	top := flag.NewFlagSet("personalsync", flag.ExitOnError)
 	top.Usage = func() { fmt.Fprint(os.Stderr, usage) }
 	dir := top.String("profile", "", "keep everything in this folder")
 	top.Parse(args)
@@ -176,7 +176,7 @@ Contacts, to look up or delete (LDAP)
   bind DN    %s
 The addresses may differ if run was given -imap, -smtp, -dav or -ldap.
 For programs that insist on encryption, start run with -tls and add 10000 to
-the port. Use SSL/TLS (not STARTTLS), https:// or ldaps://. See selfgroup tls.
+the port. Use SSL/TLS (not STARTTLS), https:// or ldaps://. See personalsync tls.
 
 password     %s
 `, app.DefaultIMAP, app.DefaultSMTP, moxserver.User, app.DefaultDAV, dav.User, app.DefaultLDAP, ldap.Base, ldap.User, pass)
@@ -256,7 +256,7 @@ func pair(p *profile.Profile, args []string) error {
 				if err != nil {
 					return err
 				}
-				fmt.Printf("%s\nScan this with the other device, or type there:\n\n  selfgroup pair %s\n\nIt can be used once, until %s.\n",
+				fmt.Printf("%s\nScan this with the other device, or type there:\n\n  personalsync pair %s\n\nIt can be used once, until %s.\n",
 					q.ToSmallString(false), shown, s.Pair.Expires.Local().Format("15:04"))
 				if s.UseTor && !s.Tor.Ready {
 					fmt.Println("Tor is still starting. Until it is ready, only devices on the same network can use it.")
@@ -305,7 +305,7 @@ Programs may ask whether to accept it: compare the fingerprint. For those that
 do not ask, add the file "to trust" in their settings under authorities. Or let
 the whole system trust it, on Debian and Ubuntu with:
 
-  sudo cp '%[3]s' /usr/local/share/ca-certificates/selfgroup.crt
+  sudo cp '%[3]s' /usr/local/share/ca-certificates/personalsync.crt
   sudo update-ca-certificates
 
 To undo that, delete the copy and run the second command again.

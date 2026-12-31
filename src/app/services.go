@@ -14,12 +14,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"selfgroup/identity"
-	"selfgroup/link"
-	"selfgroup/mail"
-	"selfgroup/mail/moxserver"
-	"selfgroup/profile"
-	"selfgroup/store"
+	"personalsync/identity"
+	"personalsync/link"
+	"personalsync/mail"
+	"personalsync/mail/moxserver"
+	"personalsync/profile"
+	"personalsync/store"
 )
 
 // connectTimeout covers one whole attempt. Tor often needs 30 seconds or more
@@ -28,7 +28,7 @@ const connectTimeout = 5 * time.Minute
 
 // The ping service sends back what it receives. It shows that either side can
 // open a channel.
-const pingService = "ping@selfgroup.v1"
+const pingService = "ping@personalsync.v1"
 
 // serveMail runs the local mail server. Its folder is only a copy of the synced
 // mail, and is filled again if it is deleted.

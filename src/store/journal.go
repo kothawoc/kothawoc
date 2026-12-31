@@ -8,8 +8,8 @@ import (
 	"errors"
 	"io"
 
-	"selfgroup/disk"
-	"selfgroup/identity"
+	"personalsync/disk"
+	"personalsync/identity"
 )
 
 // entry is a tracked file. Seq rises each time any record changes, so another

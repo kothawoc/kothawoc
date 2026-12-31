@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	"selfgroup/store"
+	"personalsync/store"
 )
 
 // Item is a message in a folder.

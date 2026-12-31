@@ -19,9 +19,9 @@ import (
 	"github.com/emersion/go-webdav/caldav"
 	"github.com/emersion/go-webdav/carddav"
 
-	"selfgroup/identity"
-	"selfgroup/pim"
-	"selfgroup/store"
+	"personalsync/identity"
+	"personalsync/pim"
+	"personalsync/store"
 )
 
 type env struct {

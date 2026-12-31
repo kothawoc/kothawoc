@@ -53,9 +53,9 @@ static QIcon icon() {
 
 int main(int argc, char **argv) {
     Application app(argc, argv);
-    app.setApplicationName("selfgroup");
-    app.setApplicationDisplayName("Selfgroup");
-    app.setDesktopFileName("selfgroup");
+    app.setApplicationName("personalsync");
+    app.setApplicationDisplayName("PersonalSync");
+    app.setDesktopFileName("personalsync");
     app.setWindowIcon(icon());
 
     QVariantMap options;
@@ -84,11 +84,11 @@ int main(int argc, char **argv) {
 
     QQmlApplicationEngine engine;
 #ifdef HAVE_SCANNER
-    qmlRegisterType<Scanner>("Selfgroup.Camera", 1, 0, "Scanner");
+    qmlRegisterType<Scanner>("PersonalSync.Camera", 1, 0, "Scanner");
 #endif
     engine.rootContext()->setContextProperty("core", &core);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
-    engine.loadFromModule("Selfgroup", "Main");
+    engine.loadFromModule("PersonalSync", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
@@ -106,7 +106,7 @@ int main(int argc, char **argv) {
     menu.addAction(QObject::tr("Open"), window, show);
     menu.addAction(QObject::tr("Quit"), &app, &QCoreApplication::quit);
     tray.setContextMenu(&menu);
-    tray.setToolTip("Selfgroup");
+    tray.setToolTip("PersonalSync");
     tray.show();
     QObject::connect(&tray, &QSystemTrayIcon::activated, window, [window, show](QSystemTrayIcon::ActivationReason r) {
         if (r == QSystemTrayIcon::Trigger)
@@ -125,7 +125,7 @@ int main(int argc, char **argv) {
         const auto devices = core.state()["devices"].toList();
         for (const auto &d : devices)
             linked += !d.toMap()["via"].toList().isEmpty();
-        tray.setToolTip(QObject::tr("Selfgroup: %1 of %2 devices connected").arg(linked).arg(devices.size()));
+        tray.setToolTip(QObject::tr("PersonalSync: %1 of %2 devices connected").arg(linked).arg(devices.size()));
     });
     if (pipe(stopPipe) == 0) {
         auto *n = new QSocketNotifier(stopPipe[0], QSocketNotifier::Read, &app);

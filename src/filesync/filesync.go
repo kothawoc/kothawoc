@@ -18,14 +18,14 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	"selfgroup/identity"
-	"selfgroup/link"
-	"selfgroup/store"
+	"personalsync/identity"
+	"personalsync/link"
+	"personalsync/store"
 )
 
 const (
-	changesService = "changes@selfgroup.v1"
-	contentService = "content@selfgroup.v1"
+	changesService = "changes@personalsync.v1"
+	contentService = "content@personalsync.v1"
 
 	fetches = 32 // at once per device, as each takes a round trip over Tor
 )

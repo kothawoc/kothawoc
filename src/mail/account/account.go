@@ -15,10 +15,10 @@ import (
 	"regexp"
 	"strings"
 
-	"selfgroup/disk"
-	"selfgroup/identity"
-	"selfgroup/mail"
-	"selfgroup/store"
+	"personalsync/disk"
+	"personalsync/identity"
+	"personalsync/mail"
+	"personalsync/store"
 )
 
 // Account is a mail account elsewhere. It is kept in a synced file, so that

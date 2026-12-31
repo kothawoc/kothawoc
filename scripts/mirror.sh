@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 mkdir -p mirrors
 list=$(mktemp); trap 'rm -f "$list"' EXIT
 
-(cd src && go list -deps -f '{{with .Module}}{{if .Version}}{{.Path}}@{{.Version}}{{end}}{{end}}' ./cmd/selfgroup ./gui/core) |
+(cd src && go list -deps -f '{{with .Module}}{{if .Version}}{{.Path}}@{{.Version}}{{end}}{{end}}' ./cmd/personalsync ./gui/core) |
     sort -u | grep -v '^github.com/bounce-chat/go-arti@' |
     (cd src && xargs go mod download -json) | python3 -I -c '
 import json, re, sys

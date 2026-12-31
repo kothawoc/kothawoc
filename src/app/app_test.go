@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"selfgroup/profile"
+	"personalsync/profile"
 )
 
 type dev struct {

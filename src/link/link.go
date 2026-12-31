@@ -16,7 +16,7 @@ import (
 	"github.com/gliderlabs/ssh"
 	gossh "golang.org/x/crypto/ssh"
 
-	"selfgroup/identity"
+	"personalsync/identity"
 )
 
 // Transport moves bytes. It proves nothing about who is at the other end; the
@@ -47,12 +47,12 @@ var (
 )
 
 const (
-	helloRequest     = "hello@selfgroup.v1"
-	keepaliveRequest = "keepalive@selfgroup.v1"
+	helloRequest     = "hello@personalsync.v1"
+	keepaliveRequest = "keepalive@personalsync.v1"
 	// Tor links often take 30 seconds or more, so be patient.
 	handshakeTimeout = 2 * time.Minute
 	// GuestService is all that a device that is not trusted may open.
-	GuestService = "pair@selfgroup.v1"
+	GuestService = "pair@personalsync.v1"
 	guestTimeout = 10 * time.Minute
 )
 

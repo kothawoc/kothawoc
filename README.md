@@ -1,4 +1,4 @@
-# selfgroup (working name)
+# personalsync (working name)
 
 Private, peer-to-peer syncing between your own devices, with no central server.
 
@@ -27,20 +27,20 @@ that this uses into `mirrors/` (about 1 GB), in case one disappears.
 
 ## The application
 
-    bin/selfgroup-app
+    bin/personalsync-app
 
 It is the whole program, with everything built in. Closing the window hides it in the system tray, and it keeps
 syncing. Starting it again, or clicking the icon, brings the window back. Quit is in the icon's menu. If the desktop has no tray,
 closing the window ends it.
 
-`bin/selfgroup run` does the same without a window, for machines without a screen. Only one of the two can use a profile at a time.
+`bin/personalsync run` does the same without a window, for machines without a screen. Only one of the two can use a profile at a time.
 The commands below work with either.
 
 ### Android
 
     make mirror                     # for the source of ZXing, which reads the codes
     export ANDROID_SDK_ROOT=... ANDROID_NDK_ROOT=... QT_ROOT=...
-    scripts/android.sh arm64        # makes bin/selfgroup-arm64.apk; amd64 is for the emulator
+    scripts/android.sh arm64        # makes bin/personalsync-arm64.apk; amd64 is for the emulator
 
 This needs Android SDK 35 with its build tools, NDK 26.1, Qt 6.8 for both Android and the desktop, with Multimedia, and the Rust target
 `aarch64-linux-android`. It is signed with a test key unless `ANDROID_KEYSTORE` names yours. Android only updates an app
@@ -49,15 +49,15 @@ that has the same signature, and removing the app removes its key and files, so 
 It goes on syncing when the window is swiped away, and after the phone restarts. Its notification has a Stop button. Settings can ask Android to let it
 work while the phone sleeps.
 
-The files are in the app's private storage. The Files app and the file pickers of other apps show them as "Selfgroup". The app
+The files are in the app's private storage. The Files app and the file pickers of other apps show them as "PersonalSync". The app
 needs no storage permission, and is left out of Android's backups, as a copy of the device key on another phone would be a clone of this device.
 
 ## Link two devices
 
 Choose "Show code" on one device and "Read code" on the other. Point the camera at the code, or copy it as text. Without a screen:
 
-    bin/selfgroup pair              # shows a code
-    bin/selfgroup pair SELFGROUP:1:...
+    bin/personalsync pair              # shows a code
+    bin/personalsync pair PERSONALSYNC:1:...
 
 A code works once, for five minutes. Whoever reads it gets access to everything, so do not send it to others. The rest of
 your devices learn about the new one by themselves.
@@ -67,7 +67,7 @@ both would then share everything.
 
 To stop trusting a device, on all of yours:
 
-    bin/selfgroup remove laptop
+    bin/personalsync remove laptop
 
 It keeps the files that it already has. Your other devices learn of it when they next sync.
 
@@ -79,13 +79,13 @@ Keys can also be exchanged by hand, with `id` on each device and `trust 'KEY' NA
 
 To try two devices on one machine, give each its own folder with `-profile`:
 
-    bin/selfgroup -profile profiles/a run
-    bin/selfgroup -profile profiles/b run
+    bin/personalsync -profile profiles/a run
+    bin/personalsync -profile profiles/b run
 
 ## Synced files
 
 Everything in the profile's `self/` folder is kept the same on all your devices. `run` prints where it is. By default that is
-`~/.local/share/selfgroup/default/self/`.
+`~/.local/share/personalsync/default/self/`.
 
 If two devices change the same file while apart, the latest version wins. The other is saved in `self/.conflicts/`,
 which is synced too. Copy back anything you want from it, and delete the rest.
@@ -95,7 +95,7 @@ which is synced too. Copy back anything you want from it, and delete the rest.
 While `run` is going, programs on the same device can use these through CalDAV and CardDAV. To see the address, user
 name and password:
 
-    bin/selfgroup apps
+    bin/personalsync apps
 
 In Thunderbird, choose New Calendar, On the Network, and enter that user name and address. For contacts, choose New
 Address Book, Add CardDAV Address Book. Other CalDAV and CardDAV programs should work too, but only Thunderbird has been tried.
@@ -112,12 +112,12 @@ Only programs on this device can connect. A second profile running at the same t
 ### Programs that insist on encryption
 
 Start with `run -tls`. Everything then also listens with TLS on a port 10000 higher: 15143 (IMAP), 15587 (SMTP), 15233
-(`https://`) and 15389 (`ldaps://`). In mail programs choose SSL/TLS, not STARTTLS. `bin/selfgroup tls` shows the certificate and how to
+(`https://`) and 15389 (`ldaps://`). In mail programs choose SSL/TLS, not STARTTLS. `bin/personalsync tls` shows the certificate and how to
 make programs trust it. Leave this off if you do not need it: these connections never leave the device.
 
 ## Mail
 
-While `run` is going, mail programs on the same device can read and file mail through IMAP, and send through SMTP. `bin/selfgroup apps` shows the
+While `run` is going, mail programs on the same device can read and file mail through IMAP, and send through SMTP. `bin/personalsync apps` shows the
 server, user name and password. Choose no encryption: the connection stays on this device. Folders, flags, moves and
 deletions are the same on all your devices.
 
@@ -125,8 +125,8 @@ Only Thunderbird has been tried. A second profile needs its own address: `run -i
 
 ### Fetching from other accounts
 
-    bin/selfgroup mail add work ann@example.org imap.example.org
-    bin/selfgroup mail check work
+    bin/personalsync mail add work ann@example.org imap.example.org
+    bin/personalsync mail check work
 
 This asks for the password, then logs in and lists the folders without fetching anything. While `run` is going, all mail in the
 inbox is copied, and new mail as it arrives. Add folders with `-folder 'Sent Items=Sent'` (then also `-folder INBOX`). For POP3 add `-pop3`.
@@ -144,8 +144,8 @@ inbox is copied, and new mail as it arrives. Add folders with `-folder 'Sent Ite
 
 Add `-smtp` to an account, and say which addresses it is for. Repeat this for each provider:
 
-    bin/selfgroup mail add -smtp smtp.example.org -address ann@example.org work ann@example.org imap.example.org
-    bin/selfgroup mail add -smtp smtp.example.net -address '*@ann.example' own ann
+    bin/personalsync mail add -smtp smtp.example.org -address ann@example.org work ann@example.org imap.example.org
+    bin/personalsync mail add -smtp smtp.example.net -address '*@ann.example' own ann
 
 The first also fetches; the second only sends. The sender address (From) of each message decides which account is used. `ann+shop@`,
 `ann-shop@` and `ann_shop@` count as `ann@`.
@@ -153,19 +153,19 @@ The first also fetches; the second only sends. The sender address (From) of each
 If no account fits, or several do, the message is held. A note in the inbox on all your devices says what to type, and any of
 them can answer:
 
-    bin/selfgroup mail outbox
-    bin/selfgroup mail send -always ID work    # -always remembers it for this address
-    bin/selfgroup mail drop ID
+    bin/personalsync mail outbox
+    bin/personalsync mail send -always ID work    # -always remembers it for this address
+    bin/personalsync mail drop ID
 
 Mail normally leaves from the device it was written on. To let it always leave from one device, such as a desktop at home:
 
-    bin/selfgroup mail via desktop             # for all accounts, or name some; "any" undoes it
+    bin/personalsync mail via desktop             # for all accounts, or name some; "any" undoes it
 
 `desktop` is a name that `peers` shows. Mail written elsewhere then waits until that device is on and connected.
 
 - **Mail is signed with the device's key.** The signature contains that device's Tor address. Anyone who gets mail from
   two of your addresses can see that both come from the same device. Use `-unsigned` for accounts where that matters.
-- `selfgroup mail verify FILE` checks a saved message. Mail programs do not show the result yet.
+- `personalsync mail verify FILE` checks a saved message. Mail programs do not show the result yet.
 - Mail that cannot be sent is tried again for 3 days. You are told if it is refused.
 - If the program is stopped at just the wrong moment, a message can be sent twice, but it is not lost.
 
@@ -175,9 +175,9 @@ The folders follow the XDG standard of Linux desktops:
 
 | Folder | Variable | Contents |
 |---|---|---|
-| `~/.local/share/selfgroup/default` | `XDG_DATA_HOME` | Everything that matters. Back this up, as a whole |
-| `~/.local/state/selfgroup/default` | `XDG_STATE_HOME` | `log`, `tor/` and `mailserver/`. They are made again when missing |
-| `$XDG_RUNTIME_DIR/selfgroup/default` | | `control`, a socket for the commands |
+| `~/.local/share/personalsync/default` | `XDG_DATA_HOME` | Everything that matters. Back this up, as a whole |
+| `~/.local/state/personalsync/default` | `XDG_STATE_HOME` | `log`, `tor/` and `mailserver/`. They are made again when missing |
+| `$XDG_RUNTIME_DIR/personalsync/default` | | `control`, a socket for the commands |
 
 With `-profile DIR` (`--profile` for the application), everything is in that one folder instead.
 
