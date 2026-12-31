@@ -85,7 +85,7 @@ func list(ctx context.Context, c *dbus.Conn) ([]app.Player, error) {
 	slices.Sort(names)
 	var l []app.Player
 	for _, n := range names {
-		if !strings.HasPrefix(n, prefix) || n == proxies {
+		if !strings.HasPrefix(n, prefix) || n == proxies || elsewhere(n) {
 			continue
 		}
 		if p, ok := describe(ctx, c, n); ok {
@@ -93,6 +93,14 @@ func list(ctx context.Context, c *dbus.Conn) ([]app.Player, error) {
 		}
 	}
 	return l, nil
+}
+
+// elsewhere tells whether a player is that of another device, which KDE Connect or
+// GSConnect show here. Passed on, it would seem to belong to this computer, and
+// controlling it could end where it began.
+func elsewhere(name string) bool {
+	name = strings.ToLower(strings.TrimPrefix(name, prefix))
+	return strings.HasPrefix(name, "kdeconnect") || strings.HasPrefix(name, "gsconnect")
 }
 
 func describe(ctx context.Context, c *dbus.Conn, name string) (app.Player, bool) {

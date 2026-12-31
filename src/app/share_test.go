@@ -78,6 +78,16 @@ func TestShare(t *testing.T) {
 	if n := <-a.notes; !strings.Contains(n.Text, "not allowed there yet") {
 		t.Error(n)
 	}
+	ea.leave("right", .5) // the same is not told again
+	until(t, "comes back again", func() bool { return len(ea.backs()) == 2 })
+	select {
+	case n := <-a.notes:
+		t.Error("told again", n)
+	case <-time.After(300 * time.Millisecond):
+	}
+	ea.mu.Lock()
+	ea.back = ea.back[1:]
+	ea.mu.Unlock()
 	ok(t, b.allowControl(a.id(), true))
 	ea.leave("right", .5)
 	until(t, "arrives", func() bool { return k.all() == "place 12 250" })
@@ -128,4 +138,21 @@ func TestShare(t *testing.T) {
 	until(t, "on", func() bool { return ea.watched() == "right" })
 	close(ea.done)
 	until(t, "told", func() bool { return strings.Contains(a.state().ShareProblem, "ended") })
+}
+
+// A phone, for example, never lets the pointer in.
+func TestShareWithoutHands(t *testing.T) {
+	a, b := linked(t)
+	e, p := newEdges(), a.Profile
+	ok(t, a.Stop())
+	a.capture = func(context.Context) (remote.Capture, error) { return e, nil }
+	a.start(p)
+	ok(t, a.setBeside(b.id(), "left"))
+	relink(a, b)
+	until(t, "watched", func() bool { return e.watched() == "left" })
+	e.leave("left", .5)
+	if n := <-a.notes; !strings.Contains(n.Text, "switched off") {
+		t.Error(n)
+	}
+	until(t, "off", func() bool { return e.watched() == "" && a.state().Devices[0].Side == "" && len(e.backs()) == 1 })
 }

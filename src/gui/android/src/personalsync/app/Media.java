@@ -86,10 +86,18 @@ class Media extends MediaController.Callback implements MediaSessionManager.OnAc
         Map<String, MediaController> now = new LinkedHashMap<>();
         if (l != null)
             for (MediaController p : l)
-                if (now.putIfAbsent(p.getPackageName(), p) == null)
+                if (!elsewhere(p.getPackageName()) && now.putIfAbsent(p.getPackageName(), p) == null)
                     p.registerCallback(this, main);
         players = now;
         soon();
+    }
+
+    /**
+     * KDE Connect shows the players of a computer as if they were on the phone.
+     * Passed on, their volume would be set where it came from.
+     */
+    private boolean elsewhere(String name) {
+        return name.startsWith("org.kde.kdeconnect") || name.equals(context.getPackageName());
     }
 
     @Override

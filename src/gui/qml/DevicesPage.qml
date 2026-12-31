@@ -162,6 +162,11 @@ ScrollView {
                     Note { Layout.fillWidth: true; font.bold: true; text: qsTr("It controls this computer now.") }
                     Button { text: qsTr("Stop"); onClicked: window.ask("control.stop", { id: card.modelData.id }) }
                 }
+                RowLayout {
+                    visible: !!card.modelData.side && core.state.canShare === true
+                    Note { Layout.fillWidth: true; minor: true; text: ({ left: qsTr("Push the pointer over the left edge to go there."), right: qsTr("Push the pointer over the right edge to go there."), above: qsTr("Push the pointer over the upper edge to go there."), below: qsTr("Push the pointer over the lower edge to go there.") })[card.modelData.side] || "" }
+                    Button { text: qsTr("Stop"); Accessible.name: qsTr("Do not share the mouse with %1").arg(card.modelData.name); onClicked: window.ask("share", { id: card.modelData.id, side: "" }) }
+                }
                 Flow {
                     Layout.fillWidth: true
                     spacing: 6

@@ -226,6 +226,41 @@ ScrollView {
         }
 
         Card {
+            id: paths
+            readonly property var now: page.s.direct || ({})
+            property bool own: false
+            function set(on) {
+                const x = Object.assign({}, now, { on: on })
+                window.ask("screen.direct", { direct: x })
+            }
+            visible: page.s.canWatch === true || page.s.hasScreen === true
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Note { font.bold: true; text: qsTr("Faster screen pictures") }
+            CheckBox {
+                text: qsTr("Look for a direct path when there is only Tor")
+                checked: paths.now.on === true
+                onToggled: { paths.set(checked); checked = Qt.binding(() => paths.now.on === true) }
+            }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("Only while a screen is shown, and if the other device has this on too. That device, and public servers that help to find the path, then learn your internet address, which Tor hides. The picture stays encrypted.") }
+            Button { visible: !paths.own; enabled: paths.now.on === true; text: qsTr("Own servers…"); onClicked: paths.own = true }
+            ColumnLayout {
+                visible: paths.own
+                Layout.fillWidth: true
+                TextField { id: stun; Layout.fillWidth: true; text: (paths.now.stun || []).join(" "); placeholderText: qsTr("STUN, such as stun.example.org:3478"); Accessible.name: qsTr("STUN servers") }
+                Note { Layout.fillWidth: true; minor: true; text: qsTr("If empty, some are picked at random from a list of public ones.") }
+                TextField { id: turn; Layout.fillWidth: true; text: paths.now.turn || ""; placeholderText: qsTr("TURN, such as turn:example.org:3478"); Accessible.name: qsTr("TURN server") }
+                TextField { id: turnUser; Layout.fillWidth: true; text: paths.now.user || ""; placeholderText: qsTr("User name"); Accessible.name: placeholderText }
+                TextField { id: turnPassword; Layout.fillWidth: true; echoMode: TextInput.Password; placeholderText: qsTr("Password (empty keeps the one there is)"); Accessible.name: placeholderText }
+                CheckBox { id: only; enabled: turn.text.trim() !== ""; text: qsTr("Always through the TURN server, so that only it learns the address"); checked: paths.now.onlyTurn === true }
+                Button {
+                    text: qsTr("Save")
+                    onClicked: window.ask("screen.direct", { direct: { on: true, stun: stun.text.split(/[\s,]+/).filter(x => x), turn: turn.text.trim(), user: turnUser.text.trim(), password: turnPassword.text, onlyTurn: only.enabled && only.checked } }, () => { paths.own = false; window.say(qsTr("Saved")) })
+                }
+            }
+        }
+
+        Card {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
             visible: page.s.hasCommands === true

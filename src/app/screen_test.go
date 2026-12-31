@@ -5,8 +5,10 @@ import (
 	"encoding/binary"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
+	"personalsync/direct"
 	"personalsync/remote"
 	"personalsync/screen"
 )
@@ -44,6 +46,14 @@ func (w *wall) Close() error          { return nil }
 func openWall(context.Context, remote.Tokens) (screen.Source, error) {
 	return &wall{done: make(chan struct{})}, nil
 }
+
+// countedWall counts how often one is closed.
+type countedWall struct {
+	wall
+	closed *atomic.Int32
+}
+
+func (w *countedWall) Close() error { w.closed.Add(1); return nil }
 
 type seen struct {
 	mu sync.Mutex
@@ -223,5 +233,87 @@ func TestHandsOnScreen(t *testing.T) {
 	ben.call(Request{Do: "screen.decline", ID: anna.id()})
 	if len(ben.state().ScreenOffers) != 0 {
 		t.Error("still offered")
+	}
+}
+
+func TestScreenDirect(t *testing.T) {
+	anna, ben := somebody(t, "Anna"), somebody(t, "Ben")
+	p := anna.Profile
+	ok(t, anna.Stop())
+	var closed atomic.Int32
+	anna.screen = func(context.Context, remote.Tokens) (screen.Source, error) {
+		return &countedWall{wall{done: make(chan struct{})}, &closed}, nil
+	}
+	anna.start(p)
+	for _, d := range []*dev{anna, ben} {
+		d.o.DirectAlways = true
+	}
+	befriended(t, anna, ben)
+	choice := DirectChoice{On: true}
+	choice.STUN = []string{"127.0.0.1:9"} // nobody outside is asked
+	watch := func() {
+		anna.call(Request{Do: "screen.offer", ID: ben.id()})
+		until(t, "offered", func() bool { return len(ben.state().ScreenOffers) == 1 })
+		ben.call(Request{Do: "screen.watch", ID: anna.id()})
+		ben.sees2(t)
+	}
+	way := func() string {
+		if x := ben.state().Watching; x != nil {
+			return x.Way
+		}
+		return ""
+	}
+	// If only one of them wants it, it stays on the link.
+	ben.call(Request{Do: "screen.direct", Direct: choice})
+	watch()
+	until(t, "refused", func() bool { ben.mu.Lock(); defer ben.mu.Unlock(); return len(ben.noDirect) == 1 })
+	if way() != "tor" || ben.state().Watching == nil {
+		t.Error("way", way())
+	}
+	ben.call(Request{Do: "screen.end"})
+	until(t, "ended", func() bool { return len(anna.state().Watchers) == 0 })
+
+	anna.call(Request{Do: "screen.direct", Direct: choice})
+	ben.call(Request{Do: "screen.direct", Direct: choice})
+	watch()
+	until(t, "direct", func() bool { return way() == "network" || way() == "direct" })
+	ben.sees2(t)
+	if l := anna.state().Watchers; len(l) != 1 {
+		t.Error("watchers", l)
+	}
+	if n := closed.Load(); n != 1 {
+		t.Error("the source was opened or closed again", n)
+	}
+	// Ben stops, and may not come back without being asked in again.
+	ben.call(Request{Do: "screen.end"})
+	until(t, "ended", func() bool {
+		anna.mu.Lock()
+		defer anna.mu.Unlock()
+		_, ok := anna.agreed[ben.id()]
+		return !ok && len(anna.watchers) == 0
+	})
+	until(t, "closed", func() bool { return closed.Load() == 2 })
+
+	// Anna stops.
+	watch()
+	until(t, "direct", func() bool { return way() == "network" || way() == "direct" })
+	anna.call(Request{Do: "screen.stop", ID: ben.id()})
+	until(t, "stopped", func() bool { return ben.state().Watching == nil && len(anna.state().Watchers) == 0 })
+
+	if _, err := ben.Call(Request{Do: "screen.direct", Direct: DirectChoice{Settings: direct.Settings{TURN: "nonsense"}}}); err == nil {
+		t.Error("accepts nonsense")
+	}
+	turn := DirectChoice{Settings: direct.Settings{TURN: "turn:127.0.0.1:9", User: "u", Password: "p"}}
+	ben.call(Request{Do: "screen.direct", Direct: turn})
+	if ben.state().Direct.Password != "" {
+		t.Error("shows the password")
+	}
+	turn.On, turn.Password = true, ""
+	ben.call(Request{Do: "screen.direct", Direct: turn})
+	if ben.direct.Password != "p" {
+		t.Error("lost the password")
+	}
+	if !ben.state().Direct.On {
+		t.Error("it changed the choice")
 	}
 }

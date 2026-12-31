@@ -15,7 +15,7 @@ The picture goes over the existing link. WebRTC is only for when that is Tor and
 - [x] Permissions and asking, for friends and for own devices; showing it in the window
 - [x] Capture on Wayland (ScreenCast portal, PipeWire)
 - [ ] Try it on a real Wayland desktop; on X11, one screen of several
-- [ ] Use the direct path when the link is Tor, as a choice that says that the other side and the servers see the internet address; settings for own STUN and TURN servers
+- [x] Use the direct path when the link is Tor, as a choice that says that the other side and the servers see the internet address; settings for own STUN and TURN servers
 - [x] Offer one's own screen to somebody, instead of being asked
 - [x] Mouse and keyboard on the screen that is seen, agreed to separately
 - [ ] Sound
@@ -44,6 +44,7 @@ The picture goes over the existing link. WebRTC is only for when that is Tor and
 
 ## Friends and groups
 
+- [ ] Newsreader server: posts written in Markdown also as plain text and HTML (`multipart/alternative`), converted when they are fetched
 - [ ] Share what was read between newsreaders and the app
 - [ ] Send a single contact as a card; share with a whole private group; free/busy of all calendars together
 - [ ] Editor for Markdown; Matrix and XMPP gateways (later)

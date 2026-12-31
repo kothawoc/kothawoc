@@ -120,6 +120,7 @@ func (a *App) startPeople() {
 		askService:     a.receiveAsk,
 		lendService:    a.lend,
 		screenService:  a.receiveScreen,  // asks the user each time, if they allow that
+		directService:  a.receiveDirect,  // the same
 		controlService: a.receiveControl, // only while they see the screen, and the user agrees
 		lan.Name:       a.node.Services[lan.Name],
 	}

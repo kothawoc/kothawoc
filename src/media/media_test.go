@@ -73,6 +73,7 @@ func TestPlayers(t *testing.T) {
 	}
 	c.RequestName(prefix+"tape", 0)
 	c.RequestName(proxies, 0)
+	c.RequestName(prefix+"kdeconnect.mpris_000001", 0) // that of another device
 	want := app.Player{ID: "tape", Name: "Tape", Title: "Song", Artist: "A, B", Playing: true, CanNext: true, Volume: 50}
 	next(want)
 	props.SetMust(player, "PlaybackStatus", "Paused")

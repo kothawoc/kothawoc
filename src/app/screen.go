@@ -12,6 +12,7 @@ import (
 	"slices"
 	"time"
 
+	"personalsync/direct"
 	"personalsync/identity"
 	"personalsync/link"
 	"personalsync/person"
@@ -24,7 +25,7 @@ const screenService = "screen@personalsync.v1"
 
 type screenMessage struct {
 	// Do is "watch", or "again" to go on after a link was lost or to accept an offer,
-	// for which nobody is asked. The other way round, "offer" says that the screen can
+	// for which nobody is asked, or "end". The other way round, "offer" says that the screen can
 	// be seen now.
 	Do string `json:"do"`
 }
@@ -38,8 +39,9 @@ const (
 type ScreenUser struct {
 	ID     string `json:"id"` // of the device
 	Name   string `json:"name"`
-	Friend bool   `json:"friend"` // not one of the user's own devices
-	Hands  bool   `json:"hands"`  // it uses the mouse and keyboard here too, or wants to; or this device does so there
+	Friend bool   `json:"friend"`        // not one of the user's own devices
+	Way    string `json:"way,omitempty"` // how the picture comes, if it is this device that sees it: "tor", "network", "direct" or "relay"
+	Hands  bool   `json:"hands"`         // it uses the mouse and keyboard here too, or wants to; or this device does so there
 }
 
 type screenAsked struct {
@@ -51,6 +53,11 @@ type screenAsked struct {
 type watcher struct {
 	ScreenUser
 	stop context.CancelFunc
+	src  screen.Source
+	done chan struct{} // src is no longer used by it
+	// passed says that src belongs to the next one, which goes on with it.
+	passed bool
+	over   bool // and this that nobody can go on with it
 }
 
 // watched is the screen that is seen here.
@@ -332,6 +339,16 @@ func (a *App) receiveScreen(l *link.Link, ch link.Channel, extra []byte) {
 		a.screenOffered(u, true)
 		fmt.Fprint(ch, "ok")
 		return
+	case m.Do == "end":
+		a.mu.Lock()
+		a.disagree(u.ID)
+		w := a.watchers[u.ID]
+		a.mu.Unlock()
+		if w != nil {
+			w.stop()
+		}
+		fmt.Fprint(ch, "ok")
+		return
 	case m.Do != "watch" && m.Do != "again":
 		fmt.Fprint(ch, "not understood")
 		return
@@ -360,50 +377,85 @@ func (a *App) receiveScreen(l *link.Link, ch link.Channel, extra []byte) {
 		fmt.Fprint(ch, clean(err.Error(), 200, false))
 		return
 	}
-	defer src.Close()
-	w := &watcher{u, stop}
 	a.mu.Lock()
 	// It may have been taken back meanwhile.
 	if always && !slices.Contains(a.rules.Screen, u.ID) {
 		a.mu.Unlock()
+		src.Close()
 		return
 	}
-	if old := a.watchers[u.ID]; old != nil {
-		old.stop()
-	}
-	a.watchers[u.ID] = w
 	a.agreed[u.ID] = time.Time{}
 	a.mu.Unlock()
-	a.changed()
 	if a.o.Notify != nil && m.Do == "watch" {
 		a.o.Notify(Note{ID: "screen " + u.ID, From: u.Name, Title: "Sees this screen now", Text: "The PersonalSync window has a button to stop it."})
 	}
-	a.log.Info("shows its screen", "device", l.Peer.Fingerprint())
-	if _, err = ch.Write([]byte{0}); err == nil {
-		e := a.o.Compress()
-		err = screen.Send(ctx, in, src, e)
-		e.Close()
+	if _, err = ch.Write([]byte{0}); err != nil {
+		src.Close()
+		return
 	}
+	a.showTo(ctx, stop, u, l, in, src, false)
+}
+
+// showTo sends the screen over c, until ctx is done or it ends. Without src, it goes
+// on with that of the watcher before. direct says that c is not part of the link.
+func (a *App) showTo(ctx context.Context, stop context.CancelFunc, u ScreenUser, l *link.Link, c io.ReadWriteCloser, src screen.Source, direct bool) {
+	w := &watcher{ScreenUser: u, stop: stop, src: src, done: make(chan struct{})}
+	a.mu.Lock()
+	old := a.watchers[u.ID]
+	_, ok := a.agreed[u.ID]
+	if ok && src == nil {
+		ok = old != nil && !old.over
+	}
+	if !ok {
+		a.mu.Unlock()
+		c.Close()
+		if src != nil {
+			src.Close()
+		}
+		return
+	}
+	if old != nil {
+		old.passed = src == nil
+		old.stop()
+	}
+	a.watchers[u.ID] = w
+	a.mu.Unlock()
+	if src == nil {
+		<-old.done
+		w.src = old.src
+	}
+	a.changed()
+	a.log.Info("shows its screen", "device", l.Peer.Fingerprint(), "direct", direct)
+	e := a.o.Compress()
+	err := screen.Send(ctx, c, w.src, e)
+	e.Close()
 	a.log.Info("screen no longer shown", "device", l.Peer.Fingerprint(), "err", err)
+	a.mu.Lock()
+	passed := w.passed
+	w.over = !passed
+	close(w.done)
+	a.mu.Unlock()
+	if !passed {
+		w.src.Close()
+	}
 	a.mu.Lock()
 	if a.watchers[u.ID] == w {
 		delete(a.watchers, u.ID)
 		if _, ok := a.agreed[u.ID]; ok {
-			// Both ends of a lost link do not notice at the same time.
-			lostNow := false
+			// Both ends of a lost link do not notice at the same time. What was
+			// agreed may end meanwhile, and must not come back.
+			since := time.Now()
+			a.agreed[u.ID] = since
 			a.mu.Unlock()
+			lostNow := direct // then it may go on over the link
 			select {
 			case <-l.Done():
 				lostNow = true
 			case <-time.After(time.Second):
 			}
 			a.mu.Lock()
-			if a.watchers[u.ID] == nil {
-				if lostNow {
-					a.agreed[u.ID] = time.Now()
-				} else {
-					a.disagree(u.ID)
-				}
+			if !lostNow && a.agreed[u.ID].Equal(since) {
+				a.disagree(u.ID)
 			}
 		}
 	}
@@ -437,6 +489,10 @@ func (a *App) Watch(id string) error {
 		a.screenOffered(u, false)
 	}
 	ctx, stop := context.WithCancel(a.ctx)
+	u.Way = "tor"
+	if !a.overTor(d) {
+		u.Way = "network"
+	}
 	w := &watched{ScreenUser: u, stop: stop}
 	a.mu.Lock()
 	a.watching = w
@@ -524,7 +580,63 @@ func (a *App) watchOnce(ctx context.Context, d identity.ID, do string, begun fun
 	}
 	defer x.Close()
 	begun()
-	return screen.Receive(ctx, ch, x, a.o.ShowScreen)
+	if !a.wantsDirect(d) {
+		return screen.Receive(ctx, ch, x, a.o.ShowScreen)
+	}
+	// Meanwhile a direct path is looked for. If there is one, it takes over.
+	tor, enough := context.WithCancel(ctx)
+	defer enough()
+	path := make(chan *direct.Stream, 1)
+	go func() {
+		p, err := a.askDirect(tor, d)
+		if err != nil {
+			a.log.Info("no direct path for the screen", "device", d.Fingerprint(), "err", err)
+			a.mu.Lock()
+			a.noDirect[d.Onion()] = time.Now()
+			a.mu.Unlock()
+		}
+		path <- p
+	}()
+	err = screen.Receive(tor, ch, x, a.o.ShowScreen)
+	// The other side ends this once it goes on over the path, which may be known there first.
+	var p *direct.Stream
+	select {
+	case p = <-path:
+	case <-time.After(2 * time.Second):
+		enough()
+		p = <-path
+	}
+	if p == nil {
+		return err
+	}
+	if ctx.Err() != nil {
+		p.Close()
+		return ctx.Err()
+	}
+	a.log.Info("sees the screen directly", "device", d.Fingerprint(), "way", p.Way())
+	a.setWay(d.Onion(), p.Way())
+	defer a.setWay(d.Onion(), "tor")
+	y, err := a.o.Expand()
+	if err != nil {
+		p.Close()
+		return refused(err.Error())
+	}
+	defer y.Close()
+	start := time.Now()
+	defer context.AfterFunc(ctx, func() { p.Close() })()
+	err = screen.Receive(ctx, p, y, a.o.ShowScreen)
+	if ctx.Err() != nil && a.ctx.Err() == nil {
+		// Otherwise it would look like a lost path there.
+		if err := a.tell(d, screenService, screenMessage{Do: "end"}); err != nil {
+			a.log.Info("cannot tell that the screen is no longer seen", "err", err)
+		}
+	}
+	if ctx.Err() == nil && time.Since(start) < time.Minute { // it does not work well
+		a.mu.Lock()
+		a.noDirect[d.Onion()] = time.Now()
+		a.mu.Unlock()
+	}
+	return err
 }
 
 // stopWatching ends that a screen is seen here, or any if id is empty.
@@ -539,6 +651,8 @@ func (a *App) stopWatching(id string) {
 // screenState adds this to s. a.mu is held.
 func (a *App) screenState(s *State) {
 	s.HasScreen, s.CanWatch = a.o.Screen != nil, a.o.Expand != nil && a.o.ShowScreen != nil
+	s.Direct = a.direct
+	s.Direct.Password = "" // nobody needs to see it
 	s.ScreenAsks, s.Watchers = []ScreenUser{}, []ScreenUser{}
 	for _, q := range a.screenAsks {
 		s.ScreenAsks = append(s.ScreenAsks, q.ScreenUser)

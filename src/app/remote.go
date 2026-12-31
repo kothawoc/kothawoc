@@ -135,13 +135,16 @@ type controller struct {
 // it is missing, only the connection was lost.
 const ended = "ended"
 
+// errNoHands is known to other devices, which then do not try again.
+var errNoHands = errors.New("that device cannot be controlled")
+
 // withSize asks for the size of the screen after "ok".
 const withSize = "size"
 
 func (a *App) receiveControl(l *link.Link, ch link.Channel, extra []byte) {
 	id := l.Peer.Onion()
 	if a.o.Remote == nil {
-		fmt.Fprintln(ch, "that device cannot be controlled")
+		fmt.Fprintln(ch, errNoHands)
 		return
 	}
 	ctx, cancel := context.WithCancel(a.ctx)

@@ -108,6 +108,8 @@ type Options struct {
 	Compress   func() screen.Encoder
 	Expand     func() (screen.Decoder, error)
 	ShowScreen func(screen.Picture)
+	// DirectAlways looks for direct paths also without Tor, for tests.
+	DirectAlways bool
 	// Run, if set, runs a line in the shell.
 	Run func(line string) error
 	// Capture, if set, lets the mouse and keyboard here be used for other
@@ -207,8 +209,10 @@ type App struct {
 	watchers     map[string]*watcher     // who sees this screen
 	screenAsks   map[string]*screenAsked // who wants to
 	agreed       map[string]time.Time    // who may go on, and since when their link is lost
-	hands        map[string]bool         // of these, who may use the mouse and keyboard
-	screenOffers map[string]ScreenUser   // whose screen can be seen now
+	direct       DirectChoice
+	noDirect     map[string]time.Time  // when it did not work
+	hands        map[string]bool       // of these, who may use the mouse and keyboard
+	screenOffers map[string]ScreenUser // whose screen can be seen now
 	offerTime    map[string]time.Time
 	watching     *watched                      // the screen that is seen here
 	offered      map[string]bool               // to whom
@@ -237,7 +241,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, watchers: map[string]*watcher{}, screenAsks: map[string]*screenAsked{}, agreed: map[string]time.Time{}, hands: map[string]bool{}, screenOffers: map[string]ScreenUser{}, offerTime: map[string]time.Time{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, sentIDs: map[string]time.Time{}, takenBack: map[string]taken{}, mailQuota: map[person.ID]quota{}, space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, watchers: map[string]*watcher{}, screenAsks: map[string]*screenAsked{}, agreed: map[string]time.Time{}, hands: map[string]bool{}, noDirect: map[string]time.Time{}, screenOffers: map[string]ScreenUser{}, offerTime: map[string]time.Time{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, sentIDs: map[string]time.Time{}, takenBack: map[string]taken{}, mailQuota: map[person.ID]quota{}, space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -278,6 +282,10 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.node.Services[autoClipService] = told(a.receiveAutoClip)
 	a.node.Services[soundService] = a.receiveSound
 	a.node.Services[screenService] = a.receiveScreen
+	a.node.Services[directService] = a.receiveDirect
+	if err := a.loadDirect(); err != nil {
+		a.log.Warn("direct paths", "err", err)
+	}
 	a.node.Services[commandService] = told(a.receiveCommand)
 	a.node.Services[fileService], a.node.Services[clipService] = a.receiveFile, a.receiveClip
 	a.node.Services[tunnel.Name] = tunnel.Handler(a.ctx, a.mayReach, a.log)

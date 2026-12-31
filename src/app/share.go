@@ -21,6 +21,9 @@ const (
 	shareStart = 3 * time.Second
 	// shareIdle is how long the other computer stays ready afterwards.
 	shareIdle = 5 * time.Minute
+	// shareQuiet is how long the user is not told the same again: the pointer
+	// often touches an edge by chance.
+	shareQuiet = 10 * time.Minute
 )
 
 // setBeside tells where the screen of a device is. An empty side ends sharing.
@@ -118,6 +121,7 @@ func (a *App) share() {
 		started  = make(chan controlResult)
 		ours     = map[string]*controlling{} // which this has started
 		used     = map[string]time.Time{}
+		told     = map[string]time.Time{}
 	)
 	defer func() {
 		if desk != nil {
@@ -154,6 +158,21 @@ func (a *App) share() {
 		}
 	}
 	tell := func(id, text string) {
+		if text == errNoHands.Error() {
+			// Such as a phone. It never will, so the edge is given back.
+			a.wg.Go(func() {
+				if err := a.setBeside(id, ""); err != nil {
+					a.log.Warn("sharing the mouse", "err", err)
+				}
+			})
+			text = "It cannot be controlled, so this was switched off."
+		} else {
+			if t, ok := told[id+text]; ok && time.Since(t) < shareQuiet {
+				return
+			}
+			told[id+text] = time.Now()
+			text += " To switch this off, press Stop next to that device in PersonalSync."
+		}
 		if to, err := identity.ParseOnion(id); err == nil && a.o.Notify != nil {
 			a.o.Notify(Note{ID: "share", From: DeviceName(a.Profile, to), Title: "The mouse cannot go there", Text: text})
 		}
@@ -194,6 +213,7 @@ func (a *App) share() {
 		a.mu.Lock()
 		if a.shareAgain {
 			a.shareAgain, given = false, false
+			clear(told)
 		}
 		a.mu.Unlock()
 		beside = a.besideNow()

@@ -66,6 +66,7 @@ type Device struct {
 	HasSound    bool      `json:"hasSound"`
 	HasSpeaker  bool      `json:"hasSpeaker"`
 	HasScreen   bool      `json:"hasScreen"`       // that can be seen from here
+	HasHands    bool      `json:"hasHands"`        // it can be controlled with a mouse and keyboard
 	MayScreen   bool      `json:"mayScreen"`       // it may see this screen at any time
 	Heard       bool      `json:"heard"`           // its sound plays here
 	Hears       bool      `json:"hears"`           // the other way round
@@ -110,6 +111,7 @@ type State struct {
 	CanWatch     bool                 `json:"canWatch"`
 	ScreenAsks   []ScreenUser         `json:"screenAsks"`         // who wants to see it
 	ScreenOffers []ScreenUser         `json:"screenOffers"`       // whose screen can be seen now
+	Direct       DirectChoice         `json:"direct"`             // paths for screens
 	Watchers     []ScreenUser         `json:"watchers"`           // who sees it
 	Watching     *ScreenUser          `json:"watching,omitempty"` // whose screen is seen here
 	HasMedia     bool                 `json:"hasMedia"`
@@ -176,7 +178,7 @@ func (a *App) State() (State, error) {
 			c := p.call
 			s.Devices[i].Phone = &c
 		}
-		s.Devices[i].Side = a.rules.Beside[id]
+		s.Devices[i].Side, s.Devices[i].HasHands = a.rules.Beside[id], a.statuses[id].Hands
 		s.Devices[i].Controlled = a.controls[id] != nil && a.controls[id].isReady()
 		s.Devices[i].Clipboard = slices.Contains(a.rules.Clipboard, s.Devices[i].ID)
 		s.Devices[i].ClipThere, s.Devices[i].AsksClip = a.autoClips[s.Devices[i].ID], a.asksClip(s.Devices[i].ID)
@@ -242,13 +244,14 @@ type Request struct {
 	Larger  int64    `json:"larger"`
 
 	// For "account.add". Servers may leave out the port.
-	User      string   `json:"user"`
-	Password  string   `json:"password"`
-	Fetch     string   `json:"fetch"`
-	Send      string   `json:"send"`
-	Addresses []string `json:"addresses"`
-	Days      int      `json:"days"` // fetch only what is not older
-	Tor       bool     `json:"tor"`
+	User      string       `json:"user"`
+	Password  string       `json:"password"`
+	Direct    DirectChoice `json:"direct"`
+	Fetch     string       `json:"fetch"`
+	Send      string       `json:"send"`
+	Addresses []string     `json:"addresses"`
+	Days      int          `json:"days"` // fetch only what is not older
+	Tor       bool         `json:"tor"`
 }
 
 // Call does what the user interface asks for. It can take a while, so it must
@@ -361,6 +364,8 @@ func (a *App) Call(r Request) (any, error) {
 	case "screen.stop": // seeing this one
 		a.stopWatchers(r.ID)
 		return nil, nil
+	case "screen.direct":
+		return nil, a.setDirect(r.Direct)
 	case "screen.offer":
 		return nil, a.offerScreen(r.ID)
 	case "screen.decline":

@@ -1,14 +1,18 @@
 package direct
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"sync"
 	"time"
 
+	"github.com/pion/datachannel"
+	"github.com/pion/ice/v4"
 	"github.com/pion/webrtc/v4"
 )
 
@@ -50,6 +54,24 @@ func (s Settings) config() (webrtc.Configuration, error) {
 // ErrNoPath is returned if the devices cannot reach each other directly.
 var ErrNoPath = errors.New("no direct path")
 
+// Check says what is wrong with the settings.
+func (s Settings) Check() error {
+	for _, x := range s.STUN {
+		if host, port, err := net.SplitHostPort(x); err != nil || host == "" || port == "" {
+			return fmt.Errorf("%q is not an address such as stun.example.org:3478", x)
+		}
+	}
+	c, err := s.config()
+	if err != nil {
+		return err
+	}
+	pc, err := webrtc.NewPeerConnection(c)
+	if err != nil {
+		return fmt.Errorf("these servers cannot be used: %w", err)
+	}
+	return pc.Close()
+}
+
 // Patience is how long a path is looked for.
 const Patience = 30 * time.Second
 
@@ -69,6 +91,10 @@ type signal struct {
 // in setup what is done with it. ch is closed when the path is there or was not
 // found. The caller closes the connection.
 func Connect(ctx context.Context, ch io.ReadWriteCloser, offer bool, s Settings, setup func(*webrtc.PeerConnection) error) (_ *webrtc.PeerConnection, err error) {
+	return connect(ctx, ch, offer, s, false, setup)
+}
+
+func connect(ctx context.Context, ch io.ReadWriteCloser, offer bool, s Settings, stream bool, setup func(*webrtc.PeerConnection) error) (_ *webrtc.PeerConnection, err error) {
 	defer ch.Close()
 	ctx, cancel := context.WithTimeout(ctx, Patience)
 	defer cancel()
@@ -76,7 +102,7 @@ func Connect(ctx context.Context, ch io.ReadWriteCloser, offer bool, s Settings,
 	if err != nil {
 		return nil, err
 	}
-	pc, err := webrtc.NewPeerConnection(config)
+	pc, err := api(stream).NewPeerConnection(config)
 	if err != nil {
 		return nil, err
 	}
@@ -212,6 +238,87 @@ func listen(pc *webrtc.PeerConnection, ch io.Reader, offer bool, describe func(w
 		}
 	}
 }
+
+func api(stream bool) *webrtc.API {
+	var e webrtc.SettingEngine
+	if stream {
+		e.DetachDataChannels()
+		// Otherwise everything written would wait here, and look like a fast line.
+		e.EnableDataChannelBlockWrite(true)
+	}
+	// Nothing is asked or answered by name on the local network.
+	e.SetICEMulticastDNSMode(ice.MulticastDNSModeDisabled)
+	return webrtc.NewAPI(webrtc.WithSettingEngine(e))
+}
+
+// Stream is a path that carries bytes in order.
+type Stream struct {
+	pc *webrtc.PeerConnection
+	c  datachannel.ReadWriteCloser
+	r  *bufio.Reader
+}
+
+const mostMessage = 16 << 10 // that every implementation takes
+
+// Dial makes a path like Connect, and a stream on it.
+func Dial(ctx context.Context, ch io.ReadWriteCloser, offer bool, s Settings) (*Stream, error) {
+	open := make(chan datachannel.ReadWriteCloser, 1)
+	use := func(d *webrtc.DataChannel) {
+		d.OnOpen(func() {
+			if c, err := d.Detach(); err == nil {
+				select {
+				case open <- c:
+				default:
+					c.Close() // only one is wanted
+				}
+			}
+		})
+	}
+	pc, err := connect(ctx, ch, offer, s, true, func(pc *webrtc.PeerConnection) error {
+		if !offer {
+			pc.OnDataChannel(use)
+			return nil
+		}
+		d, err := pc.CreateDataChannel("stream", nil)
+		if err == nil {
+			use(d)
+		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	select {
+	case c := <-open:
+		return &Stream{pc, c, bufio.NewReaderSize(c, 1<<16)}, nil // a message has to fit
+	case <-ctx.Done():
+		err = ctx.Err()
+	case <-time.After(10 * time.Second):
+		err = ErrNoPath
+	}
+	pc.Close()
+	return nil, err
+}
+
+func (s *Stream) Read(b []byte) (int, error) { return s.r.Read(b) }
+
+func (s *Stream) Write(b []byte) (n int, err error) {
+	for len(b) > 0 {
+		m, err := s.c.Write(b[:min(len(b), mostMessage)])
+		n += m
+		if err != nil {
+			return n, err
+		}
+		b = b[m:]
+	}
+	return n, nil
+}
+
+// Close ends the path. What has not arrived yet is lost.
+func (s *Stream) Close() error { return errors.Join(s.c.Close(), s.pc.Close()) }
+
+// Way is as below.
+func (s *Stream) Way() string { return Way(s.pc) }
 
 // Way tells how a connection goes: "network" within the local network, "direct",
 // or "relay" through a TURN server.

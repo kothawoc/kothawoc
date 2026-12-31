@@ -1,8 +1,11 @@
 package direct
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
 	"errors"
+	"io"
 	"net"
 	"strings"
 	"testing"
@@ -155,4 +158,35 @@ func TestBadOther(t *testing.T) {
 	if _, err := Connect(ctx, x, true, s, setup); err == nil {
 		t.Error("went on after the end")
 	}
+}
+
+func TestDial(t *testing.T) {
+	a, b := net.Pipe()
+	none := Settings{STUN: []string{"127.0.0.1:9"}}
+	got := make(chan *Stream, 1)
+	go func() { s, _ := Dial(t.Context(), b, false, none); got <- s }()
+	x, err := Dial(t.Context(), a, true, none)
+	y := <-got
+	if err != nil || y == nil {
+		t.Fatal(err)
+	}
+	want := make([]byte, 3<<20)
+	rand.Read(want)
+	go x.Write(want)
+	have := make([]byte, len(want))
+	if _, err := io.ReadFull(y, have); err != nil || !bytes.Equal(have, want) {
+		t.Error("not the same", err)
+	}
+	x.Close()
+	over := make(chan error, 1)
+	go func() { _, err := y.Read(have); over <- err }()
+	select {
+	case err := <-over:
+		if err == nil {
+			t.Error("more than was sent")
+		}
+	case <-time.After(20 * time.Second):
+		t.Error("the end is not noticed")
+	}
+	y.Close()
 }

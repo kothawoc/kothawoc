@@ -51,6 +51,7 @@ Item {
             checked: page.hands
             onToggled: { page.takeHands(checked); checked = Qt.binding(() => page.hands) }
         }
+        Note { minor: true; rightPadding: 6; text: !page.linked ? "" : ({ tor: qsTr("over Tor"), network: qsTr("over the local network"), direct: qsTr("direct"), relay: qsTr("through a relay") })[core.state.watching.way] || "" }
     }
     ScreenView {
         id: view
