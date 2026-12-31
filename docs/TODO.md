@@ -83,6 +83,6 @@ Done: notifications, sending files, clipboard. Each new one must be allowed per 
   Input Leap and lan-mouse first, and at their licences.
 - Calls: show who rings, mute the ringer, reject, answer, and dial. Android gives apps no sound of mobile calls; that needs Bluetooth hands-free,
   which PipeWire can do.
-- Phone as a webcam over the local network: camera and hardware encoder on Android, and a PipeWire camera or v4l2loopback on Linux.
 - Sound from one device on another (PipeWire, Opus), and showing a screen (the ScreenCast portal, MediaProjection).
 - Also from KDE Connect: the phone's notifications on the computer, battery, find my phone, text messages, running commands.
+- Left out for now, as the user decided: phone as a webcam over the local network: camera and hardware encoder on Android, and a PipeWire camera or v4l2loopback on Linux.
