@@ -45,7 +45,6 @@ The picture goes over the existing link. WebRTC is only for when that is Tor and
 
 ## Friends and groups
 
-- [ ] Share what was read between newsreaders and the app
 - [ ] Send a single contact as a card; share with a whole private group; free/busy of all calendars together
 - [ ] Editor for Markdown; Matrix and XMPP gateways (later)
 

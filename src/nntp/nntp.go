@@ -38,6 +38,8 @@ type Server struct {
 	Log   *slog.Logger
 	// Hidden says whether a post is not shown.
 	Hidden func(*news.Entry) bool
+	// Opened, if set, hears of each post whose text a program takes.
+	Opened func(*news.Entry)
 	// MayPost says whether the user can write in a group.
 	MayPost func(news.Group) bool
 	// Post publishes what a program has written.
@@ -248,7 +250,25 @@ func (b *backend) article(e *news.Entry, missing error) (*lib.Article, error) {
 		b.s.Log.Warn("cannot show a post", "err", err)
 		return nil, missing
 	}
+	if b.s.Opened != nil {
+		a.Body = &opened{a.Body, func() { b.s.Opened(e) }}
+	}
 	return a, nil
+}
+
+// opened calls f once it is read from. That does not happen if only the header is
+// wanted.
+type opened struct {
+	io.Reader
+	f func()
+}
+
+func (o *opened) Read(b []byte) (int, error) {
+	if o.f != nil {
+		o.f()
+		o.f = nil
+	}
+	return o.Reader.Read(b)
 }
 
 func split(raw []byte) (*lib.Article, error) {

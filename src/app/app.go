@@ -227,6 +227,9 @@ type App struct {
 	phones       map[string]*phoneOf
 	lastControl  map[string]time.Time // when that began or ended, by device
 	screen       [2]float64
+	// For newsreader.go: posts that were opened just now.
+	openedPosts             []*news.Entry
+	openedFirst, openedLast time.Time
 	// For share.go.
 	shareWake    chan struct{}
 	shareHold    chan chan struct{}

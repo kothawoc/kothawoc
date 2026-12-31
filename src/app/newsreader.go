@@ -17,7 +17,7 @@ const keepSent = time.Hour
 
 func (a *App) serveNews(p *part, ln net.Listener) error {
 	s := &nntp.Server{
-		Store: a.news, Self: a.Profile.ID, Log: a.log, Post: a.postFromProgram,
+		Store: a.news, Self: a.Profile.ID, Log: a.log, Post: a.postFromProgram, Opened: a.openedByProgram,
 		Hidden: func(e *news.Entry) bool { return a.ignores(e.Author) },
 		MayPost: func(g news.Group) bool {
 			me, ok := a.group.Person()
@@ -29,6 +29,63 @@ func (a *App) serveNews(p *part, ln net.Listener) error {
 		},
 	}
 	return s.Serve(ln, a.pass, p.ctx.Done())
+}
+
+// A program that takes this many posts faster than somebody could read them is only
+// storing them.
+const (
+	fewPosts  = 3
+	fastReads = 500 * time.Millisecond // from one to the next, on average
+)
+
+var readPause = 2 * time.Second // changed by tests
+
+// openedByProgram counts a post as read once a newsreader has opened it. There is no
+// way in NNTP to tell the newsreader what was read here.
+func (a *App) openedByProgram(e *news.Entry) {
+	a.mu.Lock()
+	now := time.Now()
+	if len(a.openedPosts) == 0 {
+		a.openedFirst = now
+	}
+	a.openedPosts, a.openedLast = append(a.openedPosts, e), now
+	a.mu.Unlock()
+	a.soon("opened posts", a.countOpened)
+}
+
+func (a *App) countOpened() {
+	for { // until there is a pause
+		a.mu.Lock()
+		rest := readPause - time.Since(a.openedLast)
+		a.mu.Unlock()
+		if rest <= 0 {
+			break
+		}
+		if !sleep(a.ctx, rest) {
+			return
+		}
+	}
+	a.mu.Lock()
+	list, took := a.openedPosts, a.openedLast.Sub(a.openedFirst)
+	a.openedPosts = nil
+	a.mu.Unlock()
+	if n := len(list); n == 0 || n > fewPosts && took < time.Duration(n-1)*fastReads {
+		return
+	}
+	groups := map[string][]string{}
+	for _, e := range list {
+		if m := a.mineOf(e.Group); !m.hasRead(e) {
+			groups[e.Group] = append(groups[e.Group], e.Key)
+		}
+	}
+	for g, keys := range groups {
+		if err := a.readPosts(g, keys); err != nil {
+			a.log.Warn("cannot note posts as read", "err", err)
+		}
+	}
+	if len(groups) > 0 {
+		a.changed()
+	}
 }
 
 // postFromProgram publishes what was written in a newsreader. The post gets an ID

@@ -51,6 +51,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - The sound of a screen goes over the ordinary link. If that is Tor and the picture has a direct path, the sound is about a second late.
 - Google Play allows the call log permission to few kinds of apps.
 - Newsreaders get posts written in Markdown as plain text and as HTML together; one that knows no MIME shows both, with their headers.
+- A post opened in a newsreader counts as read in the app, but not the other way round: NNTP has no way to say so. A program that fetches many
+  posts at once is taken to store them only, not to show them. One that fetches just a few new ones for later makes them count as read.
 - Newsreaders show the long names of groups; the title is only in the description.
 - Notifications do not say whether one that waited was shown in the end.
 

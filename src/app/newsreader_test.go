@@ -237,3 +237,57 @@ func (r *reader) SetDeadline(t *testing.T) {
 	stop := time.AfterFunc(20*time.Second, func() { r.Close() })
 	t.Cleanup(func() { stop.Stop() })
 }
+
+func TestReadInNewsreader(t *testing.T) {
+	defer func(d time.Duration) { readPause = d }(readPause)
+	readPause = 200 * time.Millisecond
+	anna, ben := somebody(t, "Anna"), somebody(t, "Ben")
+	befriended(t, anna, ben)
+	g := anna.create(Request{Name: "Hills", Kind: "public"})
+	for i := range 6 {
+		anna.post(g, fmt.Sprint("Walk ", i), "")
+	}
+	ben.sees("Hills")
+	ben.call(Request{Do: "group.subscribe", ID: g, Yes: true})
+	left := func() int {
+		n := 0
+		for _, e := range ben.news.Entries(g) {
+			if !ben.mineOf(g).hasRead(e) {
+				n++
+			}
+		}
+		return n
+	}
+	until(t, "at Ben", func() bool { return left() == 6 })
+	r := ben.reader()
+	r.login(ben)
+	r.do("211 6", "GROUP %s", g)
+	settled := func() {
+		until(t, "counted", func() bool {
+			ben.mu.Lock()
+			defer ben.mu.Unlock()
+			return ben.doing["opened posts"] == nil
+		})
+	}
+	// Lists and headers do not count, nor does fetching everything at once.
+	r.lines("224", "OVER 1-")
+	r.lines("221", "HEAD")
+	r.lines("225", "HDR Newsgroups 1-")
+	settled()
+	if left() != 6 {
+		t.Error("a header counts")
+	}
+	for _, e := range ben.news.Entries(g) {
+		r.lines("220", "ARTICLE <%s>", e.ID)
+	}
+	settled()
+	if left() != 6 {
+		t.Error("storing counts", left())
+	}
+	r.lines("222", "BODY")
+	settled()
+	e := ben.news.Entries(g)[0]
+	if left() != 5 || !ben.mineOf(g).hasRead(e) {
+		t.Error("opening does not count", left())
+	}
+}
