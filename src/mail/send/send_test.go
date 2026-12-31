@@ -435,7 +435,7 @@ func TestTrouble(t *testing.T) {
 	if err := d.submit("ann@home.example", "x", "nodomain"); err == nil {
 		t.Error("bad recipient accepted")
 	}
-	if _, err := d.add("a@b.example", []string{"x@x.example"}, []byte("Subject: no sender\r\n\r\n")); err == nil {
+	if _, err := d.Add("a@b.example", []string{"x@x.example"}, []byte("Subject: no sender\r\n\r\n")); err == nil {
 		t.Error("message without From accepted")
 	}
 }

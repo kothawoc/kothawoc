@@ -8,7 +8,9 @@ package sign
 import (
 	"bytes"
 	"crypto/ed25519"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"mime"
@@ -33,13 +35,13 @@ const (
 // signed are the header fields that count. From comes first: what is signed
 // then begins with "from:", which nothing else that uses the device key does.
 // Message-ID is left out because some providers replace it.
-var signed = []string{"From", "To", "Cc", "Reply-To", "Date", "Subject", "Content-Type", "Content-Transfer-Encoding"}
+var signed = []string{"From", "To", "Cc", "Reply-To", "Date", "Subject", "Content-Type", "Content-Transfer-Encoding", StatementField}
 
 // posted are those that count in posts. A signature covers either these or the
 // ones above, so a mail cannot be passed off as a post, nor the reverse.
 var posted = []string{"From", "Newsgroups", "Message-ID", "References", "Control", "Expires", "Date", "Subject", "Content-Type", "Content-Transfer-Encoding", StatementField}
 
-// StatementField is the header field of a post that says whose device made it.
+// StatementField is the header field that says whose device made a post or mail.
 const StatementField = "X-Personalsync-Device"
 
 // Sign returns the message with a signature added.
@@ -87,6 +89,42 @@ func Strip(message []byte) []byte {
 		return message
 	}
 	return mail.JoinHeader(fields, body)
+}
+
+// StripAll also removes who the sender is.
+func StripAll(message []byte) []byte {
+	fields, body := mail.SplitHeader(Strip(message))
+	return mail.JoinHeader(slices.DeleteFunc(fields, func(f string) bool { return mail.FieldIs(f, StatementField) }), body)
+}
+
+// Statement returns what a mail says about whose device signed it, or "". It
+// only counts after Check, which makes sure that it is covered.
+func Statement(message []byte) string {
+	fields, _ := mail.SplitHeader(message)
+	for _, f := range fields {
+		if mail.FieldIs(f, StatementField) {
+			_, v, _ := strings.Cut(f, ":")
+			return strings.TrimSpace(v)
+		}
+	}
+	return ""
+}
+
+// Mark names a signed message. It is the same for each copy, whatever way that
+// came, and "" if it is not signed.
+func Mark(message []byte) string {
+	fields, _ := mail.SplitHeader(message)
+	for _, f := range fields {
+		if mail.FieldIs(f, Field) {
+			f = strings.Join(strings.Fields(f), "")
+			if i := strings.LastIndex(f, ";b="); i >= 0 {
+				v, _, _ := strings.Cut(f[i+3:], ";")
+				h := sha256.Sum256([]byte(v))
+				return hex.EncodeToString(h[:])[:32]
+			}
+		}
+	}
+	return ""
 }
 
 var (
@@ -152,6 +190,9 @@ func check(message []byte, signed []string) (by identity.ID, at time.Time, err e
 		return identity.ID{}, at, fmt.Errorf("%w (%v)", ErrChanged, err)
 	}
 	for _, k := range signed {
+		if k == StatementField && !slices.Contains(signed, "Newsgroups") && Statement(message) == "" {
+			continue // older mail does not have it
+		}
 		if !slices.ContainsFunc(list[0].HeaderKeys, func(h string) bool { return strings.EqualFold(h, k) }) {
 			return identity.ID{}, at, fmt.Errorf("%s is not covered by the signature", k)
 		}

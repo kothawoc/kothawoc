@@ -77,7 +77,7 @@ func (c *session) Data(r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	it, err := c.s.add(c.from, c.to, b)
+	it, err := c.s.Add(c.from, c.to, b)
 	if err != nil {
 		c.s.Log.Warn("mail from a program refused", "err", err)
 		var e *smtp.SMTPError

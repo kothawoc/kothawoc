@@ -77,10 +77,26 @@ func mailCommand(p *profile.Profile, args []string) error {
 			return err
 		}
 		return sendVia(d, list, id, args[1:], find)
+	case cmd == "sent" && len(args) == 0:
+		var l []app.SentMail
+		if err := app.Ask(p, app.Request{Do: "sent"}, &l); err != nil {
+			return err
+		}
+		for _, m := range l {
+			fmt.Printf("%s\t%s\n", m.Time.Local().Format("2006-01-02 15:04"), m.Subject)
+			for _, w := range m.Ways {
+				how := "through the provider"
+				if w.Direct {
+					how = "directly"
+				}
+				fmt.Printf("\t%s\t%s\n", w.To, how)
+			}
+		}
+		return nil
 	case cmd == "outbox" && len(args) == 0:
 		entries, err := send.Load(d)
 		for _, e := range entries {
-			plan := e.Plan(list)
+			plan := e.Plan(list, nil)
 			state := "to be sent with " + plan.Account.Name
 			switch {
 			case e.Answer.Drop:
@@ -90,6 +106,8 @@ func mailCommand(p *profile.Profile, args []string) error {
 				if len(plan.Likely) > 0 {
 					state += " (perhaps use " + strings.Join(plan.Likely, " or ") + ")"
 				}
+			case len(plan.Provider) == 0:
+				state = "goes directly to " + strings.Join(plan.Waits, ", ")
 			case e.Status.Reason != "":
 				state += ", will try again: " + e.Status.Reason
 			}

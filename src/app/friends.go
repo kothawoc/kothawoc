@@ -76,6 +76,8 @@ type Me struct {
 	Requests  []KeyRequest   `json:"requests"`  // to answer on this device
 	Other     bool           `json:"other"`     // another device has another card
 	Fields    []string       `json:"fields"`    // what else others see
+	Tells     bool           `json:"tells"`     // signed mail says whose it is
+	Learns    bool           `json:"learns"`    // who writes is remembered from signed mail
 }
 
 // KeyRequest is a question whether to add or remove a device.
@@ -98,6 +100,8 @@ type Friend struct {
 	Ignored bool              `json:"ignored"`
 	Gives   map[string]string `json:"gives"` // the user's calendars and address books, with how they are shared
 	Gets    []Got             `json:"gets"`
+	Mail    string            `json:"mail"` // the rule for mail to them
+	Emails  []Email           `json:"emails"`
 	Last    *TalkMessage      `json:"last,omitempty"` // the newest one of the conversation
 }
 
@@ -111,6 +115,7 @@ func (a *App) startPeople() {
 	a.node.FriendServices = map[string]link.Handler{
 		cardService: a.receiveCard,
 		talkService: a.receiveTalk,
+		mailService: a.receiveMail,
 		askService:  a.receiveAsk,
 		lendService: a.lend,
 		lan.Name:    a.node.Services[lan.Name],
@@ -202,6 +207,7 @@ func (a *App) onFriend(l *link.Link) {
 	})
 	a.wg.Go(func() { a.sendCard(l) })
 	a.deliver(l)
+	a.bringMail(l)
 	a.pullNews(l.Peer)
 	a.passOn(nil)
 	a.fetchShared(l.Peer)
@@ -485,6 +491,7 @@ func (a *App) keepCard(id person.ID, c vcard.Card) error {
 		now.SetValue(group.PersonField, id.String())
 		before = vcard.Card{}
 	}
+	had := emails(now)
 	values := func(c vcard.Card, f string) (out []string) {
 		for _, x := range c[f] {
 			out = append(out, x.Value)
@@ -501,6 +508,9 @@ func (a *App) keepCard(id person.ID, c vcard.Card) error {
 	now[vcard.FieldKey] = c[vcard.FieldKey]
 	text, err := encodeCard(now)
 	if err != nil {
+		return err
+	}
+	if err := a.claimMail(id, emails(c), had); err != nil { // before the contact has them
 		return err
 	}
 	if _, err := a.files.Write(where, []byte(text), nil); err != nil {
@@ -736,6 +746,8 @@ func (a *App) myself() Me {
 	}
 	m.ID, m.HasKey, m.Confirmed = me.ID.String(), a.group.HasKey(), a.group.Certified()
 	_, m.Other = a.group.Other()
+	x := a.mailFile(me.ID)
+	m.Tells, m.Learns = !x.Silent, !x.Deaf
 	m.Name, m.Fields = a.contacts()[me.ID].name, a.publicFields()
 	holders, linked := a.group.Holders(), a.linkedNow()
 	for _, d := range a.group.Order() {
@@ -774,6 +786,7 @@ func (a *App) friends() []Friend {
 		f.Unread, f.Last = a.talkState(id)
 		f.Gives, _ = a.given(id)
 		f.Gets = a.got(id)
+		f.Mail, f.Emails = a.mailOf(id)
 		out = append(out, f)
 	}
 	slices.SortFunc(out, func(x, y Friend) int {
@@ -925,6 +938,10 @@ func init() {
 		"person.answer": about(func(a *App, id person.ID, r Request) error { return a.answerAsk(id, r.Yes) }),
 		"person.share":  about(func(a *App, id person.ID, r Request) error { return a.give(id, r.Folder, r.Kind) }),
 		"person.show":   about(func(a *App, id person.ID, r Request) error { return a.wantBorrowed(id, r.Key, r.Yes) }),
+		"person.mail":   about(func(a *App, id person.ID, r Request) error { return a.setMailRule(id, r.Kind) }),
+		"person.email":  about(func(a *App, id person.ID, r Request) error { return a.confirmMail(id, r.Key, r.Yes) }),
+		"person.meet":   about(func(a *App, id person.ID, r Request) error { return a.meet(id, r.Key, r.Yes) }),
+		"me.mail":       does(func(a *App, r Request) error { return a.setMailChoice(r.Kind, r.Yes) }),
 		"person.trust":  about(func(a *App, id person.ID, r Request) error { return a.trust(id, r.Yes) }),
 		"person.order": about(func(a *App, id person.ID, r Request) error {
 			l, err := devicesOf(r.List)

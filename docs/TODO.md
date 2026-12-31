@@ -44,15 +44,8 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 - If the device that always sends is only switched off, mail that waits for it has to be released by hand (`mail via`, then
   `mail send`). If it was removed from the group, another takes over. A removed device could still send what it has, so
   a message may go out twice.
-- Sending directly between devices that know each other without a provider.
-- **Learning keys from mail** (wanted since 2026-12-31, planned with step 8 of phase 2). Signed mail brings the sender's identity, so people who write to each
-  other can find out that both have the app, and connect without a code:
-  - Outgoing signed mail also carries the statement that says whose device signed it. The signature alone names only a device.
-  - Incoming signed mail is checked, and the address, person and device are remembered, and offered for the contact with that address.
-  - This only makes somebody known. A direct connection still needs both to tick "Connect directly"; the app can suggest it when both have the other's key.
-  - A signature shows who holds the key, not that the address is really theirs. So the first key seen for an address is marked as unconfirmed, and
-    a different one later is a warning, never a silent replacement. Mail that is junk, or not signed, teaches nothing.
-  - A choice to switch it off, both for sending the statement and for remembering.
+- Direct mail: accounts with `-unsigned` can give two copies if both ways were used. A direct copy cannot be told from the other one without a signature. Friends who
+  share no address have to write one into the contact by hand.
 - The list of tags that gateways add is short. Extend it when others turn up.
 
 ## Everything else

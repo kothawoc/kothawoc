@@ -132,7 +132,11 @@ func (f *Fetcher) popMessage(c *pop3.Conn, a account.Account, id int) (bool, err
 	if old(b) { // the server may not know TOP
 		return false, nil
 	}
-	return mail.Deliver(f.Files, key(a, "INBOX", b), b, mail.State{Folder: "Inbox", Received: received(b)})
+	k := key(a, "INBOX", b)
+	if !f.Files.Known(k) && f.twice(b, "Inbox") {
+		return false, nil
+	}
+	return mail.Deliver(f.Files, k, b, mail.State{Folder: "Inbox", Received: received(b)})
 }
 
 // received works out when a message arrived. POP3 does not say, and it must be

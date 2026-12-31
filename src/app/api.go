@@ -87,8 +87,9 @@ type State struct {
 	Devices     []Device             `json:"devices"`
 	Me          Me                   `json:"me"`
 	People      []Friend             `json:"people"`
-	Asked       []Asked              `json:"asked"`  // people who want to connect
-	Groups      []GroupInfo          `json:"groups"` // carried here, or subscribed
+	Asked       []Asked              `json:"asked"`   // people who want to connect
+	Writers     []Writer             `json:"writers"` // people known from signed mail, who are no contacts yet
+	Groups      []GroupInfo          `json:"groups"`  // carried here, or subscribed
 	Pair        PairState            `json:"pair"`
 	Held        int                  `json:"held"` // messages that wait for an answer
 	Services    []Service            `json:"services"`
@@ -120,7 +121,7 @@ func (a *App) State() (State, error) {
 	s := State{
 		Name: a.Profile.Name(), ID: a.Profile.ID.Onion(), Fingerprint: a.Profile.ID.Fingerprint(),
 		Folder: a.files.Folder(), Removed: a.group.Removed(), UseTor: a.on("tor"), Held: a.held(), Devices: []Device{},
-		Protection: a.protection(), Skip: a.skipped(), Me: a.myself(), People: a.friends(), Groups: a.groupList(), Asked: a.asked(),
+		Protection: a.protection(), Skip: a.skipped(), Me: a.myself(), People: a.friends(), Groups: a.groupList(), Asked: a.asked(), Writers: a.writers(),
 	}
 	links := a.node.Links()
 	for _, p := range peers {
@@ -399,6 +400,8 @@ func (a *App) Call(r Request) (any, error) {
 			}
 			return SendHeld(d, accounts, r.ID, r.Account, r.Yes)
 		})
+	case "sent":
+		return a.sentMail(), nil
 	case "outbox.drop":
 		return nil, a.outside(func(d disk.FS) error { return DropHeld(d, r.ID) })
 	case "mail":
@@ -449,11 +452,22 @@ func (a *App) outbox() []Held {
 		if e.Answer.Drop {
 			continue
 		}
-		p := e.Plan(accounts)
+		p := e.Plan(accounts, a.mailRule)
 		h := Held{ID: e.ID, From: e.From, To: e.Status.To, Subject: e.Subject, Created: e.Created, Ask: p.Ask, Likely: append([]string{}, p.Likely...)}
 		if p.Ask == "" {
 			h.Text = "Will be sent with " + p.Account.Name
-			if p.Device != (identity.ID{}) {
+			if len(p.Waits) > 0 {
+				h.Text = "Goes directly to a device of " + strings.Join(p.Waits, ", ")
+				if p.Until.IsZero() {
+					h.Text += " once one is online"
+				} else {
+					h.Text += ", or from " + p.Until.Local().Format("15:04") + " on through the provider"
+				}
+				if len(p.Provider) > 0 {
+					h.Text += ". For the others, with " + p.Account.Name
+				}
+			}
+			if p.Device != (identity.ID{}) && len(p.Provider) > 0 {
 				h.Text += " by " + DeviceName(a.Profile, p.Device)
 			}
 			if e.Status.Reason != "" {
@@ -517,8 +531,9 @@ type Message struct {
 	Subject   string    `json:"subject"`
 	Time      time.Time `json:"time"`
 	Unread    bool      `json:"unread"`
-	Signature string    `json:"signature"` // "known", "unknown", "changed" or "none"
+	Signature string    `json:"signature"` // "known", "unknown", "other", "changed" or "none"
 	By        string    `json:"by,omitempty"`
+	Direct    bool      `json:"direct"` // it came without a provider
 }
 
 func (a *App) mail(folder string, most int) []Message {
@@ -541,7 +556,8 @@ func (a *App) mail(folder string, most int) []Message {
 		case by == a.Profile.ID || a.Profile.Trusted(by):
 			m.Signature, m.By = "known", DeviceName(a.Profile, by)
 		default:
-			m.Signature, m.By = "unknown", by.Fingerprint()
+			m.Signature, m.By = a.whoSigned(b, by)
+			m.Direct = it.Key == directKey(b)
 		}
 		out = append(out, m)
 	}

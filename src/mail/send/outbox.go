@@ -23,13 +23,15 @@ import (
 )
 
 // Outbox is the folder with mail that is not sent yet. For each message there
-// are up to five files:
+// are these files:
 //
 //	<id>.eml      the message, signed by the device it was written on
 //	<id>.json     Item, written once
 //	<id>.route    Route, by the same device: who sends it, and how
 //	<id>.answer   Answer, from any device; replaces the route
 //	<id>.status   Status, by the device that sends it
+//	<id>.got-<person>  a friend has it, from any device
+//	<id>.no-<person>   a friend's device does not want it
 //
 // Settings reach devices at different times. If each worked out by itself who
 // sends a message, two could think that they should. So it is written down, and
@@ -38,13 +40,14 @@ const Outbox = mail.Root + "/outbox"
 
 // Item is a message to send.
 type Item struct {
-	ID       string      `json:"-"`
-	From     string      `json:"from"`     // decides the account
-	Envelope string      `json:"envelope"` // for messages about delivery problems
-	To       []string    `json:"to"`
-	Subject  string      `json:"subject"`
-	Created  time.Time   `json:"created"`
-	Device   identity.ID `json:"device"` // it was written on
+	ID       string              `json:"-"`
+	From     string              `json:"from"`     // decides the account
+	Envelope string              `json:"envelope"` // for messages about delivery problems
+	To       []string            `json:"to"`
+	Subject  string              `json:"subject"`
+	Created  time.Time           `json:"created"`
+	Device   identity.ID         `json:"device"`           // it was written on
+	Direct   map[string]ToFriend `json:"direct,omitempty"` // by address
 }
 
 // Route says how a message is sent.
@@ -81,9 +84,10 @@ type Status struct {
 // Entry is all that is known about a message in the outbox.
 type Entry struct {
 	Item
-	Route  Route
-	Answer Answer
-	Status Status
+	Route        Route
+	Answer       Answer
+	Status       Status
+	Got, Refused map[string]bool // friends
 }
 
 // answered reports whether there is an answer that was not acted on yet.
@@ -95,10 +99,33 @@ type Plan struct {
 	Device  identity.ID // the only one that may send it; empty if not decided yet
 	Ask     string      // why the user has to decide, or empty
 	Likely  []string    // accounts to suggest
+
+	Provider []string  // who gets it with the account, now
+	Waits    []string  // who should get it directly
+	Until    time.Time // when those get it with the account after all; zero for never
+	Done     bool      // everybody has it
+	refused  []string
 }
 
-// Plan works out what is next.
-func (e Entry) Plan(accounts []account.Account) (p Plan) {
+// Plan works out what is next. rule tells the user's rule for a friend, and may
+// be nil if it is not known.
+func (e Entry) Plan(accounts []account.Account, rule func(person string) string) Plan {
+	p := e.provider(accounts)
+	e.split(&p, rule)
+	if len(p.Provider) == 0 {
+		p.Ask = ""
+		if len(p.refused) > 0 {
+			p.Ask = refusedText(p.refused)
+			if len(p.Likely) == 0 && p.Account.Name != "" {
+				p.Likely = []string{p.Account.Name}
+			}
+		}
+	}
+	return p
+}
+
+// provider is the part about the account.
+func (e Entry) provider(accounts []account.Account) (p Plan) {
 	r := e.Route
 	if e.Answer.Account != "" {
 		r = e.Answer.Route
@@ -130,12 +157,13 @@ func (e Entry) Plan(accounts []account.Account) (p Plan) {
 
 // read collects the outbox. ids are file names.
 func read(names []string, get func(string) ([]byte, error)) (out []Entry) {
+	got, refused := marks(names)
 	for _, n := range names {
 		id, ok := strings.CutSuffix(n, ".json")
 		if !ok {
 			continue
 		}
-		e := Entry{Item: Item{ID: id}}
+		e := Entry{Item: Item{ID: id}, Got: got[id], Refused: refused[id]}
 		b, err := get(path.Join(Outbox, n))
 		if err != nil || json.Unmarshal(b, &e.Item) != nil || len(e.To) == 0 {
 			continue
@@ -200,8 +228,8 @@ func encode(v any) []byte {
 	return append(b, '\n')
 }
 
-// add puts a message from a program in the outbox.
-func (s *Sender) add(envelope string, to []string, message []byte) (Item, error) {
+// Add puts a message from a program in the outbox.
+func (s *Sender) Add(envelope string, to []string, message []byte) (Item, error) {
 	fields, body := mail.SplitHeader(message)
 	fields = slices.DeleteFunc(fields, func(f string) bool { return mail.FieldIs(f, "Bcc") || mail.FieldIs(f, "Return-Path") })
 	m, err := netmail.ReadMessage(bytes.NewReader(mail.JoinHeader(fields, nil)))
@@ -226,6 +254,7 @@ func (s *Sender) add(envelope string, to []string, message []byte) (Item, error)
 	it := Item{
 		ID: strings.ToLower(rand.Text()[:10]), From: from, Envelope: envelope, To: to,
 		Subject: subject(m.Header.Get("Subject")), Created: now.UTC(), Device: s.Self,
+		Direct: s.friends(to, len(body)),
 	}
 	message, err = s.Sign(mail.SevenBit(mail.JoinHeader(fields, body)))
 	if err != nil {
@@ -258,6 +287,7 @@ func sender(h netmail.Header) (string, error) {
 // tidy removes what is left if the program was stopped while it added or
 // removed a message.
 func (s *Sender) tidy() {
+	s.forgetReports()
 	for _, r := range s.Files.List(Outbox) {
 		ext := path.Ext(r.Path)
 		id := strings.TrimSuffix(r.Path, ext)
@@ -278,8 +308,14 @@ func (s *Sender) tidy() {
 // forget removes a message from the outbox.
 func (s *Sender) forget(id string) error {
 	// The .json first, as without it nothing is sent.
-	for _, ext := range []string{".json", ".route", ".status", ".answer", ".eml"} {
-		if err := s.Files.Remove(path.Join(Outbox, id+ext), nil); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	names := []string{path.Join(Outbox, id+".json")}
+	for _, r := range s.Files.List(Outbox) {
+		if strings.HasPrefix(r.Path, path.Join(Outbox, id+".")) && r.Path != names[0] {
+			names = append(names, r.Path)
+		}
+	}
+	for _, p := range names {
+		if err := s.Files.Remove(p, nil); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 	}

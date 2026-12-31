@@ -32,7 +32,10 @@ type Fetcher struct {
 	// tell at once when there is new mail in the first folder.
 	Every time.Duration
 	Tor   account.Dialer // for accounts that want it
-	TLS   *tls.Config    // for tests
+	// Look, if set, sees each new message. If it returns true the message is
+	// here already, because it also came directly.
+	Look func(content []byte, folder string) bool
+	TLS  *tls.Config // for tests
 }
 
 const (
@@ -226,6 +229,10 @@ func since(a account.Account) time.Time {
 		return time.Time{}
 	}
 	return time.Now().AddDate(0, 0, -a.Days)
+}
+
+func (f *Fetcher) twice(content []byte, folder string) bool {
+	return f.Look != nil && f.Look(content, folder)
 }
 
 func key(a account.Account, remote string, header []byte) string {

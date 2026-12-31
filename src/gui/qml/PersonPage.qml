@@ -56,6 +56,43 @@ ScrollView {
             visible: page.person.trusted === true
             Layout.leftMargin: 12
             Layout.rightMargin: 12
+            Note { font.bold: true; text: qsTr("Mail to them") }
+            ComboBox {
+                readonly property var rules: ["direct", "only", "never"]
+                Layout.fillWidth: true
+                Accessible.name: qsTr("Mail to them")
+                model: [qsTr("Straight to their devices if possible"), qsTr("Only straight to their devices"), qsTr("Always through the mail provider")]
+                currentIndex: Math.max(0, rules.indexOf(page.person.mail))
+                onActivated: i => { window.ask("person.mail", { id: page.personId, kind: rules[i] }); currentIndex = Qt.binding(() => Math.max(0, rules.indexOf(page.person.mail))) }
+            }
+            Note { Layout.fillWidth: true; minor: true; text: [qsTr("If none of their devices is online within 10 minutes, it goes through your mail provider."), qsTr("It waits until one of their devices is online."), qsTr("Choose this if they read their mail elsewhere.")][Math.max(0, ["direct", "only", "never"].indexOf(page.person.mail))] }
+            Note { Layout.fillWidth: true; visible: (page.person.emails || []).length === 0; text: qsTr("There is no mail address in this contact. Add one with your address book program.") }
+            Note { Layout.fillWidth: true; visible: (page.person.emails || []).some(e => e.claimed); text: qsTr("Tick the addresses that you know are theirs. Mail for the others goes through the provider.") }
+            Repeater {
+                model: (page.person.emails || []).length
+                ColumnLayout {
+                    id: address
+                    required property int index
+                    readonly property var modelData: (page.person.emails || [])[index] || ({ address: "" })
+                    Layout.fillWidth: true
+                    spacing: 0
+                    CheckBox {
+                        Layout.fillWidth: true
+                        visible: address.modelData.claimed === true
+                        text: address.modelData.address
+                        checked: address.modelData.confirmed === true
+                        onToggled: { window.ask("person.email", { id: page.personId, key: address.modelData.address, yes: checked }); checked = Qt.binding(() => address.modelData.confirmed === true) }
+                    }
+                    Note { Layout.fillWidth: true; visible: !address.modelData.claimed; textFormat: Text.PlainText; text: address.modelData.address }
+                    Note { Layout.fillWidth: true; minor: true; visible: address.modelData.shared === true; text: qsTr("Another contact has this address too, so mail for it goes through the provider.") }
+                }
+            }
+        }
+
+        Card {
+            visible: page.person.trusted === true
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
             Note { font.bold: true; text: qsTr("What you share") }
             Note { Layout.fillWidth: true; minor: true; textFormat: Text.PlainText; text: qsTr("%1 can keep a copy of what they see. If you stop, they get nothing new, but what they have stays with them.").arg(page.title) }
             Repeater {
@@ -90,14 +127,15 @@ ScrollView {
             Note { font.bold: true; text: qsTr("What they share with you") }
             Note { Layout.fillWidth: true; minor: true; text: qsTr("Those with a tick are among your calendars and address books, on all your devices.") }
             Repeater {
-                model: page.person.gets || []
+                model: (page.person.gets || []).length // by number, as a new list would replace the row that is being clicked
                 CheckBox {
                     id: got
-                    required property var modelData
+                    required property int index
+                    readonly property var modelData: (page.person.gets || [])[index] || ({ name: "", level: "read" })
                     Layout.fillWidth: true
                     text: modelData.name + " \u2013 " + ({ busy: qsTr("only when they are busy"), read: qsTr("to read"), full: qsTr("to read and change"), ended: qsTr("no longer shared") })[modelData.level]
-                    checked: modelData.shown
-                    onToggled: { window.ask("person.show", { id: page.personId, key: modelData.id, yes: checked }); checked = Qt.binding(() => got.modelData.shown) }
+                    checked: modelData.shown === true
+                    onToggled: { window.ask("person.show", { id: page.personId, key: modelData.id, yes: checked }); checked = Qt.binding(() => got.modelData.shown === true) }
                 }
             }
         }

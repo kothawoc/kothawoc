@@ -261,6 +261,20 @@ their inbox.
 - If it is not certain whether mail arrived directly, it is sent again with the same Message-ID, and the receiver keeps one.
 - The app shows which way a message went.
 
+As built:
+
+- Any of the user's own devices that has a link to the friend brings the mail. The provider part is still sent by one device only.
+- A friend's device only takes mail that is signed by one of the sender's devices, and whose `From` address is theirs in the receiver's address book and nobody else's.
+  Otherwise a friend could write in the name of anybody. If it is not taken, the mail goes through the provider at once, or the user is asked if it may only go directly.
+- Addresses that came with a friend's card, from mail, or from somebody who may change a shared address book have to be ticked in the app before they count.
+- One and the same signature is one and the same message. So a copy from the provider is left out if the direct one is here, and the reverse.
+- It works without any mail account, as long as all recipients are friends. Up to 30 MB; larger mail goes through the provider.
+- Friends can leave 500 MB or 2000 messages a day.
+
+**Learning keys from mail.** Signed mail also says whose device signed it, covered by the signature. The app shows people who are known in this way under "Known from
+mail". Adding them makes them a contact, or fills in the contact with that address, and connects nobody. If the address belongs to somebody else in the address book, or
+different people have signed with it, the app warns and replaces nothing. Junk teaches nothing. Both saying who one is and remembering others can be switched off.
+
 ## 9. Sharing calendars and address books
 
 Each calendar and address book has, for each person:
@@ -351,7 +365,7 @@ One file for each post, and an index that can be rebuilt, as for mail. If encryp
 | 8 | Direct mail; learning keys from signed mail (see `TODO.md`) | A key from mail never connects anybody by itself |
 | 9 | Markdown | |
 
-Steps 6 and 7 are built as well. Steps 1 and 2 are built (2026-12-31) and tested with simulated people, and over Tor between sessions on one laptop and a phone in the emulator. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
+Steps 6, 7 and 8 are built as well. Steps 1 and 2 are built (2026-12-31) and tested with simulated people, and over Tor between sessions on one laptop and a phone in the emulator. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
 
 Step 3 is built as well. Conversations are in `self/conversations/<id>/`, so all own devices have them, with a small file for each message that has arrived. Both sides can delete only what they wrote. A person may leave at most 200 MB there.
 

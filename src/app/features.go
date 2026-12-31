@@ -20,7 +20,6 @@ import (
 	"personalsync/mail/fetch"
 	"personalsync/mail/moxserver"
 	"personalsync/mail/send"
-	"personalsync/mail/sign"
 	"personalsync/profile"
 	"personalsync/transport/tor"
 )
@@ -79,7 +78,7 @@ func (a *App) startFeatures() (err error) {
 	}
 	a.sender = &send.Sender{
 		Files: a.files, Self: a.Profile.ID, Log: a.log,
-		Sign: func(message []byte) ([]byte, error) { return sign.Sign(message, a.Profile.Key) },
+		Sign: a.signMail, Friend: a.mailFriend, Rule: a.mailRule,
 		Name: func(id identity.ID) string { return DeviceName(a.Profile, id) },
 		Gone: a.group.Gone, Devices: a.devices, Tor: a.dialTor,
 	}
@@ -257,7 +256,7 @@ func (a *App) runPart(name string, p *part) error {
 		}
 		p.wg.Go(func() {
 			defer progress.Close()
-			(&fetch.Fetcher{Files: a.files, Progress: progress, Log: a.log, Tor: a.dialTor}).Run(p.ctx)
+			(&fetch.Fetcher{Files: a.files, Progress: progress, Log: a.log, Tor: a.dialTor, Look: a.lookAtMail}).Run(p.ctx)
 		})
 	case "phone":
 		return a.startPhone(p)

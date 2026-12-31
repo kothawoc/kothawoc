@@ -388,6 +388,9 @@ func (a *App) takeBack(who person.ID, r lendRequest, b []byte) (x lentItem, err 
 			if whoIsIt(now) != whoIsIt(b) {
 				return x, errors.New("only the owner of an address book can change who somebody is")
 			}
+			if err := a.claimAdded(now, b); err != nil {
+				return x, err
+			}
 		}
 	}
 	a.takeMu.Lock()

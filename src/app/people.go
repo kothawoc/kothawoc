@@ -26,6 +26,7 @@ type Person struct {
 type readCard struct {
 	hash   store.Hash
 	people []Person
+	emails []string
 	// If it has a person's ID.
 	person  person.ID
 	contact contact
@@ -71,6 +72,13 @@ type book struct {
 	cards   map[string]readCard // by path
 	numbers []Person
 	persons map[person.ID]contact
+	emails  map[string][]mailOwner // by address; only of the user's own address books
+}
+
+// mailOwner is a contact with some mail address.
+type mailOwner struct {
+	person person.ID // may be empty
+	path   string
 }
 
 // contact is a card in an address book that has a person's ID.
@@ -106,7 +114,7 @@ func (a *App) readBook() {
 	}
 	b.changed = a.files.Changed() // before reading, so that nothing is missed
 	next := map[string]readCard{}
-	b.numbers, b.persons = nil, map[person.ID]contact{}
+	b.numbers, b.persons, b.emails = nil, map[person.ID]contact{}, map[string][]mailOwner{}
 	shared := map[string]bool{}
 	for _, r := range a.files.List(dav.Contacts) {
 		dir := path.Dir(r.Path)
@@ -124,7 +132,7 @@ func (a *App) readBook() {
 			}
 			c = readCard{hash: now.Hash}
 			if card, err := vcard.NewDecoder(bytes.NewReader(content)).Decode(); err == nil {
-				c.people = numbers(card)
+				c.people, c.emails = numbers(card), emails(card)
 				if id, err := person.Parse(card.Value(group.PersonField)); err == nil {
 					c.person = id
 					c.contact = contact{path: r.Path, name: clean(card.PreferredValue(vcard.FieldFormattedName), 100, false), keys: card[vcard.FieldKey]}
@@ -133,6 +141,11 @@ func (a *App) readBook() {
 		}
 		next[r.Path] = c
 		b.numbers = append(b.numbers, c.people...)
+		if !shared[dir] {
+			for _, m := range c.emails {
+				b.emails[m] = append(b.emails[m], mailOwner{c.person, r.Path})
+			}
+		}
 		if _, twice := b.persons[c.person]; c.contact.path != "" && !twice && !shared[dir] {
 			b.persons[c.person] = c.contact
 		}

@@ -81,6 +81,26 @@ ScrollView {
         Card {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
+            Note { font.bold: true; text: qsTr("Signed mail") }
+            CheckBox {
+                Layout.fillWidth: true
+                text: qsTr("Say in my mail who I am")
+                checked: page.me.tells === true
+                onToggled: { window.ask("me.mail", { kind: "tell", yes: checked }); checked = Qt.binding(() => page.me.tells === true) }
+            }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("Others who have this app can then add you without a code. Everybody you write to could see that your devices belong to one person.") }
+            CheckBox {
+                Layout.fillWidth: true
+                text: qsTr("Remember who writes to me")
+                checked: page.me.learns === true
+                onToggled: { window.ask("me.mail", { kind: "learn", yes: checked }); checked = Qt.binding(() => page.me.learns === true) }
+            }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("They are shown under People. Nobody is connected by that.") }
+        }
+
+        Card {
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
             Layout.bottomMargin: 12
             Note { font.bold: true; text: qsTr("Backup") }
             Note { Layout.fillWidth: true; text: qsTr("If all ticked devices are lost, only this code lets you stay the same person for others. Write it down or print it, and keep it safe: whoever has it can pass as you.") }

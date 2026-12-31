@@ -40,6 +40,10 @@ type Sender struct {
 	Gone    func(identity.ID) bool
 	Devices func() []identity.ID
 	Tor     account.Dialer // for accounts that want it
+	// Friend finds out whether an address is that of a friend who can get mail
+	// directly, and Rule is the user's rule for one. The app brings them the mail.
+	Friend func(address string) (ToFriend, bool)
+	Rule   func(person string) string
 
 	TLS   *tls.Config                   // for tests
 	Pause func(tries int) time.Duration // for tests
@@ -109,11 +113,17 @@ func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 	}
 	accounts := account.All(s.Files, func(string, error) {}) // fetch tells about bad ones
 	due := map[string][]Entry{}
-	plans := map[string]Plan{}
+	plans := map[string]map[string]Plan{} // by account and message
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, e := range list {
-		p := e.Plan(accounts)
+		p := e.Plan(accounts, s.Rule)
+		if p.Done && !e.Answer.Drop {
+			s.Log.Info("mail sent", "id", e.ID, "recipients", len(e.To))
+			s.report(e)
+			s.done(e.ID)
+			continue
+		}
 		written := e.Device == s.Self
 		mine := p.Device == s.Self || p.Device == identity.ID{} && written
 		if e.Answer.Drop {
@@ -143,7 +153,7 @@ func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 			}
 			continue // the change brings us back here
 		}
-		if written && e.Answer.Account == "" && !s.busy[p.Account.Name] {
+		if written && e.Answer.Account == "" && p.Account.Name != "" && !s.busy[p.Account.Name] {
 			// Changing it later is only safe if it was for this device to send.
 			if want := s.route(p.Account, e.Item); want != e.Route && mine {
 				if _, err := s.Files.Write(path.Join(Outbox, e.ID+".route"), encode(want), nil); err != nil {
@@ -152,6 +162,12 @@ func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 				}
 				p.Device = want.Device
 			}
+		}
+		if !p.Until.IsZero() {
+			wait = min(wait, max(time.Until(p.Until), 0)+time.Millisecond)
+		}
+		if len(p.Provider) == 0 {
+			continue // friends get it, or have it
 		}
 		if p.Device != s.Self {
 			if written && time.Since(e.Created) > tellAfter {
@@ -170,13 +186,16 @@ func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 		}
 		if !s.busy[p.Account.Name] {
 			due[p.Account.Name] = append(due[p.Account.Name], e)
-			plans[p.Account.Name] = p
+			if plans[p.Account.Name] == nil {
+				plans[p.Account.Name] = map[string]Plan{}
+			}
+			plans[p.Account.Name][e.ID] = p
 		}
 	}
 	for name, l := range due {
 		s.busy[name] = true
 		wg.Go(func() {
-			s.send(ctx, plans[name].Account, l)
+			s.send(ctx, plans[name], l)
 			s.mu.Lock()
 			s.busy[name] = false
 			s.mu.Unlock()
@@ -213,7 +232,8 @@ func (s *Sender) heir(e Entry) bool {
 }
 
 // send sends messages with one account, over one connection.
-func (s *Sender) send(ctx context.Context, a account.Account, list []Entry) {
+func (s *Sender) send(ctx context.Context, plans map[string]Plan, list []Entry) {
+	a := plans[list[0].ID].Account
 	log := s.Log.With("account", a.Name)
 	c, err := s.connect(ctx, a)
 	if err == nil {
@@ -225,7 +245,8 @@ func (s *Sender) send(ctx context.Context, a account.Account, list []Entry) {
 		if !s.exists(path.Join(Outbox, e.ID+".json")) {
 			continue
 		}
-		left, refused, serr := e.Status.To, []string(nil), err
+		to, waits := plans[e.ID].Provider, append(plans[e.ID].Waits, plans[e.ID].refused...)
+		left, refused, serr := to, []string(nil), err
 		if err == nil {
 			var b []byte
 			b, _, serr = s.Files.Read(path.Join(Outbox, e.ID+".eml"))
@@ -234,25 +255,33 @@ func (s *Sender) send(ctx context.Context, a account.Account, list []Entry) {
 			}
 			if serr == nil {
 				if a.Send.Unsigned {
-					b = sign.Strip(b)
+					b = sign.StripAll(b)
 				}
-				left, refused, serr = transmit(c, e.Envelope, e.Status.To, b)
+				left, refused, serr = transmit(c, e.Envelope, to, b)
 			}
 			if serr != nil && c.Reset() != nil {
 				err = serr // the connection is of no more use
 			}
 		}
-		if ctx.Err() != nil && len(left) == len(e.Status.To) {
+		if ctx.Err() != nil && len(left) == len(to) {
 			return // stopping, not a failure. It is sent after the next start
 		}
 		if len(left)+len(refused) == 0 {
-			log.Info("mail sent", "id", e.ID, "recipients", len(e.Status.To))
+			log.Info("mail sent", "id", e.ID, "recipients", len(to))
+			if len(waits) > 0 {
+				st := Status{To: waits, Answer: e.Answer.Time}
+				if _, err := s.Files.Write(path.Join(Outbox, e.ID+".status"), encode(st), nil); err != nil {
+					log.Error("cannot save mail status", "err", err)
+				}
+				continue
+			}
+			s.report(e)
 			s.mu.Lock()
 			s.done(e.ID)
 			s.mu.Unlock()
 			continue
 		}
-		st := Status{To: append(slices.Clone(refused), left...), Tries: e.Status.Tries + 1, Reason: serr.Error(), Answer: e.Answer.Time}
+		st := Status{To: slices.Concat(refused, left, waits), Tries: e.Status.Tries + 1, Reason: serr.Error(), Answer: e.Answer.Time}
 		st.Failed = len(left) == 0 || time.Since(later(e.Created, e.Answer.Time)) > giveUp
 		if len(refused) > 0 && len(left) > 0 {
 			// Keep trying the others first. The refused ones will be refused again.

@@ -226,6 +226,9 @@ func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.
 				continue
 			}
 			delete(byUID, b.UID)
+			if f.twice(content, folder.Local) {
+				continue
+			}
 			ok, err := mail.Deliver(f.Files, m.key, content, mail.State{Folder: folder.Local, Flags: names(m.Flags), Received: m.InternalDate})
 			if err != nil {
 				return added, err

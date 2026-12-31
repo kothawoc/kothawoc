@@ -54,6 +54,15 @@ func myself(p *profile.Profile, args []string) error {
 	switch cmd {
 	case "create", "rename":
 		return do(app.Request{Do: "me." + cmd, Name: strings.Join(args, " ")})
+	case "mail":
+		if len(args) != 2 {
+			return errors.New("usage: me mail tell|learn on|off")
+		}
+		on, err := parseOnOff(args[1])
+		if err != nil {
+			return err
+		}
+		return do(app.Request{Do: "me.mail", Kind: args[0], Yes: on})
 	case "fields":
 		r := app.Request{Do: "me.fields", List: []string{}}
 		for _, f := range args {
@@ -190,6 +199,58 @@ func friend(p *profile.Profile, args []string) error {
 			return err
 		}
 		return app.Ask(p, app.Request{Do: "person.add", Text: string(b)}, nil)
+	case "mail":
+		if len(args) != 2 {
+			return errors.New("usage: friend mail NAME direct|only|never")
+		}
+		f, err := friendNamed(p, args[0])
+		if err != nil {
+			return err
+		}
+		return app.Ask(p, app.Request{Do: "person.mail", ID: f.ID, Kind: args[1]}, nil)
+	case "address":
+		if len(args) != 3 {
+			return errors.New("usage: friend address NAME ADDRESS on|off")
+		}
+		on, err := parseOnOff(args[2])
+		if err != nil {
+			return err
+		}
+		f, err := friendNamed(p, args[0])
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(f.Emails, func(e app.Email) bool { return strings.EqualFold(e.Address, args[1]) }) {
+			return fmt.Errorf("the contact of %s does not have the address %s", f.Name, args[1])
+		}
+		return app.Ask(p, app.Request{Do: "person.email", ID: f.ID, Key: args[1], Yes: on}, nil)
+	case "known", "meet", "forget":
+		var s app.State
+		if err := app.Ask(p, app.Request{Do: "state"}, &s); err != nil {
+			return err
+		}
+		name := strings.Join(args, " ")
+		var found []app.Writer
+		for _, w := range s.Writers {
+			if cmd == "known" {
+				note := ""
+				if w.Wrong {
+					note = "WARNING: not the person that you know with this address"
+				} else if w.Several {
+					note = "WARNING: different people have signed with this address"
+				}
+				fmt.Printf("%s\t%s\t%s\t%s\n", w.Name, w.Address, w.ID, note)
+			} else if w.Name == name || w.Address == name || w.ID == name {
+				found = append(found, w)
+			}
+		}
+		if cmd == "known" {
+			return nil
+		}
+		if len(found) != 1 {
+			return fmt.Errorf("%d people known from mail are named %q; see: personalsync friend known", len(found), name)
+		}
+		return app.Ask(p, app.Request{Do: "person.meet", ID: found[0].ID, Key: found[0].Address, Yes: cmd == "meet"}, nil)
 	case "shares", "share", "show", "hide":
 		return shares(p, cmd, args)
 	case "connect", "disconnect":

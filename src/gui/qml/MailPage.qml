@@ -8,6 +8,7 @@ ScrollView {
     property var outbox: []
     property var mails: []
     property var accounts: []
+    property var sent: []
 
     function load() {
         if (!visible)
@@ -15,6 +16,7 @@ ScrollView {
         core.call("outbox", {}, r => { if (r) outbox = r })
         core.call("mail", {}, r => { if (r) mails = r })
         core.call("accounts", {}, r => { if (r) accounts = r })
+        core.call("sent", {}, r => { if (r) sent = r })
     }
     onVisibleChanged: load()
     Component.onCompleted: load()
@@ -97,12 +99,31 @@ ScrollView {
                     Layout.fillWidth: true
                     visible: mail.modelData.signature !== "none"
                     textFormat: Text.PlainText
-                    color: ({ known: "#2e9e6b", changed: "#c0392b" })[mail.modelData.signature] || palette.text
+                    color: ({ known: "#2e9e6b", changed: "#c0392b", other: "#c0392b" })[mail.modelData.signature] || palette.text
                     text: ({
-                        known: qsTr("\u2713 Signed by %1, unchanged").arg(mail.modelData.by),
+                        known: (mail.modelData.direct ? qsTr("\u2713 Straight from %1, unchanged") : qsTr("\u2713 Signed by %1, unchanged")).arg(mail.modelData.by),
+                        other: qsTr("\u26a0 Not signed by a device of %1, whose address it has").arg(mail.modelData.by),
                         unknown: qsTr("Signed by a device you do not know: %1").arg(mail.modelData.by),
                         changed: qsTr("\u26a0 Changed after it was signed, or a forgery")
                     })[mail.modelData.signature] || ""
+                }
+                Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: palette.mid; opacity: 0.4 }
+            }
+        }
+        Note { Layout.leftMargin: 12; Layout.topMargin: 6; visible: page.sent.length > 0; font.bold: true; text: qsTr("Sent lately") }
+        Repeater {
+            model: page.sent
+            ColumnLayout {
+                id: gone
+                required property var modelData
+                Layout.fillWidth: true
+                Layout.leftMargin: 12
+                Layout.rightMargin: 12
+                spacing: 2
+                Note { Layout.fillWidth: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: gone.modelData.subject }
+                Repeater {
+                    model: gone.modelData.ways
+                    Note { required property var modelData; Layout.fillWidth: true; minor: true; textFormat: Text.PlainText; text: (modelData.direct ? qsTr("%1: straight to their device") : qsTr("%1: through the mail provider")).arg(modelData.to) }
                 }
                 Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: palette.mid; opacity: 0.4 }
             }

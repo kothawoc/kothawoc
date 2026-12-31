@@ -146,7 +146,7 @@ func TestFriendMayNotUseServices(t *testing.T) {
 		open = append(open, name)
 	}
 	slices.Sort(open)
-	if got := strings.Join(open, " "); got != "card@personalsync.v1 conversation@personalsync.v1 groups@personalsync.v1 lan@personalsync.v1 newest-posts@personalsync.v1 posts@personalsync.v1 request@personalsync.v1 shared@personalsync.v1" {
+	if got := strings.Join(open, " "); got != "card@personalsync.v1 conversation@personalsync.v1 groups@personalsync.v1 lan@personalsync.v1 mail@personalsync.v1 newest-posts@personalsync.v1 posts@personalsync.v1 request@personalsync.v1 shared@personalsync.v1" {
 		t.Error("friends may use:", got)
 	}
 	if ben.state().People[0].Name != "Anna" || strings.Contains(anna.trusts(), "ben") {

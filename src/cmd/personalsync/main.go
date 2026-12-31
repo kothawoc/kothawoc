@@ -45,6 +45,9 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   me create|rename NAME  make it, or change the name on it (*)
   me fields [FIELD...]   what else others see of your contact: photo nickname tel
                          email adr bday url org note (*)
+  me mail tell|learn on|off
+                         whether your signed mail says who you are, and whether
+                         people who write to you are remembered from theirs (*)
   me order DEVICE...     which of your devices others should try first (*)
   me key DEVICE on|off   whether that device can add devices and remove lost ones (*)
   me confirm|refuse DEVICE
@@ -66,6 +69,14 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
                          you are busy, all of it, or also change it (*)
   friend show|hide NAME CALENDAR|BOOK
                          whether one that they share is among yours (*)
+  friend mail NAME direct|only|never
+                         how mail to them goes: straight to their devices if
+                         possible, only so, or always through the provider (*)
+  friend address NAME ADDRESS on|off
+                         whether an address on their card is really theirs (*)
+  friend known           people known from signed mail (*)
+  friend meet|forget NAME-OR-ADDRESS
+                         put one of them into the address book, or not (*)
   friend connect|disconnect NAME
                          connect directly, once they have done the same (*)
   talk NAME [TEXT...]    show the conversation with somebody, or write in it (*)
@@ -181,6 +192,7 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
                          always send from one device: "this", "any" (where it
                          was written) or a name that peers shows
   mail outbox            list mail that is not sent yet
+  mail sent              show which way the last messages went (*)
   mail send [-always] ID NAME
                          send held mail with this account; -always uses it for
                          that From address from now on

@@ -9,6 +9,8 @@ ScrollView {
     readonly property var me: core.state.me || ({ id: "", name: "", devices: [], requests: [], fields: [] })
     readonly property var people: core.state.people || []
 
+    readonly property var writers: core.state.writers || []
+
     function how(f) {
         if (f.linked)
             return qsTr("Connected")
@@ -84,7 +86,7 @@ ScrollView {
             Layout.fillWidth: true
             Layout.margins: 24
             horizontalAlignment: Text.AlignHCenter
-            visible: page.me.id !== "" && page.people.length === 0
+            visible: page.me.id !== "" && page.people.length === 0 && page.writers.length === 0
             text: qsTr("Nobody else yet.\n\nShow your code to a friend who has this app, or read theirs. Both of you are asked before anything is connected.")
         }
 
@@ -120,6 +122,31 @@ ScrollView {
                         onClicked: window.talk(card.modelData)
                     }
                     ToolButton { text: "\u22ee"; Accessible.name: qsTr("More about %1").arg(card.modelData.name); onClicked: window.person(card.modelData) }
+                }
+            }
+        }
+
+        Note { Layout.leftMargin: 12; Layout.topMargin: 6; visible: page.writers.length > 0; font.bold: true; text: qsTr("Known from mail") }
+        Repeater {
+            model: page.writers
+            Card {
+                id: writer
+                required property var modelData
+                Layout.leftMargin: 12
+                Layout.rightMargin: 12
+                Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: writer.modelData.contact || writer.modelData.name || writer.modelData.address }
+                Note { Layout.fillWidth: true; minor: true; textFormat: Text.PlainText; text: writer.modelData.address }
+                Note {
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                    color: writer.modelData.wrong || writer.modelData.several ? "#c0392b" : palette.text
+                    text: writer.modelData.wrong ? qsTr("\u26a0 Mail with this address was signed by somebody else than the person you know. It may be a forgery, or they started anew. Ask them in another way.")
+                        : writer.modelData.several ? qsTr("\u26a0 Different people have signed mail with this address. At most one of them is right. Ask them in another way.")
+                        : qsTr("They write mail with this app. That does not prove who they are. If you add them and both of you tick \"Connect directly\", your devices connect.")
+                }
+                RowLayout {
+                    Button { text: qsTr("Forget"); onClicked: window.ask("person.meet", { id: writer.modelData.id, key: writer.modelData.address }) }
+                    Button { visible: !writer.modelData.wrong; text: qsTr("Add"); onClicked: window.ask("person.meet", { id: writer.modelData.id, key: writer.modelData.address, yes: true }) }
                 }
             }
         }

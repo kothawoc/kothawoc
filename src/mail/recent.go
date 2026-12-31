@@ -30,6 +30,16 @@ func List(files *store.Store, folder string) (list []Item) {
 	return list
 }
 
+// Uses says what a folder is for.
+func Uses(files *store.Store, name string) []string {
+	b, _, err := files.Read(folderPath(name))
+	if err != nil {
+		return nil
+	}
+	f, _ := parseFolder(string(b))
+	return f.Uses
+}
+
 // Content returns a message as it was received.
 func Content(files *store.Store, message string) ([]byte, error) {
 	b, _, err := files.Read(messagePath(message))
