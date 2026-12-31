@@ -26,6 +26,8 @@ type phoneRequest struct {
 	Where     string     `json:"where"`
 	Args      []string   `json:"args,omitempty"`
 	Authority string     `json:"authority"`
+	Action    string     `json:"action"` // for "calls"
+	Number    string     `json:"number"`
 	Ops       []phone.Op `json:"ops,omitempty"`
 	ID        string     `json:"id"`
 }

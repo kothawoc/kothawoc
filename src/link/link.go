@@ -252,6 +252,12 @@ func (n *Node) watch(key linkKey, l *Link) {
 	log.Info("link up", "outgoing", l.Outgoing)
 	go func() {
 		l.conn.Wait()
+		// First, so that who waits for Done does not find it among the links.
+		n.mu.Lock()
+		if n.links[key] == l {
+			delete(n.links, key)
+		}
+		n.mu.Unlock()
 		close(l.done)
 	}()
 	every := n.Keepalive
@@ -273,11 +279,6 @@ func (n *Node) watch(key linkKey, l *Link) {
 			timer.Stop()
 		}
 	}
-	n.mu.Lock()
-	if n.links[key] == l {
-		delete(n.links, key)
-	}
-	n.mu.Unlock()
 	log.Info("link down")
 }
 

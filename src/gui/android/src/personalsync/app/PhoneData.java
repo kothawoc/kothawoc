@@ -81,12 +81,15 @@ class PhoneData {
             case "apply":
                 out.put("ids", apply(c.getContentResolver(), r));
                 break;
+            case "calls":
+                Calls.act(c, r.getString("action"), r.optString("number"));
+                break;
             case "photo":
                 out.put("photo", photo(c.getContentResolver(), r.getLong("id")));
                 break;
             }
         } catch (Exception e) {
-            out = new JSONObject().put("error", e.toString());
+            out = new JSONObject().put("error", e.getClass() == Exception.class ? e.getMessage() : e.toString());
         }
         return out.toString().getBytes(StandardCharsets.UTF_8);
     }

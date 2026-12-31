@@ -24,6 +24,7 @@ import (
 	"personalsync/ldap"
 	"personalsync/localtls"
 	"personalsync/mail/moxserver"
+	"personalsync/notes"
 	"personalsync/profile"
 	"personalsync/remote"
 	"personalsync/vault"
@@ -46,6 +47,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   control DEVICE on|off  let a device use the pointer and keyboard of this one (*)
   beside DEVICE left|right|above|below|off
                          use the mouse and keyboard of this one there too, by going over that edge of the screen (*)
+  call DEVICE NUMBER|answer|reject|mute|end
+                         make a call with a phone, or do that with the one it has now (*)
   mute DEVICE            do not show those of a device here (*); see unmute
   tunnel                 list tunnels, and what other devices may reach (*)
   tunnel allow ADDRESS DEVICE|all
@@ -167,7 +170,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -268,6 +271,8 @@ password     %s
 		return collections(p, cmd, args)
 	case "send":
 		return sendFiles(p, args)
+	case "call":
+		return call(p, args)
 	case "beside":
 		return beside(p, args)
 	case "control":
@@ -318,7 +323,7 @@ func daemon(p *profile.Profile, args []string) error {
 	fs.Visit(func(f *flag.Flag) { o.Must[f.Name] = true })
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	o.Notify = desktopNotes()
+	o.Notify = notes.Show()
 	o.Inbox = app.Downloads()
 	if remote.Possible() {
 		o.Remote, o.Capture = remote.Open, remote.OpenCapture

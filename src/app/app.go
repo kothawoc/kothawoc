@@ -71,6 +71,9 @@ type Options struct {
 	GetClipboard   func() (string, error)
 	// Remote, if set, lets other devices control this one, if the user allows it.
 	Remote func(context.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error)
+	// Calls, if set, does something about calls: "answer", "reject", "mute", "end"
+	// or "dial", which has a number.
+	Calls func(action, number string) error
 	// Capture, if set, lets the mouse and keyboard here be used for other
 	// computers.
 	Capture func(context.Context) (remote.Capture, error)
@@ -131,8 +134,13 @@ type App struct {
 	moving   []*moving // files on their way
 	lastMove int
 	// Who controls this device now, by onion address, and what this one controls.
-	controlled  map[link.Channel]*controller
-	controls    map[string]*controlling
+	controlled map[link.Channel]*controller
+	controls   map[string]*controlling
+	// For call.go: what this phone is doing, and what others are.
+	call        Call
+	callTime    int64
+	rejected    bool // by another device
+	phones      map[string]*phoneOf
 	lastControl map[string]time.Time // when that began or ended, by device
 	screen      [2]float64
 	// For share.go.
@@ -149,7 +157,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -183,6 +191,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.node.Services[deletedService], a.node.Services[restoreService] = a.sendDeleted, a.receiveRestore
 	a.node.Services[notifyService] = a.receiveNote
 	a.node.Services[controlService] = a.receiveControl
+	a.node.Services[callService] = a.receiveCall
 	a.node.Services[fileService], a.node.Services[clipService] = a.receiveFile, a.receiveClip
 	a.node.Services[tunnel.Name] = tunnel.Handler(a.ctx, a.mayReach, a.log)
 	a.node.Services[lan.Name] = func(l *link.Link, ch link.Channel, b []byte) {
@@ -216,12 +225,16 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 		a.wg.Go(func() {
 			select {
 			case <-l.Done():
+				a.callAway(l.Peer)
 				a.changed()
 			case <-a.ctx.Done():
 			}
 		})
 		syncer.OnLink(a.ctx, l)
 		a.wg.Go(func() { a.sendWaiting(l.Peer) })
+		if a.allowsCalls(l.Peer.Onion()) {
+			a.wg.Go(func() { a.tellCall(l.Peer) })
+		}
 		ping(l, a.log)
 		a.keepLAN(l)
 	}

@@ -34,7 +34,16 @@ type Note struct {
 	From  string `json:"from,omitempty"` // name of the device, for the one that shows it
 	Title string `json:"title"`
 	Text  string `json:"text,omitempty"`
+
+	// The rest is only for notes that this device makes itself.
+	Gone    bool             `json:"gone,omitempty"`   // take away the one with this ID
+	Urgent  bool             `json:"urgent,omitempty"` // and it stays until then
+	Buttons []Button         `json:"-"`
+	Act     func(key string) `json:"-"` // when a button is pressed
 }
+
+// Button is one of a note, where the desktop can show them.
+type Button struct{ Key, Label string }
 
 // Sent is what became of a note on one device.
 type Sent struct {
@@ -202,7 +211,7 @@ func (a *App) receiveNote(l *link.Link, ch link.Channel, extra []byte) {
 		fmt.Fprint(ch, "not a notification")
 	default:
 		n.Title, n.Text = clean(n.Title, maxTitle, false), clean(n.Text, maxText, true)
-		n.From, n.ID = DeviceName(a.Profile, l.Peer), "" // not for the sender to say
+		n = Note{From: DeviceName(a.Profile, l.Peer), Title: n.Title, Text: n.Text} // the rest is not for the sender to say
 		if err := a.o.Notify(n); err != nil {
 			a.log.Warn("cannot show a notification", "err", err)
 			fmt.Fprint(ch, "that device cannot show it now")

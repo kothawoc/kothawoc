@@ -1,9 +1,11 @@
-package main
+package notes
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"testing"
+	"time"
 
 	"github.com/godbus/dbus/v5"
 
@@ -12,11 +14,21 @@ import (
 
 type screen struct{ got chan []any }
 
-func (screen) GetCapabilities() ([]string, *dbus.Error) { return []string{"body", "body-markup"}, nil }
+func (screen) GetCapabilities() ([]string, *dbus.Error) {
+	return []string{"body", "body-markup", "actions"}, nil
+}
 
-func (s screen) Notify(from string, replaces uint32, _, title, text string, _ []string, _ map[string]dbus.Variant, _ int32) (uint32, *dbus.Error) {
+func (s screen) Notify(from string, replaces uint32, _, title, text string, buttons []string, h map[string]dbus.Variant, stay int32) (uint32, *dbus.Error) {
 	s.got <- []any{from, replaces, title, text}
+	if len(buttons) > 0 {
+		s.got <- []any{buttons, h["urgency"].Value(), stay}
+	}
 	return 7, nil
+}
+
+func (s screen) CloseNotification(id uint32) *dbus.Error {
+	s.got <- []any{"closed", id}
+	return nil
 }
 
 // It runs on a D-Bus of its own, so that nothing shows on the real desktop.
@@ -35,7 +47,7 @@ func TestDesktopNotes(t *testing.T) {
 		}
 		return
 	}
-	show := desktopNotes()
+	show := Show()
 	if err := show(app.Note{Title: "x"}); err == nil {
 		t.Error("shown by nobody")
 	}
@@ -63,5 +75,29 @@ func TestDesktopNotes(t *testing.T) {
 		if got := [4]any(<-s.got); got != x.want {
 			t.Errorf("%d: %v", i, got)
 		}
+	}
+	pressed := make(chan string, 1)
+	n := app.Note{ID: "call", Title: "Mum", Urgent: true, Buttons: []app.Button{{Key: "answer", Label: "Answer"}}, Act: func(k string) { pressed <- k }}
+	if err := show(n); err != nil {
+		t.Fatal(err)
+	}
+	<-s.got
+	if got := fmt.Sprint(<-s.got); got != "[[answer Answer] 2 0]" {
+		t.Error(got)
+	}
+	c.Emit("/org/freedesktop/Notifications", "org.freedesktop.Notifications.ActionInvoked", uint32(7), "answer")
+	select {
+	case k := <-pressed:
+		if k != "answer" {
+			t.Error(k)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("the button does nothing")
+	}
+	if err := show(app.Note{ID: "call", Gone: true}); err != nil {
+		t.Error(err)
+	}
+	if got := fmt.Sprint(<-s.got); got != "[closed 7]" {
+		t.Error(got)
 	}
 }

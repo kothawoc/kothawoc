@@ -31,7 +31,7 @@ public class ShareActivity extends Activity {
     private static final String PICK = "personalsync.app.PICK", DEVICE = "device";
 
     // In gui/core/jni_android.c.
-    private static native byte[] request(byte[] json);
+    static native byte[] request(byte[] json);
     private static native byte[] sendFile(int fd, byte[] name, byte[] id);
 
     /** Lets the user choose files for a device. */

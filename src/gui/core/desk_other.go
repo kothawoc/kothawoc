@@ -5,9 +5,11 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 
 	"personalsync/app"
 	"personalsync/clipboard"
+	"personalsync/notes"
 	"personalsync/remote"
 )
 
@@ -16,6 +18,21 @@ import (
 func desk(o *app.Options) {
 	if remote.Possible() {
 		o.Remote, o.Capture = remote.Open, remote.OpenCapture
+	}
+	// The tray's messages have no buttons, so notes that need some go to the desktop
+	// directly.
+	if show := notes.Show(); show != nil {
+		plain := o.Notify
+		o.Notify = func(n app.Note) error {
+			if n.Act == nil && !n.Gone && !strings.HasPrefix(n.ID, "call ") {
+				return plain(n)
+			}
+			err := show(n)
+			if err != nil && !n.Gone {
+				return plain(n)
+			}
+			return err
+		}
 	}
 	o.WatchClipboard, o.GetClipboard = clipboard.Watch, clipboard.Get
 	o.SetClipboard = func(text string) error {

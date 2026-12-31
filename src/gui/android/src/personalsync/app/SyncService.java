@@ -96,6 +96,7 @@ public class SyncService extends Service {
             throw new RuntimeException(e);
         }
         System.loadLibrary("personalsync");
+        Calls.watch(c);
         // Opening the files can take a while. The window waits for it in sg_attach.
         new Thread(() -> {
             String error = startCore(ascii(options));
@@ -119,6 +120,10 @@ public class SyncService extends Service {
         NotificationManager m = context.getSystemService(NotificationManager.class);
         m.createNotificationChannel(new NotificationChannel("notes", context.getString(R.string.notes), NotificationManager.IMPORTANCE_DEFAULT));
         String text = n.optString("text"), id = n.optString("id");
+        if (n.optBoolean("gone")) {
+            m.cancel(id, 2);
+            return;
+        }
         Notification.Builder b = new Notification.Builder(context, "notes")
                 .setSmallIcon(R.drawable.icon)
                 .setContentTitle(n.optString("title"))

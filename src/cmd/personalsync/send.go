@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"path/filepath"
+	"strings"
 
 	"personalsync/app"
 	"personalsync/profile"
@@ -61,4 +62,19 @@ func beside(p *profile.Profile, args []string) error {
 		side = ""
 	}
 	return app.Ask(p, app.Request{Do: "share", ID: id.Onion(), Side: side}, nil)
+}
+
+func call(p *profile.Profile, args []string) error {
+	if len(args) < 2 {
+		return errors.New("usage: call DEVICE NUMBER|answer|reject|mute|end")
+	}
+	id, err := deviceNamed(p, args[0])
+	if err != nil {
+		return err
+	}
+	r := app.Request{Do: "call.do", ID: id.Onion(), Action: args[1]}
+	if !app.IsCallAction(r.Action) {
+		r.Action, r.Number = "dial", strings.Join(args[1:], "")
+	}
+	return app.Ask(p, r, nil)
 }

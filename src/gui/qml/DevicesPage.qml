@@ -100,6 +100,21 @@ ScrollView {
                         onClicked: { about.device = card.modelData; note.clear(); about.open() }
                     }
                 }
+                ColumnLayout {
+                    id: phone
+                    readonly property var now: card.modelData.phone || { phase: "" }
+                    readonly property string who: now.name || now.number || qsTr("Unknown number")
+                    visible: now.phase !== ""
+                    function tell(action) { window.ask("call.do", { id: card.modelData.id, action: action }) }
+                    Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: phone.now.phase === "ringing" ? qsTr("%1 is calling").arg(phone.who) : qsTr("On the phone: %1").arg(phone.who) }
+                    Note { Layout.fillWidth: true; minor: true; text: qsTr("You speak on the phone itself.") }
+                    RowLayout {
+                        Button { visible: phone.now.phase === "ringing"; text: qsTr("Answer"); onClicked: phone.tell("answer") }
+                        Button { visible: phone.now.phase === "ringing"; text: qsTr("Reject"); onClicked: phone.tell("reject") }
+                        Button { visible: phone.now.phase === "ringing"; text: qsTr("Mute"); onClicked: phone.tell("mute") }
+                        Button { visible: phone.now.phase === "active"; text: qsTr("Hang up"); onClicked: phone.tell("end") }
+                    }
+                }
                 RowLayout {
                     visible: card.modelData.controls === true
                     Note { Layout.fillWidth: true; font.bold: true; text: qsTr("It controls this computer now.") }
@@ -175,6 +190,23 @@ ScrollView {
                 checked: about.device.muted !== true
                 onToggled: window.ask("mute", { id: about.device.id, yes: !checked })
             }
+            RowLayout {
+                visible: !!about.device.phone
+                TextField { id: number; Layout.fillWidth: true; placeholderText: qsTr("Call a number with this phone"); inputMethodHints: Qt.ImhDialableCharactersOnly; Accessible.name: placeholderText; onAccepted: dial.clicked() }
+                Button { id: dial; text: qsTr("Call"); enabled: number.text !== ""; onClicked: window.ask("call.do", { id: about.device.id, action: "dial", number: number.text }, () => { number.text = ""; about.close() }) }
+            }
+            CheckBox {
+                visible: core.state.hasCalls === true
+                Layout.fillWidth: true
+                text: qsTr("Let it see and make calls with this phone")
+                checked: about.device.mayCall === true
+                onToggled: {
+                    window.ask("calls.allow", { id: about.device.id, yes: checked })
+                    if (checked)
+                        core.askForCalls()
+                }
+            }
+            Note { visible: core.state.hasCalls === true; Layout.fillWidth: true; minor: true; text: qsTr("It shows who is calling, and can answer, reject and make calls. You speak on this phone.") }
             CheckBox {
                 visible: core.desktop
                 Layout.fillWidth: true

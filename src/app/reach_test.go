@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -42,8 +43,8 @@ func TestNotify(t *testing.T) {
 	if len(s) != 1 || s[0] != (Sent{Device: "b"}) {
 		t.Fatal(s)
 	}
-	if n := <-b.notes; n != (Note{From: "a", Title: "Tea is ready", Text: "two\nlines[31m"}) {
-		t.Errorf("%q", n)
+	if n := <-b.notes; !reflect.DeepEqual(n, Note{From: "a", Title: "Tea is ready", Text: "two\nlines[31m"}) {
+		t.Errorf("%+v", n)
 	}
 	ok(t, b.mute(a.id(), true))
 	if !b.state().Devices[0].Muted {

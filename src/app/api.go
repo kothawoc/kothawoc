@@ -48,11 +48,13 @@ type Device struct {
 	Fingerprint string   `json:"fingerprint"`
 	Via         []string `json:"via"` // how it is linked now, if it is
 	Muted       bool     `json:"muted"`
-	Clipboard   bool     `json:"clipboard"`  // shared with it
-	MayControl  bool     `json:"mayControl"` // this device
-	Side        string   `json:"side"`       // of this screen, if the mouse can go there
-	Controls    bool     `json:"controls"`   // this device, now
-	Controlled  bool     `json:"controlled"` // by this device, now
+	Clipboard   bool     `json:"clipboard"`       // shared with it
+	MayControl  bool     `json:"mayControl"`      // this device
+	Side        string   `json:"side"`            // of this screen, if the mouse can go there
+	MayCall     bool     `json:"mayCall"`         // it may see and make calls with this phone
+	Phone       *Call    `json:"phone,omitempty"` // the calls of that phone, if this device may see them
+	Controls    bool     `json:"controls"`        // this device, now
+	Controlled  bool     `json:"controlled"`      // by this device, now
 }
 
 // State is what the main window shows.
@@ -73,6 +75,7 @@ type State struct {
 	Transfers   []Transfer      `json:"transfers"`
 	Features    map[string]bool `json:"features"` // whether each is on
 	CanShare    bool            `json:"canShare"` // the mouse and keyboard
+	HasCalls    bool            `json:"hasCalls"` // this is a phone
 	// ShareProblem tells why that does not work now.
 	ShareProblem string     `json:"shareProblem"`
 	Protection   Protection `json:"protection"`
@@ -103,6 +106,7 @@ func (a *App) State() (State, error) {
 	slices.SortFunc(s.Devices, func(a, b Device) int { return cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	s.HasCalls = a.o.Calls != nil
 	s.CanShare, s.ShareProblem = a.o.Capture != nil, a.shareProblem
 	for i := range s.Devices {
 		s.Devices[i].Muted = slices.Contains(a.rules.Muted, s.Devices[i].ID)
@@ -110,6 +114,11 @@ func (a *App) State() (State, error) {
 		s.Devices[i].MayControl = slices.Contains(a.rules.Control, id)
 		for _, c := range a.controlled {
 			s.Devices[i].Controls = s.Devices[i].Controls || c.by == id && c.active
+		}
+		s.Devices[i].MayCall = slices.Contains(a.rules.Calls, id)
+		if p := a.phones[id]; p != nil {
+			c := p.call
+			s.Devices[i].Phone = &c
 		}
 		s.Devices[i].Side = a.rules.Beside[id]
 		s.Devices[i].Controlled = a.controls[id] != nil && a.controls[id].isReady()
@@ -144,6 +153,11 @@ type Request struct {
 	Listen  string `json:"listen"`
 	Target  string `json:"target"`
 	Side    string `json:"side"`
+
+	// For calls.
+	Action string `json:"action"`
+	Number string `json:"number"`
+	Phase  string `json:"phase"`
 
 	// For "screen": all of them together, in the units of the pointer.
 	Width  float64 `json:"width"`
@@ -257,6 +271,12 @@ func (a *App) Call(r Request) (any, error) {
 		a.screen = [2]float64{r.Width, r.Height}
 		a.mu.Unlock()
 		return nil, nil
+	case "calls.allow":
+		return nil, a.allowCalls(r.ID, r.Yes)
+	case "call.do": // on another phone
+		return nil, a.callDo(r.ID, r.Action, r.Number)
+	case "call.now": // from Android
+		return nil, a.callNow(r.Phase, r.Number, r.Name)
 	case "control.end":
 		a.EndControl(r.ID)
 		return nil, nil

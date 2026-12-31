@@ -17,6 +17,13 @@ import (
 )
 
 func desk(o *app.Options) {
+	calls := func(action, number string) error {
+		_, err := androidData{}.call(phoneRequest{Do: "calls", Action: action, Number: number})
+		return err
+	}
+	if calls("", "") == nil { // not a tablet
+		o.Calls = calls
+	}
 	o.SetClipboard = func(text string) error {
 		s := C.CString(text)
 		defer C.free(unsafe.Pointer(s))

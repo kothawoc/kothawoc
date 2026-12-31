@@ -28,6 +28,9 @@ type rules struct {
 	Clipboard []string `json:"clipboard,omitempty"`
 	// Control has the devices that may use this one's pointer and keyboard.
 	Control []string `json:"control,omitempty"`
+	// Calls has the devices that may see the calls of this phone, answer them and
+	// make some.
+	Calls []string `json:"calls,omitempty"`
 	// Beside tells on which side of this screen that of a device is, so that the
 	// pointer can go there.
 	Beside map[string]string `json:"beside,omitempty"`
@@ -58,7 +61,7 @@ func (a *App) change(f func(*rules) error) error {
 	a.mu.Lock()
 	defer a.changed()
 	defer a.mu.Unlock()
-	r := rules{Muted: slices.Clone(a.rules.Muted), Tunnels: slices.Clone(a.rules.Tunnels), Clipboard: slices.Clone(a.rules.Clipboard), Control: slices.Clone(a.rules.Control), Beside: maps.Clone(a.rules.Beside)}
+	r := rules{Muted: slices.Clone(a.rules.Muted), Tunnels: slices.Clone(a.rules.Tunnels), Clipboard: slices.Clone(a.rules.Clipboard), Control: slices.Clone(a.rules.Control), Beside: maps.Clone(a.rules.Beside), Calls: slices.Clone(a.rules.Calls)}
 	for _, x := range a.rules.Allowed {
 		r.Allowed = append(r.Allowed, Allowed{x.Target, slices.Clone(x.Devices)})
 	}
@@ -90,7 +93,7 @@ func (a *App) forgetRemoved() {
 	gone := func(id string) bool { return id != all && a.trusted(id) != nil }
 	a.mu.Lock()
 	r := a.rules
-	old := slices.ContainsFunc(r.Muted, gone) || slices.ContainsFunc(r.Clipboard, gone) || slices.ContainsFunc(r.Control, gone) || slices.ContainsFunc(r.Tunnels, func(t Tunnel) bool { return gone(t.Device) }) ||
+	old := slices.ContainsFunc(r.Muted, gone) || slices.ContainsFunc(r.Clipboard, gone) || slices.ContainsFunc(r.Control, gone) || slices.ContainsFunc(r.Calls, gone) || slices.ContainsFunc(r.Tunnels, func(t Tunnel) bool { return gone(t.Device) }) ||
 		slices.ContainsFunc(r.Allowed, func(x Allowed) bool { return slices.ContainsFunc(x.Devices, gone) })
 	for id := range r.Beside {
 		old = old || gone(id)
@@ -105,6 +108,7 @@ func (a *App) forgetRemoved() {
 		r.Muted = slices.DeleteFunc(r.Muted, gone)
 		r.Clipboard = slices.DeleteFunc(r.Clipboard, gone)
 		r.Control = slices.DeleteFunc(r.Control, gone)
+		r.Calls = slices.DeleteFunc(r.Calls, gone)
 		maps.DeleteFunc(r.Beside, func(id, _ string) bool { return gone(id) })
 		for i := range r.Allowed {
 			r.Allowed[i].Devices = slices.DeleteFunc(r.Allowed[i].Devices, gone)

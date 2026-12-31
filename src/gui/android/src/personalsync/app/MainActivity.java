@@ -40,10 +40,17 @@ public class MainActivity extends QtActivity {
             a.runOnUiThread(() -> a.requestPermissions(PhoneData.PERMISSIONS, 2));
     }
 
+    /** The same for calls. */
+    public static void askForCalls(Context c) {
+        MainActivity a = shown;
+        if (a != null && !Calls.allowed(c))
+            a.runOnUiThread(() -> a.requestPermissions(Calls.PERMISSIONS, 3));
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code, names, results);
-        if (code != 2)
+        if (code != 2 && code != 3)
             return;
         PhoneData.look();
         // Android does not show the question again after two refusals.

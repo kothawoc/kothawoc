@@ -140,6 +140,13 @@ It uses what the desktop offers: XTEST on X11, and the RemoteDesktop portal on W
 wlroots desktops do not so far). A Wayland desktop asks for permission the first time. A notification appears when it starts, and the
 card has a button to stop it. Switching it off ends it at once.
 
+## Calls
+
+A computer can show who calls your phone, and answer, reject, mute, hang up or make a call. Switch it on at the phone: open the menu
+on the computer's card and tick "Let it see and make calls with this phone". Android then asks for its permissions; the call log is
+for the number, and contacts are for the name. A notification with buttons appears on the computer, and the same is on the phone's card there. To
+make a call, open the menu on that card, or use `call DEVICE NUMBER`. You speak on the phone itself: Android gives apps no sound of calls.
+
 ## One mouse and keyboard for several computers
 
 Open the menu on the other computer's card and choose where its screen is (or `beside DEVICE right`). Push the pointer over

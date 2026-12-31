@@ -53,6 +53,8 @@ public:
     Q_INVOKABLE void askToStayAwake();
     // Asks Android for its calendar and contacts, if that is needed.
     Q_INVOKABLE void askForPhone();
+    // And to see and make calls.
+    Q_INVOKABLE void askForCalls();
     // Moves the pointer or types on a device that is being controlled.
     Q_INVOKABLE void input(const QString &device, const QVariantMap &event);
     // Lets the user choose files for a device.

@@ -40,7 +40,7 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 - Show in mail programs whether a signature is good. A header field added on delivery, or a mark, are options.
 - Offer a separate signing key for an account, besides the device key. One key for all links them. Decided on 2026-12-30: both
   are to be possible, the device key comes first. Contacts have to learn each key.
-- A master key that signs the device keys, and revoking a lost device.
+- A master key that signs the device keys, and revoking a lost device. Recommended; the user put the decision off on 2026-12-31.
 - If the device that always sends is only switched off, mail that waits for it has to be released by hand (`mail via`, then
   `mail send`). If it was removed from the group, another takes over. A removed device could still send what it has, so
   a message may go out twice.
@@ -75,15 +75,16 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 
 ## Device features (as KDE Connect, and more)
 
-Done: notifications, sending files, clipboard, remote control (touchpad, keyboard, media keys). Each new one must be allowed per device, and be off at first if it could be abused.
+Done: notifications, sending files, clipboard, remote control (touchpad, keyboard, media keys), sharing the mouse and keyboard, calls. Each new one must be allowed per device, and be off at first if it could be abused.
 
 - Remote control and sharing the mouse: only tried with KDE and X11; GNOME is untested, and wlroots desktops need their own protocols (virtual-pointer,
   virtual-keyboard, layer-shell). KDE before 6.4 or so types only characters that the keyboard layout has. Presenting slides. Taking a dragged file or a
   held key along. With several screens of different sizes, the place where the pointer arrives is not exact.
 - KDE scrolls the wrong way up to at least 6.8.4 (`NotifyPointerAxis` in xdg-desktop-portal-kde); corrected in `remote/portal.go`. Report it to them.
 - Clipboard: Wayland desktops other than KDE (wlr or ext data-control; GNOME has nothing for it), pictures, and a button in Android's notification.
-- Calls: show who rings, mute the ringer, reject, answer, and dial. Android gives apps no sound of mobile calls; that needs Bluetooth hands-free,
-  which PipeWire can do.
+- Calls: the sound on the computer needs Bluetooth hands-free, where the computer is a headset for the phone (PipeWire and oFono or its own backend
+  can do that). Open `tel:` links. A list of missed calls, also of when the computer was away. Only tried in an emulator, not with two SIM cards or a second
+  call that waits. Google Play allows the call log permission to few kinds of apps; elsewhere it does not matter.
 - Sound from one device on another (PipeWire, Opus), and showing a screen (the ScreenCast portal, MediaProjection).
 - Also from KDE Connect: the phone's notifications on the computer, battery, find my phone, text messages, running commands.
 - Enhancement, for later: links over Bluetooth, for devices that share no network and to spare them Tor. BlueZ on Linux (RFCOMM or L2CAP over D-Bus) and
