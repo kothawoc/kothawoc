@@ -336,6 +336,8 @@ One file for each post, and an index that can be rebuilt, as for mail. If encryp
 
 Steps 1 and 2 are built (2026-12-31) and tested with simulated people, but not yet over Tor. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
 
+Step 3 is built as well. Conversations are in `self/conversations/<id>/`, so all own devices have them, with a small file for each message that has arrived. Both sides can delete only what they wrote. A person may leave at most 200 MB there.
+
 ## 13. Still to settle while building
 
 - Whether statements can be SSH certificates (section 2).

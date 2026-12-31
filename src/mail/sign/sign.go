@@ -35,10 +35,26 @@ const (
 // Message-ID is left out because some providers replace it.
 var signed = []string{"From", "To", "Cc", "Reply-To", "Date", "Subject", "Content-Type", "Content-Transfer-Encoding"}
 
+// posted are those that count in posts. A signature covers either these or the
+// ones above, so a mail cannot be passed off as a post, nor the reverse.
+var posted = []string{"From", "Newsgroups", "Message-ID", "References", "Control", "Expires", "Date", "Subject", "Content-Type", "Content-Transfer-Encoding", StatementField}
+
+// StatementField is the header field of a post that says whose device made it.
+const StatementField = "X-Personalsync-Device"
+
 // Sign returns the message with a signature added.
 func Sign(message []byte, key ed25519.PrivateKey) ([]byte, error) {
+	return add(message, key, signed, dkim.CanonicalizationRelaxed)
+}
+
+// SignPost does so for a post. Nothing on the way changes the text of those.
+func SignPost(post []byte, key ed25519.PrivateKey) ([]byte, error) {
+	return add(post, key, posted, dkim.CanonicalizationSimple)
+}
+
+func add(message []byte, key ed25519.PrivateKey, signed []string, body dkim.Canonicalization) ([]byte, error) {
 	message = Strip(message)
-	b, err := prepare(message)
+	b, err := prepare(message, signed)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +62,7 @@ func Sign(message []byte, key ed25519.PrivateKey) ([]byte, error) {
 	copy(id[:], key.Public().(ed25519.PublicKey))
 	s, err := dkim.NewSigner(&dkim.SignOptions{
 		Domain: id.Onion(), Selector: selector, Signer: key, HeaderKeys: signed,
-		HeaderCanonicalization: dkim.CanonicalizationRelaxed, BodyCanonicalization: dkim.CanonicalizationRelaxed,
+		HeaderCanonicalization: dkim.CanonicalizationRelaxed, BodyCanonicalization: body,
 	})
 	if err != nil {
 		return nil, err
@@ -84,7 +100,12 @@ var (
 // Check returns the device that signed a message, and when. This only shows
 // that the owner of that key signed it. Whether that is someone you know is
 // for the caller to find out.
-func Check(message []byte) (by identity.ID, at time.Time, err error) {
+func Check(message []byte) (by identity.ID, at time.Time, err error) { return check(message, signed) }
+
+// CheckPost is Check for posts.
+func CheckPost(post []byte) (by identity.ID, at time.Time, err error) { return check(post, posted) }
+
+func check(message []byte, signed []string) (by identity.ID, at time.Time, err error) {
 	fields, body := mail.SplitHeader(message)
 	var signature string
 	fields = slices.DeleteFunc(fields, func(f string) bool {
@@ -103,7 +124,7 @@ func Check(message []byte) (by identity.ID, at time.Time, err error) {
 	if signature == "" {
 		return by, at, ErrNone
 	}
-	b, err := prepare(mail.JoinHeader(fields, body))
+	b, err := prepare(mail.JoinHeader(fields, body), signed)
 	if err != nil {
 		return by, at, err
 	}
@@ -140,7 +161,7 @@ func Check(message []byte) (by identity.ID, at time.Time, err error) {
 
 // prepare makes the copy that is signed or checked: without what gateways add
 // to subjects.
-func prepare(message []byte) ([]byte, error) {
+func prepare(message []byte, signed []string) ([]byte, error) {
 	fields, body := mail.SplitHeader(message)
 	seen := map[string]bool{}
 	for i, f := range fields {
@@ -153,7 +174,7 @@ func prepare(message []byte) ([]byte, error) {
 				return nil, fmt.Errorf("more than one %s field", k)
 			}
 			seen[k] = true
-			if k == "Subject" {
+			if k == "Subject" && !slices.Contains(signed, "Newsgroups") {
 				_, v, _ := strings.Cut(f, ":")
 				fields[i] = "Subject: " + plainSubject(v) + "\r\n"
 			}

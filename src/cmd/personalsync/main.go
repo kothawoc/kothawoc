@@ -57,6 +57,7 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   friend add FILE        put a card that was sent to you into the address book (*)
   friend connect|disconnect NAME
                          connect directly, once they have done the same (*)
+  talk NAME [TEXT...]    show the conversation with somebody, or write in it (*)
   notify [-to DEVICE] TITLE [TEXT]
                          show a notification on one of your devices, or on all.
                          Those that are away show it if they connect within 3 days (*)
@@ -202,7 +203,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "people", "me", "friend":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "people", "me", "friend", "talk":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -319,6 +320,8 @@ password     %s
 		return myself(p, args)
 	case "friend":
 		return friend(p, args)
+	case "talk":
+		return talk(p, args)
 	case "sound":
 		return soundOf(p, args)
 	case "find":

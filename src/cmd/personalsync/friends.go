@@ -176,3 +176,32 @@ func friend(p *profile.Profile, args []string) error {
 	}
 	return fmt.Errorf("unknown: friend %s", cmd)
 }
+
+// talk shows a conversation, or writes in it.
+func talk(p *profile.Profile, args []string) error {
+	if len(args) == 0 {
+		return errors.New("usage: talk NAME [TEXT...]")
+	}
+	f, err := friendNamed(p, args[0])
+	if err != nil {
+		return err
+	}
+	if text := strings.Join(args[1:], " "); text != "" {
+		return app.Ask(p, app.Request{Do: "talk.say", ID: f.ID, Text: text}, nil)
+	}
+	var list []app.TalkMessage
+	if err := app.Ask(p, app.Request{Do: "talk", ID: f.ID}, &list); err != nil {
+		return err
+	}
+	for _, m := range list {
+		who, note := f.Name, ""
+		if m.Mine {
+			who = "You"
+			if !m.Arrived {
+				note = " (waiting)"
+			}
+		}
+		fmt.Printf("%s  %s%s: %s\n", m.Time.Local().Format("2006-01-02 15:04"), who, note, strings.ReplaceAll(m.Text, "\n", "\n    "))
+	}
+	return app.Ask(p, app.Request{Do: "talk.read", ID: f.ID}, nil)
+}

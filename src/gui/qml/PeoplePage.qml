@@ -85,6 +85,22 @@ ScrollView {
                         spacing: 0
                         Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: card.modelData.name }
                         Note { Layout.fillWidth: true; minor: true; text: page.how(card.modelData) }
+                        Note {
+                            readonly property var last: card.modelData.last
+                            Layout.fillWidth: true
+                            visible: !!last
+                            wrapMode: Text.NoWrap
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                            font.bold: card.modelData.unread > 0
+                            text: last ? (last.mine ? qsTr("You: %1").arg(last.text) : last.text) : ""
+                        }
+                    }
+                    Button {
+                        visible: card.modelData.trusted || !!card.modelData.last
+                        text: card.modelData.unread > 0 ? qsTr("Talk (%1)").arg(card.modelData.unread) : qsTr("Talk")
+                        Accessible.name: qsTr("Talk to %1").arg(card.modelData.name)
+                        onClicked: window.talk(card.modelData)
                     }
                     ToolButton { text: "\u22ee"; Accessible.name: qsTr("More about %1").arg(card.modelData.name); onClicked: window.person(card.modelData) }
                 }

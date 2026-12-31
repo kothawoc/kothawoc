@@ -171,7 +171,8 @@ type App struct {
 	media       map[string][]Player // on others
 	commands    map[string][]string // of others
 	hushed      []string            // players paused for a call; nil if there is none
-	book        book                // for people.go
+	talk        talks
+	book        book // for people.go
 	persons     *people.Directory
 	cardTime    map[person.ID]time.Time       // when that of a friend came
 	cardSent    [32]byte                      // hash of the user's own
@@ -271,6 +272,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.persons = &people.Directory{Files: a.files}
 	a.group = &group.Group{Files: a.files, Profile: p, Log: a.log, Changed: a.devicesChanged, People: a.persons}
 	a.startPeople()
+	a.talksChanged() // what is there already is no news
 	syncer := &filesync.Service{Node: a.node, Store: a.files, Log: a.log}
 	syncer.Register()
 	a.log.Info("syncing", "folder", a.files.Folder())
@@ -424,6 +426,7 @@ func (a *App) watchFiles() {
 		c = a.files.Changed()              // before looking, so that nothing is missed
 		a.closeOld()
 		a.tellFriends()
+		a.talksChanged()
 		a.changed()
 	}
 }

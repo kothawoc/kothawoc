@@ -63,7 +63,7 @@ ApplicationWindow {
         id: tabs
         visible: stack.depth === 1 && core.problem === "" && !core.busy
         TabButton { text: qsTr("Devices") }
-        TabButton { text: (window.s.me && window.s.me.requests.length) ? qsTr("People (%1)").arg(window.s.me.requests.length) : qsTr("People") }
+        TabButton { text: window.news ? qsTr("People (%1)").arg(window.news) : qsTr("People") }
         TabButton { text: window.s.held > 0 ? qsTr("Mail (%1)").arg(window.s.held) : qsTr("Mail") }
         TabButton { text: qsTr("Settings") }
     }
@@ -169,6 +169,7 @@ ApplicationWindow {
     Component { id: appsPage; AppsPage {} }
     Component { id: devicePage; DevicePage {} }
     Component { id: personPage; PersonPage {} }
+    Component { id: talkPage; TalkPage {} }
     Component { id: mePage; MePage {} }
     Component { id: collectionsPage; CollectionsPage {} }
 
@@ -179,6 +180,8 @@ ApplicationWindow {
     }
     function apps() { stack.push(appsPage) }
     function person(p) { stack.push(personPage, { personId: p.id }) }
+    function talk(p) { stack.push(talkPage, { personId: p.id }) }
+    readonly property int news: (s.me ? s.me.requests.length : 0) + (s.people || []).reduce((n, p) => n + p.unread, 0)
     function myCard() { stack.push(mePage) }
     function collections() { stack.push(collectionsPage) }
     function notes(device) { stack.push(notesPage, { device: device }) }

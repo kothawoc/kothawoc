@@ -1,0 +1,146 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+// A conversation with one person.
+Page {
+    id: page
+    property string personId
+    readonly property var person: (core.state.people || []).find(p => p.id === personId) || ({ name: "" })
+    title: person.name
+    property var messages: []
+    property var answering: null
+    readonly property bool seen: visible && window.active && list.atYEnd
+
+    function load() {
+        core.call("talk", { id: personId }, r => {
+            if (!r || JSON.stringify(r) === JSON.stringify(messages))
+                return
+            const end = list.atYEnd || messages.length === 0
+            messages = r
+            if (end)
+                Qt.callLater(list.positionViewAtEnd)
+            look()
+        })
+    }
+    function look() {
+        if (seen && person.unread > 0)
+            core.call("talk.read", { id: personId })
+    }
+    function send() {
+        if (text.text.trim() === "")
+            return
+        window.ask("talk.say", { id: personId, text: text.text, key: answering ? answering.key : "" }, () => {
+            text.clear()
+            answering = null
+            list.positionViewAtEnd()
+        })
+    }
+    function quote(m) { return (m.mine ? qsTr("You") : page.title) + ": " + m.text.split("\n")[0].substring(0, 80) }
+
+    Component.onCompleted: load()
+    onSeenChanged: look()
+    onPersonChanged: look()
+    Connections { target: core; function onChanged() { page.load() } }
+
+    ListView {
+        id: list
+        anchors.fill: parent
+        clip: true
+        spacing: 6
+        topMargin: 12
+        bottomMargin: 12
+        model: page.messages
+        ScrollBar.vertical: ScrollBar {}
+        onHeightChanged: Qt.callLater(positionViewAtEnd) // the keyboard opened
+        delegate: Item {
+            id: item
+            required property var modelData
+            required property int index
+            readonly property var before: index > 0 ? page.messages[index - 1] : null
+            readonly property date when: new Date(modelData.time)
+            readonly property bool newDay: !before || new Date(before.time).toDateString() !== when.toDateString()
+            readonly property var answered: modelData.answers ? page.messages.find(m => m.key === modelData.answers) : null
+            width: ListView.view.width
+            implicitHeight: column.implicitHeight
+            ColumnLayout {
+                id: column
+                width: parent.width
+                spacing: 6
+                Note { visible: item.newDay; Layout.alignment: Qt.AlignHCenter; minor: true; text: item.when.toLocaleDateString(Qt.locale(), Locale.LongFormat) }
+                Rectangle {
+                    Layout.alignment: item.modelData.mine ? Qt.AlignRight : Qt.AlignLeft
+                    Layout.leftMargin: 12
+                    Layout.rightMargin: 12
+                    Layout.preferredWidth: inner.width + 20
+                    implicitHeight: inner.height + 14
+                    radius: 8
+                    color: item.modelData.mine ? Qt.alpha(palette.highlight, 0.22) : palette.base
+                    border.color: Qt.alpha(palette.text, 0.15)
+                    Column {
+                        id: inner
+                        x: 10
+                        y: 7
+                        spacing: 3
+                        readonly property real most: list.width * 0.8 - 44
+                        width: Math.min(most, Math.max(body.implicitWidth, foot.implicitWidth, quoted.visible ? quoted.implicitWidth : 0))
+                        Note { id: quoted; visible: !!item.answered; width: parent.width; minor: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; font.italic: true; textFormat: Text.PlainText; text: item.answered ? page.quote(item.answered) : "" }
+                        Note { id: body; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; text: item.modelData.text }
+                        Note {
+                            id: foot
+                            minor: true
+                            anchors.right: parent.right
+                            text: item.when.toLocaleTimeString(Qt.locale(), Locale.ShortFormat) + (item.modelData.mine ? "  \u00b7  " + (item.modelData.arrived ? qsTr("arrived") : qsTr("waiting")) : "")
+                        }
+                    }
+                    TapHandler { acceptedButtons: Qt.RightButton; onTapped: menu.popup() }
+                    TapHandler { onLongPressed: menu.popup() }
+                    Menu {
+                        id: menu
+                        MenuItem { text: qsTr("Answer"); onTriggered: { page.answering = item.modelData; text.forceActiveFocus() } }
+                        MenuItem { text: qsTr("Copy"); onTriggered: core.copy(item.modelData.text) }
+                        MenuItem { text: qsTr("Delete on both sides"); enabled: item.modelData.mine; onTriggered: window.ask("talk.delete", { id: page.personId, key: item.modelData.key }) }
+                    }
+                }
+            }
+        }
+        Note {
+            anchors.centerIn: parent
+            width: parent.width - 64
+            horizontalAlignment: Text.AlignHCenter
+            visible: page.messages.length === 0
+            minor: true
+            text: qsTr("Only the devices of you two have what is written here. If none of theirs is online, it waits.")
+        }
+    }
+
+    footer: ToolBar {
+        ColumnLayout {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            RowLayout {
+                visible: page.answering !== null
+                Layout.leftMargin: 8
+                Note { Layout.fillWidth: true; minor: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: page.answering ? page.quote(page.answering) : "" }
+                ToolButton { text: "\u2715"; Accessible.name: qsTr("Do not answer this one"); onClicked: page.answering = null }
+            }
+            RowLayout {
+                Layout.margins: 6
+                ScrollView {
+                    Layout.fillWidth: true
+                    Layout.maximumHeight: 120
+                    TextArea {
+                        id: text
+                        enabled: page.person.trusted === true
+                        wrapMode: TextEdit.Wrap
+                        placeholderText: enabled ? qsTr("Message") : qsTr("Not connected directly")
+                        Accessible.name: qsTr("Message")
+                        // On a phone, Enter makes a new line.
+                        Keys.onReturnPressed: event => { if (core.desktop && !(event.modifiers & Qt.ShiftModifier)) page.send(); else event.accepted = false }
+                    }
+                }
+                Button { text: qsTr("Send"); highlighted: true; enabled: text.text.trim() !== ""; onClicked: page.send() }
+            }
+        }
+    }
+}

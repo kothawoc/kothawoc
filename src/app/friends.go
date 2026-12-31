@@ -94,6 +94,8 @@ type Friend struct {
 	Met     bool           `json:"met"`     // so does the other one, as they were connected before
 	Linked  bool           `json:"linked"`
 	Devices []PersonDevice `json:"devices"` // in the order in which they are tried
+	Unread  int            `json:"unread"`
+	Last    *TalkMessage   `json:"last,omitempty"` // the newest one of the conversation
 }
 
 // startPeople sets up what friends may do. Nothing is added to what they may use
@@ -105,6 +107,7 @@ func (a *App) startPeople() {
 	a.node.OnFriend = a.onFriend
 	a.node.FriendServices = map[string]link.Handler{
 		cardService: a.receiveCard,
+		talkService: a.receiveTalk,
 		lan.Name:    a.node.Services[lan.Name],
 	}
 	a.node.Services[keyService] = told(a.receiveKey)
@@ -192,6 +195,7 @@ func (a *App) onFriend(l *link.Link) {
 		}
 	})
 	a.wg.Go(func() { a.sendCard(l) })
+	a.deliver(l)
 	a.keepLAN(l)
 }
 
@@ -712,6 +716,7 @@ func (a *App) friends() []Friend {
 		for _, d := range a.friendOrder(p) {
 			f.Devices = append(f.Devices, PersonDevice{ID: d.Onion(), Name: names[d], Linked: links[d]})
 		}
+		f.Unread, f.Last = a.talkState(id)
 		out = append(out, f)
 	}
 	slices.SortFunc(out, func(x, y Friend) int {
@@ -844,6 +849,16 @@ func init() {
 			id, err := a.addCard(r.Text)
 			return map[string]string{"id": id}, err
 		},
+		"talk": func(a *App, r Request) (any, error) {
+			id, err := person.Parse(r.ID)
+			if err != nil {
+				return nil, err
+			}
+			return a.messages(id), nil
+		},
+		"talk.say":     about(func(a *App, id person.ID, r Request) error { return a.say(id, r.Text, r.Key) }),
+		"talk.delete":  about(func(a *App, id person.ID, r Request) error { return a.unsay(id, r.Key) }),
+		"talk.read":    about(func(a *App, id person.ID, r Request) error { return a.haveRead(id) }),
 		"person.trust": about(func(a *App, id person.ID, r Request) error { return a.trust(id, r.Yes) }),
 		"person.order": about(func(a *App, id person.ID, r Request) error {
 			l, err := devicesOf(r.List)

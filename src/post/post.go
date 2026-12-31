@@ -1,0 +1,266 @@
+// Package post makes and reads the messages of groups and conversations. They
+// are articles of netnews (RFC 5536), signed by the device they were written on,
+// and each brings the statement that says whose device that is.
+package post
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base32"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"mime"
+	"mime/quotedprintable"
+	netmail "net/mail"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/emersion/go-message"
+	_ "github.com/emersion/go-message/charset" // for programs that do not use UTF-8
+
+	"personalsync/identity"
+	"personalsync/mail/sign"
+	"personalsync/person"
+)
+
+const (
+	// Domain is that of the addresses in From. It is reserved for addresses that
+	// never work, so an answer sent there by mistake reaches nobody.
+	Domain = "personalsync.invalid"
+	// Most is the size of the largest post, in bytes.
+	Most = 256 << 10
+	// mostReferences is how many are kept; the first one, and the last ones.
+	mostReferences = 20
+	longestID      = 250 // RFC 5536
+)
+
+// Post is one article.
+type Post struct {
+	Group      string
+	ID         string   // the Message-ID, without <>. It only counts together with Author.
+	References []string // the same, of what it answers, the first one first
+	Control    string   // such as "cancel <id>"; "" for an ordinary post
+	Subject    string
+	Date       time.Time
+	Name       string // that the author gave
+	Text       string
+
+	Author    person.ID
+	Device    identity.ID
+	Statement person.Statement
+
+	Raw []byte // as it is stored and passed on
+}
+
+// New makes and signs a post. It uses what the first group of fields has, and
+// chooses ID and Date if they are missing.
+func New(p Post, key ed25519.PrivateKey, s person.Statement) (Post, error) {
+	if p.Date.IsZero() {
+		p.Date = time.Now()
+	}
+	if p.ID == "" {
+		// It starts with the exact time, so that posts of the same second can be
+		// put in order. Date has no fractions.
+		p.ID = fmt.Sprintf("%011s.%s@%s", strconv.FormatInt(p.Date.UnixMicro(), 36), strings.ToLower(rand.Text()), s.Person)
+	}
+	if strings.TrimSpace(p.Text) == "" && p.Control == "" {
+		return p, errors.New("there is nothing in it")
+	}
+	if n := len(p.References); n > mostReferences {
+		p.References = append(p.References[:1:1], p.References[n-mostReferences+1:]...)
+	}
+	var b bytes.Buffer
+	field := func(name, value string) {
+		if value != "" {
+			fmt.Fprintf(&b, "%s: %s\r\n", name, value)
+		}
+	}
+	from := (&netmail.Address{Name: line(p.Name), Address: s.Person.String() + "@" + Domain}).String()
+	field("From", fold(from))
+	field("Newsgroups", p.Group)
+	subject := line(p.Subject)
+	if subject == "" {
+		subject = "(no subject)" // the standard wants one
+	}
+	field("Subject", fold(mime.QEncoding.Encode("utf-8", subject)))
+	field("Date", p.Date.Format(time.RFC1123Z))
+	field("Message-ID", "<"+p.ID+">")
+	if len(p.References) > 0 {
+		field("References", "<"+strings.Join(p.References, ">\r\n <")+">")
+	}
+	field("Control", p.Control)
+	field("MIME-Version", "1.0")
+	field("Content-Type", "text/plain; charset=utf-8")
+	field("Content-Transfer-Encoding", "quoted-printable")
+	field(sign.StatementField, s.String())
+	b.WriteString("\r\n")
+	q := quotedprintable.NewWriter(&b)
+	io.WriteString(q, strings.ReplaceAll(strings.ReplaceAll(p.Text, "\r\n", "\n"), "\n", "\r\n"))
+	q.Close()
+	b.WriteString("\r\n")
+	raw, err := sign.SignPost(b.Bytes(), key)
+	if err != nil {
+		return p, err
+	}
+	return Parse(raw) // so that nothing is sent that others refuse
+}
+
+// fold puts long encoded text on several lines, as lines have a limit.
+func fold(s string) string { return strings.ReplaceAll(s, "?= =?", "?=\r\n =?") }
+
+// line is text without anything that moves or hides other text.
+func line(s string) string {
+	return strings.TrimSpace(strings.Map(func(r rune) rune {
+		switch {
+		case r == utf8.RuneError, unicode.Is(unicode.Cf, r) && r != '\u200d' && r != '\u200c':
+			return -1
+		case unicode.IsControl(r), unicode.IsSpace(r):
+			return ' '
+		}
+		return r
+	}, s))
+}
+
+// lines is line for text of several lines.
+func lines(s string) string {
+	list := strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n")
+	for i, l := range list {
+		list[i] = strings.TrimRight(strings.Map(func(r rune) rune {
+			if r == '\t' {
+				return r
+			}
+			if r == utf8.RuneError || unicode.IsControl(r) || unicode.Is(unicode.Cf, r) && r != '\u200d' && r != '\u200c' {
+				return -1
+			}
+			return r
+		}, l), " \t\r")
+	}
+	return strings.TrimRight(strings.Join(list, "\n"), "\n")
+}
+
+// Parse reads a post and checks it: the signature, that the statement is about
+// the device that signed, and that From is that person. Whether the device was
+// removed since, and what the author may do, is for the caller to find out.
+func Parse(raw []byte) (p Post, err error) {
+	if len(raw) > Most {
+		return p, errors.New("the post is too large")
+	}
+	device, _, err := sign.CheckPost(raw)
+	if err != nil {
+		return p, err
+	}
+	e, err := message.Read(bytes.NewReader(raw))
+	if err != nil && !message.IsUnknownCharset(err) && !message.IsUnknownEncoding(err) {
+		return p, err
+	}
+	h := e.Header
+	p = Post{Device: device, Raw: raw, Group: strings.TrimSpace(h.Get("Newsgroups")), Control: strings.TrimSpace(h.Get("Control"))}
+	if p.Statement, err = person.ParseStatement(strings.TrimSpace(h.Get(sign.StatementField))); err != nil {
+		return p, err
+	}
+	if p.Statement.Device != device || p.Statement.Removed {
+		return p, errors.New("the post was signed by a device of nobody")
+	}
+	p.Author = p.Statement.Person
+	from, err := (&netmail.AddressParser{WordDecoder: &mime.WordDecoder{CharsetReader: message.CharsetReader}}).ParseList(h.Get("From"))
+	if err != nil || len(from) != 1 || !strings.EqualFold(from[0].Address, p.Author.String()+"@"+Domain) {
+		return p, errors.New("the post is from somebody else than it says")
+	}
+	p.Name = line(from[0].Name)
+	if p.Group == "" || strings.ContainsAny(p.Group, ", \t") {
+		return p, errors.New("the post is not for one group")
+	}
+	ids, ok := messageIDs(h.Get("Message-ID"))
+	if !ok || len(ids) != 1 {
+		return p, errors.New("the post has no usable Message-ID")
+	}
+	p.ID = ids[0]
+	if p.References, ok = messageIDs(h.Get("References")); !ok || len(p.References) > 100 {
+		return p, errors.New("the post has unusable references")
+	}
+	if p.Date, err = netmail.ParseDate(h.Get("Date")); err != nil {
+		return p, errors.New("the post has no usable date")
+	}
+	p.Date = p.Date.UTC()
+	if p.Subject, err = h.Text("Subject"); err != nil {
+		p.Subject = h.Get("Subject")
+	}
+	p.Subject = line(p.Subject)
+	p.Text = textOf(e)
+	return p, nil
+}
+
+// textOf finds what to show: the first plain text.
+func textOf(e *message.Entity) string {
+	var text string
+	found := false
+	e.Walk(func(_ []int, x *message.Entity, err error) error {
+		if x == nil || found {
+			return nil
+		}
+		if t, _, _ := x.Header.ContentType(); t == "text/plain" || t == "text/markdown" {
+			b, _ := io.ReadAll(io.LimitReader(x.Body, Most))
+			text, found = lines(strings.ToValidUTF8(string(b), "\ufffd")), true
+		}
+		return nil
+	})
+	if !found {
+		return "(This has no text that can be shown.)"
+	}
+	return text
+}
+
+// messageIDs reads IDs in angle brackets.
+func messageIDs(s string) (out []string, ok bool) {
+	for _, f := range strings.Fields(strings.ReplaceAll(s, "><", "> <")) {
+		id, a := strings.CutPrefix(f, "<")
+		id, b := strings.CutSuffix(id, ">")
+		if !a || !b || !validID(id) {
+			return nil, false
+		}
+		out = append(out, id)
+	}
+	return out, true
+}
+
+func validID(id string) bool {
+	left, right, ok := strings.Cut(id, "@")
+	return ok && left != "" && right != "" && len(id) <= longestID &&
+		!strings.ContainsFunc(id, func(r rune) bool { return r <= ' ' || r > '~' || r == '<' || r == '>' })
+}
+
+// Cancels returns the ID of the post that this one deletes, if it does.
+func (p Post) Cancels() (id string, ok bool) {
+	f := strings.Fields(p.Control)
+	if len(f) != 2 || !strings.EqualFold(f[0], "cancel") {
+		return "", false
+	}
+	ids, ok := messageIDs(f[1])
+	if !ok || len(ids) != 1 {
+		return "", false
+	}
+	return ids[0], true
+}
+
+// Hash names a post by its content, so that one name is never for two posts.
+func (p Post) Hash() string {
+	h := sha256.Sum256(p.Raw)
+	return hex.EncodeToString(h[:16])
+}
+
+// Conversation is the name of the group that two people have for themselves. It
+// is the same for both.
+func Conversation(a, b person.ID) string {
+	l := []string{a.String(), b.String()}
+	slices.Sort(l)
+	h := sha256.Sum256([]byte("personalsync conversation v1\n" + l[0] + "\n" + l[1]))
+	return "talk." + strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(h[:]))
+}
