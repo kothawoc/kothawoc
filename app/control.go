@@ -17,7 +17,7 @@ import (
 const controlFile = "control"
 
 func (a *App) serveControl() {
-	path := filepath.Join(a.Profile.Dir, controlFile)
+	path := filepath.Join(a.Profile.Runtime, controlFile)
 	os.Remove(path) // left by a crash; this profile is locked by us
 	ln, err := net.Listen("unix", path)
 	if err != nil { // such as a path that is too long
@@ -53,7 +53,7 @@ var ErrNotRunning = errors.New("this needs the application or \"selfgroup run\" 
 
 // Ask sends a request to the program that runs a profile. result may be nil.
 func Ask(p *profile.Profile, r Request, result any) error {
-	c, err := net.DialTimeout("unix", filepath.Join(p.Dir, controlFile), 5*time.Second)
+	c, err := net.DialTimeout("unix", filepath.Join(p.Runtime, controlFile), 5*time.Second)
 	if err != nil {
 		return ErrNotRunning
 	}

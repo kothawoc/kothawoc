@@ -35,7 +35,7 @@ const pingService = "ping@selfgroup.v1"
 func serveMail(ctx context.Context, ln net.Listener, p *profile.Profile, files *store.Store, pass string, log *slog.Logger) error {
 	addr := ln.Addr().(*net.TCPAddr)
 	ln.Close() // the mail server opens it itself
-	server, err := moxserver.Open(filepath.Join(p.Dir, "mailserver"), addr, pass)
+	server, err := moxserver.Open(filepath.Join(p.State, "mailserver"), addr, pass)
 	if err != nil {
 		return err
 	}

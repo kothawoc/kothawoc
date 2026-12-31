@@ -66,7 +66,7 @@ To try two devices on one machine, give each its own folder with `-profile`:
 ## Synced files
 
 Everything in the profile's `self/` folder is kept the same on all your devices. `run` prints where it is. By default that is
-`~/.config/selfgroup/default/self/`.
+`~/.local/share/selfgroup/default/self/`.
 
 If two devices change the same file while apart, the latest version wins. The other is saved in `self/.conflicts/`,
 which is synced too. Copy back anything you want from it, and delete the rest.
@@ -151,6 +151,16 @@ Mail normally leaves from the device it was written on. To let it always leave f
 - If the program is stopped at just the wrong moment, a message can be sent twice, but it is not lost.
 
 ## Files in a profile
+
+The folders follow the XDG standard of Linux desktops:
+
+| Folder | Variable | Contents |
+|---|---|---|
+| `~/.local/share/selfgroup/default` | `XDG_DATA_HOME` | Everything that matters. Back this up, as a whole |
+| `~/.local/state/selfgroup/default` | `XDG_STATE_HOME` | `log`, `tor/` and `mailserver/`. They are made again when missing |
+| `$XDG_RUNTIME_DIR/selfgroup/default` | | `control`, a socket for the commands |
+
+With `-profile DIR` (`--profile` for the application), everything is in that one folder instead.
 
 | File | Contents |
 |---|---|

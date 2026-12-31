@@ -71,7 +71,7 @@ void Core::handle(const QByteArray &json) {
         return;
     }
     if (event == "stopped") {
-        m_problem = tr("It has stopped because of a problem. Details are in the file \"log\" in the profile folder.");
+        m_problem = tr("It has stopped because of a problem. Details are in the file %1.").arg(o["log"].toString());
         emit problemChanged();
         return;
     }

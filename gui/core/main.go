@@ -49,8 +49,11 @@ func deliver(b []byte) {
 }
 
 type settings struct {
-	Dir  string `json:"dir"`
-	Name string `json:"name"` // for the first start
+	Dir string `json:"dir"` // for everything; else profile.Default
+	// Only with Dir, for what does not belong there.
+	State   string `json:"state"`
+	Runtime string `json:"runtime"`
+	Name    string `json:"name"` // for the first start
 	// Networks are this device's addresses, such as "192.168.1.5/24", where
 	// Go cannot find out.
 	Networks []string `json:"networks"`
@@ -82,16 +85,22 @@ func start(options string, f C.sg_receiver, ctx unsafe.Pointer) error {
 	if err := json.Unmarshal([]byte(options), &s); err != nil {
 		return err
 	}
-	if s.Dir == "" {
-		config, err := os.UserConfigDir()
-		if err != nil {
-			return err
+	place, err := profile.Default()
+	if s.Dir != "" {
+		place, err = profile.At(s.Dir), nil
+		if s.State != "" {
+			place.State = s.State
 		}
-		s.Dir = filepath.Join(config, "selfgroup", "default") // as the command line does
+		if s.Runtime != "" {
+			place.Runtime = s.Runtime
+		}
 	}
-	_, err := os.Stat(filepath.Join(s.Dir, "device_name"))
+	if err != nil {
+		return err
+	}
+	_, err = os.Stat(filepath.Join(place.Data, "device_name"))
 	fresh := os.IsNotExist(err)
-	p, err := profile.Open(s.Dir)
+	p, err := profile.OpenAt(place)
 	if err != nil {
 		return err
 	}
@@ -105,7 +114,7 @@ func start(options string, f C.sg_receiver, ctx unsafe.Pointer) error {
 		return fmt.Errorf("this profile is in use: %w", err)
 	}
 	// Only the log of the last two runs is kept.
-	name := filepath.Join(s.Dir, "log")
+	name := filepath.Join(p.State, "log")
 	os.Rename(name, name+".old")
 	if logFile, err = os.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600); err != nil {
 		return err
@@ -146,7 +155,8 @@ func start(options string, f C.sg_receiver, ctx unsafe.Pointer) error {
 			case <-kick:
 				deliver([]byte(`{"event":"changed"}`))
 			case <-a.Done():
-				deliver([]byte(`{"event":"stopped"}`))
+				b, _ := json.Marshal(map[string]string{"event": "stopped", "log": name})
+				deliver(b)
 				return
 			}
 		}

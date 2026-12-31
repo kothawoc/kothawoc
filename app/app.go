@@ -202,7 +202,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Tor {
 		// Tor is slow to start, so nothing else waits for it.
 		a.setTor(TorState{Text: "Starting"})
-		tr, err := tor.Open(filepath.Join(p.Dir, "tor"), p.Key)
+		tr, err := tor.Open(filepath.Join(p.State, "tor"), p.Key)
 		if err != nil {
 			return nil, err
 		}

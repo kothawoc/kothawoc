@@ -96,18 +96,10 @@ func main() {
 	}
 }
 
-func defaultProfile() string {
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		return "profile"
-	}
-	return filepath.Join(dir, "selfgroup", "default")
-}
-
 func run(args []string) error {
 	top := flag.NewFlagSet("selfgroup", flag.ExitOnError)
 	top.Usage = func() { fmt.Fprint(os.Stderr, usage) }
-	dir := top.String("profile", defaultProfile(), "profile folder")
+	dir := top.String("profile", "", "keep everything in this folder")
 	top.Parse(args)
 	args = top.Args()
 	if len(args) == 0 {
@@ -120,7 +112,14 @@ func run(args []string) error {
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
-	p, err := profile.Open(*dir)
+	place, err := profile.Default()
+	if *dir != "" {
+		place, err = profile.At(*dir), nil
+	}
+	if err != nil {
+		return err
+	}
+	p, err := profile.OpenAt(place)
 	if err != nil {
 		return err
 	}

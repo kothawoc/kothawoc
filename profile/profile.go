@@ -1,5 +1,5 @@
-// Package profile manages a profile: one folder holding one device identity,
-// the devices it trusts, and its data. Separate folders are separate identities.
+// Package profile manages a profile: one device identity, the devices it
+// trusts, and its data. Separate profiles are separate identities.
 package profile
 
 import (
@@ -32,14 +32,17 @@ const (
 	keyFile   = "device_key"
 	peersFile = "trusted_devices"
 	lockFile  = "lock"
+	newLock   = "lock_new" // for settle
 	passFile  = "app_password"
 	nameFile  = "device_name"
 )
 
 type Profile struct {
-	Dir string
-	Key ed25519.PrivateKey
-	ID  identity.ID
+	Dir     string // Place.Data
+	State   string
+	Runtime string
+	Key     ed25519.PrivateKey
+	ID      identity.ID
 
 	mu sync.Mutex // for changing files
 }
@@ -50,16 +53,21 @@ type Peer struct {
 	Name string
 }
 
-// Open loads the profile in dir, creating the folder and key if needed.
-func Open(dir string) (*Profile, error) {
-	dir, err := filepath.Abs(dir)
-	if err != nil {
-		return nil, err
+// Open loads the profile that is all in dir, creating it if needed.
+func Open(dir string) (*Profile, error) { return OpenAt(At(dir)) }
+
+// OpenAt loads a profile, creating the folders and key if needed.
+func OpenAt(where Place) (*Profile, error) {
+	p := &Profile{Dir: where.Data, State: where.State, Runtime: where.Runtime}
+	var err error
+	for _, d := range []*string{&p.Dir, &p.State, &p.Runtime} {
+		if *d, err = filepath.Abs(*d); err != nil {
+			return nil, err
+		}
+		if err = os.MkdirAll(*d, 0o700); err != nil {
+			return nil, err
+		}
 	}
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return nil, err
-	}
-	p := &Profile{Dir: dir}
 	p.Key, err = p.loadKey()
 	if errors.Is(err, fs.ErrNotExist) {
 		if err = p.createKey(); err == nil {
@@ -110,11 +118,22 @@ func (p *Profile) createKey() error {
 	if err = errors.Join(err, tmp.Sync(), tmp.Close()); err != nil {
 		return err
 	}
-	// Link fails if the key exists, so two processes starting at once agree.
-	if err := os.Link(tmp.Name(), p.path(keyFile)); err != nil && !errors.Is(err, fs.ErrExist) {
+	return p.settle(tmp.Name(), keyFile)
+}
+
+// settle moves the complete file tmp to name, unless that exists: two programs
+// starting at once must agree. Android does not allow hard links, which would
+// do this without a lock.
+func (p *Profile) settle(tmp, name string) error {
+	l := flock.New(p.path(newLock))
+	if err := l.Lock(); err != nil {
 		return err
 	}
-	return nil
+	defer l.Close()
+	if _, err := os.Lstat(p.path(name)); !errors.Is(err, fs.ErrNotExist) {
+		return err // nil if it exists
+	}
+	return os.Rename(tmp, p.path(name))
 }
 
 // Signer returns the device key for use with SSH.
@@ -243,7 +262,7 @@ func (p *Profile) AppPassword() (string, error) {
 			return "", err
 		}
 		// Unlike a rename, this fails if another process was first.
-		if err := os.Link(tmp.Name(), p.path(passFile)); err != nil && !errors.Is(err, fs.ErrExist) {
+		if err := p.settle(tmp.Name(), passFile); err != nil {
 			return "", err
 		}
 	}
