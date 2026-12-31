@@ -52,7 +52,7 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Text messages: reading older ones
 - [ ] Sound: choose the loudspeaker, mute the computer meanwhile, lower quality for slow links
 - [ ] Media players: jump in the song, cover pictures, loudspeaker
-- [ ] Phone notifications: pictures, other buttons, answering from the desktop's own notification
+- [ ] Phone notifications: pictures, other buttons
 - [ ] Tunnels for UDP
 - [ ] Links over Bluetooth (later)
 - [ ] Phone as webcam (put off by the user)

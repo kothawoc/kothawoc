@@ -44,7 +44,7 @@ func desk(o *app.Options) {
 	if show := notes.Show(); show != nil {
 		plain := o.Notify
 		o.Notify = func(n app.Note) error {
-			if n.Act == nil && !n.Gone && !strings.HasPrefix(n.ID, "call ") {
+			if n.Act == nil && n.Reply == nil && !n.Gone && !strings.HasPrefix(n.ID, "call ") {
 				return plain(n)
 			}
 			err := show(n)

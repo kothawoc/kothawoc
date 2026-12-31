@@ -60,7 +60,7 @@ func TestMirror(t *testing.T) {
 	if s := <-done; s != "dismiss 0|chat|1 " {
 		t.Error(s)
 	}
-	ok(t, a.mirrorDo(b.id(), mum.Key, "Yes", true))
+	ok(t, n.Reply("Yes"))
 	if s := <-done; s != "reply 0|chat|1 Yes" {
 		t.Error(s)
 	}

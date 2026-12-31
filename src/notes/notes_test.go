@@ -15,7 +15,7 @@ import (
 type screen struct{ got chan []any }
 
 func (screen) GetCapabilities() ([]string, *dbus.Error) {
-	return []string{"body", "body-markup", "actions"}, nil
+	return []string{"body", "body-markup", "actions", "inline-reply"}, nil
 }
 
 func (s screen) Notify(from string, replaces uint32, _, title, text string, buttons []string, h map[string]dbus.Variant, stay int32) (uint32, *dbus.Error) {
@@ -93,6 +93,23 @@ func TestDesktopNotes(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Error("the button does nothing")
+	}
+	n = app.Note{ID: "chat", Title: "Mum", Text: "Tea?", Reply: func(s string) error { pressed <- s; return nil }}
+	if err := show(n); err != nil {
+		t.Fatal(err)
+	}
+	<-s.got
+	if got := fmt.Sprint(<-s.got); got != "[[inline-reply Answer] <nil> -1]" {
+		t.Error(got)
+	}
+	c.Emit("/org/freedesktop/Notifications", "org.freedesktop.Notifications.NotificationReplied", uint32(7), "Yes, please")
+	select {
+	case k := <-pressed:
+		if k != "Yes, please" {
+			t.Error(k)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("the answer goes nowhere")
 	}
 	if err := show(app.Note{ID: "call", Gone: true}); err != nil {
 		t.Error(err)

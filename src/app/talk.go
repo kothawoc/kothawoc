@@ -268,7 +268,10 @@ func (a *App) talksChanged() {
 		if n.n > 1 {
 			title = fmt.Sprintf("%s (%d)", title, n.n)
 		}
-		a.o.Notify(Note{ID: "talk " + n.id.String(), Title: title, Text: clean(markdown.Plain(n.p.Text), 300, true)})
+		a.o.Notify(Note{
+			ID: "talk " + n.id.String(), Title: title, Text: clean(markdown.Plain(n.p.Text), 300, true),
+			Reply: a.answers(a.personName(n.id), func(text string) error { return errors.Join(a.say(n.id, text, ""), a.haveRead(n.id)) }),
+		})
 	}
 }
 

@@ -40,6 +40,22 @@ type Note struct {
 	Urgent  bool             `json:"urgent,omitempty"` // and it stays until then
 	Buttons []Button         `json:"-"`
 	Act     func(key string) `json:"-"` // when a button is pressed
+	// Reply, if set, takes an answer that is written in the note itself, where the
+	// desktop can do that. If it fails, the user gets the text back.
+	Reply func(text string) error `json:"-"`
+}
+
+// answers makes a note of a Reply. What was typed must not get lost, as the note is
+// gone by then.
+func (a *App) answers(to string, send func(text string) error) func(string) error {
+	return func(text string) error {
+		err := send(text)
+		if err != nil {
+			a.log.Info("answer not sent", "err", err)
+			a.o.Notify(Note{From: to, Title: "Your answer was not sent", Text: clean(err.Error(), 200, false) + "\n" + text})
+		}
+		return err
+	}
 }
 
 // Button is one of a note, where the desktop can show them.

@@ -24,9 +24,9 @@ const (
 
 type desktop struct {
 	mu    sync.Mutex
-	shown map[string]uint32           // by Note.ID
-	acts  map[uint32]func(key string) // of notes with buttons
-	live  *dbus.Conn                  // hears about the buttons
+	shown map[string]uint32   // by Note.ID
+	acts  map[uint32]app.Note // those with buttons or an answer
+	live  *dbus.Conn          // hears about the buttons
 }
 
 // Show returns what shows a note, if somebody uses a desktop. It returns nil
@@ -35,7 +35,7 @@ func Show() func(app.Note) error {
 	if !vault.HasSession() {
 		return nil
 	}
-	d := &desktop{shown: map[string]uint32{}, acts: map[uint32]func(string){}}
+	d := &desktop{shown: map[string]uint32{}, acts: map[uint32]app.Note{}}
 	return d.show
 }
 
@@ -49,13 +49,13 @@ func (d *desktop) show(n app.Note) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	// The desktop may have come since the last time, or be another one.
-	c := d.live
+	c, active := d.live, n.Act != nil || n.Reply != nil
 	if c == nil {
 		var err error
 		if c, err = dbus.ConnectSessionBus(); err != nil {
 			return err
 		}
-		if n.Act == nil {
+		if !active {
 			defer c.Close()
 		} else if err := d.listen(ctx, c); err != nil {
 			c.Close()
@@ -83,6 +83,9 @@ func (d *desktop) show(n app.Note) error {
 			buttons = append(buttons, b.Key, b.Label)
 		}
 	}
+	if n.Reply != nil && slices.Contains(can, "inline-reply") {
+		buttons = append(buttons, "inline-reply", "Answer")
+	}
 	hints, stay := map[string]dbus.Variant{"desktop-entry": dbus.MakeVariant("personalsync")}, int32(-1)
 	if n.Urgent {
 		hints["urgency"] = dbus.MakeVariant(byte(2))
@@ -97,8 +100,8 @@ func (d *desktop) show(n app.Note) error {
 	if n.ID != "" {
 		d.shown[n.ID] = id
 	}
-	if n.Act != nil {
-		d.acts[id] = n.Act
+	if active {
+		d.acts[id] = n
 	}
 	return nil
 }
@@ -119,15 +122,19 @@ func (d *desktop) listen(ctx context.Context, c *dbus.Conn) error {
 				id, _ = s.Body[0].(uint32)
 			}
 			d.mu.Lock()
-			act := d.acts[id]
+			n, ok := d.acts[id]
 			d.mu.Unlock()
-			if act == nil || len(s.Body) < 2 {
+			if !ok || len(s.Body) < 2 {
 				continue
 			}
 			switch strings.TrimPrefix(s.Name, busName+".") {
 			case "ActionInvoked":
-				if key, ok := s.Body[1].(string); ok {
-					go act(key)
+				if key, ok := s.Body[1].(string); ok && n.Act != nil {
+					go n.Act(key)
+				}
+			case "NotificationReplied": // as KDE and others have it
+				if text, ok := s.Body[1].(string); ok && n.Reply != nil && strings.TrimSpace(text) != "" {
+					go n.Reply(text)
 				}
 			case "NotificationClosed":
 				d.mu.Lock()

@@ -264,8 +264,13 @@ func (a *App) receiveMirror(from identity.ID, m mirrorMessage) error {
 		return nil
 	}
 	n, name := cleanNote(*m.Add), DeviceName(a.Profile, from)
+	var reply func(string) error
+	if n.CanReply {
+		reply = a.answers(name, func(text string) error { return a.mirrorDo(id, n.Key, text, true) })
+	}
 	a.o.Notify(Note{
-		ID: noteID(n.Key), From: n.App + " (" + name + ")", Title: cmp.Or(n.Title, n.App), Text: n.Text,
+		Reply: reply,
+		ID:    noteID(n.Key), From: n.App + " (" + name + ")", Title: cmp.Or(n.Title, n.App), Text: n.Text,
 		Buttons: []Button{{"dismiss", "Dismiss"}},
 		Act: func(key string) {
 			if key == "dismiss" {
