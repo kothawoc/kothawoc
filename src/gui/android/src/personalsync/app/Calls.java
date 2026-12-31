@@ -2,6 +2,8 @@ package personalsync.app;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -11,22 +13,30 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.ContactsContract.PhoneLookup;
 import android.telecom.TelecomManager;
+import android.telephony.SmsManager;
 import android.telephony.TelephonyManager;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Tells the core about calls, and does what it says. Who may know and do that is decided in app/call.go. */
 class Calls extends BroadcastReceiver {
     static final String[] PERMISSIONS = {
         Manifest.permission.READ_PHONE_STATE, Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.CALL_PHONE,
+        Manifest.permission.SEND_SMS,
         Manifest.permission.READ_CALL_LOG, // for the number
         Manifest.permission.READ_CONTACTS, // for the name
     };
@@ -109,6 +119,42 @@ class Calls extends BroadcastReceiver {
             }
         } catch (SecurityException e) {
             throw new Exception("Android does not allow that. Switch it off and on again in PersonalSync on the phone.");
+        }
+    }
+
+    /** Sends a text message, and waits until the network has it. */
+    @SuppressWarnings("deprecation") // the other way to get it is only in Android 12
+    static void text(Context c, String number, String text) throws Exception {
+        if (c.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED)
+            throw new Exception("Android does not allow that. Switch it off and on again in PersonalSync on the phone.");
+        SmsManager m = SmsManager.getDefault();
+        ArrayList<String> parts = m.divideMessage(text);
+        String action = c.getPackageName() + ".SENT." + UUID.randomUUID();
+        CountDownLatch left = new CountDownLatch(parts.size());
+        AtomicInteger problem = new AtomicInteger();
+        BroadcastReceiver r = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                if (getResultCode() != Activity.RESULT_OK)
+                    problem.set(getResultCode());
+                left.countDown();
+            }
+        };
+        if (Build.VERSION.SDK_INT >= 33)
+            c.registerReceiver(r, new IntentFilter(action), Context.RECEIVER_NOT_EXPORTED);
+        else
+            c.registerReceiver(r, new IntentFilter(action));
+        try {
+            ArrayList<PendingIntent> sent = new ArrayList<>();
+            for (int i = 0; i < parts.size(); i++)
+                sent.add(PendingIntent.getBroadcast(c, i, new Intent(action).setPackage(c.getPackageName()), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_ONE_SHOT));
+            m.sendMultipartTextMessage(number, null, parts, sent, null);
+            if (!left.await(20, TimeUnit.SECONDS))
+                throw new Exception("the phone is still sending it; look there whether it was sent");
+            if (problem.get() != 0)
+                throw new Exception("the phone could not send it (" + problem.get() + ")");
+        } finally {
+            c.unregisterReceiver(r);
         }
     }
 

@@ -260,3 +260,25 @@ func soundOf(p *profile.Profile, args []string) error {
 	}
 	return app.Ask(p, r, nil)
 }
+
+func text(p *profile.Profile, args []string) error {
+	if len(args) < 3 {
+		return errors.New("usage: text DEVICE NUMBER TEXT")
+	}
+	id, err := deviceNamed(p, args[0])
+	if err != nil {
+		return err
+	}
+	return app.Ask(p, app.Request{Do: "text", ID: id.Onion(), Number: args[1], Text: strings.Join(args[2:], " ")}, nil)
+}
+
+func people(p *profile.Profile, args []string) error {
+	var l []app.Person
+	if err := app.Ask(p, app.Request{Do: "people", Text: strings.Join(args, " ")}, &l); err != nil {
+		return err
+	}
+	for _, x := range l {
+		fmt.Printf("%s  %s  %s\n", x.Number, x.Name, x.Kind)
+	}
+	return nil
+}

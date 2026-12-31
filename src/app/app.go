@@ -75,6 +75,8 @@ type Options struct {
 	// Calls, if set, does something about calls: "answer", "reject", "mute", "end"
 	// or "dial", which has a number.
 	Calls func(action, number string) error
+	// Text, if set, sends a text message with this phone.
+	Text func(number, text string) error
 	// Battery, if set, tells how full it is, or nil.
 	Battery func() *Battery
 	// Ring, if set, makes a noise so that the device can be found, or stops it.
@@ -159,9 +161,12 @@ type App struct {
 	statuses    map[string]status
 	appNotes    map[string]AppNote // on this phone, by key
 	mirrors     map[string]*mirrorTo
-	players     []Player                      // here
-	media       map[string][]Player           // on others
-	commands    map[string][]string           // of others
+	players     []Player            // here
+	media       map[string][]Player // on others
+	commands    map[string][]string // of others
+	hushed      []string            // players paused for a call; nil if there is none
+	cardsMu     sync.Mutex
+	cards       map[string]readCard           // for people.go, by path
 	heard       *heard                        // what plays here, for sound.go
 	hearers     map[string]*hearer            // where the sound of this one plays
 	offered     map[string]bool               // to whom

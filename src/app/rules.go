@@ -32,6 +32,8 @@ type rules struct {
 	// Calls has the devices that may see the calls of this phone, answer them and
 	// make some.
 	Calls []string `json:"calls,omitempty"`
+	// KeepPlaying says not to pause players during the calls of a phone.
+	KeepPlaying bool `json:"keepPlaying,omitempty"`
 	// Mirror has the devices that may see the notifications of this phone's apps.
 	Mirror []string `json:"mirror,omitempty"`
 	// Media has the devices that may see and control what plays here.

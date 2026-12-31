@@ -51,6 +51,9 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
                          use the mouse and keyboard of this one there too, by going over that edge of the screen (*)
   call DEVICE NUMBER|answer|reject|mute|end
                          make a call with a phone, or do that with the one it has now (*)
+  text DEVICE NUMBER TEXT
+                         send a text message with a phone (*)
+  people NAME            look for a number in the address books (*)
   find DEVICE [stop]     make a phone ring, to find it (*)
   notifications DEVICE [dismiss N | reply N TEXT]
                          list those of the apps on a phone, or do that with one (*)
@@ -182,7 +185,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "people":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -291,6 +294,10 @@ password     %s
 		return commands(p, args)
 	case "do":
 		return do(p, args)
+	case "text":
+		return text(p, args)
+	case "people":
+		return people(p, args)
 	case "sound":
 		return soundOf(p, args)
 	case "find":

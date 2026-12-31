@@ -47,11 +47,6 @@ ScrollView {
                 }
             }
             RowLayout {
-                visible: !!page.device.phone
-                TextField { id: number; Layout.fillWidth: true; placeholderText: qsTr("Call a number with this phone"); inputMethodHints: Qt.ImhDialableCharactersOnly; Accessible.name: placeholderText; onAccepted: dial.clicked() }
-                Button { id: dial; text: qsTr("Call"); enabled: number.text !== ""; onClicked: window.ask("call.do", { id: page.deviceId, action: "dial", number: number.text }, () => number.clear()) }
-            }
-            RowLayout {
                 visible: page.linked && page.device.canRing === true
                 Button { Layout.fillWidth: true; text: qsTr("Make it ring, to find it"); onClicked: window.ask("find", { id: page.deviceId, yes: true }, () => window.say(qsTr("It rings."))) }
                 Button { text: qsTr("Stop"); Accessible.name: qsTr("Stop ringing"); onClicked: window.ask("find", { id: page.deviceId }) }
@@ -60,6 +55,44 @@ ScrollView {
                 text: qsTr("Show its notifications here")
                 on: page.device.muted !== true
                 onChanged: yes => window.ask("mute", { id: page.deviceId, yes: !yes })
+            }
+        }
+
+        Section {
+            visible: !!page.device.phone
+            Note { font.bold: true; text: qsTr("Calls and texts") }
+            RowLayout {
+                TextField {
+                    id: number
+                    property var found: []
+                    readonly property bool usable: /^\+?[0-9 ()\/.-]{2,}$/.test(text.trim())
+                    Layout.fillWidth: true
+                    placeholderText: qsTr("Name or number")
+                    Accessible.name: placeholderText
+                    onTextEdited: core.call("people", { text: text }, r => found = r || [])
+                }
+                Button { text: qsTr("Call"); enabled: number.usable; onClicked: window.ask("call.do", { id: page.deviceId, action: "dial", number: number.text }, () => number.clear()) }
+            }
+            Repeater {
+                model: number.text === "" ? [] : number.found
+                Button {
+                    required property var modelData
+                    readonly property var kinds: ({ cell: qsTr("mobile"), home: qsTr("home"), work: qsTr("work") })
+                    Layout.fillWidth: true
+                    flat: true
+                    text: modelData.name + "  \u00b7  " + modelData.number + (modelData.kind ? "  \u00b7  " + kinds[modelData.kind] : "")
+                    onClicked: { number.text = modelData.number; number.found = [] }
+                }
+            }
+            RowLayout {
+                TextArea { id: message; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; placeholderText: qsTr("Text message"); Accessible.name: placeholderText; background: Rectangle { implicitHeight: 32; color: palette.base; border.color: palette.mid } }
+                Button { text: qsTr("Send"); Accessible.name: qsTr("Send the text message"); enabled: number.usable && message.text.trim() !== ""; onClicked: window.ask("text", { id: page.deviceId, number: number.text, text: message.text }, () => { message.clear(); window.say(qsTr("Sent")) }) }
+            }
+            Switch2 {
+                visible: core.state.hasMedia === true
+                text: qsTr("Pause what plays here during its calls")
+                on: core.state.keepPlaying !== true
+                onChanged: yes => window.ask("calls.keepplaying", { yes: !yes })
             }
         }
 
@@ -79,7 +112,7 @@ ScrollView {
             Note { visible: core.state.hasMirror === true; Layout.fillWidth: true; minor: true; text: qsTr("Those of all apps, with their text. It can also dismiss and answer them. Android asks you to switch this on in its settings.") }
             Switch2 {
                 visible: core.state.hasCalls === true
-                text: qsTr("See and make calls")
+                text: qsTr("See and make calls, and send texts")
                 on: page.device.mayCall === true
                 onChanged: yes => {
                     window.ask("calls.allow", { id: page.deviceId, yes: yes })
@@ -87,7 +120,7 @@ ScrollView {
                         core.askForCalls()
                 }
             }
-            Note { visible: core.state.hasCalls === true; Layout.fillWidth: true; minor: true; text: qsTr("It shows who is calling, and can answer, reject and make calls. You speak on this phone.") }
+            Note { visible: core.state.hasCalls === true; Layout.fillWidth: true; minor: true; text: qsTr("It shows who is calling, and can answer, reject and make calls, and send text messages. That may cost money. You speak on this phone.") }
         }
 
         Section {

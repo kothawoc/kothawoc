@@ -32,7 +32,8 @@ type callMessage struct {
 	Time    int64  `json:"time,omitempty"`    // when that was; what is older does not count
 	Allowed bool   `json:"allowed,omitempty"` // whether the receiver may do something about it
 	Do      string `json:"do,omitempty"`      // one of callActions
-	Number  string `json:"number,omitempty"`  // for dial
+	Number  string `json:"number,omitempty"`  // for dial and text
+	Text    string `json:"text,omitempty"`
 }
 
 var callActions = []string{"answer", "reject", "mute", "end", "dial"}
@@ -138,6 +139,25 @@ func (a *App) callDo(id, action, number string) error {
 	return a.named(d, a.sendCall(d, callMessage{Do: action, Number: number}))
 }
 
+// sendText sends a text message with a phone. Whoever may call may do this.
+func (a *App) sendText(id, number, text string) error {
+	if err := a.trusted(id); err != nil {
+		return err
+	}
+	number, err := dialable(number)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(text) == "" {
+		return errors.New("there is no text")
+	}
+	if len(text) > maxText {
+		return errors.New("that is too long")
+	}
+	d, _ := identity.ParseOnion(id)
+	return a.named(d, a.sendCall(d, callMessage{Do: "text", Number: number, Text: text}))
+}
+
 // dialable leaves only what is a number. Codes with * and # can change how a
 // phone is set up, such as where its calls go.
 func dialable(s string) (string, error) {
@@ -167,11 +187,14 @@ func (a *App) receiveCall(l *link.Link, ch link.Channel, extra []byte) {
 	case !a.allowsCalls(l.Peer.Onion()):
 		fmt.Fprint(ch, "it has to be allowed on the phone first, in what it shows about this device")
 		return
-	case !slices.Contains(callActions, m.Do):
+	case m.Do == "text" && a.o.Text == nil:
+		fmt.Fprint(ch, "that device sends no texts")
+		return
+	case m.Do != "text" && !slices.Contains(callActions, m.Do):
 		fmt.Fprint(ch, "that phone cannot do that")
 		return
 	}
-	if m.Do == "dial" {
+	if m.Do == "dial" || m.Do == "text" {
 		n, err := dialable(m.Number)
 		if err != nil {
 			fmt.Fprint(ch, err)
@@ -188,7 +211,11 @@ func (a *App) receiveCall(l *link.Link, ch link.Channel, extra []byte) {
 	if m.Do == "reject" { // so that it does not count as missed
 		reject(true)
 	}
-	if err := a.o.Calls(m.Do, m.Number); err != nil {
+	do := func() error { return a.o.Calls(m.Do, m.Number) }
+	if m.Do == "text" {
+		do = func() error { return a.o.Text(m.Number, clean(m.Text, maxText, true)) }
+	}
+	if err := do(); err != nil {
 		reject(false)
 		a.log.Warn("call", "err", err)
 		fmt.Fprint(ch, clean(err.Error(), 200, false))
@@ -224,7 +251,45 @@ func (a *App) phoneCall(from identity.ID, m callMessage) {
 	if was == c {
 		return
 	}
+	a.hush()
 	a.showCall(from, was, c)
+}
+
+// hush pauses what plays here during a call of a phone, and lets it go on after.
+func (a *App) hush() {
+	if a.o.Media == nil {
+		return
+	}
+	a.soon("hush", func() {
+		a.mu.Lock()
+		calling := false
+		for _, p := range a.phones {
+			calling = calling || p.call.Phase != ""
+		}
+		action, l := "", []string(nil)
+		switch {
+		case calling && a.hushed == nil && !a.rules.KeepPlaying:
+			action, a.hushed = "pause", []string{}
+			for _, p := range a.players {
+				if p.Playing {
+					a.hushed = append(a.hushed, p.ID)
+				}
+			}
+			l = a.hushed
+		case !calling:
+			action, l, a.hushed = "resume", a.hushed, nil
+		}
+		a.mu.Unlock()
+		for _, id := range l {
+			if err := a.o.Media(id, action, 0); err != nil {
+				a.log.Info("a player did not "+action, "err", err)
+			}
+		}
+	})
+}
+
+func (a *App) keepPlaying(yes bool) error {
+	return a.change(func(r *rules) error { r.KeepPlaying = yes; return nil })
 }
 
 // showCall shows a call, or takes it away if it is over.
@@ -274,6 +339,7 @@ func (a *App) callAway(from identity.ID) {
 	delete(a.phones, from.Onion())
 	a.mu.Unlock()
 	if p != nil && p.call.Phase != "" {
+		a.hush()
 		a.showCall(from, p.call, Call{})
 	}
 }

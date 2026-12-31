@@ -44,6 +44,10 @@ func desk(o *app.Options) {
 	}
 	if calls("", "") == nil { // not a tablet
 		o.Calls = calls
+		o.Text = func(number, text string) error {
+			_, err := androidData{}.call(phoneRequest{Do: "text", Number: number, Text: text})
+			return err
+		}
 	}
 	o.SetClipboard = func(text string) error {
 		s := C.CString(text)

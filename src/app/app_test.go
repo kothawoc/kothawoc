@@ -33,6 +33,7 @@ type dev struct {
 	mirrorer   func(action, key, text string) error
 	battery    func() *Battery
 	ring       func(bool, string) error
+	text       func(number, text string) error
 	calls      func(action, number string) error
 	clips      chan string // nil if it has no clipboard
 }
@@ -61,8 +62,8 @@ func (d *dev) start(p *profile.Profile) {
 	a, err := Start(p, Options{
 		Remote:  control,
 		Capture: d.capture,
-		Calls:   d.calls,
-		Record:  d.record, Play: d.play,
+		Calls:   d.calls, Text: d.text,
+		Record: d.record, Play: d.play,
 		Run: d.run, Media: d.media, WatchMedia: d.watchMedia,
 		Mirror: d.mirrorer, Battery: d.battery, Ring: d.ring,
 		Inbox: d.received, SetClipboard: set,

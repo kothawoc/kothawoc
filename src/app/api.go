@@ -96,7 +96,8 @@ type State struct {
 	HasSound    bool            `json:"hasSound"`
 	HasSpeaker  bool            `json:"hasSpeaker"`
 	HasMedia    bool            `json:"hasMedia"`
-	HasCalls    bool            `json:"hasCalls"` // this is a phone
+	KeepPlaying bool            `json:"keepPlaying"` // during the calls of a phone
+	HasCalls    bool            `json:"hasCalls"`    // this is a phone
 	// ShareProblem tells why that does not work now.
 	ShareProblem string     `json:"shareProblem"`
 	Protection   Protection `json:"protection"`
@@ -129,6 +130,7 @@ func (a *App) State() (State, error) {
 	defer a.mu.Unlock()
 	s.HasSound, s.HasSpeaker = a.o.Record != nil, a.o.Play != nil
 	s.HasMedia, s.HasCommands, s.Commands = a.o.Media != nil, a.o.Run != nil, a.rules.Commands
+	s.KeepPlaying = a.rules.KeepPlaying
 	s.HasCalls, s.HasMirror = a.o.Calls != nil, a.o.Mirror != nil
 	s.CanShare, s.ShareProblem = a.o.Capture != nil, a.shareProblem
 	for i := range s.Devices {
@@ -342,6 +344,12 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.mirrorDo(r.ID, r.Key, "", false)
 	case "mirror.reply":
 		return nil, a.mirrorDo(r.ID, r.Key, r.Text, true)
+	case "people":
+		return a.findPeople(r.Text), nil
+	case "text":
+		return nil, a.sendText(r.ID, r.Number, r.Text)
+	case "calls.keepplaying":
+		return nil, a.keepPlaying(r.Yes)
 	case "calls.allow":
 		return nil, a.allowCalls(r.ID, r.Yes)
 	case "call.do": // on another phone

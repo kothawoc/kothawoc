@@ -141,7 +141,7 @@ func Do(id, action string, value int) error {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	o := c.Object(prefix+id, path)
-	method := map[string]string{"play": "PlayPause", "next": "Next", "previous": "Previous"}[action]
+	method := map[string]string{"play": "PlayPause", "next": "Next", "previous": "Previous", "pause": "Pause", "resume": "Play"}[action]
 	switch {
 	case action == "volume":
 		err = o.CallWithContext(ctx, "org.freedesktop.DBus.Properties.Set", dbus.FlagNoAutoStart, player, "Volume", dbus.MakeVariant(float64(value)/100)).Err

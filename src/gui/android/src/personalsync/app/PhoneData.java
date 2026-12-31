@@ -93,6 +93,9 @@ class PhoneData {
                 else
                     Finder.stop(c);
                 break;
+            case "text":
+                Calls.text(c, r.getString("number"), r.getString("text"));
+                break;
             case "media":
                 Media.act(r.getString("action"), r.getString("key"), r.optInt("value"));
                 break;
