@@ -325,6 +325,8 @@ func init() {
 		"group.delete":    does(func(a *App, r Request) error { return a.deletePost(r.ID, r.Key) }),
 		"group.read":      does(func(a *App, r Request) error { return a.readPosts(r.ID, r.List) }),
 		"group.subscribe": does(func(a *App, r Request) error { return a.subscribe(r.ID, r.Yes) }),
+		"group.share":     does(func(a *App, r Request) error { return a.giveGroup(r.ID, r.Folder, r.Kind) }),
+		"group.sharemore": does(func(a *App, r Request) error { return a.giveNewMembers(r.ID) }),
 		"group.notify":    does(func(a *App, r Request) error { return a.changeMine(r.ID, func(m *mine) { m.Notify = r.Yes }) }),
 		// Key is the device; "" for this one.
 		"group.space": does(func(a *App, r Request) error { return a.setPostSpace(r.Larger) }),

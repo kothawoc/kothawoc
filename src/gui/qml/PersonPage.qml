@@ -151,6 +151,18 @@ ScrollView {
                     }
                 }
             }
+            Repeater {
+                model: page.person.through || []
+                Note {
+                    required property var modelData
+                    readonly property var collection: page.collections.find(c => c.id === modelData.folder)
+                    Layout.fillWidth: true
+                    visible: !!collection
+                    minor: true
+                    textFormat: Text.PlainText
+                    text: qsTr("As a member of \"%1\" they also get %2: %3").arg(modelData.group).arg(collection ? collection.name : "").arg(({ busy: qsTr("only when I am busy"), read: qsTr("to read"), full: qsTr("to read and change") })[modelData.level] || "")
+                }
+            }
         }
 
         Card {

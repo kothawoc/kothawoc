@@ -73,28 +73,30 @@ type found struct {
 
 // GroupInfo is a group as the user sees it.
 type GroupInfo struct {
-	ID          string        `json:"id"`
-	Title       string        `json:"title"`
-	Description string        `json:"description"`
-	Owner       string        `json:"owner"`
-	OwnerName   string        `json:"ownerName"`
-	Mine        bool          `json:"mine"`
-	Kind        string        `json:"kind"`
-	Posting     string        `json:"posting"`
-	Days        int           `json:"days"` // -1 for good
-	Members     []string      `json:"members"`
-	Posters     []string      `json:"posters"`
-	Subscribed  bool          `json:"subscribed"`
-	Notify      bool          `json:"notify"`
-	Here        bool          `json:"here"` // on this device
-	Known       bool          `json:"known"`
-	Removed     bool          `json:"removed"`
-	MayPost     bool          `json:"mayPost"`
-	OnlyAnswer  bool          `json:"onlyAnswer"`
-	Unread      int           `json:"unread"`
-	Alone       bool          `json:"alone"`   // private, and no other member is a friend
-	Devices     []GroupDevice `json:"devices"` // the user's own
-	At          []string      `json:"at"`      // names of others that have it, when browsing
+	ID          string            `json:"id"`
+	Title       string            `json:"title"`
+	Description string            `json:"description"`
+	Owner       string            `json:"owner"`
+	OwnerName   string            `json:"ownerName"`
+	Mine        bool              `json:"mine"`
+	Kind        string            `json:"kind"`
+	Posting     string            `json:"posting"`
+	Days        int               `json:"days"` // -1 for good
+	Members     []string          `json:"members"`
+	Posters     []string          `json:"posters"`
+	Subscribed  bool              `json:"subscribed"`
+	Notify      bool              `json:"notify"`
+	Here        bool              `json:"here"` // on this device
+	Known       bool              `json:"known"`
+	Removed     bool              `json:"removed"`
+	MayPost     bool              `json:"mayPost"`
+	OnlyAnswer  bool              `json:"onlyAnswer"`
+	Unread      int               `json:"unread"`
+	Gives       map[string]string `json:"gives"`   // calendars and address books, with how the members have them
+	Without     []string          `json:"without"` // names of members who do not get those yet
+	Alone       bool              `json:"alone"`   // private, and no other member is a friend
+	Devices     []GroupDevice     `json:"devices"` // the user's own
+	At          []string          `json:"at"`      // names of others that have it, when browsing
 }
 
 // GroupDevice says whether an own device has a group.
@@ -232,6 +234,7 @@ func (a *App) watchNews() {
 	for {
 		c := a.news.Changed() // before looking, so that nothing is missed
 		a.renewSettings()
+		a.followMembers()
 		a.tellNews()
 		a.changed()
 		select {
@@ -349,6 +352,11 @@ func (a *App) subscribe(group string, yes bool) error {
 			if err := a.carry(a.Profile.ID, group, true, 0); err != nil {
 				return err
 			}
+		}
+	}
+	if !yes {
+		if err := a.endGroupShares(group); err != nil {
+			return err
 		}
 	}
 	return a.changeMine(group, func(m *mine) { m.Subscribed = yes })
@@ -469,6 +477,7 @@ func (a *App) groupInfo(g news.Group) GroupInfo {
 		Here: here, Known: g.Known, Removed: g.Removed, Devices: []GroupDevice{}, At: []string{},
 	}
 	i.MayPost, i.OnlyAnswer = g.MayPost(me)
+	i.Gives, i.Without = a.groupGives(g)
 	i.MayPost = i.MayPost && here
 	own, _ := a.group.Me()
 	for _, d := range own.Devices() {

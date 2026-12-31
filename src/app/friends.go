@@ -98,7 +98,8 @@ type Friend struct {
 	Devices      []PersonDevice    `json:"devices"` // in the order in which they are tried
 	Unread       int               `json:"unread"`
 	Ignored      bool              `json:"ignored"`
-	Gives        map[string]string `json:"gives"` // the user's calendars and address books, with how they are shared
+	Gives        map[string]string `json:"gives"`   // the user's calendars and address books, with how they are shared
+	Through      []GroupGift       `json:"through"` // what they get as a member of groups
 	Gets         []Got             `json:"gets"`
 	Mail         string            `json:"mail"` // the rule for mail to them
 	Emails       []Email           `json:"emails"`
@@ -781,7 +782,8 @@ func (a *App) friends() []Friend {
 			f.Devices = append(f.Devices, PersonDevice{ID: d.Onion(), Name: names[d], Linked: links[d]})
 		}
 		f.Unread, f.Last = a.talkState(id)
-		f.Gives, _ = a.given(id)
+		f.Gives, _ = a.givenTo(id)
+		f.Through, _ = a.throughGroups(id)
 		f.Gets = a.got(id)
 		f.Mail, f.Emails = a.mailOf(id)
 		out = append(out, f)

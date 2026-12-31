@@ -26,7 +26,7 @@ How things are and will stay for now is in `limits.md`.
 
 ## Friends and groups
 
-- [ ] Share with a whole private group; free/busy of all calendars together
+- [ ] Free/busy of all calendars together
 - [ ] Editor for Markdown; Matrix and XMPP gateways (later)
 
 ## Files and encryption

@@ -19,7 +19,14 @@ ScrollView {
                 threads = r
         })
     }
-    Component.onCompleted: load()
+    property var collections: []
+    Component.onCompleted: {
+        load()
+        if (now.kind === "private")
+            core.call("collections", { kind: "calendars" }, a => core.call("collections", { kind: "contacts" }, b => {
+                collections = (a || []).concat(b || []).filter(c => !c.level || c.level === "ended")
+            }))
+    }
     Timer { id: soon; interval: 300; onTriggered: page.load() }
     // What is on another device is fetched once, and not at each change.
     Connections { target: core; function onChanged() { if (page.now.here && !soon.running) soon.start() } }
@@ -50,6 +57,42 @@ ScrollView {
         Repeater {
             model: page.threads
             PostCard { required property var modelData; post: Object.assign({ here: page.now.here }, modelData); opens: true }
+        }
+        Card {
+            visible: page.now.kind === "private" && page.now.here && !page.now.removed && page.now.subscribed === true
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Note { font.bold: true; text: qsTr("What you share with the members") }
+            Note { Layout.fillWidth: true; minor: true; text: (page.now.mine ? qsTr("Whoever you add gets it too.") : qsTr("If somebody is added, you are asked here first.")) + " " + qsTr("Only those get it to whom you are connected directly. They can keep a copy of what they see.") }
+            ColumnLayout {
+                visible: (page.now.without || []).length > 0
+                Layout.fillWidth: true
+                Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: qsTr("New in the group, and without it: %1").arg((page.now.without || []).join(", ")) }
+                Button { text: qsTr("Share with them too"); onClicked: window.ask("group.sharemore", { id: page.group.id }) }
+            }
+            Repeater {
+                model: page.collections
+                RowLayout {
+                    id: give
+                    required property var modelData
+                    readonly property bool calendar: modelData.id.startsWith("calendars/")
+                    readonly property var levels: calendar ? ["", "busy", "read", "full"] : ["", "read", "full"]
+                    readonly property int level: Math.max(0, levels.indexOf((page.now.gives || {})[modelData.id] || ""))
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: give.modelData.name }
+                        Note { minor: true; text: give.calendar ? qsTr("Calendar") : qsTr("Address book") }
+                    }
+                    ComboBox {
+                        Layout.preferredWidth: 190
+                        Accessible.name: qsTr("How %1 is shared").arg(give.modelData.name)
+                        model: give.calendar ? [qsTr("Not shared"), qsTr("Only when I am busy"), qsTr("To read"), qsTr("To read and change")] : [qsTr("Not shared"), qsTr("To read"), qsTr("To read and change")]
+                        currentIndex: give.level
+                        onActivated: i => { window.ask("group.share", { id: page.group.id, folder: give.modelData.id, kind: give.levels[i] }); currentIndex = Qt.binding(() => give.level) }
+                    }
+                }
+            }
         }
         Card {
             visible: page.now.devices.length > 0

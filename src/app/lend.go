@@ -128,8 +128,21 @@ func items(dir string, l []store.Record) map[string]store.Record {
 
 // The owner's side
 
-// given is what the user shares with a person, and when that was decided.
+// given is what the user shares with a person, also as a member of groups, and
+// when that was decided.
 func (a *App) given(id person.ID) (map[string]string, int64) {
+	l, set := a.givenTo(id)
+	through, changed := a.throughGroups(id)
+	for _, x := range through {
+		if slices.Index(levels, x.Level) > slices.Index(levels, l[x.Folder]) {
+			l[x.Folder] = x.Level
+		}
+	}
+	return l, max(set, changed)
+}
+
+// givenTo is only what is shared with that person alone.
+func (a *App) givenTo(id person.ID) (map[string]string, int64) {
 	l := map[string]string{}
 	p := people.Path(id, givenFile)
 	r, ok := a.files.Stat(p)
@@ -142,7 +155,7 @@ func (a *App) given(id person.ID) (map[string]string, int64) {
 
 // give shares a calendar or address book with somebody, or no longer if level is "".
 func (a *App) give(id person.ID, dir, level string) error {
-	l, _ := a.given(id)
+	l, _ := a.givenTo(id)
 	if level == "" {
 		if _, ok := l[dir]; !ok {
 			return nil
@@ -153,6 +166,14 @@ func (a *App) give(id person.ID, dir, level string) error {
 	if _, ok := a.trustedPerson(id); !ok {
 		return errors.New("tick \"Connect directly\" for them first")
 	}
+	if err := a.mayGive(dir, level); err != nil {
+		return err
+	}
+	l[dir] = level
+	return a.writeJSON(people.Path(id, givenFile), l)
+}
+
+func (a *App) mayGive(dir, level string) error {
 	kind := path.Dir(dir)
 	all, err := dav.Collections(a.files, kind)
 	if err != nil {
@@ -167,8 +188,7 @@ func (a *App) give(id person.ID, dir, level string) error {
 	case level != dav.Read && level != dav.Full && (level != dav.Busy || kind != dav.Calendars):
 		return errors.New("choose busy (calendars only), read or full")
 	}
-	l[dir] = level
-	return a.writeJSON(people.Path(id, givenFile), l)
+	return nil
 }
 
 func (a *App) offers(to person.ID) offers {
@@ -833,7 +853,7 @@ func (a *App) got(owner person.ID) []Got {
 // stopSharing is when the user no longer wants to be connected to somebody.
 func (a *App) stopSharing(id person.ID) error {
 	var errs []error
-	if l, _ := a.given(id); len(l) > 0 {
+	if l, _ := a.givenTo(id); len(l) > 0 {
 		errs = append(errs, a.writeJSON(people.Path(id, givenFile), map[string]string{}))
 	}
 	a.lendMu.Lock()
