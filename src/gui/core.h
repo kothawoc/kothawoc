@@ -74,6 +74,7 @@ private:
     void handle(const QByteArray &json);
     void refresh();
     void watchClipboard();
+    void watchScreens();
     void setProblem(const QString &error);
     void setBusy(bool busy);
 

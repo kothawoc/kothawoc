@@ -20,22 +20,7 @@ func (noTokens) Save(string)  {}
 
 // This uses an X server of its own, never the user's.
 func TestX11(t *testing.T) {
-	r, w, _ := os.Pipe()
-	x := exec.Command("Xvfb", "-displayfd", "3", "-screen", "0", "800x600x24", "-nolisten", "tcp")
-	x.ExtraFiles = []*os.File{w}
-	if err := x.Start(); err != nil {
-		t.Skip(err)
-	}
-	w.Close()
-	defer x.Wait()
-	defer x.Process.Kill()
-	b := make([]byte, 20)
-	n, err := r.Read(b)
-	if err != nil {
-		t.Skip("no X server")
-	}
-	t.Setenv("DISPLAY", ":"+strings.TrimSpace(string(b[:n])))
-	t.Setenv("WAYLAND_DISPLAY", "")
+	xvfb(t)
 	c, err := xgb.NewConn()
 	if err != nil {
 		t.Fatal(err)
@@ -47,7 +32,7 @@ func TestX11(t *testing.T) {
 		[]uint32{xproto.EventMaskKeyPress | xproto.EventMaskButtonPress | xproto.EventMaskButtonRelease})
 	xproto.MapWindowChecked(c, win).Check()
 	xproto.SetInputFocusChecked(c, xproto.InputFocusParent, win, 0).Check()
-	d, err := Open(context.Background(), noTokens{})
+	d, err := Open(context.Background(), noTokens{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,4 +109,23 @@ func TestX11(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Error("goes on")
 	}
+}
+
+// xvfb starts an X server for a test.
+func xvfb(t *testing.T) {
+	r, w, _ := os.Pipe()
+	x := exec.Command("Xvfb", "-displayfd", "3", "-screen", "0", "800x600x24", "-nolisten", "tcp")
+	x.ExtraFiles = []*os.File{w}
+	if err := x.Start(); err != nil {
+		t.Skip(err)
+	}
+	w.Close()
+	t.Cleanup(func() { x.Process.Kill(); x.Wait() })
+	b := make([]byte, 20)
+	n, err := r.Read(b)
+	if err != nil {
+		t.Skip("no X server")
+	}
+	t.Setenv("DISPLAY", ":"+strings.TrimSpace(string(b[:n])))
+	t.Setenv("WAYLAND_DISPLAY", "")
 }

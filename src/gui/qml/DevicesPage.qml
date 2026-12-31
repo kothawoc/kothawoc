@@ -183,6 +183,18 @@ ScrollView {
                 onToggled: window.ask("control.allow", { id: about.device.id, yes: checked })
             }
             Note { visible: core.desktop; Layout.fillWidth: true; minor: true; text: qsTr("It can then use the pointer and keyboard, as if somebody sat here. Your desktop may also ask, the first time.") }
+            Label { visible: core.state.canShare === true; text: qsTr("Use this mouse and keyboard there too") }
+            ComboBox {
+                visible: core.state.canShare === true
+                Layout.fillWidth: true
+                Accessible.name: qsTr("Where its screen is")
+                readonly property var sides: ["", "left", "right", "above", "below"]
+                model: [qsTr("No"), qsTr("Its screen is to the left"), qsTr("Its screen is to the right"), qsTr("Its screen is above"), qsTr("Its screen is below")]
+                currentIndex: Math.max(0, sides.indexOf(about.device.side || ""))
+                onActivated: i => window.ask("share", { id: about.device.id, side: sides[i] })
+            }
+            Note { visible: core.state.canShare === true; Layout.fillWidth: true; minor: true; text: qsTr("Push the pointer over that edge of the screen to go there. That computer has to let this one control it. If the pointer is stuck, press Super+Shift+Esc.") }
+            Note { visible: text !== ""; Layout.fillWidth: true; textFormat: Text.PlainText; text: core.state.canShare === true && core.state.shareProblem ? qsTr("It does not work now: %1. Choose the side again to retry.").arg(core.state.shareProblem) : "" }
             CheckBox {
                 Layout.fillWidth: true
                 text: qsTr("Share the clipboard with it")

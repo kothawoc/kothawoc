@@ -44,6 +44,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   clipboard DEVICE on|off
                          share the clipboard with a device; needed on both (*)
   control DEVICE on|off  let a device use the pointer and keyboard of this one (*)
+  beside DEVICE left|right|above|below|off
+                         use the mouse and keyboard of this one there too, by going over that edge of the screen (*)
   mute DEVICE            do not show those of a device here (*); see unmute
   tunnel                 list tunnels, and what other devices may reach (*)
   tunnel allow ADDRESS DEVICE|all
@@ -165,7 +167,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "skip", "start-over", "deleted", "restore", "calendars", "contacts", "send", "clipboard", "control", "beside":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -266,6 +268,8 @@ password     %s
 		return collections(p, cmd, args)
 	case "send":
 		return sendFiles(p, args)
+	case "beside":
+		return beside(p, args)
 	case "control":
 		return allowControl(p, args)
 	case "clipboard":
@@ -317,7 +321,7 @@ func daemon(p *profile.Profile, args []string) error {
 	o.Notify = desktopNotes()
 	o.Inbox = app.Downloads()
 	if remote.Possible() {
-		o.Remote = remote.Open
+		o.Remote, o.Capture = remote.Open, remote.OpenCapture
 	}
 	if vault.HasSession() {
 		o.SetClipboard, o.WatchClipboard, o.GetClipboard = clipboard.Set, clipboard.Watch, clipboard.Get

@@ -66,6 +66,7 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
   Contact groups, relations and phonetic names are not shown. An answer to an invitation is saved but not sent. Alarms after the start of an event are not shown.
   An event with an unknown time zone is left out, with a line in the log. Contacts already on the phone, in other accounts, are not taken over.
 - The Calendar app in Android's bare emulator crashes on any event that does not repeat (it reads a missing rule as text). Etar works.
+- Texts of the window are ready for translation (`qsTr`), those that come from the core, such as errors and notifications, are not: they need codes or a table.
 - The application has no translations, no packages for distributions, and has not been tried with a screen reader.
 - On a phone, a Qt release has to follow the LGPL: offer Qt's source and let people replace the libraries.
 - Notes have not been tried in a real program, and nothing between two separate machines.
@@ -76,16 +77,15 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 
 Done: notifications, sending files, clipboard, remote control (touchpad, keyboard, media keys). Each new one must be allowed per device, and be off at first if it could be abused.
 
-- Remote control: only tried with KDE and X11; GNOME is untested, and wlroots desktops need their own protocols (virtual-pointer,
-  virtual-keyboard). KDE 6.3 types only characters that the keyboard layout has. Presenting slides. Later the same service can share a computer's
-  own mouse and keyboard (InputCapture portal).
+- Remote control and sharing the mouse: only tried with KDE and X11; GNOME is untested, and wlroots desktops need their own protocols (virtual-pointer,
+  virtual-keyboard, layer-shell). KDE before 6.4 or so types only characters that the keyboard layout has. Presenting slides. Taking a dragged file or a
+  held key along. With several screens of different sizes, the place where the pointer arrives is not exact.
+- KDE scrolls the wrong way up to at least 6.8.4 (`NotifyPointerAxis` in xdg-desktop-portal-kde); corrected in `remote/portal.go`. Report it to them.
 - Clipboard: Wayland desktops other than KDE (wlr or ext data-control; GNOME has nothing for it), pictures, and a button in Android's notification.
-- Phone as a remote: touchpad, keyboard, media keys (MPRIS), volume, slides. On Wayland input goes through the RemoteDesktop portal, which asks the
-  user, or uinput, which needs a udev rule. X11 has XTEST.
-- Mouse and keyboard of one computer on another: the same way in, and capturing at the edge of the screen with the InputCapture portal. Look at
-  Input Leap and lan-mouse first, and at their licences.
 - Calls: show who rings, mute the ringer, reject, answer, and dial. Android gives apps no sound of mobile calls; that needs Bluetooth hands-free,
   which PipeWire can do.
 - Sound from one device on another (PipeWire, Opus), and showing a screen (the ScreenCast portal, MediaProjection).
 - Also from KDE Connect: the phone's notifications on the computer, battery, find my phone, text messages, running commands.
+- Enhancement, for later: links over Bluetooth, for devices that share no network and to spare them Tor. BlueZ on Linux (RFCOMM or L2CAP over D-Bus) and
+  Android's Bluetooth sockets could both be a `Transport` below SSH, as Tor and TCP are, with the addresses swapped over an existing link.
 - Left out for now, as the user decided: phone as a webcam over the local network: camera and hardware encoder on Android, and a PipeWire camera or v4l2loopback on Linux.

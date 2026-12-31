@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"math"
 	"slices"
 	"strings"
 	"sync"
@@ -68,6 +69,47 @@ func (a *App) mayControl(id string) bool {
 	return slices.Contains(a.rules.Control, id)
 }
 
+// setActive notes whether a device uses the pointer now. Meanwhile the one here
+// does not go over to other computers.
+func (a *App) setActive(c *controller, by identity.ID, yes bool) {
+	a.mu.Lock()
+	was := c.active
+	c.active = yes
+	tell := yes && !was && time.Since(a.lastControl[c.by]) > 10*time.Minute
+	if yes != was {
+		a.lastControl[c.by] = time.Now()
+	}
+	a.mu.Unlock()
+	if yes == was {
+		return
+	}
+	if yes {
+		a.holdSharing()
+	}
+	if tell && a.o.Notify != nil {
+		a.o.Notify(Note{ID: "control", From: DeviceName(a.Profile, by), Title: "Controls this computer", Text: "The PersonalSync window has a button to stop it."})
+	}
+	a.changed()
+}
+
+func (a *App) beingControlled() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, c := range a.controlled {
+		if c.active {
+			return true
+		}
+	}
+	return false
+}
+
+// screenSize is that of all screens together, as the window knows it.
+func (a *App) screenSize() (w, h float64) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.screen[0], a.screen[1]
+}
+
 // stopControl ends what a device does here now, or all of them if id is empty.
 func (a *App) stopControl(id string) {
 	a.mu.Lock()
@@ -83,14 +125,19 @@ func (a *App) stopControl(id string) {
 type controller struct {
 	by   string
 	stop context.CancelFunc
+	// active is false while its user has the pointer elsewhere.
+	active bool
 }
 
 // ended is the last line of a controlled device that does not want any more. If
 // it is missing, only the connection was lost.
 const ended = "ended"
 
-func (a *App) receiveControl(l *link.Link, ch link.Channel, _ []byte) {
-	id, from := l.Peer.Onion(), DeviceName(a.Profile, l.Peer)
+// withSize asks for the size of the screen after "ok".
+const withSize = "size"
+
+func (a *App) receiveControl(l *link.Link, ch link.Channel, extra []byte) {
+	id := l.Peer.Onion()
 	if a.o.Remote == nil {
 		fmt.Fprintln(ch, "that device cannot be controlled")
 		return
@@ -98,9 +145,11 @@ func (a *App) receiveControl(l *link.Link, ch link.Channel, _ []byte) {
 	ctx, cancel := context.WithCancel(a.ctx)
 	defer cancel()
 	a.mu.Lock()
+	var me *controller
 	allowed := slices.Contains(a.rules.Control, id)
 	if allowed {
-		a.controlled[ch] = controller{id, cancel}
+		a.controlled[ch] = &controller{by: id, stop: cancel}
+		me = a.controlled[ch]
 	}
 	a.mu.Unlock()
 	if !allowed {
@@ -126,7 +175,7 @@ func (a *App) receiveControl(l *link.Link, ch link.Channel, _ []byte) {
 		}
 	}()
 	asking, enough := context.WithTimeout(ctx, askTime)
-	d, err := a.o.Remote(asking, remoteTokens{a})
+	d, err := a.o.Remote(asking, remoteTokens{a}, a.screenSize)
 	enough()
 	if err != nil {
 		a.log.Warn("remote control", "device", l.Peer.Fingerprint(), "err", err)
@@ -137,11 +186,13 @@ func (a *App) receiveControl(l *link.Link, ch link.Channel, _ []byte) {
 	defer hand.Close()
 	a.log.Info("remote control starts", "device", l.Peer.Fingerprint())
 	defer a.log.Info("remote control ends", "device", l.Peer.Fingerprint())
-	if a.o.Notify != nil {
-		a.o.Notify(Note{ID: "control", From: from, Title: "Controls this computer", Text: "The PersonalSync window has a button to stop it."})
+	a.setActive(me, l.Peer, true)
+	if string(extra) == withSize {
+		w, h := d.Size()
+		fmt.Fprintf(ch, "ok %.0f %.0f\n", w, h)
+	} else {
+		fmt.Fprintln(ch, "ok")
 	}
-	a.changed()
-	fmt.Fprintln(ch, "ok")
 	defer fmt.Fprintln(ch, ended) // which nobody reads if the connection is lost
 	for {
 		select {
@@ -156,6 +207,7 @@ func (a *App) receiveControl(l *link.Link, ch link.Channel, _ []byte) {
 				return
 			}
 			if err == nil {
+				a.setActive(me, l.Peer, !e.Release)
 				err = hand.Do(e)
 			}
 			if err != nil { // never what was typed
@@ -173,6 +225,7 @@ type controlling struct {
 	mu   sync.Mutex
 	todo []remote.Event // nil while nothing can be done there
 	wake chan struct{}
+	w, h float64 // of the screen there
 }
 
 const (
@@ -238,7 +291,7 @@ func (a *App) Control(id string) error {
 
 // openControl asks a device to be controlled, and waits for its answer.
 func (a *App) openControl(c *controlling, to identity.ID) (link.Channel, *bufio.Reader, error) {
-	ch, err := a.node.Open(to, controlService, nil)
+	ch, err := a.node.Open(to, controlService, []byte(withSize))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -247,7 +300,15 @@ func (a *App) openControl(c *controlling, to identity.ID) (link.Channel, *bufio.
 	defer late.Stop()
 	in := bufio.NewReader(io.LimitReader(ch, 1000))
 	s, _ := in.ReadString('\n')
-	switch s = strings.TrimSpace(s); s {
+	s = strings.TrimSpace(s)
+	var w, h float64
+	if n, _ := fmt.Sscanf(s, "ok %f %f", &w, &h); n == 2 {
+		c.mu.Lock()
+		c.w, c.h = w, h
+		c.mu.Unlock()
+		s = "ok"
+	}
+	switch s {
 	case "ok":
 		return ch, in, nil
 	case "", ended:
@@ -335,7 +396,7 @@ func (c *controlling) add(e remote.Event) {
 	// On a slow link, movements add up instead of coming late.
 	if n := len(c.todo); n > 0 {
 		last := &c.todo[n-1]
-		if len(e.Move) == 2 && len(last.Move) == 2 {
+		if len(e.Move) == 2 && len(last.Move) == 2 && math.Hypot(last.Move[0], last.Move[1]) < 2000 {
 			last.Move = []float64{last.Move[0] + e.Move[0], last.Move[1] + e.Move[1]}
 			return
 		}

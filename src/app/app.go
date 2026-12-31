@@ -70,7 +70,10 @@ type Options struct {
 	WatchClipboard func(ctx context.Context, changed func())
 	GetClipboard   func() (string, error)
 	// Remote, if set, lets other devices control this one, if the user allows it.
-	Remote func(context.Context, remote.Tokens) (remote.Device, error)
+	Remote func(context.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error)
+	// Capture, if set, lets the mouse and keyboard here be used for other
+	// computers.
+	Capture func(context.Context) (remote.Capture, error)
 	// Free tells how much space there is, instead of the system, for tests.
 	Free func() (int64, error)
 	// Show, if set, brings the window to the front.
@@ -128,10 +131,17 @@ type App struct {
 	moving   []*moving // files on their way
 	lastMove int
 	// Who controls this device now, by onion address, and what this one controls.
-	controlled map[link.Channel]controller
-	controls   map[string]*controlling
-	clip       [32]byte      // hash of the last text on the clipboard
-	look       chan struct{} // for inPhone to look for changes
+	controlled  map[link.Channel]*controller
+	controls    map[string]*controlling
+	lastControl map[string]time.Time // when that began or ended, by device
+	screen      [2]float64
+	// For share.go.
+	shareWake    chan struct{}
+	shareHold    chan chan struct{}
+	shareProblem string
+	shareAgain   bool          // the user wants another try
+	clip         [32]byte      // hash of the last text on the clipboard
+	look         chan struct{} // for inPhone to look for changes
 }
 
 // Start runs a profile until Stop.
@@ -139,7 +149,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]controller{}, controls: map[string]*controlling{}, look: make(chan struct{}, 1), space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -245,6 +255,9 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.wg.Go(func() { a.group.Run(a.ctx) })
 	a.wg.Go(a.watchFiles)
 	a.wg.Go(a.watchSpace)
+	if o.Capture != nil {
+		a.wg.Go(a.share)
+	}
 	if o.WatchClipboard != nil {
 		a.wg.Go(func() { o.WatchClipboard(a.ctx, a.readClip) })
 	}
@@ -298,6 +311,10 @@ func (a *App) Stop() error {
 func (a *App) Done() <-chan struct{} { return a.ctx.Done() }
 
 func (a *App) changed() {
+	select {
+	case a.shareWake <- struct{}{}:
+	default:
+	}
 	if a.o.Changed != nil && a.ctx.Err() == nil {
 		a.o.Changed()
 	}

@@ -21,6 +21,7 @@ type xdisplay struct {
 	x, y   float64 // what is less than one point
 	sx, sy float64 // and less than one step
 	down   map[uint32]pressed
+	w, h   uint16
 	done   chan struct{}
 	once   sync.Once
 }
@@ -48,6 +49,7 @@ func openX() (_ Device, err error) {
 	}
 	s := xproto.Setup(c)
 	d := &xdisplay{c: c, first: s.MinKeycode, down: map[uint32]pressed{}, done: make(chan struct{})}
+	d.w, d.h = s.DefaultScreen(c).WidthInPixels, s.DefaultScreen(c).HeightInPixels
 	m, err := xproto.GetKeyboardMapping(c, s.MinKeycode, byte(s.MaxKeycode-s.MinKeycode+1)).Reply()
 	if err != nil {
 		return nil, err
@@ -131,7 +133,23 @@ func (d *xdisplay) Button(b Button, down bool) error {
 	if down {
 		kind = xproto.ButtonPress
 	}
-	return d.fake(kind, byte(b)+1, 0, 0)
+	return d.fake(kind, map[Button]byte{Left: 1, Middle: 2, Right: 3, Back: 8, Forward: 9}[b], 0, 0)
+}
+
+// Code counts from 8 on X11.
+func (d *xdisplay) Code(code uint16, down bool) error {
+	kind := byte(xproto.KeyRelease)
+	if down {
+		kind = xproto.KeyPress
+	}
+	return d.fake(kind, byte(code+8), 0, 0)
+}
+
+func (d *xdisplay) Size() (w, h float64) { return float64(d.w), float64(d.h) }
+
+func (d *xdisplay) Place(x, y float64) error {
+	d.x, d.y = 0, 0
+	return d.fake(xproto.MotionNotify, 0, int16(x), int16(y))
 }
 
 func (d *xdisplay) Key(sym uint32, down bool) error {

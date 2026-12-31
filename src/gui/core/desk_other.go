@@ -15,7 +15,7 @@ import (
 // system's by way of Qt, which tells about changes with "clipboard.changed".
 func desk(o *app.Options) {
 	if remote.Possible() {
-		o.Remote = remote.Open
+		o.Remote, o.Capture = remote.Open, remote.OpenCapture
 	}
 	o.WatchClipboard, o.GetClipboard = clipboard.Watch, clipboard.Get
 	o.SetClipboard = func(text string) error {

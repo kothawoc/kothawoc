@@ -27,11 +27,23 @@ type Event struct {
 	Text string   `json:"text,omitempty"` // to type
 	Key  string   `json:"key,omitempty"`  // one of keys, or a character
 	Mods []string `json:"mods,omitempty"` // for Key: ctrl, alt, shift, super
+
+	// What follows is for sharing the mouse and keyboard of another computer.
+
+	// Code is a key by its place on the keyboard, as the kernel counts them, so
+	// that the layout of this computer counts. It needs Down or Up.
+	Code uint16 `json:"code,omitempty"`
+	// Place puts the pointer somewhere: 0, 0 is the upper left corner of the
+	// screen, 1, 1 the lower right.
+	Place []float64 `json:"place,omitempty"`
+	// Release lets go of all keys and buttons, as the pointer is elsewhere now.
+	Release bool `json:"release,omitempty"`
 }
 
 const (
 	mostMove = 5000
 	mostText = 1000 // characters
+	mostCode = 247  // more do not fit on X11
 )
 
 // Device is what can be controlled.
@@ -41,6 +53,10 @@ type Device interface {
 	Button(b Button, down bool) error
 	// Key presses or releases the key for a keysym of X11.
 	Key(sym uint32, down bool) error
+	// Code does so for a key of the kernel's list.
+	Code(code uint16, down bool) error
+	Place(x, y float64) error
+	Size() (w, h float64)
 	// Done is closed when the desktop has ended it.
 	Done() <-chan struct{}
 	Close() error
@@ -52,9 +68,14 @@ const (
 	Left Button = iota
 	Middle
 	Right
+	Back
+	Forward
 )
 
-var buttons = map[string]Button{"left": Left, "middle": Middle, "right": Right}
+var buttons = map[string]Button{"left": Left, "middle": Middle, "right": Right, "back": Back, "forward": Forward}
+
+// buttonCodes are those of the kernel.
+var buttonCodes = map[Button]int32{Left: 0x110, Right: 0x111, Middle: 0x112, Back: 0x113, Forward: 0x114}
 
 var mods = map[string]uint32{"ctrl": 0xffe3, "alt": 0xffe9, "shift": 0xffe1, "super": 0xffeb}
 
@@ -96,13 +117,14 @@ func symOf(r rune) uint32 {
 type Hand struct {
 	Device
 	held map[Button]bool
+	keys map[uint16]bool
 	// Pause is between pressing a key and letting go, as some desktops mix up
 	// the order otherwise.
 	Pause time.Duration
 }
 
 func NewHand(d Device) *Hand {
-	return &Hand{Device: d, held: map[Button]bool{}, Pause: 4 * time.Millisecond}
+	return &Hand{Device: d, held: map[Button]bool{}, keys: map[uint16]bool{}, Pause: 4 * time.Millisecond}
 }
 
 // Do carries out one event. An event that makes no sense is an error, but not
@@ -121,6 +143,28 @@ func (h *Hand) Do(e Event) error {
 			return err
 		}
 		return h.Scroll(x, y)
+	case e.Place != nil:
+		x, y, err := two(e.Place)
+		if err != nil {
+			return err
+		}
+		w, y1 := h.Size()
+		return h.Place(math.Round(min(1, max(0, x))*(w-1)), math.Round(min(1, max(0, y))*(y1-1)))
+	case e.Release:
+		return h.release()
+	case e.Code != 0:
+		if e.Code > mostCode || e.Down == e.Up {
+			return errors.New("no such key")
+		}
+		if e.Down == h.keys[e.Code] {
+			return nil // it repeats by itself
+		}
+		if e.Down {
+			h.keys[e.Code] = true
+		} else {
+			delete(h.keys, e.Code)
+		}
+		return h.Code(e.Code, e.Down)
 	case e.Button != "":
 		b, ok := buttons[e.Button]
 		if !ok {
@@ -188,10 +232,20 @@ func (h *Hand) press(sym uint32, with []uint32) (err error) {
 
 // Close lets go of everything.
 func (h *Hand) Close() error {
-	for b := range h.held {
-		h.Button(b, false)
-	}
+	h.release()
 	return h.Device.Close()
+}
+
+func (h *Hand) release() (err error) {
+	for b := range h.held {
+		err = errors.Join(err, h.Button(b, false))
+	}
+	for k := range h.keys {
+		err = errors.Join(err, h.Code(k, false))
+	}
+	clear(h.held)
+	clear(h.keys)
+	return err
 }
 
 func two(l []float64) (x, y float64, err error) {
@@ -215,14 +269,15 @@ type Tokens interface {
 	Save(string)
 }
 
-// Open gets ready to control this desktop. The user may be asked first.
-func Open(ctx context.Context, t Tokens) (Device, error) {
+// Open gets ready to control this desktop. The user may be asked first. Screen
+// tells the size of all screens together, for desktops that do not.
+func Open(ctx context.Context, t Tokens, screen func() (w, h float64)) (Device, error) {
 	if os.Getenv("WAYLAND_DISPLAY") == "" && os.Getenv("DISPLAY") != "" {
 		if d, err := openX(); err == nil {
 			return d, nil
 		}
 	}
-	return openPortal(ctx, t)
+	return openPortal(ctx, t, screen)
 }
 
 // Possible tells whether there is a desktop at all.

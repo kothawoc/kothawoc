@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QMimeData>
 #include <QGuiApplication>
+#include <QScreen>
 #include <QJSEngine>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -56,6 +57,7 @@ bool Core::start(const QVariantMap &options) {
     m_started = true;
     refresh();
     watchClipboard();
+    watchScreens();
     return true;
 }
 
@@ -72,6 +74,23 @@ void Core::watchClipboard() {
             return;
         call("clipboard.changed", {{"text", data->text()}});
     });
+#endif
+}
+
+// On Wayland the core cannot find out how large the screens are.
+void Core::watchScreens() {
+#ifndef Q_OS_ANDROID
+    const auto tell = [this] {
+        if (const QScreen *s = QGuiApplication::primaryScreen())
+            call("screen", {{"width", s->virtualSize().width()}, {"height", s->virtualSize().height()}});
+    };
+    const auto watch = [this, tell](QScreen *s) {
+        if (s)
+            connect(s, &QScreen::virtualGeometryChanged, this, tell);
+        tell();
+    };
+    connect(qApp, &QGuiApplication::primaryScreenChanged, this, watch);
+    watch(QGuiApplication::primaryScreen());
 #endif
 }
 

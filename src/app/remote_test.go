@@ -31,6 +31,9 @@ func (d *desk) Move(x, y float64) error                 { return d.add("move %g 
 func (d *desk) Scroll(x, y float64) error               { return d.add("scroll %g %g", x, y) }
 func (d *desk) Button(b remote.Button, down bool) error { return d.add("button %d %t", b, down) }
 func (d *desk) Key(s uint32, down bool) error           { return d.add("key %x %t", s, down) }
+func (d *desk) Code(c uint16, down bool) error          { return d.add("code %d %t", c, down) }
+func (d *desk) Place(x, y float64) error                { return d.add("place %g %g", x, y) }
+func (d *desk) Size() (w, h float64)                    { return 1001, 501 }
 func (d *desk) Done() <-chan struct{}                   { return d.done }
 func (d *desk) Close() error                            { return d.add("closed") }
 

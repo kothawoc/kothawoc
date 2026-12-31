@@ -15,6 +15,8 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [go-keyring](https://github.com/zalando/go-keyring) | MIT | 2016 Zalando SE | The system's key store (`vault`) | v0.2.9 |
 | [godbus](https://github.com/godbus/dbus) | BSD-2-Clause | See `LICENSES/` | D-Bus: KWallet (`vault`), go-keyring, KDE's clipboard, the RemoteDesktop portal | v5.2.2 |
 | [xgb](https://github.com/jezek/xgb) | BSD-3-Clause | See `LICENSES/` | Remote control on X11 (`remote`) | v1.1.1 |
+| [libei](https://gitlab.freedesktop.org/libinput/libei) | MIT | 2020 Red Hat | Its protocol description, from which `remote/ei.go` was written; no code | 1.3.901 |
+| [xorgproto](https://gitlab.freedesktop.org/xorg/proto/xorgproto) | MIT (X11) | The Open Group, Digital | The table in `remote/keysyms.go`, made from `keysymdef.h` | as in Debian 13 |
 | [golang.org/x/net](https://cs.opensource.google/go/x/net) | BSD-3-Clause | 2009 The Go Authors | WebDAV access to files (`dav`) | See `go.mod` |
 | [bbolt](https://github.com/etcd-io/bbolt) | MIT | 2013 Ben Johnson | mox's database, and encrypting it (`mail/moxserver`) | With changes: see the code log |
 | [gofrs/flock](https://github.com/gofrs/flock) | BSD-3-Clause | See `LICENSES/` | Locking a profile | v0.13.0 |

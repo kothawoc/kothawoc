@@ -23,7 +23,8 @@ type dev struct {
 	free     func() (int64, error)
 	received string        // folder for received files
 	hand     remote.Device // nil if it cannot be controlled
-	clips    chan string   // nil if it has no clipboard
+	capture  func(context.Context) (remote.Capture, error)
+	clips    chan string // nil if it has no clipboard
 }
 
 func newDev(t *testing.T, name string) *dev {
@@ -43,13 +44,14 @@ func (d *dev) start(p *profile.Profile) {
 	if d.clips != nil {
 		set = func(s string) error { d.clips <- s; return nil }
 	}
-	var control func(context.Context, remote.Tokens) (remote.Device, error)
+	var control func(context.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error)
 	if d.hand != nil {
-		control = func(context.Context, remote.Tokens) (remote.Device, error) { return d.hand, nil }
+		control = func(context.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error) { return d.hand, nil }
 	}
 	a, err := Start(p, Options{
-		Remote: control,
-		Inbox:  d.received, SetClipboard: set,
+		Remote:  control,
+		Capture: d.capture,
+		Inbox:   d.received, SetClipboard: set,
 		IMAP: d.imap, Free: d.free, LAN: true, Listen: "127.0.0.1:0", // for relink
 		Notify: func(n Note) error { d.notes <- n; return nil }, Log: slog.New(slog.NewTextHandler(d.t.Output(), nil)).With("on", p.Name()),
 		Networks: func() []netip.Prefix { return []netip.Prefix{netip.MustParsePrefix("127.0.0.1/8")} },

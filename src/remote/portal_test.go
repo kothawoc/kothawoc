@@ -27,7 +27,7 @@ type fake struct {
 	refuse uint32
 }
 
-const session = dbus.ObjectPath("/org/freedesktop/portal/desktop/session/x/y")
+const sessionPath = "/org/freedesktop/portal/desktop/session/x/"
 
 func (f *fake) add(s string, a ...any) *dbus.Error {
 	f.mu.Lock()
@@ -49,7 +49,7 @@ func (f *fake) answer(o options, code uint32, r options) (dbus.ObjectPath, *dbus
 }
 
 func (f *fake) CreateSession(o options) (dbus.ObjectPath, *dbus.Error) {
-	return f.answer(o, 0, options{"session_handle": dbus.MakeVariant(string(session))})
+	return f.answer(o, 0, options{"session_handle": dbus.MakeVariant(string(sessionPath) + o["session_handle_token"].Value().(string))})
 }
 func (f *fake) SelectDevices(s dbus.ObjectPath, o options) (dbus.ObjectPath, *dbus.Error) {
 	f.add("select %v %v %v", o["types"].Value(), o["persist_mode"].Value(), o["restore_token"].Value())
@@ -101,7 +101,7 @@ func TestPortal(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	k := &kept{"first"}
-	if _, err := Open(ctx, k); !errors.Is(err, ErrNone) {
+	if _, err := Open(ctx, k, nil); !errors.Is(err, ErrNone) {
 		t.Fatal(err)
 	}
 	c, err := dbus.ConnectSessionBus()
@@ -116,7 +116,7 @@ func TestPortal(t *testing.T) {
 	if _, err := c.RequestName(portalName, 0); err != nil {
 		t.Fatal(err)
 	}
-	d, err := Open(ctx, k)
+	d, err := Open(ctx, k, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ func TestPortal(t *testing.T) {
 	if got := f.all(); got != "select 3 2 first; move 1.5 -2; scroll 0 9; button 272 1; button 272 0; sym 20ac 1; sym 20ac 0; code 164 1; code 164 0" {
 		t.Error(got)
 	}
-	c.Emit(session, "org.freedesktop.portal.Session.Closed", options{})
+	c.Emit(d.(*portal).path, "org.freedesktop.portal.Session.Closed", options{})
 	select {
 	case <-d.Done():
 	case <-time.After(5 * time.Second):
@@ -142,7 +142,15 @@ func TestPortal(t *testing.T) {
 	f.mu.Lock()
 	f.refuse = 1
 	f.mu.Unlock()
-	if _, err := Open(ctx, k); !errors.Is(err, ErrRefused) {
+	if _, err := Open(ctx, k, nil); !errors.Is(err, ErrRefused) {
 		t.Error(err)
+	}
+}
+
+func TestFlips(t *testing.T) {
+	for s, want := range map[string]bool{"KWin version: 6.3.6\nQt": true, "x\nKWin version: 5.27.1": true, "KWin version: 6.8.4": true, "KWin version: 6.9.0": false, "KWin version: 7.0": false, "": false, "KWin version: ?": false} {
+		if flipsVersion(s) != want {
+			t.Error(s)
+		}
 	}
 }

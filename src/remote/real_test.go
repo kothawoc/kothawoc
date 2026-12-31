@@ -17,7 +17,7 @@ func TestReal(t *testing.T) {
 	defer cancel()
 	k := &kept{}
 	for range 2 { // the second time with the permission of the first
-		d, err := Open(ctx, k)
+		d, err := Open(ctx, k, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

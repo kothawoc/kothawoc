@@ -140,6 +140,15 @@ It uses what the desktop offers: XTEST on X11, and the RemoteDesktop portal on W
 wlroots desktops do not so far). A Wayland desktop asks for permission the first time. A notification appears when it starts, and the
 card has a button to stop it. Switching it off ends it at once.
 
+## One mouse and keyboard for several computers
+
+Open the menu on the other computer's card and choose where its screen is (or `beside DEVICE right`). Push the pointer over
+that edge, and it goes there, together with the keyboard; push it back over the same edge to return. The other computer has to let this
+one control it, as above. Keys are passed on by their place, so the keyboard layout of the other computer counts: set the same
+one there. The pointer also comes back when the connection is lost, or with Super+Shift+Esc.
+
+On Wayland this needs the InputCapture portal (KDE 6.1 or GNOME 45, or later), and KDE asks for permission each time the program starts.
+
 ## Switching things off
 
 Each device can do as much or as little as you want. The window has this under Settings, or:

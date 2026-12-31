@@ -47,3 +47,18 @@ func allowControl(p *profile.Profile, args []string) error {
 	}
 	return app.Ask(p, app.Request{Do: "control.allow", ID: id.Onion(), Yes: args[1] == "on"}, nil)
 }
+
+func beside(p *profile.Profile, args []string) error {
+	if len(args) != 2 {
+		return errors.New("usage: beside DEVICE left|right|above|below|off")
+	}
+	id, err := deviceNamed(p, args[0])
+	if err != nil {
+		return err
+	}
+	side := args[1]
+	if side == "off" {
+		side = ""
+	}
+	return app.Ask(p, app.Request{Do: "share", ID: id.Onion(), Side: side}, nil)
+}
