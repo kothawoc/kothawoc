@@ -156,6 +156,19 @@ func TestTunnel(t *testing.T) {
 	}
 	until(t, "no problem now", func() bool { return a.state().Tunnels[0].Problem == "" })
 
+	// One device cannot use up everything.
+	var many []net.Conn
+	for range 210 {
+		c, err := net.Dial("tcp", here)
+		ok(t, err)
+		many = append(many, c)
+	}
+	until(t, "too many", func() bool { return strings.Contains(a.state().Tunnels[0].Problem, "too many") })
+	for _, c := range many {
+		c.Close()
+	}
+	until(t, "free again", func() bool { got, err := through(here, []byte("hi")); return err == nil && string(got) == "hi" })
+
 	// Taking it back ends what is open, with an error.
 	ends := func(what string, f func()) {
 		t.Helper()

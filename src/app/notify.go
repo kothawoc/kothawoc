@@ -108,7 +108,11 @@ func (a *App) receiveNote(l *link.Link, ch link.Channel, extra []byte) {
 	default:
 		n.Title, n.Text = clean(n.Title, maxTitle, false), clean(n.Text, maxText, true)
 		n.From, n.ID = DeviceName(a.Profile, l.Peer), "" // not for the sender to say
-		a.o.Notify(n)
+		if err := a.o.Notify(n); err != nil {
+			a.log.Warn("cannot show a notification", "err", err)
+			fmt.Fprint(ch, "that device cannot show it now")
+			return
+		}
 		fmt.Fprint(ch, "ok")
 	}
 }

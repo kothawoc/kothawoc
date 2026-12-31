@@ -118,7 +118,13 @@ func (d *dev) tree() map[string]string {
 }
 
 func fetchFrom(src *dev) Fetch {
-	return func(_ context.Context, r Record) (io.ReadCloser, error) { return src.OpenContent(r.Path, r.Hash) }
+	return func(_ context.Context, r Record, from int64) (io.ReadCloser, error) {
+		f, err := src.OpenContent(r.Path, r.Hash)
+		if err == nil && from > 0 {
+			_, err = io.CopyN(io.Discard, f, from)
+		}
+		return f, err
+	}
 }
 
 // pull brings d up to date with src. A non-nil rng shuffles what arrives.
@@ -535,7 +541,7 @@ func TestWrongContentIsNotInstalled(t *testing.T) {
 	a.edit("n", "right")
 	_, list := a.Since(Cursor{})
 	for _, bad := range []string{"wrong", "", "right and more"} {
-		_, err := b.Apply(t.Context(), list[0].Record, func(context.Context, Record) (io.ReadCloser, error) {
+		_, err := b.Apply(t.Context(), list[0].Record, func(context.Context, Record, int64) (io.ReadCloser, error) {
 			return io.NopCloser(strings.NewReader(bad)), nil
 		})
 		if !errors.Is(err, ErrMismatch) {

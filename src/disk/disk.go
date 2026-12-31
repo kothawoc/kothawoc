@@ -33,6 +33,9 @@ type FS interface {
 	// Create makes an empty file, or empties one, that only the user can read.
 	// It is written from start to end, and nothing can be added after Sync.
 	Create(name string) (File, error)
+	// Continue opens a file whose writing was interrupted, to add the rest. What
+	// is kept, which can be less than was written, is passed to seen.
+	Continue(name string, seen io.Writer) (f File, kept int64, err error)
 	ReadDir(name string) ([]fs.DirEntry, error)
 	Lstat(name string) (fs.FileInfo, error)
 	MkdirAll(name string) error
@@ -76,6 +79,19 @@ func (p plain) Open(name string) (File, error) { return p.open(name, os.O_RDONLY
 
 func (p plain) Create(name string) (File, error) {
 	return p.open(name, os.O_RDWR|os.O_CREATE|os.O_TRUNC)
+}
+
+func (p plain) Continue(name string, seen io.Writer) (File, int64, error) {
+	f, err := p.open(name, os.O_RDWR)
+	if err != nil {
+		return nil, 0, err
+	}
+	n, err := io.Copy(seen, f)
+	if err != nil {
+		f.Close()
+		return nil, 0, err
+	}
+	return f, n, nil
 }
 
 func (p plain) ReadDir(name string) ([]fs.DirEntry, error) {

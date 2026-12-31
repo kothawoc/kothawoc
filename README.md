@@ -108,7 +108,7 @@ Show a notification on your other devices, such as when a long job is done:
     make; bin/personalsync notify "Build finished"
     bin/personalsync notify -to phone "Tea is ready"
 
-It is only shown on devices that are connected at that moment. `mute DEVICE` hides those of one device.
+It is only shown on devices that are connected at that moment, also if they run without the window but have a desktop. `mute DEVICE` hides those of one device.
 
 A tunnel makes a program or server that one device can reach available on another. The device it goes through has to allow it first:
 

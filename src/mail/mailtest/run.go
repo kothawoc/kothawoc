@@ -59,7 +59,7 @@ func (d *Device) Pull(from *Device) {
 	d.t.Helper()
 	_, list := from.Files.Since(store.Cursor{})
 	for _, c := range list {
-		_, err := d.Files.Apply(context.Background(), c.Record, func(_ context.Context, r store.Record) (io.ReadCloser, error) {
+		_, err := d.Files.Apply(context.Background(), c.Record, func(_ context.Context, r store.Record, _ int64) (io.ReadCloser, error) {
 			return from.Files.OpenContent(r.Path, r.Hash)
 		})
 		if err != nil {

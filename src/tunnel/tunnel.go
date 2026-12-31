@@ -32,6 +32,7 @@ const (
 	dialTimeout = 10 * time.Second
 	openTimeout = time.Minute // Tor can be slow
 	maxPiece    = 32 << 10
+	maxOpen     = 200 // connections of one device, more than a browser makes
 	maxLine     = 500
 	recheck     = time.Second
 )
@@ -67,6 +68,8 @@ func Target(s string) (string, error) {
 // Handler lets other devices reach what allowed says. Connections that are open
 // are closed soon after it stops saying so.
 func Handler(ctx context.Context, allowed func(peer identity.ID, target string) bool, log *slog.Logger) link.Handler {
+	var mu sync.Mutex
+	open := map[identity.ID]int{}
 	return func(l *link.Link, ch link.Channel, extra []byte) {
 		refuse := func(why string) { fmt.Fprintf(ch, "%.*s\n", maxLine-1, strings.ReplaceAll(why, "\n", " ")) }
 		target, err := Target(string(extra))
@@ -79,6 +82,23 @@ func Handler(ctx context.Context, allowed func(peer identity.ID, target string) 
 			refuse(target + " is not allowed there")
 			return
 		}
+		mu.Lock()
+		full := open[l.Peer] >= maxOpen
+		if !full {
+			open[l.Peer]++
+		}
+		mu.Unlock()
+		if full {
+			refuse("too many connections are open")
+			return
+		}
+		defer func() {
+			mu.Lock()
+			defer mu.Unlock()
+			if open[l.Peer]--; open[l.Peer] == 0 {
+				delete(open, l.Peer)
+			}
+		}()
 		d := net.Dialer{Timeout: dialTimeout}
 		conn, err := d.DialContext(ctx, "tcp", target)
 		if err != nil {

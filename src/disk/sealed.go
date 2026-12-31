@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"os"
 	"path"
 	"strings"
 	"sync"
@@ -322,6 +323,59 @@ func (s sealed) Create(name string) (File, error) {
 		return nil, err
 	}
 	return out, nil
+}
+
+// Continue keeps the whole pieces that can be read, but not one marked as the
+// last, as others follow it now. A piece that was cut off is written again
+// with the same nonce. That is safe if its content is the same, so only
+// continue with the rest of the same file.
+func (s sealed) Continue(name string, seen io.Writer) (_ File, kept int64, err error) {
+	p, _ := s.at(name)
+	f, err := s.FS.(plain).open(p, os.O_RDWR)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() {
+		if err != nil {
+			f.Close()
+		}
+	}()
+	if s.only != nil && !s.only(name) {
+		kept, err = io.Copy(seen, f)
+		return f, kept, err
+	}
+	head := make([]byte, headSize)
+	if _, err := io.ReadFull(f, head); err != nil || !bytes.HasPrefix(head, []byte(magic)) {
+		return nil, 0, fmt.Errorf("%s: %w", name, ErrDamaged)
+	}
+	out := &sealedFile{File: f, name: name, write: true, buf: make([]byte, 0, pieceSize)}
+	if out.aead, err = s.aead(head[len(magic):]); err != nil {
+		return nil, 0, err
+	}
+	c := make([]byte, pieceSize+tagSize)
+	for {
+		if _, err := io.ReadFull(f, c); err != nil {
+			break
+		}
+		b, err := out.aead.Open(c[:0], nonce(out.piece, false), c, nil)
+		if err != nil {
+			break
+		}
+		if _, err := seen.Write(b); err != nil {
+			return nil, 0, err
+		}
+		out.piece++
+	}
+	out.pos = out.piece * pieceSize
+	end := int64(headSize) + out.piece*(pieceSize+int64(tagSize))
+	real := f.(*os.File)
+	if err := real.Truncate(end); err != nil {
+		return nil, 0, err
+	}
+	if _, err := real.Seek(end, io.SeekStart); err != nil {
+		return nil, 0, err
+	}
+	return out, out.pos, nil
 }
 
 func (f *sealedFile) flush(last bool) {

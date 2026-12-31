@@ -48,7 +48,7 @@ func (l sessions) pull(d, src *dev, most int) {
 		if c.Leaving {
 			h = nil
 		}
-		_, err := d.ApplyFrom(context.Background(), c.Record, func(_ context.Context, r Record) (io.ReadCloser, error) {
+		_, err := d.ApplyFrom(context.Background(), c.Record, func(_ context.Context, r Record, _ int64) (io.ReadCloser, error) {
 			return src.OpenContent(r.Path, r.Hash)
 		}, h)
 		if err != nil && err != ErrGone {

@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -82,6 +83,10 @@ func (s *Server) Handler(password string) http.Handler {
 		if files != nil && strings.HasPrefix(r.URL.Path+"/", Files) {
 			files.ServeHTTP(w, r)
 			return
+		}
+		if r.Method == "PROPFIND" && r.ContentLength == 0 { // means this, which the library does not always know
+			r.Body = io.NopCloser(strings.NewReader(`<propfind xmlns="DAV:"><allprop/></propfind>`))
+			r.Header.Set("Content-Type", "application/xml")
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
 		// The library does not pass this on when deleting.

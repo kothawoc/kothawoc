@@ -56,7 +56,7 @@ func sync(t *testing.T, devs ...*dev) {
 				}
 				_, list := b.Files.Since(store.Cursor{})
 				for _, c := range list {
-					_, err := a.Files.Apply(t.Context(), c.Record, func(_ context.Context, r store.Record) (io.ReadCloser, error) {
+					_, err := a.Files.Apply(t.Context(), c.Record, func(_ context.Context, r store.Record, _ int64) (io.ReadCloser, error) {
 						return b.Files.OpenContent(r.Path, r.Hash)
 					})
 					ok(t, err)

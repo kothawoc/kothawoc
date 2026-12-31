@@ -136,6 +136,7 @@ func copyFolder(from, to disk.FS, dir string, skip func(string) bool) error {
 			continue
 		}
 		switch {
+		case p == store.Unfinished: // cannot always be read, and is fetched again
 		case e.IsDir():
 			if err := to.MkdirAll(p); err != nil {
 				return err

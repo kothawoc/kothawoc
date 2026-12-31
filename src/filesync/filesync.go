@@ -106,6 +106,7 @@ var errAgain = errors.New("starting again")
 type wanted struct {
 	Path string     `json:"path"`
 	Hash store.Hash `json:"hash"`
+	From int64      `json:"from,omitempty"` // leave out this many bytes
 }
 
 // The first byte of an answer to a content request.
@@ -131,14 +132,23 @@ func (s *Service) sendContent(_ *link.Link, ch link.Channel, extra []byte) {
 		return
 	}
 	defer f.Close()
+	var in io.Reader = f
+	if w.From != 0 {
+		st, err := f.Stat()
+		if err != nil || w.From < 0 || w.From > st.Size() {
+			ch.Write([]byte{contentError})
+			return
+		}
+		in = io.NewSectionReader(f, w.From, st.Size()-w.From)
+	}
 	if _, err := ch.Write([]byte{contentFollows}); err == nil {
-		io.Copy(ch, f)
+		io.Copy(ch, in)
 	}
 }
 
 func (s *Service) fetch(peer identity.ID) store.Fetch {
-	return func(ctx context.Context, r store.Record) (io.ReadCloser, error) {
-		extra, err := json.Marshal(wanted{r.Path, r.Hash})
+	return func(ctx context.Context, r store.Record, from int64) (io.ReadCloser, error) {
+		extra, err := json.Marshal(wanted{r.Path, r.Hash, from})
 		if err != nil {
 			return nil, err
 		}

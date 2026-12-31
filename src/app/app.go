@@ -57,7 +57,7 @@ type Options struct {
 	Changed func()
 	// Notify, if set, shows a notification. Without it, those of other devices
 	// are refused.
-	Notify func(Note)
+	Notify func(Note) error
 	// Show, if set, brings the window to the front.
 	Show func()
 	// Phone, if set, is Android's calendar and contacts.

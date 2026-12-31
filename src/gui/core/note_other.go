@@ -8,7 +8,7 @@ import (
 	"personalsync/app"
 )
 
-func showNote(n app.Note) {
+func showNote(n app.Note) error {
 	b, err := json.Marshal(struct {
 		Event string `json:"event"`
 		app.Note
@@ -16,4 +16,5 @@ func showNote(n app.Note) {
 	if err == nil {
 		deliver(b)
 	}
+	return err
 }

@@ -275,6 +275,7 @@ func daemon(p *profile.Profile, args []string) error {
 	fs.Visit(func(f *flag.Flag) { o.Must[f.Name] = true })
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	o.Notify = desktopNotes()
 	o.Log = slog.New(slog.NewTextHandler(os.Stderr, nil))
 	slog.SetDefault(o.Log) // the LDAP library uses the standard log
 	a, err := app.Start(p, o)

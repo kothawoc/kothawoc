@@ -363,3 +363,39 @@ func TestFailedFileIsTriedAgain(t *testing.T) {
 	os.Chmod(d, 0o700)
 	waitSame(t, map[string]string{"d/one": "1", "d/two": "2"}, a, b)
 }
+
+// A large file must get there in the end over a link that never lasts long
+// enough for all of it.
+func TestLargeFileOverBreakingLinks(t *testing.T) {
+	a, b := start(t, 1, t.TempDir()), start(t, 2, t.TempDir())
+	big := make([]byte, 64<<20)
+	for i := range big {
+		big[i] = byte(i * i >> 7)
+	}
+	a.write("big", string(big))
+	tmp := filepath.Join(b.dir, "self", ".sync", "tmp")
+	size := func() (n int64) {
+		list, _ := os.ReadDir(tmp)
+		for _, e := range list {
+			if i, err := e.Info(); err == nil {
+				n += i.Size()
+			}
+		}
+		return n
+	}
+	whole := map[string]string{"big": string(big)}
+	breaks := 0
+	for last := int64(0); !maps.Equal(b.tree(), whole); breaks++ {
+		if breaks == 20 {
+			t.Fatal("no end")
+		}
+		l := a.connect(b)
+		settled(t, func() bool { return size() > last+8<<20 || len(b.tree()) == 1 })
+		l.Close()
+		settled(t, func() bool { return len(b.node.Links()) == 0 })
+		last = size()
+	}
+	if breaks < 4 {
+		t.Errorf("only %d breaks", breaks)
+	}
+}

@@ -304,3 +304,17 @@ func TestNamesAndAccess(t *testing.T) {
 		t.Error("no etags listed")
 	}
 }
+
+// Without a body, a PROPFIND asks for everything.
+func TestPropfindWithoutBody(t *testing.T) {
+	e := start(t)
+	e.want(201, "PUT", "/me/calendars/personal/x.ics", item("VEVENT", "x", "DTSTART:20260110T100000Z"), ics...)
+	for _, p := range []string{"/me/", "/me/calendars/", "/me/calendars/personal/", "/me/contacts/", "/me/contacts/personal/"} {
+		if b := e.want(207, "PROPFIND", p, "", "Depth", "1"); !strings.Contains(b, "resourcetype") {
+			t.Errorf("%s: %s", p, b)
+		}
+	}
+	if b := e.want(207, "PROPFIND", "/me/calendars/personal/", "", "Depth", "1"); !strings.Contains(b, "x.ics") {
+		t.Error(b)
+	}
+}

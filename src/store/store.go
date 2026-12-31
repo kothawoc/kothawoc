@@ -57,6 +57,9 @@ type Store struct {
 	now  func() time.Time
 	disk disk.FS // the synced folder
 
+	partMu sync.Mutex
+	parts  map[string]bool // unfinished downloads in use
+
 	// WatchDir, if set, is called with each directory before it is read.
 	WatchDir func(absolute string)
 
@@ -146,6 +149,7 @@ func Open(dir string, self identity.ID, o Options) (*Store, error) {
 		self: self, log: log, now: time.Now,
 		index: map[string]*entry{}, cursors: map[identity.ID]Cursor{},
 		changed: make(chan struct{}), warned: map[string]bool{},
+		parts:   map[string]bool{},
 		history: map[string][]Record{}, merger: o.Merge, keepFor: o.Keep,
 		reset: make(chan struct{}), always: o.Always,
 	}
@@ -199,7 +203,7 @@ func Open(dir string, self identity.ID, o Options) (*Store, error) {
 	}
 	finished := s.finish(next)
 	// Left over from an interrupted run.
-	err = errors.Join(s.disk.RemoveAll(tmpDir), s.disk.MkdirAll(tmpDir), s.disk.MkdirAll(historyDir), s.compact())
+	err = errors.Join(s.disk.MkdirAll(tmpDir), s.prune(nil), s.disk.MkdirAll(historyDir), s.compact())
 	if err != nil {
 		return nil, err
 	}

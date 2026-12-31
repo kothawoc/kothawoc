@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -15,9 +14,9 @@ import (
 	"time"
 )
 
-// Fetch gets a file's content from the device that sent r. It returns ErrGone
-// if the content has been replaced.
-type Fetch func(ctx context.Context, r Record) (io.ReadCloser, error)
+// Fetch gets a file's content from the device that sent r, without the first
+// from bytes. It returns ErrGone if the content has been replaced.
+type Fetch func(ctx context.Context, r Record, from int64) (io.ReadCloser, error)
 
 // Apply takes in a record from another device, fetching the content if it is
 // needed. Records may arrive in any order and any number of times. It reports
@@ -36,6 +35,7 @@ func (s *Store) ApplyFrom(ctx context.Context, r Record, fetch Fetch, holder *Se
 	defer func() {
 		if tmp != "" {
 			s.disk.Remove(tmp)
+			s.release(tmp)
 		}
 	}()
 	for {
@@ -155,19 +155,9 @@ func (s *Store) apply(r Record, tmp string, holder *Session) (bool, error) {
 	return true, s.commit(e)
 }
 
-// download saves r's content to a temporary file and checks it.
-func (s *Store) download(ctx context.Context, r Record, fetch Fetch) (string, error) {
-	in, err := fetch(ctx, r)
-	if err != nil {
-		return "", err
-	}
-	defer in.Close()
-	return s.saveTemp(io.LimitReader(in, r.Size+1), r)
-}
-
 // saveTemp writes content that must match r to a temporary file.
 func (s *Store) saveTemp(in io.Reader, r Record) (name string, err error) {
-	name = path.Join(tmpDir, rand.Text())
+	name = tempName()
 	f, err := s.disk.Create(name)
 	if err != nil {
 		return "", err

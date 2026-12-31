@@ -26,15 +26,22 @@ func System() KeyStore {
 	case "android":
 		return nil // the app passes the key, see Given
 	case "linux", "freebsd", "openbsd", "netbsd":
-		// Without a session, D-Bus would start one of its own.
-		if os.Getenv("DBUS_SESSION_BUS_ADDRESS") == "" {
-			dir := os.Getenv("XDG_RUNTIME_DIR")
-			if _, err := os.Stat(filepath.Join(dir, "bus")); dir == "" || err != nil {
-				return nil
-			}
+		if !HasSession() {
+			return nil
 		}
 	}
 	return system{}
+}
+
+// HasSession says whether there is a D-Bus for the user's programs. Without
+// this check, the library would start one of its own.
+func HasSession() bool {
+	if os.Getenv("DBUS_SESSION_BUS_ADDRESS") != "" {
+		return true
+	}
+	dir := os.Getenv("XDG_RUNTIME_DIR")
+	_, err := os.Stat(filepath.Join(dir, "bus"))
+	return dir != "" && err == nil
 }
 
 type system struct{}

@@ -50,16 +50,14 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 
 ## Everything else
 
-- Notifications: passing on those of other apps on the phone, which needs a far-reaching Android permission, keeping them for devices that are away, and
-  showing them when `personalsync run` has no window.
-- Tunnels: only TCP. Nothing limits how many connections a device that is allowed may open.
+- Notifications: passing on those of other apps on the phone, which needs a far-reaching Android permission, and keeping them for
+  devices that are away.
+- Tunnels: only TCP.
 - LDAP: renaming a contact's entry (its `uid`), making address books, photos, and fields that LDAP has no name for here.
-- A calendar request (PROPFIND) without a body gets an error. The standard says to answer as if all was asked for. No program
-  that does this has turned up yet.
 - Deletions are remembered for good, and cannot be undone.
 - Records are not signed.
 - Leaving out files: showing which files exist elsewhere, and fetching a single one on request.
-- Large files start again if a transfer is interrupted.
+- An interrupted transfer of a large file goes on where it was, but reads what it has first. A change to a large file sends all of it again.
 - Android has only been tried in an emulator (Android 15), with a picture in front of its camera. Not tried: a real phone, direct
   links on the local network, older Android versions, and how much battery it uses.
 - On Android, the service could be a process of its own, so that swiping the window away does not interrupt links.
