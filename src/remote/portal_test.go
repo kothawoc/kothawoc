@@ -129,7 +129,7 @@ func TestPortal(t *testing.T) {
 			t.Error(err)
 		}
 	}
-	if got := f.all(); got != "select 3 2 first; move 1.5 -2; scroll 0 9; button 272 1; button 272 0; sym 10020ac 1; sym 10020ac 0; code 164 1; code 164 0" {
+	if got := f.all(); got != "select 3 2 first; move 1.5 -2; scroll 0 9; button 272 1; button 272 0; sym 20ac 1; sym 20ac 0; code 164 1; code 164 0" {
 		t.Error(got)
 	}
 	c.Emit(session, "org.freedesktop.portal.Session.Closed", options{})

@@ -86,6 +86,9 @@ func symOf(r rune) uint32 {
 	case r < 0x20 || r >= 0x7f && r < 0xa0:
 		return 0
 	}
+	if s, ok := oldSyms[r]; ok {
+		return s
+	}
 	return 0x01000000 | uint32(r)
 }
 

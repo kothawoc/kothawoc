@@ -24,7 +24,7 @@ func TestReal(t *testing.T) {
 		t.Log("has a token:", k.s != "")
 		h := NewHand(d)
 		for _, e := range []Event{
-			{Move: []float64{-3000, -3000}}, {Move: []float64{200, 150}}, {Button: "left"}, {Text: "Hello z\u00fc \u20ac \u4e2d"}, {Key: "left"}, {Text: "!"},
+			{Move: []float64{-3000, -3000}}, {Move: []float64{200, 150}}, {Button: "left"}, {Text: "Hello \u20ac \u00a3 # ~ @ \" \u00e9 \u00fc"}, {Key: "left"}, {Text: "!"},
 			{Key: "enter"}, {Button: "right"}, {Scroll: []float64{0, 30}}, {Key: "a", Mods: []string{"ctrl"}}, {Key: "louder"},
 		} {
 			if err := h.Do(e); err != nil {

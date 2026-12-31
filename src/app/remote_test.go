@@ -62,7 +62,7 @@ func TestRemoteControl(t *testing.T) {
 	} {
 		a.Input(b.id(), e)
 	}
-	want := "move 1 2 button 0 true button 0 false key 61 true key 61 false key e9 true key e9 false key 10020ac true key 10020ac false " +
+	want := "move 1 2 button 0 true button 0 false key 61 true key 61 false key e9 true key e9 false key 20ac true key 20ac false " +
 		"key ffe3 true key 63 true key 63 false key ffe3 false scroll 0 -3 button 2 true"
 	until(t, "done", func() bool { return k.all() == want })
 	// Taking it back ends it at once, and lets go of the button.
