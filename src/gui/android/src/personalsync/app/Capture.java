@@ -1,6 +1,8 @@
 package personalsync.app;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioPlaybackCaptureConfiguration;
@@ -51,9 +53,12 @@ class Capture {
     /** Returns a file from which the core reads samples of 16 bits, until it closes that. */
     @SuppressLint("MissingPermission") // SoundActivity has asked
     static synchronized int start() throws Exception {
-        MediaProjection p = leave;
+        // The same leave serves for the screen and its sound. Android gives only one.
+        MediaProjection p = leave != null ? leave : Screen.leave();
         if (p == null)
             throw new Exception("Android asks first: begin it on the phone");
+        if (SyncService.context().checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            throw new Exception("Android does not allow it");
         main.removeCallbacks(over);
         AudioFormat f = new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(RATE)
                 .setChannelMask(AudioFormat.CHANNEL_IN_STEREO).build();
@@ -87,6 +92,6 @@ class Capture {
     }
 
     private static synchronized boolean allowed(MediaProjection p) {
-        return leave == p;
+        return leave == p || Screen.leave() == p;
     }
 }

@@ -18,7 +18,7 @@ The picture goes over the existing link. WebRTC is only for when that is Tor and
 - [x] Use the direct path when the link is Tor, as a choice that says that the other side and the servers see the internet address; settings for own STUN and TURN servers
 - [x] Offer one's own screen to somebody, instead of being asked
 - [x] Mouse and keyboard on the screen that is seen, agreed to separately
-- [ ] Sound
+- [x] Sound
 - [x] Android: showing the screens of others, and its own
 - [ ] Find out whether the portal allows it with nobody there to confirm, also after a restart
 - [ ] A phone with nobody there: pictures by way of the accessibility service, about three a second (Android 11)

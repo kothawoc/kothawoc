@@ -369,7 +369,7 @@ func (a *App) Call(r Request) (any, error) {
 	case "screen.allow":
 		return nil, a.allowScreen(r.ID, r.Yes)
 	case "screen.answer":
-		return nil, a.answerScreen(r.ID, r.Kind == "control", r.Yes)
+		return nil, a.answerScreen(r.ID, r.Kind, r.Yes)
 	case "screen.stop": // seeing this one
 		a.stopWatchers(r.ID)
 		return nil, nil
@@ -384,6 +384,8 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, nil
 	case "screen.watch":
 		return nil, a.Watch(r.ID)
+	case "screen.sound": // of the one that is seen
+		return nil, a.hearScreen(r.ID, r.Yes)
 	case "screen.end":
 		a.stopWatching(r.ID)
 		return nil, nil

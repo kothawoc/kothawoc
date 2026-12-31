@@ -42,6 +42,7 @@ type ScreenUser struct {
 	Friend bool   `json:"friend"`        // not one of the user's own devices
 	Way    string `json:"way,omitempty"` // how the picture comes, if it is this device that sees it: "tor", "network", "direct" or "relay"
 	Hands  bool   `json:"hands"`         // it uses the mouse and keyboard here too, or wants to; or this device does so there
+	Sound  bool   `json:"sound"`         // the same for hearing what plays
 }
 
 type screenAsked struct {
@@ -63,6 +64,7 @@ type watcher struct {
 // watched is the screen that is seen here.
 type watched struct {
 	ScreenUser
+	ctx   context.Context
 	stop  context.CancelFunc
 	shown bool
 }
@@ -126,9 +128,12 @@ func (a *App) askScreen(ctx context.Context, u ScreenUser) bool {
 	ctx, cancel := context.WithTimeout(ctx, screenAsk)
 	defer cancel()
 	q := &screenAsked{u, make(chan bool, 1)}
-	key, title := askKey(u.ID, u.Hands), "Wants to see this screen"
+	key, title := askKey(u), "Wants to see this screen"
 	if u.Hands {
 		title = "Wants to use the mouse and keyboard here"
+	}
+	if u.Sound {
+		title = "Wants to hear what plays here"
 	}
 	a.mu.Lock()
 	if a.screenAsks[key] != nil {
@@ -157,17 +162,22 @@ func (a *App) askScreen(ctx context.Context, u ScreenUser) bool {
 	return yes
 }
 
-func askKey(id string, hands bool) string {
-	if hands {
-		return id + " hands"
+// askKey tells questions apart.
+func askKey(u ScreenUser) string {
+	switch {
+	case u.Hands:
+		return u.ID + " control"
+	case u.Sound:
+		return u.ID + " sound"
 	}
-	return id
+	return u.ID + " "
 }
 
-func (a *App) answerScreen(id string, hands, yes bool) error {
+// answerScreen takes the answer to a question of a kind: "", "control" or "sound".
+func (a *App) answerScreen(id, kind string, yes bool) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	q := a.screenAsks[askKey(id, hands)]
+	q := a.screenAsks[id+" "+kind]
 	if q == nil {
 		return errors.New("that device does not ask any more")
 	}
@@ -182,6 +192,10 @@ func (a *App) answerScreen(id string, hands, yes bool) error {
 func (a *App) disagree(id string) {
 	delete(a.agreed, id)
 	delete(a.hands, id)
+	delete(a.screenSound, id)
+	if h := a.hearers[id]; h != nil && h.screen {
+		h.stop()
+	}
 	for _, c := range a.controlled {
 		if c.by == id && c.asked {
 			c.stop()
@@ -195,14 +209,24 @@ func (a *App) disagree(id string) {
 // askHands says whether a device that sees this screen may also use the mouse and
 // keyboard. The user agrees to that separately, for as long as it is shown.
 func (a *App) askHands(ctx context.Context, d identity.ID) bool {
+	return a.askMore(ctx, d, a.hands, func(u *ScreenUser) { u.Hands = true })
+}
+
+// askSound does so for hearing what plays here.
+func (a *App) askSound(ctx context.Context, d identity.ID) bool {
+	return a.askMore(ctx, d, a.screenSound, func(u *ScreenUser) { u.Sound = true })
+}
+
+// askMore keeps in may who has a yes already.
+func (a *App) askMore(ctx context.Context, d identity.ID, may map[string]bool, set func(*ScreenUser)) bool {
 	u, _, ok := a.screenUser(d)
 	a.mu.Lock()
-	seen, had := a.goesOn(u.ID), a.hands[u.ID]
+	seen, had := a.goesOn(u.ID), may[u.ID]
 	a.mu.Unlock()
 	if !ok || !seen || had {
 		return ok && seen
 	}
-	u.Hands = true
+	set(&u)
 	if !a.askScreen(ctx, u) {
 		return false
 	}
@@ -211,7 +235,7 @@ func (a *App) askHands(ctx context.Context, d identity.ID) bool {
 	if !a.goesOn(u.ID) { // ended meanwhile
 		return false
 	}
-	a.hands[u.ID] = true
+	may[u.ID] = true
 	return true
 }
 
@@ -496,7 +520,7 @@ func (a *App) Watch(id string) error {
 	if !a.overTor(d) {
 		u.Way = "network"
 	}
-	w := &watched{ScreenUser: u, stop: stop}
+	w := &watched{ScreenUser: u, ctx: ctx, stop: stop}
 	a.mu.Lock()
 	a.watching = w
 	a.mu.Unlock()
@@ -642,6 +666,26 @@ func (a *App) watchOnce(ctx context.Context, d identity.ID, do string, begun fun
 	return err
 }
 
+// hearScreen plays the sound of the device whose screen is seen, or ends that. It
+// ends with the screen.
+func (a *App) hearScreen(id string, yes bool) error {
+	if !yes {
+		a.stopHeard(id)
+		return nil
+	}
+	a.mu.Lock()
+	w := a.watching
+	a.mu.Unlock()
+	if w == nil || w.ID != id {
+		return errors.New("its screen is not seen now")
+	}
+	d, err := identity.ParseOnion(id)
+	if err != nil {
+		return err
+	}
+	return a.playSound(w.ctx, d)
+}
+
 // stopWatching ends that a screen is seen here, or any if id is empty.
 func (a *App) stopWatching(id string) {
 	a.mu.Lock()
@@ -665,17 +709,19 @@ func (a *App) screenState(s *State) {
 		for _, c := range a.controlled {
 			u.Hands = u.Hands || c.by == u.ID && c.active
 		}
+		u.Sound = a.hearers[u.ID] != nil
 		s.Watchers = append(s.Watchers, u)
 	}
 	s.ScreenOffers = slices.AppendSeq([]ScreenUser{}, maps.Values(a.screenOffers))
 	for _, l := range [][]ScreenUser{s.ScreenAsks, s.Watchers, s.ScreenOffers} {
 		slices.SortFunc(l, func(x, y ScreenUser) int {
-			return cmp.Or(cmp.Compare(x.ID, y.ID), cmp.Compare(askKey(x.ID, x.Hands), askKey(y.ID, y.Hands)))
+			return cmp.Or(cmp.Compare(x.ID, y.ID), cmp.Compare(askKey(x), askKey(y)))
 		})
 	}
 	if w := a.watching; w != nil && w.shown {
 		u := w.ScreenUser
 		u.Hands = a.controls[u.ID] != nil && a.controls[u.ID].isReady()
+		u.Sound = a.heard != nil && a.heard.from.Onion() == u.ID
 		s.Watching = &u
 	}
 	for i := range s.Devices {

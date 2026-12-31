@@ -36,7 +36,10 @@ type heard struct {
 }
 
 // hearer is a device that plays the sound of this one.
-type hearer struct{ stop context.CancelFunc }
+type hearer struct {
+	stop   context.CancelFunc
+	screen bool // only as long as it sees the screen
+}
 
 // allowSound lets a device play the sound of this one whenever it wants.
 func (a *App) allowSound(id string, yes bool) error {
@@ -110,8 +113,8 @@ func (a *App) giveSound(id string) error {
 }
 
 // playSound plays the sound of another device here. It returns once that has
-// begun. It goes on after a link was lost.
-func (a *App) playSound(from identity.ID) error {
+// begun. It goes on after a link was lost, until ctx is done.
+func (a *App) playSound(ctx context.Context, from identity.ID) error {
 	if a.o.Play == nil {
 		return errors.New("this device cannot play sound")
 	}
@@ -122,7 +125,7 @@ func (a *App) playSound(from identity.ID) error {
 		return errors.New("it plays the sound of this device already")
 	}
 	a.stopHeard("") // only one at a time
-	ctx, stop := context.WithCancel(a.ctx)
+	ctx, stop := context.WithCancel(ctx)
 	h := &heard{from, stop}
 	begun := make(chan error, 1)
 	a.wg.Go(func() {
@@ -175,7 +178,7 @@ func (r refused) Error() string { return string(r) }
 
 func (a *App) playOnce(ctx context.Context, h *heard, begun func()) error {
 	delay := torDelay
-	for _, l := range a.node.Links() {
+	for _, l := range append(a.node.Links(), a.node.Friends()...) {
 		if l.Peer == h.from && l.Via != "tor" {
 			delay = lanDelay
 		}
@@ -190,7 +193,7 @@ func (a *App) playOnce(ctx context.Context, h *heard, begun func()) error {
 	}
 	defer ch.Close()
 	defer context.AfterFunc(ctx, func() { ch.Close() })()
-	wait := time.AfterFunc(30*time.Second, func() { ch.Close() })
+	wait := time.AfterFunc(screenAsk+15*time.Second, func() { ch.Close() }) // the user may be asked
 	first := make([]byte, 1)
 	_, err = io.ReadFull(ch, first)
 	wait.Stop()
@@ -211,8 +214,12 @@ func (a *App) receiveSound(l *link.Link, ch link.Channel, extra []byte) {
 		return
 	}
 	id := l.Peer.Onion()
-	if m.Do == "offer" {
-		if err := a.playSound(l.Peer); err != nil {
+	u, _, known := a.screenUser(l.Peer)
+	if !known {
+		return
+	}
+	if m.Do == "offer" && !u.Friend {
+		if err := a.playSound(a.ctx, l.Peer); err != nil {
 			fmt.Fprint(ch, clean(err.Error(), 200, false))
 			return
 		}
@@ -220,7 +227,8 @@ func (a *App) receiveSound(l *link.Link, ch link.Channel, extra []byte) {
 		return
 	}
 	a.mu.Lock()
-	allowed := slices.Contains(a.rules.Sound, id) || a.offered[id]
+	allowed := !u.Friend && (slices.Contains(a.rules.Sound, id) || a.offered[id])
+	seen := a.goesOn(id)
 	loop := a.heard != nil && a.heard.from == l.Peer
 	a.mu.Unlock()
 	switch {
@@ -230,7 +238,10 @@ func (a *App) receiveSound(l *link.Link, ch link.Channel, extra []byte) {
 	case a.o.Record == nil:
 		fmt.Fprint(ch, "that device cannot give its sound to others")
 		return
-	case !allowed:
+	case !allowed && !seen && u.Friend:
+		fmt.Fprint(ch, "the screen is not shown")
+		return
+	case !allowed && !seen:
 		fmt.Fprint(ch, "it has to be allowed there first, in what it shows about this device")
 		return
 	case loop:
@@ -239,8 +250,17 @@ func (a *App) receiveSound(l *link.Link, ch link.Channel, extra []byte) {
 	}
 	ctx, stop := context.WithCancel(a.ctx)
 	defer stop()
-	h := &hearer{stop}
+	in := peek(ch, stop)
+	if !allowed && !a.askSound(ctx, l.Peer) {
+		fmt.Fprint(ch, "it was not allowed there, or nobody answered")
+		return
+	}
+	h := &hearer{stop, !allowed}
 	a.mu.Lock()
+	if !allowed && !a.goesOn(id) { // ended meanwhile
+		a.mu.Unlock()
+		return
+	}
 	if old := a.hearers[id]; old != nil {
 		old.stop()
 	}
@@ -249,7 +269,7 @@ func (a *App) receiveSound(l *link.Link, ch link.Channel, extra []byte) {
 	a.changed()
 	a.log.Info("gives its sound", "device", l.Peer.Fingerprint())
 	if _, err := ch.Write([]byte{0}); err == nil {
-		err = sound.Send(ctx, ch, a.o.Record)
+		err = sound.Send(ctx, in, a.o.Record)
 		a.log.Info("sound no longer given", "device", l.Peer.Fingerprint(), "err", err)
 	}
 	a.mu.Lock()
@@ -277,7 +297,7 @@ func (a *App) soundDo(r Request) error {
 	switch r.Action {
 	case "play":
 		d, _ := identity.ParseOnion(r.ID)
-		return a.playSound(d)
+		return a.playSound(a.ctx, d)
 	case "give":
 		return a.giveSound(r.ID)
 	case "stop":

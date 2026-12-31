@@ -82,7 +82,14 @@ public class MainActivity extends QtActivity {
     public static void giveSound(Context c, String device) {
         MainActivity a = shown;
         if (a != null)
-            SoundActivity.start(a, device);
+            SoundActivity.start(a, device, false);
+    }
+
+    /** Lets a device that sees the screen hear it too, once Android allows that. */
+    public static void allowSound(Context c, String device) {
+        MainActivity a = shown;
+        if (a != null)
+            SoundActivity.start(a, device, true);
     }
 
     /** The same for calls. */

@@ -212,6 +212,9 @@ button, scroll with two fingers, and to drag, tap, then touch again and move. "K
 The screen of a phone can be seen as well, and used if it may be controlled. Android asks on the phone each time, even if you allowed it for
 good. If PersonalSync is not in front there, touch its notification first; a phone that may be controlled shows the question at once.
 
+"Sound" plays here what plays there, calls too, but never the microphone. That is a question of its own as well. On a phone, Android
+also asks the first time.
+
 The picture goes over the usual encrypted link. If that is Tor and too slow, both devices can switch on "Look for a direct path" in the
 settings. Each then learns the internet address of the other, and so do the servers that help (public STUN servers, or your own). Over Tor it is slower and coarser. On Wayland the desktop itself also asks, once, and which screen to show: do that before you rely on
 seeing it from elsewhere.

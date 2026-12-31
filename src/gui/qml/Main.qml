@@ -42,14 +42,14 @@ ApplicationWindow {
 
     // Somebody wants to see this screen, and waits.
     readonly property var screenAsk: (s.screenAsks || [])[0] || null
-    readonly property string screenAskId: screenAsk ? screenAsk.id + (screenAsk.hands ? " hands" : "") : ""
+    readonly property string screenAskId: screenAsk ? screenAsk.id + (screenAsk.hands ? " control" : screenAsk.sound ? " sound" : " ") : ""
     onScreenAskIdChanged: {
         if (screenAskId === "") {
             screenDialog.close()
             return
         }
         screenDialog.device = screenAsk.id
-        screenDialog.hands = screenAsk.hands
+        screenDialog.kind = screenAsk.hands ? "control" : screenAsk.sound ? "sound" : ""
         screenDialog.question = screenAskId
         screenDialog.name = screenAsk.name
         screenDialog.open()
@@ -68,7 +68,7 @@ ApplicationWindow {
             RowLayout {
                 required property var modelData
                 Layout.leftMargin: 10
-                Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: (modelData.hands ? qsTr("%1 sees this screen and can click and type") : qsTr("%1 sees this screen")).arg(modelData.name) }
+                Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: (modelData.hands ? modelData.sound ? qsTr("%1 sees this screen, hears it, and can click and type") : qsTr("%1 sees this screen and can click and type") : modelData.sound ? qsTr("%1 sees and hears this screen") : qsTr("%1 sees this screen")).arg(modelData.name) }
                 Button { text: qsTr("Stop"); Accessible.name: qsTr("Stop showing the screen to %1").arg(modelData.name); onClicked: window.ask("screen.stop", { id: modelData.id }) }
             }
         }
@@ -190,22 +190,24 @@ ApplicationWindow {
         property string device
         property string name
         property string question
-        property bool hands: false
-        function answer(yes) { window.ask("screen.answer", { id: device, kind: hands ? "control" : "", yes: yes }) }
+        property string kind
+        readonly property bool hands: kind === "control"
+        readonly property bool sound: kind === "sound"
+        function answer(yes) { window.ask("screen.answer", { id: device, kind: kind, yes: yes }) }
         anchors.centerIn: parent
         width: Math.min(parent.width - 32, 420)
         modal: true
-        title: hands ? qsTr("Let them click and type here?") : qsTr("Show your screen?")
+        title: hands ? qsTr("Let them click and type here?") : sound ? qsTr("Let them hear it too?") : qsTr("Show your screen?")
         ColumnLayout {
             anchors.fill: parent
-            Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: (screenDialog.hands ? qsTr("%1 wants to use your mouse and keyboard.") : qsTr("%1 wants to see it.")).arg(screenDialog.name) }
-            Note { Layout.fillWidth: true; text: screenDialog.hands ? qsTr("They can then do anything here that you can, also open, send and delete things, until you stop it. Only allow it for somebody you trust and have just talked to. Your desktop may ask as well.") : qsTr("Everything on your screen is shown until you stop it, also messages and passwords that appear. This window shows a button to stop. They cannot click or type here.") }
+            Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: (screenDialog.hands ? qsTr("%1 wants to use your mouse and keyboard.") : screenDialog.sound ? qsTr("%1 wants to hear what plays here.") : qsTr("%1 wants to see it.")).arg(screenDialog.name) }
+            Note { Layout.fillWidth: true; text: screenDialog.hands ? qsTr("They can then do anything here that you can, also open, send and delete things, until you stop it. Only allow it for somebody you trust and have just talked to. Your desktop may ask as well.") : screenDialog.sound ? qsTr("That is what this device plays, on a computer also calls, but not your microphone. It ends with the screen.") : qsTr("Everything on your screen is shown until you stop it, also messages and passwords that appear. This window shows a button to stop. They cannot click or type here.") }
         }
         footer: DialogButtonBox {
             Button { text: qsTr("No"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
-            Button { text: screenDialog.hands ? qsTr("Allow") : qsTr("Show it"); DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
+            Button { text: screenDialog.kind !== "" ? qsTr("Allow") : qsTr("Show it"); DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
         }
-        onAccepted: answer(true)
+        onAccepted: sound ? core.allowSound(device, (r, error) => { if (error) window.say(error) }) : answer(true)
         onRejected: if (window.screenAskId === question) answer(false)
     }
 

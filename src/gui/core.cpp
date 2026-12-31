@@ -247,6 +247,10 @@ void Core::giveSound(const QString &device, const QJSValue &) {
     QJniObject::callStaticMethod<void>(activity, "giveSound", QNativeInterface::QAndroidApplication::context(), QJniObject::fromString(device).object<jstring>());
 }
 
+void Core::allowSound(const QString &device, const QJSValue &) {
+    QJniObject::callStaticMethod<void>(activity, "allowSound", QNativeInterface::QAndroidApplication::context(), QJniObject::fromString(device).object<jstring>());
+}
+
 void Core::askForNotes() {
     QJniObject::callStaticMethod<void>(activity, "askForNotes", QNativeInterface::QAndroidApplication::context());
 }
@@ -300,6 +304,7 @@ void Core::openAppInfo() {}
 void Core::stayLit(bool) {}
 void Core::askForNotes() {}
 void Core::giveSound(const QString &device, const QJSValue &done) { call("sound", {{"id", device}, {"action", "give"}}, done); }
+void Core::allowSound(const QString &device, const QJSValue &done) { call("screen.answer", {{"id", device}, {"kind", "sound"}, {"yes", true}}, done); }
 #endif
 
 bool Core::scanner() const {

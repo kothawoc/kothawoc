@@ -24,6 +24,15 @@ Item {
 
     readonly property bool hands: linked && core.state.watching.hands === true
     property bool asking: false
+    property bool askingSound: false
+    function takeSound(yes) {
+        askingSound = yes
+        core.call("screen.sound", { id: deviceId, yes: yes }, (r, error) => {
+            askingSound = false
+            if (error)
+                window.say(error)
+        })
+    }
     function takeHands(yes) {
         if (!yes) {
             core.call("control.end", { id: deviceId })
@@ -49,9 +58,16 @@ Item {
         CheckBox {
             Layout.fillWidth: true
             enabled: !page.asking
-            text: page.asking ? qsTr("Somebody has to allow it there") : core.desktop ? qsTr("Use the mouse and keyboard there") : qsTr("Control it")
+            text: page.asking ? qsTr("To be allowed there") : core.desktop ? qsTr("Use the mouse and keyboard there") : qsTr("Control it")
             checked: page.hands
             onToggled: { page.takeHands(checked); checked = Qt.binding(() => page.hands) }
+        }
+        CheckBox {
+            visible: core.state.hasSpeaker === true
+            enabled: !page.askingSound
+            text: page.askingSound ? qsTr("To be allowed there") : qsTr("Sound")
+            checked: page.linked && core.state.watching.sound === true
+            onToggled: { page.takeSound(checked); checked = Qt.binding(() => page.linked && core.state.watching.sound === true) }
         }
         Button {
             id: typing

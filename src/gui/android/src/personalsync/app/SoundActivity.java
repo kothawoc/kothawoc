@@ -10,12 +10,15 @@ import android.media.projection.MediaProjectionManager;
 import android.os.Build;
 import android.os.Bundle;
 
+import org.json.JSONObject;
+
 /** Gets Android's leave to give the sound of this phone to a device, and begins. Has no window of its own. */
 public class SoundActivity extends Activity {
-    private static final String DEVICE = "device";
+    private static final String DEVICE = "device", SCREEN = "screen";
 
-    static void start(Context c, String device) {
-        c.startActivity(new Intent(c, SoundActivity.class).putExtra(DEVICE, device));
+    /** screen says that the device sees the screen already and has asked for its sound. */
+    static void start(Context c, String device, boolean screen) {
+        c.startActivity(new Intent(c, SoundActivity.class).putExtra(DEVICE, device).putExtra(SCREEN, screen));
     }
 
     @Override
@@ -37,10 +40,30 @@ public class SoundActivity extends Activity {
             return;
         }
         ShareActivity.say(getApplicationContext(), getString(R.string.sound_refused));
+        if (getIntent().getBooleanExtra(SCREEN, false))
+            answer(false);
+        else
+            finish();
+    }
+
+    private void answer(boolean yes) {
+        String device = getIntent().getStringExtra(DEVICE);
+        Context c = getApplicationContext();
+        new Thread(() -> {
+            try {
+                ShareActivity.ask(new JSONObject().put("do", "screen.answer").put("kind", "sound").put("id", device).put("yes", yes));
+            } catch (Exception e) {
+                ShareActivity.say(c, e.getMessage());
+            }
+        }).start();
         finish();
     }
 
     private void ask() {
+        if (getIntent().getBooleanExtra(SCREEN, false)) { // its leave serves for the sound too
+            answer(true);
+            return;
+        }
         MediaProjectionManager m = getSystemService(MediaProjectionManager.class);
         startActivityForResult(Build.VERSION.SDK_INT >= 34 // else it offers only one app, which has no sound
                 ? m.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()) : m.createScreenCaptureIntent(), 1);

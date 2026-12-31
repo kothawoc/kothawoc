@@ -22,7 +22,7 @@ class Screen {
     private static final String NOTE = "screen";
 
     private static String state = "off"; // or "asks", "refused", "on"
-    private static MediaProjection leave;
+    private static volatile MediaProjection leave;
     private static VirtualDisplay shown;
     private static int width, height;
 
@@ -77,6 +77,11 @@ class Screen {
     static synchronized boolean asks(Context c) {
         c.getSystemService(NotificationManager.class).cancel(NOTE, 3);
         return state.equals("asks");
+    }
+
+    /** What Android allowed, for its sound, or null. */
+    static MediaProjection leave() {
+        return leave;
     }
 
     static synchronized void refused(Context c) {
