@@ -46,5 +46,5 @@ How things are and will stay for now is in `limits.md`.
 ## Before a release
 
 - [ ] Translations: the core's texts need codes or a table (the window's are ready)
-- [ ] Packages for distributions
+- [ ] Packages for other distributions than Debian
 - [ ] Qt's source for the Android package (LGPL)

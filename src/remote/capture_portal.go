@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"os"
 	"sync"
 	"time"
@@ -328,16 +329,12 @@ func (p *portalCapture) later() {
 	})
 }
 
-func (p *portalCapture) Release(at float64) error {
-	p.mu.Lock()
-	if !p.away {
-		p.mu.Unlock()
-		return nil
-	}
-	p.away = false
-	left, top, right, bottom := bounds(p.zones)
-	x, y := float64(left)+at*float64(right-left-1), float64(top)+at*float64(bottom-top-1)
-	switch p.side {
+// entry is where the pointer comes back, at a part of a side. It is always on a screen:
+// where they differ in size, a side has places without one.
+func entry(zones []zone, side string, at float64) (x, y float64) {
+	left, top, right, bottom := bounds(zones)
+	x, y = float64(left)+at*float64(right-left-1), float64(top)+at*float64(bottom-top-1)
+	switch side {
 	case SideLeft:
 		x = float64(left + inside)
 	case SideRight:
@@ -347,6 +344,25 @@ func (p *portalCapture) Release(at float64) error {
 	case SideBelow:
 		y = float64(bottom - inside)
 	}
+	bestX, bestY, best := x, y, math.Inf(1)
+	for _, z := range zones {
+		zx := min(max(x, float64(z.X)), float64(z.X+int32(z.W)-1))
+		zy := min(max(y, float64(z.Y)), float64(z.Y+int32(z.H)-1))
+		if d := math.Hypot(zx-x, zy-y); d < best {
+			bestX, bestY, best = zx, zy, d
+		}
+	}
+	return bestX, bestY
+}
+
+func (p *portalCapture) Release(at float64) error {
+	p.mu.Lock()
+	if !p.away {
+		p.mu.Unlock()
+		return nil
+	}
+	p.away = false
+	x, y := entry(p.zones, p.side, at)
 	o := map[string]dbus.Variant{"activation_id": dbus.MakeVariant(p.number), "cursor_position": dbus.MakeVariant(struct{ X, Y float64 }{x, y})}
 	p.mu.Unlock()
 	return p.letGo(o)

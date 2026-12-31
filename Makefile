@@ -6,6 +6,7 @@
 #              of temporary space and several minutes)
 # make install copy what was built to PREFIX, by default ~/.local, with a menu entry
 #              and a systemd service that is not started. "make uninstall" undoes it
+# make deb     make a Debian package of what was built
 # make mirror  copy or update every repository that this uses, into mirrors/
 
 ARTI := third_party/go-arti
@@ -14,12 +15,12 @@ BIN  := $(CURDIR)/bin
 
 PREFIX ?= $(HOME)/.local
 
-.PHONY: build app test tor licenses mirror install uninstall
+.PHONY: build app deb test tor licenses mirror install uninstall
 # Showing the screen on Wayland needs PipeWire's headers. Without them it is left out.
 TAGS := $(shell pkg-config --exists libpipewire-0.3 2>/dev/null && echo -tags pipewire)
 
 build: $(LIB)
-	cd src && go build -trimpath -o $(BIN)/personalsync ./cmd/personalsync
+	cd src && go build -trimpath -buildmode=pie -o $(BIN)/personalsync ./cmd/personalsync
 
 app: $(LIB)
 	cd src && go build $(TAGS) -trimpath -buildmode=c-shared -o $(BIN)/libpersonalsync.so ./gui/core
@@ -57,6 +58,9 @@ uninstall:
 	rm -rf '$(TO)/lib/personalsync' '$(TO)/share/doc/personalsync'
 	rm -f '$(TO)/bin/personalsync' '$(TO)/bin/personalsync-app' '$(TO)/share/systemd/user/personalsync.service' \
 	    '$(TO)/share/applications/personalsync.desktop' '$(TO)/share/icons/hicolor/scalable/apps/personalsync.svg'
+
+deb: build app
+	@scripts/deb.sh
 
 mirror:
 	scripts/mirror.sh

@@ -261,3 +261,24 @@ func TestRealCaptureOff(t *testing.T) {
 		}
 	}
 }
+
+// With screens of different sizes, the pointer never comes back between or beside them.
+func TestEntry(t *testing.T) {
+	z := []zone{{1920, 1080, 0, 0}, {1000, 600, 1920, 480}}
+	for _, c := range []struct {
+		side string
+		at   float64
+		x, y float64
+	}{
+		{SideLeft, 0.5, inside, 539.5},
+		{SideRight, 0.75, 2920 - inside, 809.25},
+		{SideRight, 0, 2920 - inside, 480}, // above the small one
+		{SideAbove, 0, 0, inside},
+		{SideAbove, 0.7, 1919, inside}, // the large one is nearer than the small one below
+		{SideBelow, 1, 2919, 1080 - inside},
+	} {
+		if x, y := entry(z, c.side, c.at); x != c.x || y != c.y {
+			t.Errorf("%s at %v: %v, %v", c.side, c.at, x, y)
+		}
+	}
+}

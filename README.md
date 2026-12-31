@@ -23,9 +23,13 @@ The graphical application also needs cmake and the Qt 6 development files. On De
     sudo apt install cmake qt6-base-dev qt6-declarative-dev qt6-multimedia-dev libzxing-dev libvpx-dev libxkbcommon-dev libpipewire-0.3-dev
     make app
 
-The last two packages are for reading codes with a camera, and can be left out.
+`qt6-multimedia-dev` and `libzxing-dev` are for reading codes with a camera, and `libpipewire-0.3-dev` for showing the screen on
+Wayland. They can be left out.
 
-`make install` copies the programs to `~/.local`, with an entry in the desktop's menu. `make install PREFIX=/usr/local` (with sudo) does it for
+On Debian and what is made from it, `make deb` then makes a package, `bin/personalsync_VERSION_amd64.deb`, for `sudo apt install ./FILE`. It fits
+the release that it was made on.
+
+Elsewhere, `make install` copies the programs to `~/.local`, with an entry in the desktop's menu. `make install PREFIX=/usr/local` (with sudo) does it for
 all users, and `make uninstall` removes them. Your files and settings stay.
 
 The code is in `src/`, and changed copies of other projects are in `third_party/`. `make mirror` copies every repository

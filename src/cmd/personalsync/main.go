@@ -261,6 +261,10 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
+	case "help":
+		top.SetOutput(os.Stdout)
+		top.Usage()
+		return nil
 	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "log", "skip", "start-over", "deleted", "restore", "versions", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "texts", "people", "me", "friend", "talk", "group":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
