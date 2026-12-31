@@ -2,14 +2,17 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// The phone as touchpad and keyboard of another device.
+// This device as touchpad and keyboard of another device.
 Item {
     id: page
     property var device: ({})
     readonly property string title: device.name || ""
     property bool ready: false
     property string problem: ""
-    readonly property bool linked: ((core.state.devices || []).find(d => d.id === device.id) || {}).controlled === true
+    readonly property bool touch: device.touch === true
+    readonly property var now: (core.state.devices || []).find(d => d.id === device.id) || ({})
+    readonly property bool linked: now.controlled === true
+    readonly property var far: now.far
 
     function connect() {
         problem = ""
@@ -78,13 +81,33 @@ Item {
             border.color: "#888888"
             Note {
                 anchors.centerIn: parent
-                width: parent.width - 40
+                width: mouse.enabled ? Math.min(parent.width, mouse.far.width * mouse.scale) - 30 : parent.width - 40
                 horizontalAlignment: Text.AlignHCenter
                 minor: true
-                text: qsTr("Tap to click, with two fingers for the right button. Two fingers scroll. Tap, then touch again and move, to drag.")
+                text: !core.desktop ? tap : page.touch ? qsTr("Move, click and type here. The right button goes back, the middle one to the home screen.") : qsTr("Move, click and type here.")
+                readonly property string tap: qsTr("Tap to click, with two fingers for the right button. Two fingers scroll. Tap, then touch again and move, to drag.")
+            }
+            Rectangle {
+                visible: mouse.enabled
+                anchors.centerIn: parent
+                width: mouse.far.width * mouse.scale
+                height: mouse.far.height * mouse.scale
+                color: "transparent"
+                border.color: mouse.activeFocus ? "#3d8b63" : "#888888"
+                radius: 4
+            }
+            Pad {
+                id: mouse
+                anchors.fill: parent
+                anchors.margins: 6
+                enabled: core.desktop && page.ready
+                visible: enabled
+                deviceId: page.device.id || ""
+                far: page.far ? Qt.size(page.far[0], page.far[1]) : Qt.size(16, 9)
             }
             MultiPointTouchArea {
                 id: pad
+                mouseEnabled: !core.desktop // which has the one below
                 anchors.fill: parent
                 minimumTouchPoints: 1
                 maximumTouchPoints: 3
@@ -194,6 +217,12 @@ Item {
             Key { id: shift; name: "shift"; text: qsTr("Shift"); checkable: true }
             Key { id: meta; name: "super"; text: qsTr("Super"); checkable: true }
             Key { name: "super"; text: qsTr("Menu") }
+        }
+        RowLayout {
+            visible: page.touch
+            Key { name: "escape"; text: qsTr("Back") }
+            Key { name: "super"; text: qsTr("Home") }
+            Button { Layout.fillWidth: true; Layout.preferredWidth: 10; focusPolicy: Qt.NoFocus; text: qsTr("Recent apps"); onClicked: page.send({ button: "forward" }) }
         }
         RowLayout {
             Key { name: "escape"; text: "Esc" }

@@ -144,6 +144,12 @@ It uses what the desktop offers: XTEST on X11, and the RemoteDesktop portal on W
 wlroots desktops do not so far). A Wayland desktop asks for permission the first time. A notification appears when it starts, and the
 card has a button to stop it. Switching it off ends it at once.
 
+A phone can be controlled as well, from a computer or another phone: tick "Let it control this phone" on the phone, and then switch
+PersonalSync on in Android's accessibility settings, which the app opens. Android first refuses that to apps that did not come from a
+store; the app says what to do then. A pointer appears on the phone while it is used. The left button is a finger, the right one
+goes back, the middle one goes to the home screen, and the wheel scrolls. The phone can also be put beside a computer's screen, as another
+computer can.
+
 ## A phone's notifications, battery, and finding it
 
 The battery level of each device is on its card, and there is a notification if

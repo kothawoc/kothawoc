@@ -67,6 +67,8 @@ type Device struct {
 	HasSpeaker  bool      `json:"hasSpeaker"`
 	HasScreen   bool      `json:"hasScreen"`       // that can be seen from here
 	HasHands    bool      `json:"hasHands"`        // it can be controlled with a mouse and keyboard
+	Touch       bool      `json:"touch"`           // it is a phone, for example
+	Far         []float64 `json:"far,omitempty"`   // width and height of its screen, while it is controlled
 	MayScreen   bool      `json:"mayScreen"`       // it may see this screen at any time
 	Heard       bool      `json:"heard"`           // its sound plays here
 	Hears       bool      `json:"hears"`           // the other way round
@@ -178,8 +180,15 @@ func (a *App) State() (State, error) {
 			c := p.call
 			s.Devices[i].Phone = &c
 		}
-		s.Devices[i].Side, s.Devices[i].HasHands = a.rules.Beside[id], a.statuses[id].Hands
-		s.Devices[i].Controlled = a.controls[id] != nil && a.controls[id].isReady()
+		s.Devices[i].Side, s.Devices[i].HasHands, s.Devices[i].Touch = a.rules.Beside[id], a.statuses[id].Hands, a.statuses[id].Touch
+		if c := a.controls[id]; c != nil && c.isReady() {
+			s.Devices[i].Controlled = true
+			c.mu.Lock()
+			if c.w > 0 && c.h > 0 {
+				s.Devices[i].Far = []float64{c.w, c.h}
+			}
+			c.mu.Unlock()
+		}
 		s.Devices[i].Clipboard = slices.Contains(a.rules.Clipboard, s.Devices[i].ID)
 		s.Devices[i].ClipThere, s.Devices[i].AsksClip = a.autoClips[s.Devices[i].ID], a.asksClip(s.Devices[i].ID)
 	}

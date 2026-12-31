@@ -65,6 +65,7 @@ The picture goes over the existing link. WebRTC is only for when that is Tor and
 
 ## Device features
 
+- [ ] Controlling a phone: try it on a real one and below Android 13; the layout of the computer's keyboard from the screen edge
 - [ ] Remote control: wlroots desktops, presenting slides, dragging across, several screens of different sizes
 - [ ] Clipboard: pictures, and GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free), `tel:` links, missed calls

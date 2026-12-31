@@ -99,6 +99,15 @@
             android:exported="false">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>
+        <!-- The same. Lets a device use this one with its mouse and keyboard. -->
+        <service
+            android:name=".Hands"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="false">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/hands" />
+        </service>
         <receiver android:name=".Finder" android:exported="false" />
 
         <receiver android:name=".BootReceiver" android:exported="true">

@@ -126,15 +126,29 @@ ScrollView {
 
         Section {
             id: sharing
+            property bool may: core.mayUseHands()
             readonly property bool offered: core.state.canShare === true && (page.device.hasHands === true || !!page.device.side)
-            visible: core.desktop
             Note { font.bold: true; text: qsTr("Mouse and keyboard") }
             Switch2 {
-                text: qsTr("Let it control this computer")
+                text: core.desktop ? qsTr("Let it control this computer") : qsTr("Let it control this phone")
                 on: page.device.mayControl === true
-                onChanged: yes => window.ask("control.allow", { id: page.deviceId, yes: yes })
+                onChanged: yes => {
+                    window.ask("control.allow", { id: page.deviceId, yes: yes })
+                    sharing.may = core.mayUseHands()
+                    if (yes && !sharing.may)
+                        core.askForHands()
+                }
             }
-            Note { Layout.fillWidth: true; minor: true; text: qsTr("It can then use the pointer and keyboard, as if somebody sat here. Your desktop may also ask, the first time.") }
+            Connections { target: Application; function onStateChanged() { sharing.may = core.mayUseHands() } }
+            ColumnLayout {
+                visible: !sharing.may && page.device.mayControl === true
+                Layout.fillWidth: true
+                Note { Layout.fillWidth: true; text: qsTr("Android has to allow it too: in its settings for accessibility, choose PersonalSync and switch it on.") }
+                Button { text: qsTr("Open these settings"); onClicked: core.askForHands() }
+                Note { Layout.fillWidth: true; minor: true; text: qsTr("If Android calls that a restricted setting, it is because PersonalSync did not come from a store. Open the page about the app, then its menu (three dots) at the top, and choose \"Allow restricted settings\". That entry only appears after the first try.") }
+                Button { text: qsTr("Open the page about the app"); onClicked: core.openAppInfo() }
+            }
+            Note { Layout.fillWidth: true; minor: true; text: core.desktop ? qsTr("It can then use the pointer and keyboard, as if somebody sat here. Your desktop may also ask, the first time.") : qsTr("It can then tap, swipe and type here, as if somebody held the phone.") }
             Label { visible: sharing.offered; text: qsTr("Use this mouse and keyboard there too") }
             ComboBox {
                 visible: sharing.offered

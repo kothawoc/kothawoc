@@ -26,6 +26,7 @@ func desk(o *app.Options) {
 		o.Record, o.RecordAsks = recordSound, true
 		o.RecordOver = func() { androidData{}.call(phoneRequest{Do: "capture", Action: "stop"}) }
 	}
+	o.Remote, o.Touch = openHands, true
 	o.Battery = func() *app.Battery {
 		a, _ := androidData{}.call(phoneRequest{Do: "battery"})
 		return a.Battery

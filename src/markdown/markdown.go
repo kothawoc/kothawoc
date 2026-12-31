@@ -100,10 +100,10 @@ func Plain(s string) string {
 	return s
 }
 
-func render(s string) (rich, plain string) {
+func prepare(s string) (src []byte, ok bool) {
 	// Nobody writes so many marks, but they would take long.
 	if len(s) > most || strings.ContainsRune(s, 0) || strings.Count(s, "[") > 500 || marks(s) > 2000 || deepQuote.MatchString(s) {
-		return "", ""
+		return nil, false
 	}
 	s = strings.ReplaceAll(s, "\r\n", "\n")
 	s = dashes.ReplaceAllStringFunc(s, func(l string) string {
@@ -113,7 +113,14 @@ func render(s string) (rich, plain string) {
 		i := strings.IndexAny(l, "-:")
 		return l[:i] + "\\" + l[i:]
 	})
-	src := []byte(s)
+	return []byte(s), true
+}
+
+func render(s string) (rich, plain string) {
+	src, ok := prepare(s)
+	if !ok {
+		return "", ""
+	}
 	doc := reader.Parser().Parse(text.NewReader(src))
 	w := &writer{src: src}
 	w.children(doc, 0)
@@ -131,13 +138,17 @@ type writer struct {
 
 func (w *writer) tag(s string) { w.rich.WriteString(s) }
 
-func (w *writer) text(s string) {
-	s = strings.Map(func(r rune) rune {
+func printable(s string) string {
+	return strings.Map(func(r rune) rune {
 		if r != '\n' && r != '\t' && unicode.IsControl(r) {
 			return -1
 		}
 		return r
 	}, s)
+}
+
+func (w *writer) text(s string) {
+	s = printable(s)
 	w.rich.WriteString(html.EscapeString(s))
 	w.plain.WriteString(s)
 }

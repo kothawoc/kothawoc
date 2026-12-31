@@ -159,7 +159,7 @@ ScrollView {
                 }
                 RowLayout {
                     visible: card.modelData.controls === true
-                    Note { Layout.fillWidth: true; font.bold: true; text: qsTr("It controls this computer now.") }
+                    Note { Layout.fillWidth: true; font.bold: true; text: core.desktop ? qsTr("It controls this computer now.") : qsTr("It controls this phone now.") }
                     Button { text: qsTr("Stop"); onClicked: window.ask("control.stop", { id: card.modelData.id }) }
                 }
                 RowLayout {

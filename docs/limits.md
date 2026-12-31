@@ -34,6 +34,9 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 
 ## Device features
 
+- Controlling a phone: typing works in the field that has the cursor. Below Android 13 the whole text of a field is written again, passwords
+  cannot be typed, and this was not tried. When the pointer comes from the edge of a computer's screen, the keys are those of a keyboard of
+  the United States, and do not repeat; from the "Remote control" page they are those of the computer. One finger only, so no zooming.
 - KDE before 6.4 or so types only characters of the keyboard layout. Its wrong scroll direction is corrected in `remote/portal.go`.
 - On Wayland, the pointer is put in place by way of a corner of the screen when it has rested, as the portal does not tell where it is.
 - With several screens of different sizes, the place where the pointer arrives is not exact.
@@ -48,4 +51,5 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 
 - Linking, conversations and groups over Tor between separate sessions on one laptop and a phone in the emulator (Android 15). Shared calendars,
   direct mail (1.4 MB in 4 to 24 s) and asking through a friend between sessions on the laptop only.
+- Controlling a phone: Android 15 in the emulator.
 - Remote control with KDE and X11. STUN servers: 40 of the list were asked on 2026-12-31, all answered.

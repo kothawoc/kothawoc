@@ -73,13 +73,16 @@ func TestDress(t *testing.T) {
 		}
 		bodies, kinds = append(bodies, string(b)), append(kinds, p.Header.Get("Content-Type"))
 	}
-	if len(bodies) != 2 || !strings.HasPrefix(kinds[0], "text/plain") || !strings.HasPrefix(kinds[1], "text/html") {
+	if len(bodies) != 3 || !strings.HasPrefix(kinds[0], "text/plain") || !strings.HasPrefix(kinds[1], "text/markdown") || !strings.HasPrefix(kinds[2], "text/html") {
 		t.Fatal(kinds)
 	}
-	if s := strings.ReplaceAll(bodies[0], "\r\n", "\n"); !strings.HasPrefix(s, "# Walk\n\n.a **steep** one \u00e9 = <script>") {
+	if s := strings.ReplaceAll(bodies[0], "\r\n", "\n"); !strings.HasPrefix(s, "Walk\n====\n\n.a steep one \u00e9 = <script>") {
 		t.Errorf("%q", s[:80])
 	}
-	if h := bodies[1]; !strings.Contains(h, "<b>steep</b>") || strings.Contains(h, "<script") || strings.Contains(h, "<img") {
+	if s := strings.ReplaceAll(bodies[1], "\r\n", "\n"); !strings.HasPrefix(s, "# Walk\n\n.a **steep** one \u00e9 = <script>") {
+		t.Errorf("%q", s[:80])
+	}
+	if h := bodies[2]; !strings.Contains(h, "<b>steep</b>") || strings.Contains(h, "<script") || strings.Contains(h, "<img") {
 		t.Error(h)
 	}
 	a, err := split(got)

@@ -57,6 +57,9 @@ public:
     Q_INVOKABLE void askForPhone();
     // And to see and make calls.
     Q_INVOKABLE void askForCalls();
+    Q_INVOKABLE bool mayUseHands() const;
+    Q_INVOKABLE void askForHands();
+    Q_INVOKABLE void openAppInfo();
     // And to see the notifications of other apps.
     Q_INVOKABLE void askForNotes();
     // Gives the sound of this device to another, on Android after its questions.

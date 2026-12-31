@@ -46,6 +46,20 @@ public class MainActivity extends QtActivity {
             open(c, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     }
 
+    /** The same for being controlled. */
+    public static void askForHands(Context c) {
+        open(c, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+    }
+
+    public static boolean mayUseHands(Context c) {
+        return Hands.allowed(c);
+    }
+
+    /** Where apps that did not come from a store have to be allowed to ask for that. */
+    public static void openAppInfo(Context c) {
+        open(c, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName())));
+    }
+
     /** Begins to give the sound of this phone to a device. */
     public static void giveSound(Context c, String device) {
         MainActivity a = shown;

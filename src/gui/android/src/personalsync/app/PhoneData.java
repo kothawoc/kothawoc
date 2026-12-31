@@ -108,6 +108,9 @@ class PhoneData {
             case "media":
                 Media.act(r.getString("action"), r.getString("key"), r.optInt("value"));
                 break;
+            case "hands":
+                Hands.act(c, r, out);
+                break;
             case "mirror":
                 NoteListener.act(r.getString("action"), r.getString("key"), r.optString("text"));
                 break;

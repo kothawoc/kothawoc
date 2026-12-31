@@ -11,8 +11,8 @@ import (
 // boundary cannot be in quoted-printable text, where "=" has two digits after it.
 const boundary = "=_two-forms"
 
-// dress adds a form in HTML to a post that is written in Markdown, which most
-// newsreaders do not know. What is stored and passed on to others stays as its
+// dress shows a post that is written in Markdown, which most newsreaders do not
+// know, also as plain text and in HTML. Only newsreaders get that: what is stored and passed on to others stays as its
 // author signed it.
 func dress(raw []byte) []byte {
 	p, err := post.Parse(raw)
@@ -43,7 +43,8 @@ func dress(raw []byte) []byte {
 		w.Close()
 		b.WriteString("\r\n")
 	}
-	part("text/plain; charset=utf-8; markup=markdown", p.Text)
+	part("text/plain; charset=utf-8", markdown.Text(p.Text))
+	part("text/markdown; charset=utf-8", p.Text) // as it was written
 	part("text/html; charset=utf-8", "<!DOCTYPE html>\n<html><body>"+rich+"</body></html>\n")
 	b.WriteString("--" + boundary + "--\r\n")
 	return []byte(b.String())

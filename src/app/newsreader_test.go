@@ -208,7 +208,7 @@ func TestNewsreaderMarkdown(t *testing.T) {
 	r.login(anna)
 	r.do("211", "GROUP %s", g)
 	all := strings.Join(r.lines("220", "ARTICLE"), "\n")
-	for _, x := range []string{"Subject: Who walks?\n", "multipart/alternative", "Who **walks**?", "Who <b>walks</b>?"} {
+	for _, x := range []string{"Subject: Who walks?\n", "multipart/alternative", "\nWho walks?", "Who **walks**?", "Who <b>walks</b>?"} {
 		if !strings.Contains(all, x) {
 			t.Errorf("no %q in %s", x, all)
 		}

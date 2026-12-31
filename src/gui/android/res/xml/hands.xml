@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- It asks for no events, so Android does not tell it what other apps do. The content of windows is only
+     needed for typing, to find the field that has the cursor. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/hands"
+    android:settingsActivity="personalsync.app.MainActivity"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagInputMethodEditor"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true" />

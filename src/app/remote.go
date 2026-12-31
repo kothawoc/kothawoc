@@ -160,7 +160,7 @@ func (a *App) receiveControl(l *link.Link, ch link.Channel, extra []byte) {
 	}
 	a.mu.Unlock()
 	if !allowed {
-		fmt.Fprintln(ch, "It is not allowed there yet. On that computer, open the menu (three dots) next to this device and switch on \"Let it control this computer\".")
+		fmt.Fprintln(ch, "It is not allowed there yet. On that device, open the menu (three dots) next to this one and switch on \"Let it control this "+map[bool]string{false: "computer", true: "phone"}[a.o.Touch]+"\".")
 		return
 	}
 	defer func() {

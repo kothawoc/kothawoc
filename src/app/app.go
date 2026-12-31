@@ -78,6 +78,7 @@ type Options struct {
 	GetClipboard   func() (string, error)
 	// Remote, if set, lets other devices control this one, if the user allows it.
 	Remote func(context.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error)
+	Touch  bool // it is made for fingers, such as a phone
 	// Calls, if set, does something about calls: "answer", "reject", "mute", "end"
 	// or "dial", which has a number.
 	Calls func(action, number string) error
