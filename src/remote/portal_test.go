@@ -124,12 +124,12 @@ func TestPortal(t *testing.T) {
 		t.Error(k.s)
 	}
 	h := NewHand(d)
-	for _, e := range []Event{{Move: []float64{1.5, -2}}, {Scroll: []float64{0, 9}}, {Button: "left"}, {Text: "\u20ac"}, {Key: "play"}} {
+	for _, e := range []Event{{Move: []float64{1.5, -2}}, {Scroll: []float64{0, 9}}, {Button: "left"}, {Text: "\u20ac"}, {Key: "play"}, {Place: []float64{0, 0}}, {Place: []float64{1, 1}}, {Move: []float64{-3, 0}}, {Place: []float64{1, 1}}} {
 		if err := h.Do(e); err != nil {
 			t.Error(err)
 		}
 	}
-	if got := f.all(); got != "select 3 2 first; move 1.5 -2; scroll 0 9; button 272 1; button 272 0; sym 20ac 1; sym 20ac 0; code 164 1; code 164 0" {
+	if got := f.all(); got != "select 3 2 first; move 1.5 -2; scroll 0 9; button 272 1; button 272 0; sym 20ac 1; sym 20ac 0; code 164 1; code 164 0; move 5000 5000; move 5000 5000; move -1919 -1079; move 1919 1079; move -3 0; move 5000 5000; move 5000 5000; move 0 0" {
 		t.Error(got)
 	}
 	c.Emit(d.(*portal).path, "org.freedesktop.portal.Session.Closed", options{})

@@ -156,6 +156,13 @@ ScrollView {
                 text: qsTr("See its screen")
                 onClicked: window.watch(page.deviceId, page.device.name)
             }
+            Button {
+                visible: core.state.hasScreen === true
+                Layout.fillWidth: true
+                enabled: (page.device.via || []).length > 0
+                text: qsTr("Show this screen there")
+                onClicked: window.offerScreen(page.deviceId, page.device.name)
+            }
             Switch2 {
                 visible: core.state.hasScreen === true
                 text: qsTr("Let it see this screen at any time")

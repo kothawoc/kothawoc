@@ -66,6 +66,15 @@ ScrollView {
                     onClicked: window.watch(modelData.id, page.title)
                 }
             }
+            Repeater {
+                model: core.state.hasScreen === true ? page.person.devices.filter(d => d.linked) : []
+                Button {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    text: page.person.devices.length > 1 ? qsTr("Show them this screen, on %1").arg(modelData.name) : qsTr("Show them this screen")
+                    onClicked: window.offerScreen(modelData.id, page.title)
+                }
+            }
             CheckBox {
                 visible: core.state.hasScreen === true
                 Layout.fillWidth: true

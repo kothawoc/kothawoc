@@ -79,41 +79,42 @@ type Device struct {
 
 // State is what the main window shows.
 type State struct {
-	Name        string               `json:"name"`
-	ID          string               `json:"id"`
-	Fingerprint string               `json:"fingerprint"`
-	Folder      string               `json:"folder"`
-	Removed     bool                 `json:"removed"` // by another device of the group
-	UseTor      bool                 `json:"useTor"`
-	Tor         TorState             `json:"tor"`
-	Devices     []Device             `json:"devices"`
-	Me          Me                   `json:"me"`
-	People      []Friend             `json:"people"`
-	Asked       []Asked              `json:"asked"`   // people who want to connect
-	Writers     []Writer             `json:"writers"` // people known from signed mail, who are no contacts yet
-	Groups      []GroupInfo          `json:"groups"`  // carried here, or subscribed
-	Pair        PairState            `json:"pair"`
-	Held        int                  `json:"held"` // messages that wait for an answer
-	Services    []Service            `json:"services"`
-	Tunnels     []Tunnel             `json:"tunnels"`
-	Allowed     []Allowed            `json:"allowed"`
-	Transfers   []Transfer           `json:"transfers"`
-	Features    map[string]bool      `json:"features"`  // whether each is on
-	CanShare    bool                 `json:"canShare"`  // the mouse and keyboard
-	Apps        map[string]NotingApp `json:"apps"`      // whose notifications are shown elsewhere, or not
-	HasMirror   bool                 `json:"hasMirror"` // this phone can show its notifications elsewhere
-	HasCommands bool                 `json:"hasCommands"`
-	Commands    []Command            `json:"commands"`
-	HasSound    bool                 `json:"hasSound"`
-	HasSpeaker  bool                 `json:"hasSpeaker"`
-	HasScreen   bool                 `json:"hasScreen"` // others can see this one
-	CanWatch    bool                 `json:"canWatch"`
-	ScreenAsks  []ScreenUser         `json:"screenAsks"`         // who wants to see it
-	Watchers    []ScreenUser         `json:"watchers"`           // who sees it
-	Watching    *ScreenUser          `json:"watching,omitempty"` // whose screen is seen here
-	HasMedia    bool                 `json:"hasMedia"`
-	KeepPlaying bool                 `json:"keepPlaying"` // during the calls of a phone
-	HasCalls    bool                 `json:"hasCalls"`    // this is a phone
+	Name         string               `json:"name"`
+	ID           string               `json:"id"`
+	Fingerprint  string               `json:"fingerprint"`
+	Folder       string               `json:"folder"`
+	Removed      bool                 `json:"removed"` // by another device of the group
+	UseTor       bool                 `json:"useTor"`
+	Tor          TorState             `json:"tor"`
+	Devices      []Device             `json:"devices"`
+	Me           Me                   `json:"me"`
+	People       []Friend             `json:"people"`
+	Asked        []Asked              `json:"asked"`   // people who want to connect
+	Writers      []Writer             `json:"writers"` // people known from signed mail, who are no contacts yet
+	Groups       []GroupInfo          `json:"groups"`  // carried here, or subscribed
+	Pair         PairState            `json:"pair"`
+	Held         int                  `json:"held"` // messages that wait for an answer
+	Services     []Service            `json:"services"`
+	Tunnels      []Tunnel             `json:"tunnels"`
+	Allowed      []Allowed            `json:"allowed"`
+	Transfers    []Transfer           `json:"transfers"`
+	Features     map[string]bool      `json:"features"`  // whether each is on
+	CanShare     bool                 `json:"canShare"`  // the mouse and keyboard
+	Apps         map[string]NotingApp `json:"apps"`      // whose notifications are shown elsewhere, or not
+	HasMirror    bool                 `json:"hasMirror"` // this phone can show its notifications elsewhere
+	HasCommands  bool                 `json:"hasCommands"`
+	Commands     []Command            `json:"commands"`
+	HasSound     bool                 `json:"hasSound"`
+	HasSpeaker   bool                 `json:"hasSpeaker"`
+	HasScreen    bool                 `json:"hasScreen"` // others can see this one
+	CanWatch     bool                 `json:"canWatch"`
+	ScreenAsks   []ScreenUser         `json:"screenAsks"`         // who wants to see it
+	ScreenOffers []ScreenUser         `json:"screenOffers"`       // whose screen can be seen now
+	Watchers     []ScreenUser         `json:"watchers"`           // who sees it
+	Watching     *ScreenUser          `json:"watching,omitempty"` // whose screen is seen here
+	HasMedia     bool                 `json:"hasMedia"`
+	KeepPlaying  bool                 `json:"keepPlaying"` // during the calls of a phone
+	HasCalls     bool                 `json:"hasCalls"`    // this is a phone
 	// ShareProblem tells why that does not work now.
 	ShareProblem string     `json:"shareProblem"`
 	Protection   Protection `json:"protection"`
@@ -356,9 +357,16 @@ func (a *App) Call(r Request) (any, error) {
 	case "screen.allow":
 		return nil, a.allowScreen(r.ID, r.Yes)
 	case "screen.answer":
-		return nil, a.answerScreen(r.ID, r.Yes)
+		return nil, a.answerScreen(r.ID, r.Kind == "control", r.Yes)
 	case "screen.stop": // seeing this one
 		a.stopWatchers(r.ID)
+		return nil, nil
+	case "screen.offer":
+		return nil, a.offerScreen(r.ID)
+	case "screen.decline":
+		if d, err := identity.ParseOnion(r.ID); err == nil {
+			a.screenOffered(ScreenUser{ID: d.Onion()}, false)
+		}
 		return nil, nil
 	case "screen.watch":
 		return nil, a.Watch(r.ID)

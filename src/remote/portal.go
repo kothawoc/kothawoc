@@ -49,6 +49,8 @@ type portal struct {
 	*session
 	screen func() (w, h float64)
 	flips  bool
+	at     [2]float64 // where Place has put the pointer, and when
+	placed time.Time
 }
 
 // ErrRefused means that the user said no.
@@ -228,7 +230,10 @@ func state(down bool) uint32 {
 	return 0
 }
 
-func (p *portal) Move(x, y float64) error { return p.call("NotifyPointerMotion", x, y) }
+func (p *portal) Move(x, y float64) error {
+	p.placed = time.Time{}
+	return p.call("NotifyPointerMotion", x, y)
+}
 func (p *portal) Scroll(x, y float64) error {
 	if p.flips {
 		y = -y
@@ -273,14 +278,20 @@ func (p *portal) Code(code uint16, down bool) error {
 
 // Place goes by way of a corner, as nobody tells where the pointer is. The lower
 // right one is where desktops are least likely to react to that.
+// While it goes on moving, its place is known.
 func (p *portal) Place(x, y float64) error {
+	old, since := p.at, time.Since(p.placed)
+	p.at, p.placed = [2]float64{x, y}, time.Now()
+	if since < 700*time.Millisecond {
+		return p.call("NotifyPointerMotion", x-old[0], y-old[1])
+	}
 	w, h := p.Size()
 	for range 2 {
-		if err := p.Move(mostMove, mostMove); err != nil {
+		if err := p.call("NotifyPointerMotion", float64(mostMove), float64(mostMove)); err != nil {
 			return err
 		}
 	}
-	return p.Move(min(0, x-w+1), min(0, y-h+1))
+	return p.call("NotifyPointerMotion", min(0, x-w+1), min(0, y-h+1))
 }
 
 func (p *portal) Size() (w, h float64) {

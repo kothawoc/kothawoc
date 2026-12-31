@@ -114,13 +114,14 @@ func (a *App) startPeople() {
 	a.node.Claim = func(identity.ID) string { return a.group.Claim() }
 	a.node.OnFriend = a.onFriend
 	a.node.FriendServices = map[string]link.Handler{
-		cardService:   a.receiveCard,
-		talkService:   a.receiveTalk,
-		mailService:   a.receiveMail,
-		askService:    a.receiveAsk,
-		lendService:   a.lend,
-		screenService: a.receiveScreen, // asks the user each time, if they allow that
-		lan.Name:      a.node.Services[lan.Name],
+		cardService:    a.receiveCard,
+		talkService:    a.receiveTalk,
+		mailService:    a.receiveMail,
+		askService:     a.receiveAsk,
+		lendService:    a.lend,
+		screenService:  a.receiveScreen,  // asks the user each time, if they allow that
+		controlService: a.receiveControl, // only while they see the screen, and the user agrees
+		lan.Name:       a.node.Services[lan.Name],
 	}
 	a.node.Services[keyService] = told(a.receiveKey)
 	a.node.Services[askService] = a.receiveAsk // own devices pass requests on to each other

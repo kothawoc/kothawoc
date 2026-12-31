@@ -35,6 +35,7 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 ## Device features
 
 - KDE before 6.4 or so types only characters of the keyboard layout. Its wrong scroll direction is corrected in `remote/portal.go`.
+- On Wayland, the pointer is put in place by way of a corner of the screen when it has rested, as the portal does not tell where it is.
 - With several screens of different sizes, the place where the pointer arrives is not exact.
 - Seeing a screen: at most 1920 points on the longer side, and 25 pictures a second. Simulated, with a whole page of moving text: at 60 kB/s, like
   Tor, 9 to 18 pictures a second, half a second old; at 20 kB/s about one a second, 1.5 s old.

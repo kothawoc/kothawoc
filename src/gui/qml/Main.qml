@@ -42,13 +42,15 @@ ApplicationWindow {
 
     // Somebody wants to see this screen, and waits.
     readonly property var screenAsk: (s.screenAsks || [])[0] || null
-    readonly property string screenAskId: screenAsk ? screenAsk.id : ""
+    readonly property string screenAskId: screenAsk ? screenAsk.id + (screenAsk.hands ? " hands" : "") : ""
     onScreenAskIdChanged: {
         if (screenAskId === "") {
             screenDialog.close()
             return
         }
-        screenDialog.device = screenAskId
+        screenDialog.device = screenAsk.id
+        screenDialog.hands = screenAsk.hands
+        screenDialog.question = screenAskId
         screenDialog.name = screenAsk.name
         screenDialog.open()
         if (!visible)
@@ -66,8 +68,18 @@ ApplicationWindow {
             RowLayout {
                 required property var modelData
                 Layout.leftMargin: 10
-                Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: qsTr("%1 sees this screen").arg(modelData.name) }
+                Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: (modelData.hands ? qsTr("%1 sees this screen and can click and type") : qsTr("%1 sees this screen")).arg(modelData.name) }
                 Button { text: qsTr("Stop"); Accessible.name: qsTr("Stop showing the screen to %1").arg(modelData.name); onClicked: window.ask("screen.stop", { id: modelData.id }) }
+            }
+        }
+        Repeater {
+            model: window.s.screenOffers || []
+            RowLayout {
+                required property var modelData
+                Layout.leftMargin: 10
+                Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: qsTr("%1 shows you their screen").arg(modelData.name) }
+                Button { text: qsTr("See it"); onClicked: window.watch(modelData.id, modelData.name) }
+                Button { text: qsTr("No"); Accessible.name: qsTr("Do not look at the screen of %1").arg(modelData.name); onClicked: window.ask("screen.decline", { id: modelData.id }) }
             }
         }
         RowLayout {
@@ -177,21 +189,43 @@ ApplicationWindow {
         id: screenDialog
         property string device
         property string name
+        property string question
+        property bool hands: false
+        function answer(yes) { window.ask("screen.answer", { id: device, kind: hands ? "control" : "", yes: yes }) }
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 420)
+        modal: true
+        title: hands ? qsTr("Let them click and type here?") : qsTr("Show your screen?")
+        ColumnLayout {
+            anchors.fill: parent
+            Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: (screenDialog.hands ? qsTr("%1 wants to use your mouse and keyboard.") : qsTr("%1 wants to see it.")).arg(screenDialog.name) }
+            Note { Layout.fillWidth: true; text: screenDialog.hands ? qsTr("They can then do anything here that you can, also open, send and delete things, until you stop it. Only allow it for somebody you trust and have just talked to. Your desktop may ask as well.") : qsTr("Everything on your screen is shown until you stop it, also messages and passwords that appear. This window shows a button to stop. They cannot click or type here.") }
+        }
+        footer: DialogButtonBox {
+            Button { text: qsTr("No"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            Button { text: screenDialog.hands ? qsTr("Allow") : qsTr("Show it"); DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
+        }
+        onAccepted: answer(true)
+        onRejected: if (window.screenAskId === question) answer(false)
+    }
+
+    Dialog {
+        id: offerDialog
+        property string device
+        property string name
         anchors.centerIn: parent
         width: Math.min(parent.width - 32, 420)
         modal: true
         title: qsTr("Show your screen?")
         ColumnLayout {
             anchors.fill: parent
-            Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: qsTr("%1 wants to see it.").arg(screenDialog.name) }
-            Note { Layout.fillWidth: true; text: qsTr("Everything on your screen is shown until you stop it, also messages and passwords that appear. This window shows a button to stop. They cannot click or type here.") }
+            Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: qsTr("%1 can then see everything on your screen, also messages and passwords that appear, until you stop it. They have a minute to accept.").arg(offerDialog.name) }
         }
         footer: DialogButtonBox {
-            Button { text: qsTr("No"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            Button { text: qsTr("Cancel"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
             Button { text: qsTr("Show it"); DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
         }
-        onAccepted: window.ask("screen.answer", { id: device, yes: true })
-        onRejected: if (window.screenAskId === device) window.ask("screen.answer", { id: device, yes: false })
+        onAccepted: window.ask("screen.offer", { id: device }, () => window.say(qsTr("Offered. A line above shows when they see it.")))
     }
 
     // What is shown as a link can lead elsewhere, so the address is shown first.
@@ -272,6 +306,7 @@ ApplicationWindow {
     function myCard() { stack.push(mePage) }
     function collections() { stack.push(collectionsPage) }
     function notes(device) { stack.push(notesPage, { device: device }) }
+    function offerScreen(id: string, name: string) { offerDialog.device = id; offerDialog.name = name; offerDialog.open() }
     function watch(id: string, name: string) { stack.push(watchPage, { deviceId: id, name: name }) }
     function control(device) { stack.push(remotePage, { device: device }) }
     function tunnels() { stack.push(tunnelPage) }

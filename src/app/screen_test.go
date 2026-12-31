@@ -166,3 +166,62 @@ func TestScreenOfFriend(t *testing.T) {
 		}
 	}
 }
+
+func TestHandsOnScreen(t *testing.T) {
+	anna, ben := somebody(t, "Anna"), somebody(t, "Ben")
+	k := &desk{done: make(chan struct{})}
+	anna.hand = k
+	anna.withScreen()
+	befriended(t, anna, ben)
+	if err := ben.Control(anna.id()); err == nil {
+		t.Error("a friend controls it out of the blue")
+	}
+	// The same without the app's own check.
+	ch, err := ben.node.Friends()[0].Open(controlService, []byte(withSize))
+	ok(t, err)
+	b := make([]byte, 100)
+	n, _ := ch.Read(b)
+	if !strings.Contains(string(b[:n]), "not allowed") || len(anna.state().ScreenAsks) != 0 {
+		t.Error(string(b[:n]))
+	}
+	// Anna offers her screen, without Ben being allowed to ask.
+	anna.call(Request{Do: "screen.offer", ID: ben.id()})
+	until(t, "offered", func() bool { l := ben.state().ScreenOffers; return len(l) == 1 && l[0].Name == "Anna" })
+	ben.call(Request{Do: "screen.watch", ID: anna.id()})
+	ben.sees2(t)
+	if len(ben.state().ScreenOffers) != 0 {
+		t.Error("the offer is still there")
+	}
+	over := make(chan error, 1)
+	control := func(yes bool) error {
+		go func() { over <- ben.Control(anna.id()) }()
+		until(t, "asked", func() bool { l := anna.state().ScreenAsks; return len(l) == 1 && l[0].Hands && l[0].Name == "Ben" })
+		if _, err := anna.Call(Request{Do: "screen.answer", ID: ben.id(), Yes: true}); err == nil {
+			t.Error("the answer to another question counts")
+		}
+		anna.call(Request{Do: "screen.answer", ID: ben.id(), Kind: "control", Yes: yes})
+		return <-over
+	}
+	if control(false) == nil {
+		t.Error("no was not taken")
+	}
+	ben.Input(anna.id(), remote.Event{Text: "x"})
+	ok(t, control(true))
+	until(t, "shown", func() bool { return anna.state().Watchers[0].Hands && ben.state().Watching.Hands })
+	ben.Input(anna.id(), remote.Event{Place: []float64{0.5, 1}})
+	ben.Input(anna.id(), remote.Event{Button: "left", Down: true})
+	until(t, "done", func() bool { return k.all() == "place 500 500 button 0 true" })
+	// Stopping the screen ends this too, and lets go of the button.
+	anna.call(Request{Do: "screen.stop", ID: ben.id()})
+	until(t, "ended", func() bool { return strings.HasSuffix(k.all(), "button 0 false closed") && ben.state().Watching == nil })
+	if ben.Control(anna.id()) == nil {
+		t.Error("goes on")
+	}
+	// An offer that is not taken, and one that is taken twice.
+	anna.call(Request{Do: "screen.offer", ID: ben.id()})
+	until(t, "offered", func() bool { return len(ben.state().ScreenOffers) == 1 })
+	ben.call(Request{Do: "screen.decline", ID: anna.id()})
+	if len(ben.state().ScreenOffers) != 0 {
+		t.Error("still offered")
+	}
+}

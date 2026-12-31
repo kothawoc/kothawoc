@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"slices"
 	"time"
 
@@ -22,8 +23,9 @@ import (
 const screenService = "screen@personalsync.v1"
 
 type screenMessage struct {
-	// Do is "watch", or "again" to go on after a link was lost, for which nobody is
-	// asked.
+	// Do is "watch", or "again" to go on after a link was lost or to accept an offer,
+	// for which nobody is asked. The other way round, "offer" says that the screen can
+	// be seen now.
 	Do string `json:"do"`
 }
 
@@ -37,6 +39,7 @@ type ScreenUser struct {
 	ID     string `json:"id"` // of the device
 	Name   string `json:"name"`
 	Friend bool   `json:"friend"` // not one of the user's own devices
+	Hands  bool   `json:"hands"`  // it uses the mouse and keyboard here too, or wants to; or this device does so there
 }
 
 type screenAsked struct {
@@ -66,6 +69,21 @@ func (a *App) screenUser(d identity.ID) (u ScreenUser, friend person.ID, ok bool
 		return ScreenUser{ID: d.Onion(), Name: a.personName(friend), Friend: true}, friend, true
 	}
 	return u, friend, false
+}
+
+// nameOf is for messages to the user.
+func (a *App) nameOf(d identity.ID) string {
+	if u, _, ok := a.screenUser(d); ok {
+		return u.Name
+	}
+	return DeviceName(a.Profile, d)
+}
+
+// goesOn says whether a device sees this screen, or may still go on after its link
+// was lost, or was offered to see it. a.mu is held.
+func (a *App) goesOn(id string) bool {
+	since, ok := a.agreed[id]
+	return ok && (since.IsZero() || time.Since(since) < screenWait+10*time.Second)
 }
 
 // allowScreen lets one of the user's own devices see this screen at any time, also
@@ -101,15 +119,19 @@ func (a *App) askScreen(ctx context.Context, u ScreenUser) bool {
 	ctx, cancel := context.WithTimeout(ctx, screenAsk)
 	defer cancel()
 	q := &screenAsked{u, make(chan bool, 1)}
+	key, title := askKey(u.ID, u.Hands), "Wants to see this screen"
+	if u.Hands {
+		title = "Wants to use the mouse and keyboard here"
+	}
 	a.mu.Lock()
-	if a.screenAsks[u.ID] != nil {
+	if a.screenAsks[key] != nil {
 		a.mu.Unlock()
 		return false // one question at a time
 	}
-	a.screenAsks[u.ID] = q
+	a.screenAsks[key] = q
 	a.mu.Unlock()
 	a.changed()
-	note := Note{ID: "screen " + u.ID, From: u.Name, Title: "Wants to see this screen", Text: "Open PersonalSync to answer."}
+	note := Note{ID: "screen " + key, From: u.Name, Title: title, Text: "Open PersonalSync to answer."}
 	if a.o.Notify != nil {
 		a.o.Notify(note)
 	}
@@ -119,7 +141,7 @@ func (a *App) askScreen(ctx context.Context, u ScreenUser) bool {
 	case <-ctx.Done():
 	}
 	a.mu.Lock()
-	delete(a.screenAsks, u.ID)
+	delete(a.screenAsks, key)
 	a.mu.Unlock()
 	if a.o.Notify != nil {
 		a.o.Notify(Note{ID: note.ID, Gone: true})
@@ -128,10 +150,17 @@ func (a *App) askScreen(ctx context.Context, u ScreenUser) bool {
 	return yes
 }
 
-func (a *App) answerScreen(id string, yes bool) error {
+func askKey(id string, hands bool) string {
+	if hands {
+		return id + " hands"
+	}
+	return id
+}
+
+func (a *App) answerScreen(id string, hands, yes bool) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	q := a.screenAsks[id]
+	q := a.screenAsks[askKey(id, hands)]
 	if q == nil {
 		return errors.New("that device does not ask any more")
 	}
@@ -142,13 +171,113 @@ func (a *App) answerScreen(id string, yes bool) error {
 	return nil
 }
 
+// disagree ends what the user agreed to for a device. a.mu is held.
+func (a *App) disagree(id string) {
+	delete(a.agreed, id)
+	delete(a.hands, id)
+	for _, c := range a.controlled {
+		if c.by == id && c.asked {
+			c.stop()
+		}
+	}
+}
+
+// askHands says whether a device that sees this screen may also use the mouse and
+// keyboard. The user agrees to that separately, for as long as it is shown.
+func (a *App) askHands(ctx context.Context, d identity.ID) bool {
+	u, _, ok := a.screenUser(d)
+	a.mu.Lock()
+	seen, had := a.goesOn(u.ID), a.hands[u.ID]
+	a.mu.Unlock()
+	if !ok || !seen || had {
+		return ok && seen
+	}
+	u.Hands = true
+	if !a.askScreen(ctx, u) {
+		return false
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if !a.goesOn(u.ID) { // ended meanwhile
+		return false
+	}
+	a.hands[u.ID] = true
+	return true
+}
+
+// offerScreen lets a device see this screen now, if its user wants to.
+func (a *App) offerScreen(id string) error {
+	d, err := identity.ParseOnion(id)
+	if err != nil {
+		return err
+	}
+	u, _, ok := a.screenUser(d)
+	switch {
+	case !ok:
+		return errors.New("that is neither your device nor that of a friend")
+	case a.o.Screen == nil:
+		return screen.ErrNone
+	}
+	a.mu.Lock()
+	if a.watchers[id] != nil {
+		a.mu.Unlock()
+		return fmt.Errorf("%s sees this screen already", u.Name)
+	}
+	a.disagree(id)
+	a.agreed[id] = time.Now()
+	a.mu.Unlock()
+	if err := a.tell(d, screenService, screenMessage{Do: "offer"}); err != nil {
+		a.mu.Lock()
+		a.disagree(id)
+		a.mu.Unlock()
+		if errors.Is(err, errAway) {
+			return fmt.Errorf("%s is not connected", u.Name)
+		}
+		if errors.Is(err, link.ErrRefused) {
+			return errors.New("that device has an older version, which cannot show screens")
+		}
+		return err
+	}
+	return nil
+}
+
+// screenOffered takes an offer. It is forgotten after a while, or with yes false.
+func (a *App) screenOffered(u ScreenUser, yes bool) {
+	a.mu.Lock()
+	if yes {
+		a.screenOffers[u.ID] = u
+	} else {
+		delete(a.screenOffers, u.ID)
+	}
+	a.offerTime[u.ID] = time.Now()
+	a.mu.Unlock()
+	a.changed()
+	n := Note{ID: "screen offer " + u.ID, Gone: true}
+	if yes {
+		n = Note{ID: n.ID, From: u.Name, Title: "Shows you their screen", Text: "Open PersonalSync to see it."}
+		a.wg.Go(func() {
+			sleep(a.ctx, screenWait)
+			a.mu.Lock()
+			old := time.Since(a.offerTime[u.ID]) >= screenWait
+			_, there := a.screenOffers[u.ID]
+			a.mu.Unlock()
+			if old && there {
+				a.screenOffered(u, false)
+			}
+		})
+	}
+	if a.o.Notify != nil {
+		a.o.Notify(n)
+	}
+}
+
 // stopWatchers ends that a device sees this screen, or all if id is empty.
 func (a *App) stopWatchers(id string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for x := range a.agreed {
 		if id == "" || x == id {
-			delete(a.agreed, x)
+			a.disagree(x)
 		}
 	}
 	for x, w := range a.watchers {
@@ -185,18 +314,28 @@ func (p *peeked) Read(b []byte) (int, error) {
 func (a *App) receiveScreen(l *link.Link, ch link.Channel, extra []byte) {
 	var m screenMessage
 	u, friend, known := a.screenUser(l.Peer)
-	if json.Unmarshal(extra, &m) != nil || m.Do != "watch" && m.Do != "again" || !known {
+	if json.Unmarshal(extra, &m) != nil || !known {
 		fmt.Fprint(ch, "not understood")
 		return
 	}
 	a.mu.Lock()
 	always := !u.Friend && slices.Contains(a.rules.Screen, u.ID)
 	mayAsk := !u.Friend || slices.Contains(a.rules.ScreenAsk, friend.String())
-	lost, agreed := a.agreed[u.ID]
-	agreed = agreed && (lost.IsZero() || time.Since(lost) < screenWait+10*time.Second)
+	agreed := a.goesOn(u.ID)
 	a.mu.Unlock()
 	switch {
-	case !always && !mayAsk:
+	case m.Do == "offer":
+		if a.o.Expand == nil || a.o.ShowScreen == nil {
+			fmt.Fprint(ch, "that device cannot show the screens of others")
+			return
+		}
+		a.screenOffered(u, true)
+		fmt.Fprint(ch, "ok")
+		return
+	case m.Do != "watch" && m.Do != "again":
+		fmt.Fprint(ch, "not understood")
+		return
+	case !always && !mayAsk && m.Do != "again":
 		fmt.Fprint(ch, "It is not allowed there. That can be changed there, on the page about you.")
 		return
 	case a.o.Screen == nil:
@@ -263,7 +402,7 @@ func (a *App) receiveScreen(l *link.Link, ch link.Channel, extra []byte) {
 				if lostNow {
 					a.agreed[u.ID] = time.Now()
 				} else {
-					delete(a.agreed, u.ID)
+					a.disagree(u.ID)
 				}
 			}
 		}
@@ -288,11 +427,15 @@ func (a *App) Watch(id string) error {
 	}
 	a.mu.Lock()
 	loop := a.watchers[id] != nil
+	_, offered := a.screenOffers[id]
 	a.mu.Unlock()
 	if loop {
 		return errors.New("that device sees the screen of this one already")
 	}
 	a.stopWatching("")
+	if offered {
+		a.screenOffered(u, false)
+	}
 	ctx, stop := context.WithCancel(a.ctx)
 	w := &watched{ScreenUser: u, stop: stop}
 	a.mu.Lock()
@@ -301,10 +444,13 @@ func (a *App) Watch(id string) error {
 	begun := make(chan error, 1)
 	a.wg.Go(func() {
 		defer stop()
-		do, lost := "watch", time.Time{}
+		do, lost, any := "watch", time.Time{}, false
+		if offered {
+			do = "again"
+		}
 		for {
 			err := a.watchOnce(ctx, d, do, func() {
-				do, lost = "again", time.Time{}
+				do, lost, any = "again", time.Time{}, true
 				a.mu.Lock()
 				w.shown = true
 				a.mu.Unlock()
@@ -318,7 +464,7 @@ func (a *App) Watch(id string) error {
 			if lost.IsZero() {
 				lost = time.Now()
 			}
-			if do == "watch" || ctx.Err() != nil || errors.As(err, &no) || time.Since(lost) > screenWait {
+			if !any || ctx.Err() != nil || errors.As(err, &no) || time.Since(lost) > screenWait {
 				select {
 				case begun <- cmp.Or(err, errAway):
 				default:
@@ -335,6 +481,9 @@ func (a *App) Watch(id string) error {
 			a.watching = nil
 		}
 		a.mu.Unlock()
+		if u.Friend {
+			a.EndControl(id)
+		}
 		a.changed()
 	})
 	if err := <-begun; errors.Is(err, errAway) {
@@ -395,13 +544,21 @@ func (a *App) screenState(s *State) {
 		s.ScreenAsks = append(s.ScreenAsks, q.ScreenUser)
 	}
 	for _, w := range a.watchers {
-		s.Watchers = append(s.Watchers, w.ScreenUser)
+		u := w.ScreenUser
+		for _, c := range a.controlled {
+			u.Hands = u.Hands || c.by == u.ID && c.active
+		}
+		s.Watchers = append(s.Watchers, u)
 	}
-	for _, l := range [][]ScreenUser{s.ScreenAsks, s.Watchers} {
-		slices.SortFunc(l, func(x, y ScreenUser) int { return cmp.Compare(x.ID, y.ID) })
+	s.ScreenOffers = slices.AppendSeq([]ScreenUser{}, maps.Values(a.screenOffers))
+	for _, l := range [][]ScreenUser{s.ScreenAsks, s.Watchers, s.ScreenOffers} {
+		slices.SortFunc(l, func(x, y ScreenUser) int {
+			return cmp.Or(cmp.Compare(x.ID, y.ID), cmp.Compare(askKey(x.ID, x.Hands), askKey(y.ID, y.Hands)))
+		})
 	}
 	if w := a.watching; w != nil && w.shown {
 		u := w.ScreenUser
+		u.Hands = a.controls[u.ID] != nil && a.controls[u.ID].isReady()
 		s.Watching = &u
 	}
 	for i := range s.Devices {

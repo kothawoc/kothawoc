@@ -16,8 +16,8 @@ The picture goes over the existing link. WebRTC is only for when that is Tor and
 - [x] Capture on Wayland (ScreenCast portal, PipeWire)
 - [ ] Try it on a real Wayland desktop; on X11, one screen of several
 - [ ] Use the direct path when the link is Tor, as a choice that says that the other side and the servers see the internet address; settings for own STUN and TURN servers
-- [ ] Offer one's own screen to somebody, instead of being asked
-- [ ] Remote control, as in `remote/`, agreed to separately
+- [x] Offer one's own screen to somebody, instead of being asked
+- [x] Mouse and keyboard on the screen that is seen, agreed to separately
 - [ ] Sound
 - [ ] Android: showing, then capturing (MediaProjection)
 - [ ] Find out whether the portal and Android allow it with nobody there to confirm, also after a restart

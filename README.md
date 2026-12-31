@@ -196,6 +196,10 @@ apps that do not allow it.
 there each time. For your own devices you can allow it for good instead, to reach a computer when nobody is at it. Friends can
 only ask if you ticked that on their page. Whoever is seen has a line at the top of the window that says so, with a button to stop it.
 
+"Show this screen there" offers yours, without being asked first; they have a minute to accept. While you see a screen, tick "Use the
+mouse and keyboard there" below it to help: that is a question of its own there, and ends with the picture. Characters are sent as
+they are, so the keyboard layouts may differ. Shortcuts that your own desktop uses do not get through.
+
 The picture goes over the usual encrypted link. Over Tor it is slower and coarser. So far this works
 between Linux computers only. On Wayland the desktop itself also asks, once, and which screen to show: do that before you rely on
 seeing it from elsewhere.
