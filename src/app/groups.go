@@ -604,7 +604,7 @@ func (a *App) changeGroup(r Request) error {
 	} else if s.Posters, err = persons(r.List); err != nil {
 		return err
 	}
-	return a.govern("newgroup", g.Name, s)
+	return a.govern("newgroup", g.Name, s.After(g.Settings))
 }
 
 func (a *App) removeGroup(name string) error {

@@ -820,10 +820,10 @@ func (s *Store) judge(g *group, e *Entry, p post.Post, from *Peer) error {
 	}
 	yes, onlyReplies := g.MayPost(p.Author)
 	if id, ok := p.Cancels(); ok {
-		if p.Author == g.Owner || yes && g.Member(p.Author) {
+		if g.mayDelete(p.Author) {
 			return nil
 		}
-		// Somebody who may no longer post can still delete what they wrote.
+		// Older settings may not say who could post before.
 		if slices.ContainsFunc(g.byID[id], func(x *Entry) bool { return x.Author == p.Author }) {
 			return nil
 		}

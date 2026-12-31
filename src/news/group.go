@@ -47,6 +47,22 @@ type Settings struct {
 	Members     []person.ID `json:"members,omitempty"` // of a private group
 	Days        int         `json:"days"`              // how long posts are kept
 	Most        int         `json:"most"`              // bytes in a post
+	// WasOpen and Former say who could post earlier. They can still delete what
+	// they wrote, also through devices that do not have the post.
+	WasOpen bool        `json:"wasOpen,omitempty"`
+	Former  []person.ID `json:"former,omitempty"`
+}
+
+// After keeps in mind who could post with the old settings.
+func (s Settings) After(old Settings) Settings {
+	s.WasOpen = old.WasOpen || old.Posting == Everyone || old.Posting == Replies
+	s.Former = nil
+	for _, p := range slices.Concat(old.Posters, old.Former) {
+		if !slices.Contains(s.Posters, p) && !slices.Contains(s.Former, p) && len(s.Former) < mostPeople {
+			s.Former = append(s.Former, p)
+		}
+	}
+	return s
 }
 
 func (s Settings) check() (Settings, error) {
@@ -69,7 +85,7 @@ func (s Settings) check() (Settings, error) {
 		return s, errors.New("the group has no name")
 	case len([]rune(s.Title)) > mostTitle || len([]rune(s.Description)) > mostDescription:
 		return s, errors.New("the name or description of the group is too long")
-	case len(s.Members) > mostPeople || len(s.Posters) > mostPeople:
+	case len(s.Members) > mostPeople || len(s.Posters) > mostPeople || len(s.Former) > mostPeople:
 		return s, errors.New("too many people")
 	case s.Kind == Public && len(s.Members) > 0:
 		return s, errors.New("a public group has no members")
@@ -143,6 +159,15 @@ type Group struct {
 	Removed  bool // by its owner
 	Changed  time.Time
 	High     int64 // the last number given to a post
+}
+
+// mayDelete says whether somebody may delete a post that is not here. Whoever
+// never could post cannot, or strangers could fill the group with that.
+func (g Group) mayDelete(who person.ID) bool {
+	if yes, _ := g.MayPost(who); yes || who == g.Owner {
+		return true
+	}
+	return g.Member(who) && (g.Settings.Kind == Private || g.Settings.WasOpen || slices.Contains(g.Settings.Former, who))
 }
 
 // Member says whether somebody may see the group.

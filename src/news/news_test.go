@@ -527,6 +527,55 @@ func TestLimits(t *testing.T) {
 
 // Many people with several devices, who come and go, write, answer, delete and
 // change the settings. In the end all who should have a post do, and nobody else.
+// Somebody who may no longer post deletes a post. That has to get past a device
+// that never had it.
+func TestDeletePastOthers(t *testing.T) {
+	for _, kind := range []string{Public, Private} {
+		w := &world{nodes: map[identity.ID]*node{}}
+		olga, ben, carl, eve := newHuman(t, "olga"), newHuman(t, "ben"), newHuman(t, "carl"), newHuman(t, "eve")
+		owner, writer, between, far := w.device(t, olga), w.device(t, ben), w.device(t, carl), w.device(t, olga)
+		name := nameOf(t, olga, "g")
+		all := []*node{owner, writer, between, far}
+		s := Settings{Kind: kind, Title: "T", Posting: Named, Posters: []person.ID{ben.id}}
+		if kind == Private {
+			s.Members = []person.ID{ben.id, carl.id}
+		}
+		give := func(p post.Post, to ...*node) {
+			t.Helper()
+			for _, n := range to {
+				_, err := n.st.Accept(WithPath([]string{Short(owner.id)}, p.Raw), from(owner))
+				ok(t, err)
+			}
+		}
+		for _, n := range all {
+			n.carry(name)
+		}
+		c := owner.govern(name, "newgroup", s)
+		give(c, writer, between, far)
+		p, err := writer.add(post.Post{Group: name, Text: "wrong"})
+		ok(t, err)
+		give(p, owner, far)
+		now := s
+		now.Posting, now.Posters = Owner, nil
+		c = owner.govern(name, "newgroup", now.After(s))
+		give(c, writer, between, far)
+		x, err := writer.add(post.Post{Group: name, Control: "cancel <" + p.ID + ">"})
+		ok(t, err)
+		give(x, between, far)
+		if l := far.has(name); slices.Contains(l, "wrong") {
+			t.Error(kind, "still there", l)
+		}
+		// Somebody who never could post cannot fill the group with that.
+		if _, err := w.device(t, eve).st.Add(p); err == nil {
+			t.Error("added without the group")
+		}
+		strange := w.device(t, eve).make(post.Post{Group: name, Control: "cancel <" + p.ID + ">"})
+		if _, err := between.st.Accept(WithPath([]string{Short(owner.id)}, strange.Raw), from(owner)); err == nil {
+			t.Error(kind, "took the deletion of a stranger")
+		}
+	}
+}
+
 func TestMany(t *testing.T) {
 	seeds := 6
 	if testing.Short() {
@@ -637,7 +686,9 @@ func many(t *testing.T, r *rand.Rand) {
 			}
 		case k < 19:
 			h, s := kinds(name)
-			devices[h][r.IntN(len(devices[h]))].govern(name, "newgroup", s)
+			n := devices[h][r.IntN(len(devices[h]))]
+			old, _ := n.st.Group(name)
+			n.govern(name, "newgroup", s.After(old.Settings))
 		default:
 			time.Sleep(time.Duration(r.IntN(20)) * time.Millisecond)
 		}
