@@ -151,3 +151,21 @@ func FuzzParse(f *testing.F) {
 	f.Add([]byte("From: a@b\r\n\r\nx"))
 	f.Fuzz(func(t *testing.T, b []byte) { Parse(b) })
 }
+
+func TestPostWithCard(t *testing.T) {
+	w := newWriter(t)
+	card := "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Zo\u00eb = \"Z\"\r\nNOTE:" + strings.Repeat("long ", 400) + "\r\nEND:VCARD\r\n"
+	p := w.post(t, Post{Group: "g.x", Subject: "s", Text: "Contact: Zo\u00eb\nsecond", Card: card})
+	if p.Text != "Contact: Zo\u00eb\nsecond" || strings.TrimSpace(p.Card) != strings.TrimSpace(card) {
+		t.Errorf("%q %q", p.Text, p.Card)
+	}
+	if q, err := Parse(p.Raw); err != nil || q.Card != p.Card {
+		t.Error(err)
+	}
+	if _, err := Parse(bytes.Replace(p.Raw, []byte("BEGIN:VCARD"), []byte("BEGIN:XCARD"), 1)); err == nil {
+		t.Error("the card is not signed")
+	}
+	if p := w.post(t, Post{Group: "g.x", Subject: "s", Text: "no card"}); p.Card != "" {
+		t.Error(p.Card)
+	}
+}

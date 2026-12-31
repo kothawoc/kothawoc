@@ -383,6 +383,9 @@ On Android, "Show them in the phone's apps" on that page puts them in the phone'
 switch it on, and Android asks for permission. Entries can then be added and changed there. On a computer, use a program such as
 Thunderbird; Settings shows how to connect it.
 
+To give a friend one contact, press "+" in the conversation with them. You see what is in it before it goes; your notes about that
+person stay here. The other one can then add it to their address book.
+
 ## Deleted and changed files
 
 When you delete a file, your other devices keep it for 30 days, if it fits in a quarter of their free space:

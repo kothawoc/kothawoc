@@ -42,13 +42,14 @@ const (
 
 // TalkMessage is one of a conversation.
 type TalkMessage struct {
-	Key     string    `json:"key"`
-	Mine    bool      `json:"mine"`
-	Text    string    `json:"text"`
-	Rich    string    `json:"rich,omitempty"` // with formatting for Qt, if there is any
-	Time    time.Time `json:"time"`
-	Arrived bool      `json:"arrived"`           // of the user's own: on a device of the other one
-	Answers string    `json:"answers,omitempty"` // the key of the message that this is an answer to
+	Key     string       `json:"key"`
+	Mine    bool         `json:"mine"`
+	Text    string       `json:"text"`
+	Rich    string       `json:"rich,omitempty"` // with formatting for Qt, if there is any
+	Time    time.Time    `json:"time"`
+	Arrived bool         `json:"arrived"`           // of the user's own: on a device of the other one
+	Answers string       `json:"answers,omitempty"` // the key of the message that this is an answer to
+	Contact *ContactCard `json:"contact,omitempty"` // that was sent; Text says the same
 }
 
 // readUpTo is until when the user has read a conversation.
@@ -477,6 +478,7 @@ func (a *App) messages(id person.ID) []TalkMessage {
 			continue
 		}
 		m := c.message(p, id)
+		m.Contact = a.cardIn(p)
 		if n := len(p.References); n > 0 {
 			m.Answers = keys[p.References[n-1]]
 		}

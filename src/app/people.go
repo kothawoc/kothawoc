@@ -25,6 +25,7 @@ type Person struct {
 
 type readCard struct {
 	hash   store.Hash
+	name   string
 	people []Person
 	emails []string
 	// If it has a person's ID.
@@ -133,9 +134,10 @@ func (a *App) readBook() {
 			c = readCard{hash: now.Hash}
 			if card, err := vcard.NewDecoder(bytes.NewReader(content)).Decode(); err == nil {
 				c.people, c.emails = numbers(card), emails(card)
+				c.name = clean(card.PreferredValue(vcard.FieldFormattedName), 100, false)
 				if id, err := person.Parse(card.Value(group.PersonField)); err == nil {
 					c.person = id
-					c.contact = contact{path: r.Path, name: clean(card.PreferredValue(vcard.FieldFormattedName), 100, false), keys: card[vcard.FieldKey]}
+					c.contact = contact{path: r.Path, name: c.name, keys: card[vcard.FieldKey]}
 				}
 			}
 		}

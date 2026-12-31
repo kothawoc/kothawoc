@@ -26,7 +26,7 @@ How things are and will stay for now is in `limits.md`.
 
 ## Friends and groups
 
-- [ ] Send a single contact as a card; share with a whole private group; free/busy of all calendars together
+- [ ] Share with a whole private group; free/busy of all calendars together
 - [ ] Editor for Markdown; Matrix and XMPP gateways (later)
 
 ## Files and encryption
@@ -53,7 +53,7 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Sound: mute the computer meanwhile, lower quality for slow links
 - [ ] Media players: jump in the song, cover pictures, loudspeaker
 - [ ] Phone notifications: pictures, other buttons
-- [ ] Tunnels for UDP
+- [ ] Tunnels for UDP (not in the brief, only an idea; later)
 - [ ] Links over Bluetooth (later)
 - [ ] Phone as webcam (put off by the user)
 

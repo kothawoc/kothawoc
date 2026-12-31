@@ -465,15 +465,7 @@ func (a *App) keepCard(id person.ID, c vcard.Card) error {
 		return errors.New("the card has no name")
 	}
 	c.SetValue(vcard.FieldFormattedName, name)
-	// A picture has to be in the card itself. Address books would fetch one from
-	// elsewhere, which tells its owner when and from where they are used.
-	c[vcard.FieldPhoto] = slices.DeleteFunc(c[vcard.FieldPhoto], func(f *vcard.Field) bool {
-		v := strings.ToLower(strings.TrimSpace(f.Value))
-		return strings.Contains(v, ":") && !strings.HasPrefix(v, "data:")
-	})
-	if len(c[vcard.FieldPhoto]) == 0 {
-		delete(c, vcard.FieldPhoto)
-	}
+	onlyOwnPictures(c)
 	before := vcard.Card{}
 	if b, _, err := a.files.Read(people.Path(id, lastCard)); err == nil {
 		before, _ = vcard.NewDecoder(bytes.NewReader(b)).Decode()
@@ -931,9 +923,12 @@ func init() {
 			}
 			return a.messages(id), nil
 		},
-		"talk.say":    about(func(a *App, id person.ID, r Request) error { return a.say(id, r.Text, r.Key) }),
-		"talk.delete": about(func(a *App, id person.ID, r Request) error { return a.unsay(id, r.Key) }),
-		"talk.read":   about(func(a *App, id person.ID, r Request) error { return a.haveRead(id) }),
+		"talk.say":     about(func(a *App, id person.ID, r Request) error { return a.say(id, r.Text, r.Key) }),
+		"talk.contact": about(func(a *App, id person.ID, r Request) error { return a.sayCard(id, r.Key) }),
+		"talk.keep":    about(func(a *App, id person.ID, r Request) error { return a.keepContact(id, r.Key) }),
+		"contacts":     func(a *App, r Request) (any, error) { return a.findCards(r.Text), nil },
+		"talk.delete":  about(func(a *App, id person.ID, r Request) error { return a.unsay(id, r.Key) }),
+		"talk.read":    about(func(a *App, id person.ID, r Request) error { return a.haveRead(id) }),
 		"person.ignore": about(func(a *App, id person.ID, r Request) error {
 			err := a.persons.SetLink(id, func(x *people.Link) { x.Ignored = r.Yes })
 			a.changed()

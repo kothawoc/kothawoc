@@ -83,9 +83,25 @@ Page {
                         y: 7
                         spacing: 3
                         readonly property real most: list.width * 0.8 - 44
-                        width: Math.min(most, Math.max(body.implicitWidth, foot.implicitWidth, quoted.visible ? quoted.implicitWidth : 0))
+                        width: Math.min(most, Math.max(body.visible ? body.implicitWidth : 0, foot.implicitWidth, card.visible ? Math.max(card.implicitWidth, 160) : 0, quoted.visible ? quoted.implicitWidth : 0))
                         Note { id: quoted; visible: !!item.answered; width: parent.width; minor: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; font.italic: true; textFormat: Text.PlainText; text: item.answered ? page.quote(item.answered) : "" }
-                        Note { id: body; width: parent.width; textFormat: item.modelData.rich ? Text.RichText : Text.PlainText; wrapMode: Text.Wrap; text: item.modelData.rich || item.modelData.text; linkColor: palette.link; onLinkActivated: link => window.follow(link) }
+                        ColumnLayout {
+                            id: card
+                            readonly property var contact: item.modelData.contact || null
+                            visible: contact !== null
+                            width: parent.width
+                            spacing: 2
+                            Note { minor: true; text: qsTr("Contact") }
+                            Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: card.contact ? card.contact.name : "" }
+                            Note { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: card.contact ? card.contact.lines.join("\n") : "" }
+                            Button {
+                                visible: !item.modelData.mine
+                                enabled: card.contact !== null && !card.contact.kept
+                                text: enabled ? qsTr("Add to my address book") : qsTr("In the address book")
+                                onClicked: window.ask("talk.keep", { id: page.personId, key: item.modelData.key })
+                            }
+                        }
+                        Note { id: body; visible: !card.visible; width: parent.width; textFormat: item.modelData.rich ? Text.RichText : Text.PlainText; wrapMode: Text.Wrap; text: item.modelData.rich || item.modelData.text; linkColor: palette.link; onLinkActivated: link => window.follow(link) }
                         Note {
                             id: foot
                             minor: true
@@ -114,6 +130,62 @@ Page {
         }
     }
 
+    // Whom to send. Nothing goes before the user has seen what is in it.
+    Dialog {
+        id: chooser
+        property var found: []
+        property var chosen: null
+        function look() { core.call("contacts", { text: search.text }, r => found = r || []) }
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 420)
+        height: Math.min(parent.height - 64, 520)
+        modal: true
+        title: chosen ? qsTr("Send this contact to %1?").arg(page.title) : qsTr("Send a contact")
+        onAboutToShow: { chosen = null; search.clear(); look() }
+        ColumnLayout {
+            anchors.fill: parent
+            TextField { id: search; visible: !chooser.chosen; Layout.fillWidth: true; placeholderText: qsTr("Name"); Accessible.name: placeholderText; onTextEdited: chooser.look() }
+            ListView {
+                visible: !chooser.chosen
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: chooser.found
+                ScrollBar.vertical: ScrollBar {}
+                delegate: ItemDelegate {
+                    required property var modelData
+                    width: ListView.view.width
+                    contentItem: Note { textFormat: Text.PlainText; wrapMode: Text.NoWrap; elide: Text.ElideRight; text: modelData.name }
+                    onClicked: chooser.chosen = modelData
+                }
+                Note { anchors.centerIn: parent; minor: true; visible: chooser.found.length === 0; text: qsTr("There is nobody with that name in your address books.") }
+            }
+            ScrollView {
+                id: preview
+                visible: !!chooser.chosen
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentWidth: availableWidth
+                ColumnLayout {
+                    width: preview.availableWidth
+                    Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: chooser.chosen ? chooser.chosen.name : "" }
+                    Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: chooser.chosen ? chooser.chosen.lines.join("\n") : "" }
+                    Note { Layout.fillWidth: true; minor: true; text: qsTr("Your own notes about them are not sent.") }
+                }
+            }
+        }
+        footer: DialogButtonBox {
+            Button { text: qsTr("Cancel"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            Button {
+                visible: !!chooser.chosen
+                text: qsTr("Send")
+                DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+                onClicked: window.ask("talk.contact", { id: page.personId, key: chooser.chosen.id }, () => { chooser.close(); list.positionViewAtEnd() })
+            }
+        }
+    }
+
     footer: ToolBar {
         ColumnLayout {
             anchors.left: parent.left
@@ -126,6 +198,7 @@ Page {
             }
             RowLayout {
                 Layout.margins: 6
+                ToolButton { text: "+"; enabled: page.person.trusted === true; Accessible.name: qsTr("Send a contact"); ToolTip.visible: hovered; ToolTip.text: Accessible.name; onClicked: chooser.open() }
                 ScrollView {
                     Layout.fillWidth: true
                     Layout.maximumHeight: 120

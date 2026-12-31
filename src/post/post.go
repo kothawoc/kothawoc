@@ -52,6 +52,7 @@ type Post struct {
 	Date       time.Time
 	Name       string // that the author gave
 	Text       string
+	Card       string // a vCard with a contact, if one was sent; Text says the same
 
 	Author    person.ID
 	Device    identity.ID
@@ -93,14 +94,30 @@ func New(p Post, key ed25519.PrivateKey, s person.Statement) (Post, error) {
 	}
 	field("Control", p.Control)
 	field("MIME-Version", "1.0")
-	field("Content-Type", "text/plain; charset=utf-8")
-	field("Content-Transfer-Encoding", "quoted-printable")
-	field(sign.StatementField, s.String())
-	b.WriteString("\r\n")
-	q := quotedprintable.NewWriter(&b)
-	io.WriteString(q, strings.ReplaceAll(strings.ReplaceAll(p.Text, "\r\n", "\n"), "\n", "\r\n"))
-	q.Close()
-	b.WriteString("\r\n")
+	part := func(kind, text string) {
+		field("Content-Type", kind+"; charset=utf-8")
+		field("Content-Transfer-Encoding", "quoted-printable")
+		if kind == "text/plain" && p.Card == "" {
+			field(sign.StatementField, s.String())
+		}
+		b.WriteString("\r\n")
+		q := quotedprintable.NewWriter(&b)
+		io.WriteString(q, strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\n", "\r\n"))
+		q.Close()
+		b.WriteString("\r\n")
+	}
+	if p.Card == "" {
+		part("text/plain", p.Text)
+	} else {
+		between := rand.Text()
+		field("Content-Type", "multipart/mixed; boundary="+between)
+		field(sign.StatementField, s.String())
+		b.WriteString("\r\n--" + between + "\r\n")
+		part("text/plain", p.Text)
+		b.WriteString("--" + between + "\r\n")
+		part("text/vcard", p.Card)
+		b.WriteString("--" + between + "--\r\n")
+	}
 	raw, err := sign.SignPost(b.Bytes(), key)
 	if err != nil {
 		return p, err
@@ -204,28 +221,31 @@ func Parse(raw []byte) (p Post, err error) {
 		p.Subject = h.Get("Subject")
 	}
 	p.Subject = line(p.Subject)
-	p.Text = textOf(e)
+	p.Text, p.Card = textOf(e)
 	return p, nil
 }
 
-// textOf finds what to show: the first plain text.
-func textOf(e *message.Entity) string {
-	var text string
+// textOf finds what to show: the first plain text, and a contact.
+func textOf(e *message.Entity) (text, card string) {
 	found := false
 	e.Walk(func(_ []int, x *message.Entity, err error) error {
-		if x == nil || found {
+		if x == nil {
 			return nil
 		}
-		if t, _, _ := x.Header.ContentType(); t == "text/plain" || t == "text/markdown" {
+		switch t, _, _ := x.Header.ContentType(); {
+		case card == "" && t == "text/vcard":
+			b, _ := io.ReadAll(io.LimitReader(x.Body, Most))
+			card = strings.ToValidUTF8(string(b), "\ufffd")
+		case !found && (t == "text/plain" || t == "text/markdown"):
 			b, _ := io.ReadAll(io.LimitReader(x.Body, Most))
 			text, found = lines(strings.ToValidUTF8(string(b), "\ufffd")), true
 		}
 		return nil
 	})
 	if !found {
-		return "(This has no text that can be shown.)"
+		text = "(This has no text that can be shown.)"
 	}
-	return text
+	return text, card
 }
 
 // MessageIDs reads IDs in angle brackets.
