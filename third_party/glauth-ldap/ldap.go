@@ -192,6 +192,13 @@ type ModifyDNRequest struct {
 	deleteoldrdn bool
 	newSuperior  string
 }
+
+// What a request to rename an entry has. NewSuperior is empty if it stays where
+// it is.
+func (r ModifyDNRequest) DN() string          { return r.dn }
+func (r ModifyDNRequest) NewRDN() string      { return r.newrdn }
+func (r ModifyDNRequest) NewSuperior() string { return r.newSuperior }
+
 type AttributeValueAssertion struct {
 	attributeDesc  string
 	assertionValue string

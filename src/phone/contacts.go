@@ -13,6 +13,8 @@ import (
 	"github.com/emersion/go-vcard"
 
 	"personalsync/store"
+
+	"personalsync/pim"
 )
 
 const contactsAuthority = "com.android.contacts"
@@ -90,7 +92,7 @@ func (s *Sync) contacts() error {
 				change(card, list)
 			}
 			if newPhoto {
-				setPhoto(card, picture)
+				pim.SetPhoto(card, picture)
 			}
 			var b bytes.Buffer
 			err := vcard.NewEncoder(&b).Encode(card)
@@ -224,7 +226,7 @@ func (s *Sync) contact(f store.Record, id, dirty string) (group, bool) {
 		}
 		row(i.kind, i.values, nil)
 	}
-	picture := photo(card)
+	picture := pim.Photo(card)
 	if len(picture) > 0 {
 		row(photoKind, nil, picture)
 	}

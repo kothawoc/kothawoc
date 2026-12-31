@@ -13,6 +13,9 @@ Item {
     readonly property var now: (core.state.devices || []).find(d => d.id === device.id) || ({})
     readonly property bool linked: now.controlled === true
     readonly property var far: now.far
+    property bool slides: false // with large buttons for a talk
+    readonly property bool lit: ready && slides
+    onLitChanged: core.stayLit(lit)
 
     function connect() {
         problem = ""
@@ -20,7 +23,7 @@ Item {
     }
     function leave() { core.call("control.end", { id: device.id }) }
     Component.onCompleted: connect()
-    Component.onDestruction: leave()
+    Component.onDestruction: { core.stayLit(false); leave() }
     // It goes on by itself if the connection comes back soon.
     onLinkedChanged: {
         if (linked) {
@@ -45,6 +48,12 @@ Item {
         focusPolicy: Qt.NoFocus // the keyboard stays open
         autoRepeat: true
         onClicked: page.send({ key: name })
+    }
+
+    component BigKey: Key {
+        Layout.fillHeight: true
+        font.pixelSize: 20
+        autoRepeat: false // or a slide is passed over
     }
 
     ColumnLayout {
@@ -166,12 +175,52 @@ Item {
             }
         }
 
+        TabBar {
+            Layout.fillWidth: true
+            visible: !page.touch
+            onCurrentIndexChanged: page.slides = currentIndex === 1
+            TabButton { text: qsTr("Keys"); focusPolicy: Qt.NoFocus }
+            TabButton { text: qsTr("Slides"); focusPolicy: Qt.NoFocus }
+        }
+        ColumnLayout {
+            visible: page.slides
+            Layout.fillHeight: false
+            spacing: 6
+            RowLayout {
+                Layout.fillHeight: false
+                Layout.preferredHeight: Math.max(120, page.height * 0.35)
+                BigKey { name: "pageup"; text: qsTr("Previous"); Layout.preferredWidth: 10 }
+                BigKey { name: "pagedown"; text: qsTr("Next"); Layout.preferredWidth: 20; highlighted: true }
+            }
+            RowLayout {
+                Key { name: "f5"; text: qsTr("Start"); autoRepeat: false }
+                Key { name: "b"; text: qsTr("Black"); autoRepeat: false; Accessible.name: qsTr("Black screen, and back") }
+                Key { name: "escape"; text: qsTr("End"); autoRepeat: false }
+                Button {
+                    id: clock
+                    property int seconds: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 10
+                    padding: 4
+                    focusPolicy: Qt.NoFocus
+                    font.pixelSize: 13
+                    checkable: true
+                    text: Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")
+                    Accessible.name: qsTr("Clock, %1").arg(text)
+                    property real since: 0
+                    onCheckedChanged: { since = Date.now(); seconds = 0 }
+                    Timer { running: clock.checked; repeat: true; interval: 500; onTriggered: clock.seconds = (Date.now() - clock.since) / 1000 }
+                }
+            }
+        }
         KeyRows {
+            visible: !page.slides
             Layout.fillWidth: true
             touch: page.touch
             onTyped: event => page.send(event)
         }
         RowLayout {
+            visible: !page.slides
             Key { name: "previous"; text: qsTr("Prev"); Accessible.name: qsTr("Previous track") }
             Key { name: "play"; text: qsTr("Play"); Accessible.name: qsTr("Play or pause") }
             Key { name: "next"; text: qsTr("Next"); Accessible.name: qsTr("Next track") }

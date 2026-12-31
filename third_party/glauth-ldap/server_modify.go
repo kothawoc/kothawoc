@@ -213,10 +213,8 @@ func HandleModifyDNRequest(req *ber.Packet, boundDN string, fns map[string]Modif
 		return LDAPResultProtocolError
 	}
 	if len(req.Children) == 4 {
-		mdnReq.newSuperior, ok = req.Children[3].Value.(string)
-		if !ok {
-			return LDAPResultProtocolError
-		}
+		// It has a tag of its own ([0]), so it is not decoded as a string.
+		mdnReq.newSuperior = req.Children[3].Data.String()
 	}
 	fnNames := []string{}
 	for k := range fns {

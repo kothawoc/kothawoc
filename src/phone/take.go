@@ -145,7 +145,7 @@ func (s *Sync) Take(from Source, book, device string, again bool) (int, error) {
 			card := newCard(strings.TrimSuffix(p[len(book)+1:], ".vcf"), time.Now())
 			change(card, titles(data[id], names))
 			if pictures[id] {
-				setPhoto(card, s.pictureOf(id))
+				pim.SetPhoto(card, s.pictureOf(id))
 			}
 			var b bytes.Buffer
 			err := vcard.NewEncoder(&b).Encode(card)

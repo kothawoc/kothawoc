@@ -1,8 +1,6 @@
 package phone
 
 import (
-	"bytes"
-	"encoding/base64"
 	"slices"
 	"strconv"
 	"strings"
@@ -238,40 +236,6 @@ func items(c vcard.Card) []item {
 		add(groupKind, nil, Row{"data1": g})
 	}
 	return out
-}
-
-// photo returns the picture, if the contact has it inside.
-func photo(c vcard.Card) []byte {
-	v := c.PreferredValue(vcard.FieldPhoto)
-	if strings.HasPrefix(v, "data:") {
-		_, v, _ = strings.Cut(v, ",")
-	}
-	b, err := base64.StdEncoding.DecodeString(strings.Join(strings.Fields(v), ""))
-	if err != nil {
-		return nil // likely a link
-	}
-	return b
-}
-
-func setPhoto(c vcard.Card, b []byte) {
-	delete(c, vcard.FieldPhoto)
-	if len(b) == 0 {
-		return
-	}
-	text, png := base64.StdEncoding.EncodeToString(b), bytes.HasPrefix(b, []byte("\x89PNG"))
-	if strings.HasPrefix(c.Value(vcard.FieldVersion), "4") {
-		t := "image/jpeg"
-		if png {
-			t = "image/png"
-		}
-		c.Add(vcard.FieldPhoto, &vcard.Field{Value: "data:" + t + ";base64," + text})
-		return
-	}
-	t := "JPEG"
-	if png {
-		t = "PNG"
-	}
-	c.Add(vcard.FieldPhoto, &vcard.Field{Value: text, Params: vcard.Params{"ENCODING": {"b"}, vcard.ParamType: {t}}})
 }
 
 // change makes the contact have what the rows say, where they differ from what

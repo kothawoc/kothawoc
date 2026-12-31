@@ -34,13 +34,12 @@ How things are and will stay for now is in `limits.md`.
 
 ## Calendars and contacts
 
-- [ ] LDAP: rename an entry, make address books, photos
 - [ ] Try notes in a real program
 
 ## Device features
 
 - [ ] Controlling a phone: below Android 13; the layout in use on KDE if there are several
-- [ ] Remote control: wlroots desktops, presenting slides, dragging across, several screens of different sizes
+- [ ] Remote control: wlroots desktops, dragging across, several screens of different sizes
 - [ ] Clipboard: GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
 - [ ] Text messages: pictures (MMS)

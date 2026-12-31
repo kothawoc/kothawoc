@@ -3,6 +3,7 @@ package dav
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"path"
 	"slices"
 	"strings"
@@ -106,6 +107,24 @@ func Create(f *store.Store, kind, name, color string) (string, error) {
 		return dir, s.setDetail(dir, colorFile, color)
 	}
 	return dir, nil
+}
+
+// CreateIn makes an empty one in a folder whose name is given, such as
+// contacts/friends.
+func CreateIn(f *store.Store, dir string) error {
+	k, err := kindOf(path.Dir(dir))
+	if err != nil {
+		return err
+	}
+	name, err := check(k, path.Base(dir), "")
+	if err != nil {
+		return err
+	}
+	s := &Server{Store: f}
+	if s.exists(k, dir) && slices.Contains(s.stored(k), dir) {
+		return fs.ErrExist
+	}
+	return s.create(k, dir, name)
 }
 
 func check(k kind, name, color string) (string, error) {

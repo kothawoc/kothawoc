@@ -53,6 +53,24 @@ func (e *entry) get(name string) *ldap.EntryAttribute {
 	return nil
 }
 
+func newBook(folder string) *entry {
+	e := newEntry("ou="+escapeDN(folder)+","+Base, "objectClass", "top", "objectClass", "organizationalUnit", "ou", folder)
+	e.book = folder
+	return e
+}
+
+// wants says whether a program asked for an attribute.
+func (e *entry) wants(wanted []string, name string) bool {
+	any := false
+	for _, w := range wanted {
+		if strings.EqualFold(w, name) || w == "*" {
+			return true
+		}
+		any = any || w != ""
+	}
+	return !any
+}
+
 // Sent only when asked for by name or with "+".
 func operational(name string) bool { return name == "modifyTimestamp" }
 
@@ -134,6 +152,8 @@ func match(f *ber.Packet, e *entry) bool {
 // spaces and dashes in phone numbers.
 func fold(name, v string) string {
 	switch strings.ToLower(name) {
+	case photoKey:
+		return v
 	case "telephonenumber", "homephone", "mobile", "pager", "facsimiletelephonenumber":
 		v = strings.NewReplacer(" ", "", "-", "").Replace(v)
 	}

@@ -34,13 +34,18 @@ func attribute(name string) string {
 	return name
 }
 
+const photoKey = "jpegphoto"
+
 // change is what an entry has and shall have, by attribute.
 type change map[string][]string
 
 func (c change) set(name string, values []string) {
 	var out []string
 	for _, v := range values {
-		if v = strings.TrimSpace(v); v != "" {
+		if attribute(name) != photoKey {
+			v = strings.TrimSpace(v)
+		}
+		if v != "" {
 			out = append(out, v)
 		}
 	}
@@ -65,7 +70,7 @@ func answer(err error) (ldap.LDAPResultCode, error) {
 	return ldap.LDAPResultOperationsError, err
 }
 
-// Add makes a new contact in an address book that exists.
+// Add makes a new contact in an address book that exists, or an address book.
 func (s *Server) Add(bound string, req ldap.AddRequest, _ net.Conn) (ldap.LDAPResultCode, error) {
 	if bound == "" {
 		return ldap.LDAPResultInsufficientAccessRights, nil
@@ -76,7 +81,10 @@ func (s *Server) Add(bound string, req ldap.AddRequest, _ net.Conn) (ldap.LDAPRe
 		return ldap.LDAPResultNamingViolation, nil
 	}
 	key, id := firstPart(req.DN())
-	if key != "uid" && key != "cn" || id == "" || id[0] == '.' || len(id) > 200 || strings.ContainsAny(id, "/\\\x00\r\n") {
+	if key == "ou" && len(name) == 2 && name[1] == strings.ToLower(Base) {
+		return answer(s.addBook(id))
+	}
+	if key != "uid" && key != "cn" || !usable(id) {
 		return ldap.LDAPResultNamingViolation, nil
 	}
 	all := s.entries()
@@ -116,6 +124,103 @@ func (s *Server) Add(bound string, req ldap.AddRequest, _ net.Conn) (ldap.LDAPRe
 	}))
 }
 
+func (s *Server) addBook(folder string) error {
+	if !usable(folder) || len(folder) > 100 {
+		return errCode(ldap.LDAPResultNamingViolation)
+	}
+	if slices.ContainsFunc(s.Store.List("contacts"), func(r store.Record) bool {
+		_, rest, _ := strings.Cut(r.Path, "/")
+		have, _, _ := strings.Cut(rest, "/")
+		return strings.EqualFold(have, folder)
+	}) {
+		return errCode(ldap.LDAPResultEntryAlreadyExists)
+	}
+	return dav.CreateIn(s.Store, "contacts/"+folder)
+}
+
+// ModifyDN gives a contact another name, or moves it to another address book.
+func (s *Server) ModifyDN(bound string, req ldap.ModifyDNRequest, _ net.Conn) (ldap.LDAPResultCode, error) {
+	if bound == "" {
+		return ldap.LDAPResultInsufficientAccessRights, nil
+	}
+	all := s.entries()
+	name := parseDN(req.DN())
+	i := slices.IndexFunc(all, func(e *entry) bool { return e.is(name) })
+	if i < 0 {
+		return ldap.LDAPResultNoSuchObject, nil
+	}
+	if all[i].path == "" {
+		return ldap.LDAPResultUnwillingToPerform, nil // the name of an address book is its folder
+	}
+	from := all[i].path
+	key, id := firstPart(req.NewRDN())
+	if key != "uid" && key != "cn" || !usable(id) || len(parseDN(req.NewRDN())) != 1 {
+		return ldap.LDAPResultNamingViolation, nil
+	}
+	dir := path.Dir(from)
+	if req.NewSuperior() != "" {
+		above := parseDN(req.NewSuperior())
+		j := slices.IndexFunc(all, func(e *entry) bool { return e.book != "" && slices.Equal(e.name, above) })
+		if j < 0 {
+			return ldap.LDAPResultNoSuchObject, nil
+		}
+		dir = "contacts/" + all[j].book
+	}
+	if dav.ReadOnly(s.Store, path.Dir(from)) {
+		return ldap.LDAPResultInsufficientAccessRights, nil
+	}
+	to := dir + "/" + id + ".vcf"
+	if slices.ContainsFunc(all, func(e *entry) bool { return e.path != "" && e.path != from && strings.EqualFold(e.path, to) }) {
+		return ldap.LDAPResultEntryAlreadyExists, nil
+	}
+	full := ""
+	if key == "cn" {
+		full = id
+	}
+	return answer(s.rename(from, to, full))
+}
+
+// rename moves a contact's file. full, if set, is the contact's new name.
+func (s *Server) rename(from, to, full string) error {
+	b, rec, err := s.Store.Read(from)
+	if err != nil {
+		return err
+	}
+	card, err := vcard.NewDecoder(bytes.NewReader(b)).Decode()
+	if err != nil {
+		return err
+	}
+	if full != "" {
+		one(card, vcard.FieldFormattedName, full)
+	}
+	same := func(r *store.Record) error {
+		if r == nil || r.Hash != rec.Hash {
+			return errCode(ldap.LDAPResultBusy) // changed meanwhile
+		}
+		return nil
+	}
+	if from == to {
+		return s.save(to, card, same)
+	}
+	if err := s.save(to, card, func(r *store.Record) error {
+		if r != nil {
+			return errCode(ldap.LDAPResultEntryAlreadyExists)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := s.Store.Remove(from, same); err != nil {
+		return errors.Join(err, s.Store.Remove(to, nil))
+	}
+	return nil
+}
+
+// usable tells whether a file can have this name.
+func usable(id string) bool {
+	return id != "" && id[0] != '.' && len(id) <= 200 && !strings.ContainsAny(id, "/\\\x00\r\n")
+}
+
 // Modify changes a contact. What LDAP has no name for stays as it is.
 func (s *Server) Modify(bound string, req ldap.ModifyRequest, _ net.Conn) (ldap.LDAPResultCode, error) {
 	if bound == "" {
@@ -152,6 +257,9 @@ func (s *Server) modify(p string, req ldap.ModifyRequest) error {
 		have, want := change{}, change{}
 		for _, a := range e.attrs {
 			have[attribute(a.Name)] = a.Values
+		}
+		if b := string(pim.Photo(card)); isJPEG(b) {
+			have[photoKey] = []string{b}
 		}
 		current := func(name string) []string {
 			if v, ok := want[attribute(name)]; ok {
@@ -290,6 +398,11 @@ func apply(card vcard.Card, have, want change) error {
 		switch {
 		case name == "cn" || name == "displayname" || name == "mozillasecondemail" || name == "uid" || name == "objectclass":
 			// done, or of no meaning here
+		case name == photoKey:
+			if len(values) > 1 || len(values) == 1 && !isJPEG(values[0]) {
+				return errCode(ldap.LDAPResultConstraintViolation)
+			}
+			pim.SetPhoto(card, []byte(strings.Join(values, "")))
 		case name == "mail":
 			several(card, vcard.FieldEmail, "", values, func(*vcard.Field) bool { return true })
 		case name == "labeleduri":

@@ -24,6 +24,7 @@ import (
 	"github.com/glauth/ldap"
 
 	"personalsync/dav"
+	"personalsync/pim"
 	"personalsync/store"
 )
 
@@ -50,12 +51,13 @@ func (s *Server) Serve(ln net.Listener, password string, stop <-chan struct{}) e
 	s.want = sha256.Sum256([]byte(password))
 	srv := ldap.NewServer()
 	srv.MaxRequestSize = 64 << 10
-	srv.MaxRequestSizeAuthenticated = 64 << 10
+	srv.MaxRequestSizeAuthenticated = 4 << 20 // there may be a photo in it
 	srv.BindFunc("", s)
 	srv.SearchFunc("", s)
 	srv.DeleteFunc("", s)
 	srv.AddFunc("", s)
 	srv.ModifyFunc("", s)
+	srv.ModifyDNFunc("", s)
 	quit := make(chan bool)
 	srv.QuitChannel(quit)
 	go func() {
@@ -113,13 +115,16 @@ func (s *Server) Search(bound string, req ldap.SearchRequest, _ net.Conn) (ldap.
 		if req.SizeLimit > 0 && len(out) == req.SizeLimit {
 			return ldap.ServerSearchResult{Entries: out, ResultCode: ldap.LDAPResultSizeLimitExceeded}, nil
 		}
-		out = append(out, e.pick(req.Attributes))
+		x := e.pick(req.Attributes)
+		if e.path != "" && e.wants(req.Attributes, photoName) {
+			x.Attributes = append(x.Attributes, s.photo(e.path)...)
+		}
+		out = append(out, x)
 	}
 	return ldap.ServerSearchResult{Entries: out, ResultCode: ldap.LDAPResultSuccess}, nil
 }
 
-// Delete removes one contact, on all devices. Whole address books are refused,
-// as LDAP requires for anything that is not empty.
+// Delete removes one contact, on all devices, or an address book that is empty.
 func (s *Server) Delete(bound, dn string, _ net.Conn) (ldap.LDAPResultCode, error) {
 	if bound == "" {
 		return ldap.LDAPResultInsufficientAccessRights, nil
@@ -128,6 +133,9 @@ func (s *Server) Delete(bound, dn string, _ net.Conn) (ldap.LDAPResultCode, erro
 	for _, e := range s.entries() {
 		if !e.is(name) {
 			continue
+		}
+		if e.book != "" {
+			return answer(s.deleteBook("contacts/" + e.book))
 		}
 		if e.path == "" {
 			return ldap.LDAPResultNotAllowedOnNonLeaf, nil
@@ -145,6 +153,39 @@ func (s *Server) Delete(bound, dn string, _ net.Conn) (ldap.LDAPResultCode, erro
 	}
 	return ldap.LDAPResultNoSuchObject, nil
 }
+
+// deleteBook refuses if there are contacts, also ones that are not shown.
+func (s *Server) deleteBook(dir string) error {
+	if dav.ReadOnly(s.Store, dir) {
+		return errCode(ldap.LDAPResultInsufficientAccessRights)
+	}
+	for _, r := range s.Store.List(dir) {
+		if strings.EqualFold(path.Ext(r.Path), ".vcf") {
+			return errCode(ldap.LDAPResultNotAllowedOnNonLeaf)
+		}
+	}
+	return dav.Delete(s.Store, dir)
+}
+
+// photoName is for pictures. They are not kept in memory with the rest.
+const photoName = "jpegPhoto"
+
+func (s *Server) photo(p string) []*ldap.EntryAttribute {
+	b, _, err := s.Store.Read(p)
+	if err != nil {
+		return nil
+	}
+	card, err := vcard.NewDecoder(bytes.NewReader(b)).Decode()
+	if err != nil {
+		return nil
+	}
+	if b := pim.Photo(card); isJPEG(string(b)) {
+		return []*ldap.EntryAttribute{{Name: photoName, Values: []string{string(b)}}}
+	}
+	return nil
+}
+
+func isJPEG(s string) bool { return strings.HasPrefix(s, "\xff\xd8\xff") }
 
 func inScope(name, base []string, scope int) bool {
 	above := len(name) - len(base)
@@ -176,9 +217,7 @@ func (s *Server) entries() []*entry {
 		dn := "ou=" + escapeDN(parts[1]) + "," + Base
 		if !books[parts[1]] {
 			books[parts[1]] = true
-			book := newEntry(dn, "objectClass", "top", "objectClass", "organizationalUnit", "ou", parts[1])
-			book.book = parts[1]
-			out = append(out, book)
+			out = append(out, newBook(parts[1]))
 		}
 		ext := path.Ext(parts[2])
 		if !strings.EqualFold(ext, ".vcf") {
@@ -203,6 +242,9 @@ func (s *Server) entries() []*entry {
 		if c.entry != nil {
 			out = append(out, c.entry)
 		}
+	}
+	if len(books) == 0 { // there is always one, as with CardDAV
+		out = append(out, newBook("personal"))
 	}
 	s.cache = next
 	return out
