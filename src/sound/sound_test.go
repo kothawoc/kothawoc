@@ -32,6 +32,7 @@ func loudness(s []float32, freq float64) float64 {
 }
 
 func TestSend(t *testing.T) {
+	t.Parallel()
 	x, y := net.Pipe()
 	var frames atomic.Int64
 	record := func(ctx context.Context, take func([]float32)) error {

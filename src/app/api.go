@@ -25,6 +25,7 @@ import (
 	"personalsync/mail/send"
 	"personalsync/mail/sign"
 	"personalsync/nntp"
+	"personalsync/phone"
 )
 
 // Service is something that programs on this device can connect to.
@@ -319,6 +320,11 @@ func (a *App) Call(r Request) (any, error) {
 		return a.Versions(), nil
 	case "version.restore":
 		return nil, a.RestoreVersion(r.Version)
+	case "phone.sources":
+		return a.phoneSources()
+	case "phone.take": // Kind and Name are those of the source
+		n, err := a.takeContacts(phone.Source{Type: r.Kind, Name: r.Name})
+		return map[string]int{"count": n}, err
 	case "collections":
 		return dav.Collections(a.files, r.Kind)
 	case "collection.add":

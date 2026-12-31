@@ -22,9 +22,10 @@ const all = "all"
 // rules is what this device lets others do, and its own tunnels. Devices are
 // onion addresses.
 type rules struct {
-	Muted   []string  `json:"muted,omitempty"`
-	Allowed []Allowed `json:"allowed,omitempty"`
-	Tunnels []Tunnel  `json:"tunnels,omitempty"`
+	Taken   map[string]string `json:"taken,omitempty"` // address books by the account on the phone they were copied from
+	Muted   []string          `json:"muted,omitempty"`
+	Allowed []Allowed         `json:"allowed,omitempty"`
+	Tunnels []Tunnel          `json:"tunnels,omitempty"`
 	// Clipboard has the devices to share it with automatically.
 	Clipboard []string `json:"clipboard,omitempty"`
 	// NoClip has those for which the user does not want that.

@@ -8,6 +8,7 @@ ScrollView {
     readonly property string title: qsTr("Calendars and address books")
     contentWidth: availableWidth
     readonly property var s: core.state
+    property var sources: null // other contacts on this phone
     readonly property bool inPhone: !!(s.features || {}).phone
     property var calendars: []
     property var books: []
@@ -82,6 +83,33 @@ ScrollView {
             }
             Note { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: page.s.phone || "" }
             Button { visible: !!page.s.phone; text: qsTr("Allow"); onClicked: core.askForPhone() }
+            Button {
+                visible: page.inPhone && !page.s.phone && page.sources === null
+                text: qsTr("Copy contacts from other accounts")
+                onClicked: window.ask("phone.sources", {}, r => page.sources = r)
+            }
+            Note { Layout.fillWidth: true; visible: page.sources !== null; text: page.sources && page.sources.length === 0 ? qsTr("There are no other contacts on this phone.") : qsTr("Each gets an address book of its own, on all your devices. Nothing changes in the other account, and later changes there are not copied. You can do this again to get new ones.") }
+            Repeater {
+                model: page.sources || []
+                RowLayout {
+                    id: source
+                    required property var modelData
+                    property bool busy: false
+                    Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: (modelData.name || qsTr("Only on this phone")) + "  \u00b7  " + modelData.count }
+                    Button {
+                        text: source.busy ? qsTr("Copying\u2026") : qsTr("Copy")
+                        enabled: !source.busy
+                        onClicked: {
+                            source.busy = true
+                            core.call("phone.take", { kind: source.modelData.type, name: source.modelData.name }, (r, e) => {
+                                source.busy = false
+                                window.say(e ? e : r.count === 0 ? qsTr("There were no new ones.") : qsTr("Copied to the address book \"%1\": %2").arg(source.modelData.book).arg(r.count))
+                                page.load()
+                            })
+                        }
+                    }
+                }
+            }
             Note { Layout.fillWidth: true; minor: true; visible: page.inPhone; text: qsTr("If a calendar does not show up, look for \"PersonalSync\" in the calendar app's list of calendars or accounts. Not every app shows tasks and notes.") }
         }
 

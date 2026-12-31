@@ -28,6 +28,7 @@ type fake struct {
 	photos  map[string][]byte // in full size, by contact
 	before  func()            // once, before the next change
 	refused bool
+	reading bool
 }
 
 func (f *fake) Open() (Info, error) {
@@ -38,6 +39,9 @@ func (f *fake) Photo(id string) ([]byte, error) { return f.photos[id], nil }
 
 func (f *fake) table(uri string) string {
 	u, err := url.Parse(uri)
+	if err == nil && u.RawQuery == "" && f.reading {
+		return strings.TrimPrefix(u.Path, "/")
+	}
 	if err != nil || u.Query().Get("caller_is_syncadapter") != "true" || u.Query().Get("account_type") != "personalsync.app" {
 		f.t.Errorf("bad address %s", uri)
 	}
@@ -47,6 +51,9 @@ func (f *fake) table(uri string) string {
 func matches(r Row, where string, args []string) bool {
 	if where == "" {
 		return true
+	}
+	if l, ok := strings.CutPrefix(where, "raw_contact_id IN ("); ok {
+		return strings.Contains(","+strings.TrimSuffix(l, ")")+",", ","+r["raw_contact_id"]+",")
 	}
 	for i, c := range strings.Split(where, " AND ") {
 		k, ok := strings.CutSuffix(c, "=?")
@@ -61,6 +68,8 @@ func matches(r Row, where string, args []string) bool {
 }
 
 func (f *fake) Query(uri string, cols []string, where string, args []string) (out []Row, err error) {
+	f.reading = true
+	defer func() { f.reading = false }()
 	for _, r := range f.tables[f.table(uri)] {
 		if !matches(r, where, args) {
 			continue

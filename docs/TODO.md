@@ -38,7 +38,7 @@ How things are and will stay for now is in `limits.md`.
 ## Calendars and contacts
 
 - [ ] LDAP: rename an entry, make address books, photos
-- [ ] Android: send answers to invitations; contact groups and relations; take over contacts already on the phone
+- [ ] Android: send answers to invitations; contact groups and relations
 - [ ] Try notes in a real program
 
 ## Device features

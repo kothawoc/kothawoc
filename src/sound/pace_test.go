@@ -86,6 +86,7 @@ type both struct {
 // The real thing, with a link that has room for half of the best quality. All is
 // up to ten times as fast as usual.
 func TestNarrowLink(t *testing.T) {
+	t.Parallel()
 	r, w := io.Pipe()
 	ar, aw := io.Pipe()
 	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
