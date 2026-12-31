@@ -48,7 +48,7 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Controlling a phone: below Android 13; the layout in use on KDE if there are several
 - [ ] Remote control: wlroots desktops, presenting slides, dragging across, several screens of different sizes
 - [ ] Clipboard: GNOME on Wayland
-- [ ] Calls: sound on the computer (Bluetooth hands-free), `tel:` links, missed calls
+- [ ] Calls: sound on the computer (Bluetooth hands-free), missed calls while away
 - [ ] Text messages: reading older ones
 - [ ] Sound: choose the loudspeaker, mute the computer meanwhile, lower quality for slow links
 - [ ] Media players: jump in the song, cover pictures, loudspeaker

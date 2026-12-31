@@ -7,6 +7,7 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QUrl>
 
 #include "core.h"
 #ifdef HAVE_SCANNER
@@ -71,7 +72,13 @@ int main(int argc, char **argv) {
                    {"no-tor", "Do not use Tor."},
                    {"no-apps", "Do not serve mail and calendar programs."},
                    {"tls", "Also accept encrypted connections from programs."}});
+    cl.addPositionalArgument("link", "A tel: link, to call that number with a phone.", "[link]");
     cl.process(app);
+    // It is only ever a question to the user, as any web page can have such links.
+    QString number;
+    if (const auto l = cl.positionalArguments(); !l.isEmpty() && l[0].startsWith("tel:", Qt::CaseInsensitive))
+        number = QUrl::fromPercentEncoding(l[0].mid(4).toUtf8()).section(';', 0, 0).left(40);
+    options["number"] = number;
     options["dir"] = cl.value("profile");
     options["noTor"] = cl.isSet("no-tor");
     options["noApps"] = cl.isSet("no-apps");
@@ -157,7 +164,9 @@ int main(int argc, char **argv) {
         std::signal(SIGTERM, onSignal);
         std::signal(SIGINT, onSignal);
     }
-    if (hidden && hasTray && core.problem().isEmpty())
+    if (!number.isEmpty())
+        emit core.dial(number);
+    else if (hidden && hasTray && core.problem().isEmpty())
         return app.exec();
 #endif
     show();

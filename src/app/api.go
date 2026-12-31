@@ -276,7 +276,7 @@ func (a *App) Call(r Request) (any, error) {
 		if a.o.Show == nil {
 			return nil, errors.New("it runs without a window, as \"personalsync run\"")
 		}
-		a.o.Show()
+		a.o.Show(clean(r.Number, 40, false))
 		return nil, nil
 	case "rename":
 		err := a.Profile.SetName(r.Name)

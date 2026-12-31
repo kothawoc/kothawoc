@@ -236,7 +236,8 @@ synced and can only be changed on that computer itself.
 A computer can show who calls your phone, and answer, reject, mute, hang up or make a call. Switch it on at the phone: open the menu
 on the computer's card and tick "See and make calls, and send texts". Android then asks for its permissions; the call log is
 for the number, and contacts are for the name. A notification with buttons appears on the computer, and the same is on the phone's card there. To
-make a call, open the menu on that card, or use `call DEVICE NUMBER`. You speak on the phone itself: Android gives apps no sound of calls.
+make a call, open the menu on that card, or use `call DEVICE NUMBER`. You speak on the phone itself: Android gives apps no sound of calls. Once installed,
+PersonalSync can also be chosen for telephone links (`tel:`) on the desktop. It asks before it calls.
 
 There you can also send text messages, and find numbers by name in your address books. Answers show up with the phone's
 notifications. What plays on the computer pauses during a call, unless you switch that off.

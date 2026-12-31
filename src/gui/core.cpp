@@ -173,6 +173,8 @@ void Core::handle(const QByteArray &json) {
     }
     if (event == "show") {
         emit show();
+        if (const QString n = o["number"].toString(); !n.isEmpty())
+            emit dial(n);
         return;
     }
     if (event == "stopped") {

@@ -66,6 +66,7 @@ type settings struct {
 	// Go cannot find out.
 	Networks []string `json:"networks"`
 	NoTor    bool     `json:"noTor"`
+	Number   string   `json:"number"` // to call, from a link
 	NoApps   bool     `json:"noApps"` // no services for other programs
 	TLS      bool     `json:"tls"`
 	// Key protects the profile, where Go cannot use the system's key store.
@@ -219,7 +220,7 @@ func start(s settings, code string) error {
 		p.SetName(s.Name)
 	}
 	// Started a second time: show the window of the first.
-	if err := app.Ask(p, app.Request{Do: "show"}, nil); err == nil {
+	if err := app.Ask(p, app.Request{Do: "show", Number: s.Number}, nil); err == nil {
 		return errors.New("shown")
 	} else if !errors.Is(err, app.ErrNotRunning) {
 		return fmt.Errorf("this profile is in use: %w", err)
@@ -260,7 +261,10 @@ func start(s settings, code string) error {
 		o.Inbox = app.Downloads()
 	}
 	desk(&o)
-	o.Show = func() { deliver([]byte(`{"event":"show"}`)) }
+	o.Show = func(number string) {
+		b, _ := json.Marshal(map[string]string{"event": "show", "number": number})
+		deliver(b)
+	}
 	a, err := app.Start(p, o)
 	if err != nil {
 		return err

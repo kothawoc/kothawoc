@@ -128,7 +128,8 @@ type Options struct {
 	// Free tells how much space there is, instead of the system, for tests.
 	Free func() (int64, error)
 	// Show, if set, brings the window to the front.
-	Show func()
+	// number, if not empty, is one that the user may want to call.
+	Show func(number string)
 	// Phone, if set, is Android's calendar and contacts.
 	Phone phone.System
 	// Networks replaces the device's own list of its addresses. Android does not

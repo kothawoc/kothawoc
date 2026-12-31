@@ -169,6 +169,7 @@ ApplicationWindow {
     Connections {
         target: core
         function onSaid(text) { window.say(text) }
+        function onDial(number) { dialDialog.number = number; dialDialog.open() }
     }
 
     Connections {
@@ -228,6 +229,39 @@ ApplicationWindow {
             Button { text: qsTr("Show it"); DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
         }
         onAccepted: window.ask("screen.offer", { id: device }, () => window.say(qsTr("Offered. A line above shows when they see it.")))
+    }
+
+    // A link with a telephone number was opened. Any web page can have one, so nothing is
+    // called without a click here.
+    Dialog {
+        id: dialDialog
+        property string number
+        readonly property var phones: (window.s.devices || []).filter(d => !!d.phone)
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 420)
+        modal: true
+        title: qsTr("Call this number?")
+        ColumnLayout {
+            anchors.fill: parent
+            Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere; text: dialDialog.number }
+            Note { Layout.fillWidth: true; visible: dialDialog.phones.length === 0; text: qsTr("No phone is connected that lets this device make calls. That is switched on at the phone, on the page about this device.") }
+            Repeater {
+                model: dialDialog.phones
+                Button {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    text: qsTr("Call with %1").arg(modelData.name)
+                    onClicked: {
+                        window.ask("call.do", { id: modelData.id, action: "dial", number: dialDialog.number })
+                        dialDialog.close()
+                    }
+                }
+            }
+            Note { Layout.fillWidth: true; visible: dialDialog.phones.length > 0; minor: true; text: qsTr("You speak on the phone.") }
+        }
+        footer: DialogButtonBox {
+            Button { text: qsTr("Cancel"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+        }
     }
 
     // What is shown as a link can lead elsewhere, so the address is shown first.
