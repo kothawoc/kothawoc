@@ -60,9 +60,9 @@ mirror:
 
 # Copy the licence of every Go module that is linked in.
 licenses:
-	@cd src && go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/personalsync ./gui/core | sort -u | \
+	@cd src && go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/personalsync ./gui/core ./direct | sort -u | \
 	while read -r path dir; do \
-	    f=$$(ls "$$dir"/LICENSE* "$$dir"/COPYING* 2>/dev/null); \
+	    f=$$(find "$$dir/" -maxdepth 1 -type f -name "LICENSE*" -o -maxdepth 1 -type f -name "COPYING*"); \
 	    [ -n "$$f" ] || { echo "no licence file: $$path"; exit 1; }; \
 	    cat $$f > "../LICENSES/$$(echo $$path | tr / _).txt"; echo "$$path"; \
 	done

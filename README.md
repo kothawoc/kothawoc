@@ -8,7 +8,7 @@ set of keys that trust each other. There is no account and no single master devi
 **Early version.** Devices can trust each other, link over Tor, move to the local network when they
 share one, and keep a folder of files the same on each. Ordinary programs can use the calendars, todos, notes,
 contacts and mail in it. Mail can be fetched from and sent through other accounts, but has not been tried with a real provider yet. Keep backups: this is new code.
-See `docs/phase-1-design.md` for the plan, `docs/TODO.md` for known gaps and `docs/CREDITS.md` for the projects this builds on.
+See `docs/phase-1-design.md` for the plan, `docs/TODO.md` for what is left to do, `docs/limits.md` for known limits and `docs/CREDITS.md` for the projects this builds on.
 
 ## Build
 

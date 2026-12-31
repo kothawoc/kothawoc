@@ -17,9 +17,10 @@ export CC=$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/$cc$api-cl
 [ -d "$zxing" ] || git clone -q --depth 1 -b v2.3.0 "file://$PWD/mirrors/github.com/zxing-cpp/zxing-cpp.git" "$zxing"
 mkdir -p "$out"
 rm -f "bin/personalsync-$arch.apk" # so that a failure does not leave an old one
-# 16 KB pages, for newer phones.
+# 16 KB pages, for newer phones. checklinkname is for wlynxg/anet, which reads the
+# network interfaces where Android does not let Go do so.
 (cd src && go build -trimpath -buildmode=c-shared -o "$out/libpersonalsync.so" \
-    -ldflags '-s -w -extldflags "-Wl,-soname,libpersonalsync.so -Wl,-z,max-page-size=16384"' ./gui/core)
+    -ldflags '-checklinkname=0 -s -w -extldflags "-Wl,-soname,libpersonalsync.so -Wl,-z,max-page-size=16384"' ./gui/core)
 "$QT_ROOT/$qt/bin/qt-cmake" -S src/gui -B "$out/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DQT_HOST_PATH="$QT_ROOT/gcc_64" \
     -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" -DANDROID_ABI=$abi \
     -DCORE_DIR="$out" -DZXING_SOURCE="$zxing"

@@ -1,0 +1,47 @@
+# Known limits
+
+How things are, on purpose or for now. Tasks are in `TODO.md`.
+
+## Mail
+
+- Only one mail server per process, as mox keeps its settings in global variables.
+- Renaming a large folder writes one small file for each message in it.
+- Messages over 100 MB are left at the provider, with a warning.
+- Passwords are synced to all devices.
+- A change beats a deletion: a message deleted on one device comes back if another, that was off, fetches it with a mark set at the provider.
+  If a deleted message was changed elsewhere and is lost at the server, a small state file stays behind.
+- Deleted mail is recognised by the remembered deletions, so those cannot simply be cleaned up.
+- A removed device could still send what it has, so a message may go out twice. Mail waiting for a device that is off is released with
+  `mail via`, then `mail send`.
+- Accounts with `-unsigned` can give two copies if mail went both directly and through the provider. Friends who share no address have to write one
+  into the contact by hand.
+- The list of tags that gateways add is short.
+
+## Files
+
+- The list of files is in memory: 60 to 100 MB for 100,000 files, checked in 0.7 s (on a desktop).
+- Deletions are remembered for good. A deleted file can be brought back for 30 days, but not if no other device had it. Moving a large file counts as a
+  deletion, and uses space for a while.
+- An interrupted transfer goes on where it was, but reads what it has first.
+- Records are not signed.
+
+## Calendars and contacts
+
+- Android: todos and notes have no place in its own apps. New contacts go to one address book ("personal", if there is one). Phonetic names and
+  alarms after the start of an event are not shown. Events with an unknown time zone are left out, with a line in the log. Contacts of a book that is
+  only to be read can be changed, and are then changed back.
+- The Calendar app in Android's bare emulator crashes on events that do not repeat. Etar works.
+
+## Device features
+
+- KDE before 6.4 or so types only characters of the keyboard layout. Its wrong scroll direction is corrected in `remote/portal.go`.
+- With several screens of different sizes, the place where the pointer arrives is not exact.
+- Google Play allows the call log permission to few kinds of apps.
+- Newsreaders show the long names of groups; the title is only in the description.
+- Notifications do not say whether one that waited was shown in the end.
+
+## What was tried
+
+- Linking, conversations and groups over Tor between separate sessions on one laptop and a phone in the emulator (Android 15). Shared calendars,
+  direct mail (1.4 MB in 4 to 24 s) and asking through a friend between sessions on the laptop only.
+- Remote control with KDE and X11. STUN servers: 40 of the list were asked on 2026-12-31, all answered.
