@@ -40,6 +40,12 @@ public class MainActivity extends QtActivity {
             a.runOnUiThread(() -> a.requestPermissions(PhoneData.PERMISSIONS, 2));
     }
 
+    /** The same for notifications. Android wants that switched on in its settings. */
+    public static void askForNotes(Context c) {
+        if (!NoteListener.allowed(c))
+            open(c, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+    }
+
     /** The same for calls. */
     public static void askForCalls(Context c) {
         MainActivity a = shown;

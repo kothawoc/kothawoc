@@ -49,7 +49,7 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 
 ## Everything else
 
-- Notifications: passing on those of other apps on the phone, which needs a far-reaching Android permission, and saying whether a
+- Notifications: saying whether a
   note that waited was shown in the end.
 - Tunnels: only TCP.
 - LDAP: renaming a contact's entry (its `uid`), making address books, photos, and fields that LDAP has no name for here.
@@ -75,7 +75,7 @@ Known gaps and ideas that were put off on purpose. The next steps are in `phase-
 
 ## Device features (as KDE Connect, and more)
 
-Done: notifications, sending files, clipboard, remote control (touchpad, keyboard, media keys), sharing the mouse and keyboard, calls. Each new one must be allowed per device, and be off at first if it could be abused.
+Done: notifications, sending files, clipboard, remote control (touchpad, keyboard, media keys), sharing the mouse and keyboard, calls, battery, finding a phone, its notifications. Each new one must be allowed per device, and be off at first if it could be abused.
 
 - Remote control and sharing the mouse: only tried with KDE and X11; GNOME is untested, and wlroots desktops need their own protocols (virtual-pointer,
   virtual-keyboard, layer-shell). KDE before 6.4 or so types only characters that the keyboard layout has. Presenting slides. Taking a dragged file or a
@@ -86,7 +86,8 @@ Done: notifications, sending files, clipboard, remote control (touchpad, keyboar
   can do that). Open `tel:` links. A list of missed calls, also of when the computer was away. Only tried in an emulator, not with two SIM cards or a second
   call that waits. Google Play allows the call log permission to few kinds of apps; elsewhere it does not matter.
 - Sound from one device on another (PipeWire, Opus), and showing a screen (the ScreenCast portal, MediaProjection).
-- Also from KDE Connect: the phone's notifications on the computer, battery, find my phone, text messages, running commands.
+- Also from KDE Connect: text messages, running commands, controlling media players.
+- Phone notifications: choosing which apps, their pictures and other buttons, and answering from the desktop's own notification.
 - Enhancement, for later: links over Bluetooth, for devices that share no network and to spare them Tor. BlueZ on Linux (RFCOMM or L2CAP over D-Bus) and
   Android's Bluetooth sockets could both be a `Transport` below SSH, as Tor and TCP are, with the addresses swapped over an existing link.
 - Left out for now, as the user decided: phone as a webcam over the local network: camera and hardware encoder on Android, and a PipeWire camera or v4l2loopback on Linux.

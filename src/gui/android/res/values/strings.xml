@@ -12,4 +12,7 @@
     <string name="share_sending">Sending…</string>
     <string name="share_done">Sent</string>
     <string name="share_unreadable">A file could not be opened</string>
+    <string name="find">Finding this phone</string>
+    <string name="finding">%s is looking for this phone</string>
+    <string name="found">Found it</string>
 </resources>

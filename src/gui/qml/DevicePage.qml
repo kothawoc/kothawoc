@@ -1,0 +1,148 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+// All about one of the other devices, and what it may do with this one.
+ScrollView {
+    id: page
+    property string deviceId
+    readonly property var device: (core.state.devices || []).find(d => d.id === deviceId) || ({ via: [] })
+    readonly property string title: device.name || ""
+    readonly property bool linked: device.via.length > 0
+    contentWidth: availableWidth
+    // Removed, here or on another device.
+    onDeviceChanged: if (!device.id && core.state.devices) window.back()
+
+    component Section: Card { Layout.fillWidth: true; Layout.leftMargin: 12; Layout.rightMargin: 12 }
+    component Switch2: CheckBox {
+        id: box
+        property bool on
+        signal changed(bool yes)
+        Layout.fillWidth: true
+        checked: on
+        onToggled: { changed(checked); checked = Qt.binding(() => box.on) } // shows what is so
+    }
+
+    ColumnLayout {
+        width: page.availableWidth
+        spacing: 12
+        Item { Layout.preferredHeight: 1 }
+
+        Section {
+            RowLayout {
+                TextField { id: note; Layout.fillWidth: true; maximumLength: 200; placeholderText: qsTr("Show a message there"); Accessible.name: placeholderText; onAccepted: send.clicked() }
+                Button {
+                    id: send
+                    text: qsTr("Send")
+                    enabled: note.text.trim() !== ""
+                    onClicked: window.ask("notify", { id: page.deviceId, title: note.text }, r => {
+                        if (r[0].later)
+                            window.say(qsTr("%1 is not connected. It is shown there if it connects within 3 days.").arg(r[0].device))
+                        if (r[0].problem)
+                            window.say(qsTr("Not shown on %1: %2").arg(r[0].device).arg(r[0].problem))
+                        else
+                            note.clear()
+                    })
+                }
+            }
+            RowLayout {
+                visible: !!page.device.phone
+                TextField { id: number; Layout.fillWidth: true; placeholderText: qsTr("Call a number with this phone"); inputMethodHints: Qt.ImhDialableCharactersOnly; Accessible.name: placeholderText; onAccepted: dial.clicked() }
+                Button { id: dial; text: qsTr("Call"); enabled: number.text !== ""; onClicked: window.ask("call.do", { id: page.deviceId, action: "dial", number: number.text }, () => number.clear()) }
+            }
+            RowLayout {
+                visible: page.linked && page.device.canRing === true
+                Button { Layout.fillWidth: true; text: qsTr("Make it ring, to find it"); onClicked: window.ask("find", { id: page.deviceId, yes: true }, () => window.say(qsTr("It rings."))) }
+                Button { text: qsTr("Stop"); Accessible.name: qsTr("Stop ringing"); onClicked: window.ask("find", { id: page.deviceId }) }
+            }
+            Switch2 {
+                text: qsTr("Show its notifications here")
+                on: page.device.muted !== true
+                onChanged: yes => window.ask("mute", { id: page.deviceId, yes: !yes })
+            }
+        }
+
+        Section {
+            visible: core.state.hasMirror === true || core.state.hasCalls === true
+            Note { font.bold: true; text: qsTr("What it may do with this phone") }
+            Switch2 {
+                visible: core.state.hasMirror === true
+                text: qsTr("See its notifications")
+                on: page.device.mayMirror === true
+                onChanged: yes => {
+                    window.ask("mirror.allow", { id: page.deviceId, yes: yes })
+                    if (yes)
+                        core.askForNotes()
+                }
+            }
+            Note { visible: core.state.hasMirror === true; Layout.fillWidth: true; minor: true; text: qsTr("Those of all apps, with their text. It can also dismiss and answer them. Android asks you to switch this on in its settings.") }
+            Switch2 {
+                visible: core.state.hasCalls === true
+                text: qsTr("See and make calls")
+                on: page.device.mayCall === true
+                onChanged: yes => {
+                    window.ask("calls.allow", { id: page.deviceId, yes: yes })
+                    if (yes)
+                        core.askForCalls()
+                }
+            }
+            Note { visible: core.state.hasCalls === true; Layout.fillWidth: true; minor: true; text: qsTr("It shows who is calling, and can answer, reject and make calls. You speak on this phone.") }
+        }
+
+        Section {
+            visible: core.desktop
+            Note { font.bold: true; text: qsTr("Mouse and keyboard") }
+            Switch2 {
+                text: qsTr("Let it control this computer")
+                on: page.device.mayControl === true
+                onChanged: yes => window.ask("control.allow", { id: page.deviceId, yes: yes })
+            }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("It can then use the pointer and keyboard, as if somebody sat here. Your desktop may also ask, the first time.") }
+            Label { visible: core.state.canShare === true; text: qsTr("Use this mouse and keyboard there too") }
+            ComboBox {
+                visible: core.state.canShare === true
+                Layout.fillWidth: true
+                Accessible.name: qsTr("Where its screen is")
+                readonly property var sides: ["", "left", "right", "above", "below"]
+                model: [qsTr("No"), qsTr("Its screen is to the left"), qsTr("Its screen is to the right"), qsTr("Its screen is above"), qsTr("Its screen is below")]
+                currentIndex: Math.max(0, sides.indexOf(page.device.side || ""))
+                onActivated: i => window.ask("share", { id: page.deviceId, side: sides[i] })
+            }
+            Note { visible: core.state.canShare === true; Layout.fillWidth: true; minor: true; text: qsTr("Push the pointer over that edge of the screen to go there. That computer has to let this one control it. If the pointer is stuck, press Super+Shift+Esc.") }
+            Note { visible: text !== ""; Layout.fillWidth: true; textFormat: Text.PlainText; text: core.state.canShare === true && core.state.shareProblem ? qsTr("It does not work now: %1. Choose the side again to retry.").arg(core.state.shareProblem) : "" }
+        }
+
+        Section {
+            Note { font.bold: true; text: qsTr("Clipboard") }
+            Switch2 {
+                text: qsTr("Share the clipboard with it")
+                on: page.device.clipboard === true
+                onChanged: yes => window.ask("clipboard.share", { id: page.deviceId, yes: yes })
+            }
+            Note {
+                Layout.fillWidth: true
+                minor: true
+                text: core.desktop ? qsTr("Switch this on at both devices. Text that you copy here then goes there at once, and the other way round. A phone sends its clipboard only with a button.")
+                                   : qsTr("Switch this on at both devices. Text that you copy there then comes here at once. Android does not let this app see what you copy on the phone, so use \"Send clipboard\" for that.")
+            }
+        }
+
+        Section {
+            Note { Layout.fillWidth: true; minor: true; text: page.device.fingerprint || ""; wrapMode: Text.WrapAnywhere }
+            Note { Layout.fillWidth: true; text: qsTr("If you remove it, none of your devices will connect to it any longer. It keeps the files that it already has.") }
+            Button { text: qsTr("Remove device"); onClicked: sure.open() }
+        }
+        Item { Layout.preferredHeight: 1 }
+    }
+
+    Dialog {
+        id: sure
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 400)
+        modal: true
+        title: qsTr("Remove %1?").arg(page.title)
+        standardButtons: Dialog.Cancel
+        Button { width: parent.width; text: qsTr("Remove"); onClicked: { sure.close(); window.ask("device.remove", { id: page.deviceId }) } }
+    }
+}

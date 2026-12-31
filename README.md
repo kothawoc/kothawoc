@@ -140,6 +140,23 @@ It uses what the desktop offers: XTEST on X11, and the RemoteDesktop portal on W
 wlroots desktops do not so far). A Wayland desktop asks for permission the first time. A notification appears when it starts, and the
 card has a button to stop it. Switching it off ends it at once.
 
+## A phone's notifications, battery, and finding it
+
+The battery level of each device is on its card, and there is a notification if
+one runs low. "Make it ring, to find it", under ⋮, sounds an alarm on a phone,
+even if it is silent, until you tap "Found it", stop it, or two minutes pass.
+Any of your own devices may do so, as it cannot be allowed once a phone is lost.
+
+To see the notifications of a phone's apps on another device, open that device
+under ⋮ on the phone, tick "See its notifications", and switch PersonalSync on
+in the settings that Android opens. The other device can then also dismiss them
+and answer messages. Those that apps mark as secret are left out, and so are
+lasting ones such as music players. Nothing of them is stored.
+
+    personalsync find phone [stop]
+    personalsync notifications phone
+    personalsync notifications phone reply 1 On my way
+
 ## Calls
 
 A computer can show who calls your phone, and answer, reject, mute, hang up or make a call. Switch it on at the phone: open the menu

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"slices"
 	"strings"
 	"time"
@@ -125,26 +124,7 @@ func (a *App) tellCall(to identity.ID) {
 	}
 }
 
-func (a *App) sendCall(to identity.ID, m callMessage) error {
-	b, err := json.Marshal(m)
-	if err != nil {
-		return err
-	}
-	ch, err := a.node.Open(to, callService, b)
-	if errors.Is(err, link.ErrNotLinked) {
-		return errAway
-	}
-	if err != nil {
-		return err
-	}
-	defer ch.Close()
-	defer time.AfterFunc(30*time.Second, func() { ch.Close() }).Stop()
-	b, err = io.ReadAll(io.LimitReader(ch, 500))
-	if s := string(b); s != "ok" {
-		return cmp.Or(errorOf(clean(s, 200, false)), err, errors.New("no answer"))
-	}
-	return nil
-}
+func (a *App) sendCall(to identity.ID, m callMessage) error { return a.tell(to, callService, m) }
 
 // callDo tells a phone to do something.
 func (a *App) callDo(id, action, number string) error {
@@ -161,11 +141,7 @@ func (a *App) callDo(id, action, number string) error {
 		}
 	}
 	d, _ := identity.ParseOnion(id)
-	err := a.sendCall(d, callMessage{Do: action, Number: number})
-	if errors.Is(err, errAway) {
-		return fmt.Errorf("%s is not connected", DeviceName(a.Profile, d))
-	}
-	return err
+	return a.named(d, a.sendCall(d, callMessage{Do: action, Number: number}))
 }
 
 // dialable leaves only what is a number. Codes with * and # can change how a
@@ -299,11 +275,6 @@ func (a *App) showCall(from identity.ID, was, c Call) {
 
 // callAway forgets the call of a phone that is no longer connected.
 func (a *App) callAway(from identity.ID) {
-	for _, l := range a.node.Links() {
-		if l.Peer == from {
-			return // by another link
-		}
-	}
 	a.mu.Lock()
 	p := a.phones[from.Onion()]
 	delete(a.phones, from.Onion())

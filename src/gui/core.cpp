@@ -232,6 +232,10 @@ bool Core::mayStayAwake() const {
 void Core::askToStayAwake() {
     QJniObject::callStaticMethod<void>(activity, "askToStayAwake", QNativeInterface::QAndroidApplication::context());
 }
+void Core::askForNotes() {
+    QJniObject::callStaticMethod<void>(activity, "askForNotes", QNativeInterface::QAndroidApplication::context());
+}
+
 void Core::askForCalls() {
     QJniObject::callStaticMethod<void>(activity, "askForCalls", QNativeInterface::QAndroidApplication::context());
 }
@@ -261,6 +265,7 @@ bool Core::mayStayAwake() const { return true; }
 void Core::askToStayAwake() {}
 void Core::askForPhone() {}
 void Core::askForCalls() {}
+void Core::askForNotes() {}
 #endif
 
 bool Core::scanner() const {

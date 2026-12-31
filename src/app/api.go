@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"mime"
 	netmail "net/mail"
 	"slices"
@@ -43,18 +44,23 @@ type TorState struct {
 
 // Device is a trusted one.
 type Device struct {
-	ID          string   `json:"id"` // its onion address
-	Name        string   `json:"name"`
-	Fingerprint string   `json:"fingerprint"`
-	Via         []string `json:"via"` // how it is linked now, if it is
-	Muted       bool     `json:"muted"`
-	Clipboard   bool     `json:"clipboard"`       // shared with it
-	MayControl  bool     `json:"mayControl"`      // this device
-	Side        string   `json:"side"`            // of this screen, if the mouse can go there
-	MayCall     bool     `json:"mayCall"`         // it may see and make calls with this phone
-	Phone       *Call    `json:"phone,omitempty"` // the calls of that phone, if this device may see them
-	Controls    bool     `json:"controls"`        // this device, now
-	Controlled  bool     `json:"controlled"`      // by this device, now
+	ID          string    `json:"id"` // its onion address
+	Name        string    `json:"name"`
+	Fingerprint string    `json:"fingerprint"`
+	Via         []string  `json:"via"` // how it is linked now, if it is
+	Muted       bool      `json:"muted"`
+	Clipboard   bool      `json:"clipboard"`  // shared with it
+	MayControl  bool      `json:"mayControl"` // this device
+	Side        string    `json:"side"`       // of this screen, if the mouse can go there
+	MayMirror   bool      `json:"mayMirror"`  // it may see the notifications of this phone
+	Mirrors     bool      `json:"mirrors"`    // that phone shows its notifications here
+	Notes       []AppNote `json:"notes"`      // these, the latest first
+	Battery     *Battery  `json:"battery,omitempty"`
+	CanRing     bool      `json:"canRing"`
+	MayCall     bool      `json:"mayCall"`         // it may see and make calls with this phone
+	Phone       *Call     `json:"phone,omitempty"` // the calls of that phone, if this device may see them
+	Controls    bool      `json:"controls"`        // this device, now
+	Controlled  bool      `json:"controlled"`      // by this device, now
 }
 
 // State is what the main window shows.
@@ -73,9 +79,10 @@ type State struct {
 	Tunnels     []Tunnel        `json:"tunnels"`
 	Allowed     []Allowed       `json:"allowed"`
 	Transfers   []Transfer      `json:"transfers"`
-	Features    map[string]bool `json:"features"` // whether each is on
-	CanShare    bool            `json:"canShare"` // the mouse and keyboard
-	HasCalls    bool            `json:"hasCalls"` // this is a phone
+	Features    map[string]bool `json:"features"`  // whether each is on
+	CanShare    bool            `json:"canShare"`  // the mouse and keyboard
+	HasMirror   bool            `json:"hasMirror"` // this phone can show its notifications elsewhere
+	HasCalls    bool            `json:"hasCalls"`  // this is a phone
 	// ShareProblem tells why that does not work now.
 	ShareProblem string     `json:"shareProblem"`
 	Protection   Protection `json:"protection"`
@@ -106,7 +113,7 @@ func (a *App) State() (State, error) {
 	slices.SortFunc(s.Devices, func(a, b Device) int { return cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	s.HasCalls = a.o.Calls != nil
+	s.HasCalls, s.HasMirror = a.o.Calls != nil, a.o.Mirror != nil
 	s.CanShare, s.ShareProblem = a.o.Capture != nil, a.shareProblem
 	for i := range s.Devices {
 		s.Devices[i].Muted = slices.Contains(a.rules.Muted, s.Devices[i].ID)
@@ -114,6 +121,13 @@ func (a *App) State() (State, error) {
 		s.Devices[i].MayControl = slices.Contains(a.rules.Control, id)
 		for _, c := range a.controlled {
 			s.Devices[i].Controls = s.Devices[i].Controls || c.by == id && c.active
+		}
+		s.Devices[i].MayMirror = slices.Contains(a.rules.Mirror, id)
+		s.Devices[i].Battery = a.statuses[id].Battery
+		s.Devices[i].CanRing = a.statuses[id].Ring
+		if l, ok := a.mirrored[id]; ok {
+			s.Devices[i].Mirrors = true
+			s.Devices[i].Notes = slices.SortedFunc(maps.Values(l), func(x, y AppNote) int { return cmp.Or(cmp.Compare(y.Time, x.Time), cmp.Compare(x.Key, y.Key)) })
 		}
 		s.Devices[i].MayCall = slices.Contains(a.rules.Calls, id)
 		if p := a.phones[id]; p != nil {
@@ -158,6 +172,10 @@ type Request struct {
 	Action string `json:"action"`
 	Number string `json:"number"`
 	Phase  string `json:"phase"`
+
+	// For the notifications of apps on a phone.
+	Key   string    `json:"key"`
+	Notes []AppNote `json:"notes"`
 
 	// For "screen": all of them together, in the units of the pointer.
 	Width  float64 `json:"width"`
@@ -271,6 +289,17 @@ func (a *App) Call(r Request) (any, error) {
 		a.screen = [2]float64{r.Width, r.Height}
 		a.mu.Unlock()
 		return nil, nil
+	case "find":
+		return nil, a.Find(r.ID, !r.Yes)
+	case "mirror.allow":
+		return nil, a.allowMirror(r.ID, r.Yes)
+	case "mirror.now": // from Android
+		a.mirrorNow(r.Notes)
+		return nil, nil
+	case "mirror.dismiss":
+		return nil, a.mirrorDo(r.ID, r.Key, "", false)
+	case "mirror.reply":
+		return nil, a.mirrorDo(r.ID, r.Key, r.Text, true)
 	case "calls.allow":
 		return nil, a.allowCalls(r.ID, r.Yes)
 	case "call.do": // on another phone

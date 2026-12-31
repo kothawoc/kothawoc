@@ -1,0 +1,129 @@
+package app
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"personalsync/battery"
+	"personalsync/identity"
+)
+
+const (
+	// statusService tells a device how this one is.
+	statusService = "status@personalsync.v1"
+	// findService makes a device ring, so that it can be found. All devices of the
+	// user may do so: it is too late to allow it once one is lost.
+	findService = "find@personalsync.v1"
+)
+
+const (
+	lowBattery = 15 // percent
+	batteryAge = time.Minute
+)
+
+// Battery is that of a device.
+type Battery struct {
+	Percent  int  `json:"percent"`
+	Charging bool `json:"charging"`
+}
+
+type status struct {
+	Battery *Battery `json:"battery"` // nil if it has none
+	Ring    bool     `json:"ring"`    // whether it can, to be found
+}
+
+type findMessage struct {
+	Stop bool `json:"stop,omitempty"`
+}
+
+// watchBattery tells the other devices about the battery of this one.
+func (a *App) watchBattery() {
+	for {
+		if b := a.o.Battery(); b != nil {
+			a.mu.Lock()
+			changed := a.battery == nil || *a.battery != *b
+			a.battery = b
+			a.mu.Unlock()
+			if changed {
+				a.changed()
+				for id := range a.linkedNow() {
+					a.wg.Go(func() { a.tellStatus(id) })
+				}
+			}
+		}
+		if !sleep(a.ctx, batteryAge) {
+			return
+		}
+	}
+}
+
+// linkedNow has the devices with a link.
+func (a *App) linkedNow() map[identity.ID]bool {
+	m := map[identity.ID]bool{}
+	for _, l := range a.node.Links() {
+		m[l.Peer] = true
+	}
+	return m
+}
+
+func (a *App) tellStatus(to identity.ID) {
+	a.mu.Lock()
+	b := a.battery
+	a.mu.Unlock()
+	s := status{Battery: b, Ring: a.o.Ring != nil}
+	if s == (status{}) {
+		return
+	}
+	if err := a.tell(to, statusService, s); err != nil && !errors.Is(err, errAway) {
+		a.log.Info("status not sent", "device", to.Fingerprint(), "err", err)
+	}
+}
+
+func (a *App) receiveStatus(from identity.ID, s status) error {
+	if s.Battery != nil && (s.Battery.Percent < 0 || s.Battery.Percent > 100) {
+		return errors.New("not understood")
+	}
+	id := from.Onion()
+	a.mu.Lock()
+	old := a.statuses[id].Battery
+	a.statuses[id] = s
+	a.mu.Unlock()
+	a.changed()
+	low := func(b *Battery) bool { return b != nil && b.Percent <= lowBattery && !b.Charging }
+	if a.o.Notify == nil || a.muted(from) || low(old) == low(s.Battery) {
+		return nil
+	}
+	n := Note{ID: "battery " + id, From: DeviceName(a.Profile, from), Title: "Battery is low", Text: fmt.Sprintf("%d %% left.", s.Battery.Percent)}
+	if !low(s.Battery) {
+		n = Note{ID: n.ID, Gone: true}
+	}
+	a.o.Notify(n)
+	return nil
+}
+
+// Find makes a device ring until its user stops it, or this one does.
+func (a *App) Find(id string, stop bool) error {
+	if err := a.trusted(id); err != nil {
+		return err
+	}
+	d, _ := identity.ParseOnion(id)
+	return a.named(d, a.tell(d, findService, findMessage{Stop: stop}))
+}
+
+func (a *App) receiveFind(from identity.ID, m findMessage) error {
+	if a.o.Ring == nil {
+		return errors.New("that device cannot ring")
+	}
+	a.log.Info("asked to ring", "device", from.Fingerprint(), "stop", m.Stop)
+	return a.o.Ring(!m.Stop, DeviceName(a.Profile, from))
+}
+
+// LinuxBattery is for Options.Battery.
+func LinuxBattery() *Battery {
+	p, c, ok := battery.Read()
+	if !ok {
+		return nil
+	}
+	return &Battery{Percent: p, Charging: c}
+}

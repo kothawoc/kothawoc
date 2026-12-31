@@ -72,6 +72,7 @@ ScrollView {
                 id: card
                 required property var modelData
                 readonly property bool linked: modelData.via.length > 0
+                readonly property var battery: modelData.battery
                 Layout.leftMargin: 12
                 Layout.rightMargin: 12
                 DropArea {
@@ -92,12 +93,12 @@ ScrollView {
                         Layout.fillWidth: true
                         spacing: 0
                         Note { Layout.fillWidth: true; font.bold: true; text: card.modelData.name; textFormat: Text.PlainText }
-                        Note { Layout.fillWidth: true; minor: true; text: page.how(card.modelData.via) }
+                        Note { Layout.fillWidth: true; minor: true; text: page.how(card.modelData.via) + (card.battery ? "  \u00b7  " + (card.battery.charging ? qsTr("%1 %, charging") : qsTr("%1 %")).arg(card.battery.percent) : "") }
                     }
                     ToolButton {
                         text: "\u22ee"
                         Accessible.name: qsTr("More about %1").arg(card.modelData.name)
-                        onClicked: { about.device = card.modelData; note.clear(); about.open() }
+                        onClicked: window.about(card.modelData)
                     }
                 }
                 ColumnLayout {
@@ -131,6 +132,11 @@ ScrollView {
                         Accessible.name: qsTr("Send the clipboard to %1").arg(card.modelData.name)
                         onClicked: window.ask("clipboard.send", { id: card.modelData.id, text: core.pasted() }, () => window.say(qsTr("Sent")))
                     }
+                    Button {
+                        visible: card.modelData.mirrors === true
+                        text: card.modelData.notes && card.modelData.notes.length ? qsTr("Notifications (%1)").arg(card.modelData.notes.length) : qsTr("Notifications")
+                        onClicked: window.notes(card.modelData)
+                    }
                     Button { text: qsTr("Remote control"); Accessible.name: qsTr("Control %1").arg(card.modelData.name); onClicked: window.control(card.modelData) }
                 }
             }
@@ -153,104 +159,6 @@ ScrollView {
             Layout.fillWidth: true
             Button { Layout.fillWidth: true; text: qsTr("Show code"); onClicked: window.pair("show") }
             Button { Layout.fillWidth: true; text: qsTr("Read code"); onClicked: window.pair("read") }
-        }
-    }
-
-    Dialog {
-        id: about
-        property var device: ({})
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 32, 440)
-        modal: true
-        title: device.name || ""
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 12
-            Note { Layout.fillWidth: true; minor: true; text: about.device.fingerprint || ""; wrapMode: Text.WrapAnywhere }
-            RowLayout {
-                TextField { id: note; Layout.fillWidth: true; maximumLength: 200; placeholderText: qsTr("Show a message there"); onAccepted: send.clicked() }
-                Button {
-                    id: send
-                    text: qsTr("Send")
-                    enabled: note.text.trim() !== ""
-                    onClicked: window.ask("notify", { id: about.device.id, title: note.text }, r => {
-                        if (r[0].later)
-                            window.say(qsTr("%1 is not connected. It is shown there if it connects within 3 days.").arg(r[0].device))
-                        if (r[0].problem)
-                            window.say(qsTr("Not shown on %1: %2").arg(r[0].device).arg(r[0].problem))
-                        else
-                            note.clear()
-                    })
-                }
-            }
-            CheckBox {
-                Layout.fillWidth: true
-                text: qsTr("Show its notifications here")
-                checked: about.device.muted !== true
-                onToggled: window.ask("mute", { id: about.device.id, yes: !checked })
-            }
-            RowLayout {
-                visible: !!about.device.phone
-                TextField { id: number; Layout.fillWidth: true; placeholderText: qsTr("Call a number with this phone"); inputMethodHints: Qt.ImhDialableCharactersOnly; Accessible.name: placeholderText; onAccepted: dial.clicked() }
-                Button { id: dial; text: qsTr("Call"); enabled: number.text !== ""; onClicked: window.ask("call.do", { id: about.device.id, action: "dial", number: number.text }, () => { number.text = ""; about.close() }) }
-            }
-            CheckBox {
-                visible: core.state.hasCalls === true
-                Layout.fillWidth: true
-                text: qsTr("Let it see and make calls with this phone")
-                checked: about.device.mayCall === true
-                onToggled: {
-                    window.ask("calls.allow", { id: about.device.id, yes: checked })
-                    if (checked)
-                        core.askForCalls()
-                }
-            }
-            Note { visible: core.state.hasCalls === true; Layout.fillWidth: true; minor: true; text: qsTr("It shows who is calling, and can answer, reject and make calls. You speak on this phone.") }
-            CheckBox {
-                visible: core.desktop
-                Layout.fillWidth: true
-                text: qsTr("Let it control this computer")
-                checked: about.device.mayControl === true
-                onToggled: window.ask("control.allow", { id: about.device.id, yes: checked })
-            }
-            Note { visible: core.desktop; Layout.fillWidth: true; minor: true; text: qsTr("It can then use the pointer and keyboard, as if somebody sat here. Your desktop may also ask, the first time.") }
-            Label { visible: core.state.canShare === true; text: qsTr("Use this mouse and keyboard there too") }
-            ComboBox {
-                visible: core.state.canShare === true
-                Layout.fillWidth: true
-                Accessible.name: qsTr("Where its screen is")
-                readonly property var sides: ["", "left", "right", "above", "below"]
-                model: [qsTr("No"), qsTr("Its screen is to the left"), qsTr("Its screen is to the right"), qsTr("Its screen is above"), qsTr("Its screen is below")]
-                currentIndex: Math.max(0, sides.indexOf(about.device.side || ""))
-                onActivated: i => window.ask("share", { id: about.device.id, side: sides[i] })
-            }
-            Note { visible: core.state.canShare === true; Layout.fillWidth: true; minor: true; text: qsTr("Push the pointer over that edge of the screen to go there. That computer has to let this one control it. If the pointer is stuck, press Super+Shift+Esc.") }
-            Note { visible: text !== ""; Layout.fillWidth: true; textFormat: Text.PlainText; text: core.state.canShare === true && core.state.shareProblem ? qsTr("It does not work now: %1. Choose the side again to retry.").arg(core.state.shareProblem) : "" }
-            CheckBox {
-                Layout.fillWidth: true
-                text: qsTr("Share the clipboard with it")
-                checked: about.device.clipboard === true
-                onToggled: window.ask("clipboard.share", { id: about.device.id, yes: checked })
-            }
-            Note {
-                Layout.fillWidth: true
-                minor: true
-                text: core.desktop ? qsTr("Switch this on at both devices. Text that you copy here then goes there at once, and the other way round. A phone sends its clipboard only with a button.")
-                                   : qsTr("Switch this on at both devices. Text that you copy there then comes here at once. Android does not let this app see what you copy on the phone, so use \"Send clipboard\" for that.")
-            }
-            Note {
-                Layout.fillWidth: true
-                text: qsTr("If you remove it, none of your devices will connect to it any longer. It keeps the files that it already has.")
-            }
-        }
-        footer: DialogButtonBox {
-            Button { text: qsTr("Close"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
-            Button {
-                text: qsTr("Remove device")
-                DialogButtonBox.buttonRole: DialogButtonBox.DestructiveRole
-                onClicked: { window.ask("device.remove", { id: about.device.id }); about.close() }
-            }
         }
     }
 }

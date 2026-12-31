@@ -8,6 +8,8 @@ import android.content.ContentProviderResult;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.database.ContentObserver;
@@ -15,6 +17,7 @@ import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
+import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.CalendarContract;
@@ -81,6 +84,18 @@ class PhoneData {
             case "apply":
                 out.put("ids", apply(c.getContentResolver(), r));
                 break;
+            case "battery":
+                battery(c, out);
+                break;
+            case "find":
+                if (r.getString("action").equals("start"))
+                    Finder.start(c, r.optString("text"));
+                else
+                    Finder.stop(c);
+                break;
+            case "mirror":
+                NoteListener.act(r.getString("action"), r.getString("key"), r.optString("text"));
+                break;
             case "calls":
                 Calls.act(c, r.getString("action"), r.optString("number"));
                 break;
@@ -92,6 +107,15 @@ class PhoneData {
             out = new JSONObject().put("error", e.getClass() == Exception.class ? e.getMessage() : e.toString());
         }
         return out.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static void battery(Context c, JSONObject out) throws JSONException {
+        Intent i = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (i == null)
+            return;
+        int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+        if (i.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true) && level >= 0 && scale > 0)
+            out.put("battery", new JSONObject().put("percent", level * 100 / scale).put("charging", i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0));
     }
 
     private static Account account(Context c) {

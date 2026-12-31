@@ -55,6 +55,8 @@ public:
     Q_INVOKABLE void askForPhone();
     // And to see and make calls.
     Q_INVOKABLE void askForCalls();
+    // And to see the notifications of other apps.
+    Q_INVOKABLE void askForNotes();
     // Moves the pointer or types on a device that is being controlled.
     Q_INVOKABLE void input(const QString &device, const QVariantMap &event);
     // Lets the user choose files for a device.

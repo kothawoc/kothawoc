@@ -11,6 +11,7 @@ import (
 	"errors"
 	"unsafe"
 
+	"personalsync/app"
 	"personalsync/phone"
 )
 
@@ -28,16 +29,19 @@ type phoneRequest struct {
 	Authority string     `json:"authority"`
 	Action    string     `json:"action"` // for "calls"
 	Number    string     `json:"number"`
+	Key       string     `json:"key"` // for "mirror"
+	Text      string     `json:"text"`
 	Ops       []phone.Op `json:"ops,omitempty"`
 	ID        string     `json:"id"`
 }
 
 type phoneAnswer struct {
 	phone.Info
-	Error string      `json:"error"`
-	Rows  []phone.Row `json:"rows"`
-	IDs   []string    `json:"ids"`
-	Photo []byte      `json:"photo"`
+	Error   string       `json:"error"`
+	Rows    []phone.Row  `json:"rows"`
+	IDs     []string     `json:"ids"`
+	Photo   []byte       `json:"photo"`
+	Battery *app.Battery `json:"battery"`
 }
 
 func (androidData) call(r phoneRequest) (a phoneAnswer, err error) {

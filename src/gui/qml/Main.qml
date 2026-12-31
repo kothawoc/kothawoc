@@ -165,7 +165,11 @@ ApplicationWindow {
     Component { id: accountPage; AccountPage {} }
     Component { id: tunnelPage; TunnelPage {} }
     Component { id: remotePage; RemotePage {} }
+    Component { id: notesPage; NotesPage {} }
+    Component { id: devicePage; DevicePage {} }
 
+    function about(device) { stack.push(devicePage, { deviceId: device.id }) }
+    function notes(device) { stack.push(notesPage, { device: device }) }
     function control(device) { stack.push(remotePage, { device: device }) }
     function tunnels() { stack.push(tunnelPage) }
     function elsewhere(folder) { stack.push(elsewherePage, { folder: folder || "" }) }

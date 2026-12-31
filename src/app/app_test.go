@@ -24,6 +24,9 @@ type dev struct {
 	received string        // folder for received files
 	hand     remote.Device // nil if it cannot be controlled
 	capture  func(context.Context) (remote.Capture, error)
+	mirrorer func(action, key, text string) error
+	battery  func() *Battery
+	ring     func(bool, string) error
 	calls    func(action, number string) error
 	clips    chan string // nil if it has no clipboard
 }
@@ -53,7 +56,8 @@ func (d *dev) start(p *profile.Profile) {
 		Remote:  control,
 		Capture: d.capture,
 		Calls:   d.calls,
-		Inbox:   d.received, SetClipboard: set,
+		Mirror:  d.mirrorer, Battery: d.battery, Ring: d.ring,
+		Inbox: d.received, SetClipboard: set,
 		IMAP: d.imap, Free: d.free, LAN: true, Listen: "127.0.0.1:0", // for relink
 		Notify: func(n Note) error { d.notes <- n; return nil }, Log: slog.New(slog.NewTextHandler(d.t.Output(), nil)).With("on", p.Name()),
 		Networks: func() []netip.Prefix { return []netip.Prefix{netip.MustParsePrefix("127.0.0.1/8")} },

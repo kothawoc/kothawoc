@@ -97,12 +97,14 @@ public class SyncService extends Service {
         }
         System.loadLibrary("personalsync");
         Calls.watch(c);
+        Finder.loudness(c, false);
         // Opening the files can take a while. The window waits for it in sg_attach.
         new Thread(() -> {
             String error = startCore(ascii(options));
             if (error != null)
                 Log.e("personalsync", error);
             follow(c); // the user may unlock it later
+            NoteListener.look();
         }, "start").start();
     }
 

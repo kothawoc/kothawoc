@@ -74,6 +74,13 @@ type Options struct {
 	// Calls, if set, does something about calls: "answer", "reject", "mute", "end"
 	// or "dial", which has a number.
 	Calls func(action, number string) error
+	// Battery, if set, tells how full it is, or nil.
+	Battery func() *Battery
+	// Ring, if set, makes a noise so that the device can be found, or stops it.
+	Ring func(yes bool, by string) error
+	// Mirror, if set, does something about a notification of an app on this phone:
+	// "dismiss" or "reply".
+	Mirror func(action, key, text string) error
 	// Capture, if set, lets the mouse and keyboard here be used for other
 	// computers.
 	Capture func(context.Context) (remote.Capture, error)
@@ -137,6 +144,12 @@ type App struct {
 	controlled map[link.Channel]*controller
 	controls   map[string]*controlling
 	// For call.go: what this phone is doing, and what others are.
+	// For status.go and mirror.go. The maps are by device.
+	battery     *Battery // of this one
+	statuses    map[string]status
+	appNotes    map[string]AppNote // on this phone, by key
+	mirrors     map[string]*mirrorTo
+	mirrored    map[string]map[string]AppNote // on others
 	call        Call
 	callTime    int64
 	rejected    bool // by another device
@@ -157,7 +170,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -192,6 +205,8 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.node.Services[notifyService] = a.receiveNote
 	a.node.Services[controlService] = a.receiveControl
 	a.node.Services[callService] = a.receiveCall
+	a.node.Services[statusService], a.node.Services[findService] = told(a.receiveStatus), told(a.receiveFind)
+	a.node.Services[mirrorService] = told(a.receiveMirror)
 	a.node.Services[fileService], a.node.Services[clipService] = a.receiveFile, a.receiveClip
 	a.node.Services[tunnel.Name] = tunnel.Handler(a.ctx, a.mayReach, a.log)
 	a.node.Services[lan.Name] = func(l *link.Link, ch link.Channel, b []byte) {
@@ -225,13 +240,17 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 		a.wg.Go(func() {
 			select {
 			case <-l.Done():
-				a.callAway(l.Peer)
+				a.gone(l.Peer)
 				a.changed()
 			case <-a.ctx.Done():
 			}
 		})
 		syncer.OnLink(a.ctx, l)
 		a.wg.Go(func() { a.sendWaiting(l.Peer) })
+		a.wg.Go(func() { a.tellStatus(l.Peer) })
+		if a.allowsMirror(l.Peer.Onion()) {
+			a.mirror(l.Peer, true)
+		}
 		if a.allowsCalls(l.Peer.Onion()) {
 			a.wg.Go(func() { a.tellCall(l.Peer) })
 		}
@@ -268,6 +287,9 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.wg.Go(func() { a.group.Run(a.ctx) })
 	a.wg.Go(a.watchFiles)
 	a.wg.Go(a.watchSpace)
+	if o.Battery != nil {
+		a.wg.Go(a.watchBattery)
+	}
 	if o.Capture != nil {
 		a.wg.Go(a.share)
 	}

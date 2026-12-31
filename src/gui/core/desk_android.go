@@ -21,6 +21,22 @@ func desk(o *app.Options) {
 		_, err := androidData{}.call(phoneRequest{Do: "calls", Action: action, Number: number})
 		return err
 	}
+	o.Battery = func() *app.Battery {
+		a, _ := androidData{}.call(phoneRequest{Do: "battery"})
+		return a.Battery
+	}
+	o.Ring = func(yes bool, by string) error {
+		r := phoneRequest{Do: "find", Text: by}
+		if yes {
+			r.Action = "start"
+		}
+		_, err := androidData{}.call(r)
+		return err
+	}
+	o.Mirror = func(action, key, text string) error {
+		_, err := androidData{}.call(phoneRequest{Do: "mirror", Action: action, Key: key, Text: text})
+		return err
+	}
 	if calls("", "") == nil { // not a tablet
 		o.Calls = calls
 	}

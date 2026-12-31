@@ -2,8 +2,12 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"personalsync/app"
 	"personalsync/profile"
@@ -75,6 +79,61 @@ func call(p *profile.Profile, args []string) error {
 	r := app.Request{Do: "call.do", ID: id.Onion(), Action: args[1]}
 	if !app.IsCallAction(r.Action) {
 		r.Action, r.Number = "dial", strings.Join(args[1:], "")
+	}
+	return app.Ask(p, r, nil)
+}
+
+func find(p *profile.Profile, args []string) error {
+	if len(args) == 0 || len(args) > 2 || len(args) == 2 && args[1] != "stop" {
+		return errors.New("usage: find DEVICE [stop]")
+	}
+	id, err := deviceNamed(p, args[0])
+	if err != nil {
+		return err
+	}
+	return app.Ask(p, app.Request{Do: "find", ID: id.Onion(), Yes: len(args) == 1}, nil)
+}
+
+// notifications lists those of the apps on a phone, or does something with one.
+func notifications(p *profile.Profile, args []string) error {
+	usage := errors.New("usage: notifications DEVICE [dismiss NUMBER | reply NUMBER TEXT]")
+	if len(args) == 0 {
+		return usage
+	}
+	id, err := deviceNamed(p, args[0])
+	if err != nil {
+		return err
+	}
+	var s app.State
+	if err := app.Ask(p, app.Request{Do: "state"}, &s); err != nil {
+		return err
+	}
+	i := slices.IndexFunc(s.Devices, func(d app.Device) bool { return d.ID == id.Onion() })
+	if i < 0 || !s.Devices[i].Mirrors {
+		return errors.New("that device is not connected, or does not show its notifications here")
+	}
+	l := s.Devices[i].Notes
+	if len(args) == 1 {
+		for i, n := range l {
+			fmt.Printf("%d  %s  %s: %s\n", i+1, time.UnixMilli(n.Time).Format("15:04"), n.App, strings.Join(strings.Fields(n.Title+"  "+n.Text), " "))
+		}
+		return nil
+	}
+	if len(args) < 3 {
+		return usage
+	}
+	n, err := strconv.Atoi(args[2])
+	if err != nil || n < 1 || n > len(l) {
+		return errors.New("there is no such number")
+	}
+	r := app.Request{ID: id.Onion(), Key: l[n-1].Key}
+	switch {
+	case args[1] == "dismiss" && len(args) == 3:
+		r.Do = "mirror.dismiss"
+	case args[1] == "reply" && len(args) > 3:
+		r.Do, r.Text = "mirror.reply", strings.Join(args[3:], " ")
+	default:
+		return usage
 	}
 	return app.Ask(p, r, nil)
 }
