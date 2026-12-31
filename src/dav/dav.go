@@ -28,6 +28,7 @@ import (
 	"github.com/emersion/go-webdav/caldav"
 	"github.com/emersion/go-webdav/carddav"
 
+	"personalsync/disk"
 	"personalsync/store"
 )
 
@@ -51,7 +52,9 @@ func (k kind) home() string { return principal + k.dir + "/" }
 
 type Server struct {
 	Store *store.Store
-	Log   *slog.Logger
+	// Folder, if set, is made available at Files.
+	Folder disk.FS
+	Log    *slog.Logger
 }
 
 type calBackend struct{ *Server }
@@ -64,12 +67,20 @@ func (s *Server) Handler(password string) http.Handler {
 	}
 	cal := &caldav.Handler{Backend: calBackend{s}}
 	card := &carddav.Handler{Backend: cardBackend{s}}
+	var files http.Handler
+	if s.Folder != nil {
+		files = filesHandler(s.Folder)
+	}
 	want := sha256.Sum256([]byte(User + ":" + password))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		u, p, _ := r.BasicAuth()
 		if got := sha256.Sum256([]byte(u + ":" + p)); subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
 			w.Header().Set("WWW-Authenticate", `Basic realm="personalsync", charset="UTF-8"`)
 			http.Error(w, "wrong user name or password", http.StatusUnauthorized)
+			return
+		}
+		if files != nil && strings.HasPrefix(r.URL.Path+"/", Files) {
+			files.ServeHTTP(w, r)
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxBody)

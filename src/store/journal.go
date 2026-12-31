@@ -51,6 +51,7 @@ type journal struct {
 	disk  disk.FS
 	f     disk.File
 	lines int
+	seal  disk.Lines
 }
 
 // loadJournal reads the index. A line damaged by a crash is skipped.
@@ -79,7 +80,7 @@ func (s *Store) loadJournal(next map[string]Record) error {
 		}
 		var l line
 		clean = false
-		if json.Unmarshal(raw, &l) != nil {
+		if raw, err = s.journal.seal.Open(bytes.TrimSuffix(raw, []byte("\n"))); err != nil || json.Unmarshal(raw, &l) != nil {
 			s.log.Warn("skipping damaged index line")
 			continue
 		}
@@ -124,23 +125,29 @@ func (s *Store) compact() error {
 		s.epoch = rand.Text()
 	}
 	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.Encode(line{Epoch: s.epoch})
-	lines := 1
-	for _, e := range s.index {
-		enc.Encode(line{Entry: e})
+	lines := 0
+	var bad error
+	add := func(l line) {
+		b, err := s.journal.encode(l)
+		bad = errors.Join(bad, err)
+		buf.Write(b)
 		lines++
+	}
+	add(line{Epoch: s.epoch})
+	for _, e := range s.index {
+		add(line{Entry: e})
 	}
 	s.pruneHistory()
 	for _, list := range s.history {
 		for _, r := range list {
-			enc.Encode(line{Old: &r})
-			lines++
+			add(line{Old: &r})
 		}
 	}
 	for id, c := range s.cursors {
-		enc.Encode(line{Peer: &id, Cursor: &c})
-		lines++
+		add(line{Peer: &id, Cursor: &c})
+	}
+	if bad != nil {
+		return bad
 	}
 	const tmp = indexFile + ".new"
 	f, err := s.journal.disk.Create(tmp)
@@ -163,15 +170,23 @@ func (s *Store) compact() error {
 	return nil
 }
 
+func (j *journal) encode(l line) ([]byte, error) {
+	b, err := json.Marshal(l)
+	if err == nil {
+		b, err = j.seal.Seal(b)
+	}
+	return append(b, '\n'), err
+}
+
 func (s *Store) write(l line) error {
 	if s.closed {
 		return errors.New("store is closed")
 	}
-	b, err := json.Marshal(l)
+	b, err := s.journal.encode(l)
 	if err != nil {
 		return err
 	}
-	if _, err := s.journal.f.Write(append(b, '\n')); err != nil {
+	if _, err := s.journal.f.Write(b); err != nil {
 		// A partial line would spoil the next one.
 		return errors.Join(err, s.compact())
 	}

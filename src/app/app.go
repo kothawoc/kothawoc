@@ -88,7 +88,9 @@ type App struct {
 	listening net.Addr // for Options.Listen
 	pass      string   // for programs on this device
 	sender    *send.Sender
-	switching sync.Mutex // one feature at a time
+	switching sync.Mutex   // one feature at a time
+	after     func() error // for Stop to do when all is closed
+	failed    error        // what that returned
 
 	mu       sync.Mutex
 	err      error // why it stopped by itself
@@ -119,6 +121,9 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if err != nil {
 		return nil, err
 	}
+	if p.Warning != nil {
+		a.log.Warn("key store or encryption", "err", p.Warning)
+	}
 	a.closer = append(a.closer, func() { unlock() })
 	if err := p.Load(rulesFile, &a.rules); err != nil {
 		return nil, err
@@ -142,12 +147,20 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 			a.lan.Handle(l, ch, b)
 		}
 	}
-	a.files, err = store.Open(p.Dir, p.ID, store.Options{Log: a.log, Merge: store.Mergers{pim.Merger{}, mail.Merger{}}, Keep: mail.Keep})
+	st := p.Storage()
+	lines, err := st.Lines()
+	if err != nil {
+		return nil, err
+	}
+	a.files, err = store.Open(p.Dir, p.ID, store.Options{
+		Log: a.log, Disk: st.Disk, Lines: lines, Folder: st.Folder, Index: st.Index,
+		Merge: store.Mergers{pim.Merger{}, mail.Merger{}}, Keep: mail.Keep,
+	})
 	if err != nil {
 		return nil, err
 	}
 	a.closer = append(a.closer, func() { a.files.Close() })
-	if a.folder, err = disk.Plain(a.files.Folder()); err != nil {
+	if a.folder, err = st.Disk(a.files.Folder()); err != nil {
 		return nil, err
 	}
 	a.closer = append(a.closer, func() { a.folder.Close() })
@@ -221,9 +234,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 func (a *App) Stop() error {
 	a.stop()
 	if a.node != nil {
-		for _, l := range a.node.Links() {
-			l.Close()
-		}
+		a.node.Close()
 	}
 	a.switching.Lock() // SetFeature starts nothing after this
 	for _, name := range Features {
@@ -232,6 +243,11 @@ func (a *App) Stop() error {
 	a.switching.Unlock()
 	a.wg.Wait()
 	for i := len(a.closer) - 1; i >= 0; i-- {
+		if i == 0 && a.after != nil { // the profile is still locked by us
+			if a.failed = a.after(); a.failed != nil {
+				a.log.Error("could not be changed", "err", a.failed)
+			}
+		}
 		a.closer[i]()
 	}
 	a.closer = nil

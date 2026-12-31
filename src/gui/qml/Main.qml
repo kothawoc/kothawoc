@@ -61,7 +61,7 @@ ApplicationWindow {
 
     footer: TabBar {
         id: tabs
-        visible: stack.depth === 1 && core.problem === ""
+        visible: stack.depth === 1 && core.problem === "" && !core.busy
         TabButton { text: qsTr("Devices") }
         TabButton { text: window.s.held > 0 ? qsTr("Mail (%1)").arg(window.s.held) : qsTr("Mail") }
         TabButton { text: qsTr("Settings") }
@@ -70,7 +70,7 @@ ApplicationWindow {
     StackView {
         id: stack
         anchors.fill: parent
-        visible: core.problem === ""
+        visible: core.problem === "" && !core.busy
         initialItem: StackLayout {
             currentIndex: tabs.currentIndex
             DevicesPage {}
@@ -88,13 +88,33 @@ ApplicationWindow {
     ColumnLayout {
         anchors.centerIn: parent
         width: parent.width - 48
-        visible: core.problem !== ""
+        visible: core.problem !== "" && !core.busy
+        spacing: 12
         Note {
             Layout.fillWidth: true
             font.bold: true
-            text: qsTr("PersonalSync cannot run")
+            text: core.locked ? qsTr("PersonalSync is locked") : qsTr("PersonalSync cannot run")
         }
-        Note { Layout.fillWidth: true; text: core.problem }
+        Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: core.problem }
+        Note { Layout.fillWidth: true; visible: core.locked; text: qsTr("Unlock your system's wallet or keyring and try again, or enter the recovery code.") }
+        TextField {
+            id: code
+            Layout.fillWidth: true
+            visible: core.locked
+            placeholderText: qsTr("Recovery code")
+            Accessible.name: placeholderText
+            onAccepted: core.unlock(text)
+        }
+        Button { visible: core.locked; text: code.text ? qsTr("Unlock") : qsTr("Try again"); onClicked: core.unlock(code.text) }
+    }
+
+    ColumnLayout {
+        anchors.centerIn: parent
+        width: parent.width - 48
+        visible: core.busy
+        spacing: 12
+        BusyIndicator { Layout.alignment: Qt.AlignHCenter; running: core.busy }
+        Note { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: qsTr("Just a moment. With many files this can take a while.") }
     }
 
     Connections {

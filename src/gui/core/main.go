@@ -23,12 +23,14 @@ import (
 
 	"personalsync/app"
 	"personalsync/profile"
+	"personalsync/vault"
 )
 
 var (
 	mu       sync.Mutex // for running, networks
 	running  *app.App
-	failure  error // of the last start
+	options  settings // of the first start
+	failure  error    // of the last start
 	networks []netip.Prefix
 	logFile  *os.File
 
@@ -65,6 +67,8 @@ type settings struct {
 	NoTor    bool     `json:"noTor"`
 	NoApps   bool     `json:"noApps"` // no services for other programs
 	TLS      bool     `json:"tls"`
+	// Key protects the profile, where Go cannot use the system's key store.
+	Key []byte `json:"key"`
 }
 
 // sg_start starts the core. It returns NULL, or what went wrong, to be freed
@@ -74,9 +78,9 @@ type settings struct {
 // from any thread.
 //
 //export sg_start
-func sg_start(options *C.char, f C.sg_receiver, ctx unsafe.Pointer) *C.char {
+func sg_start(json *C.char, f C.sg_receiver, ctx unsafe.Pointer) *C.char {
 	mu.Lock()
-	failure = start(C.GoString(options))
+	failure = first(C.GoString(json))
 	mu.Unlock()
 	once.Do(func() { close(tried) })
 	return sg_attach(f, ctx)
@@ -90,15 +94,45 @@ func sg_attach(f C.sg_receiver, ctx unsafe.Pointer) *C.char {
 	<-tried
 	mu.Lock()
 	defer mu.Unlock()
-	if failure != nil {
-		return C.CString(failure.Error())
-	}
 	if f != nil {
 		outMu.Lock()
 		receiver, context = f, ctx
 		outMu.Unlock()
 	}
+	if failure != nil {
+		return C.CString(explain(failure))
+	}
 	return nil
+}
+
+// sg_unlock tries again to start, with a recovery code or without. It answers
+// with an event, {"event":"started"} or {"event":"failed","error":"..."}.
+//
+//export sg_unlock
+func sg_unlock(code *C.char) {
+	c := C.GoString(code)
+	go func() {
+		mu.Lock()
+		if running == nil {
+			failure = start(options, c)
+		}
+		err := failure
+		mu.Unlock()
+		out := map[string]string{"event": "started"}
+		if err != nil {
+			out = map[string]string{"event": "failed", "error": explain(err)}
+		}
+		b, _ := json.Marshal(out)
+		deliver(b)
+	}()
+}
+
+// explain marks the problem that the user can solve with a recovery code.
+func explain(err error) string {
+	if errors.Is(err, vault.ErrLocked) || errors.Is(err, vault.ErrCode) {
+		return "locked:" + err.Error()
+	}
+	return err.Error()
 }
 
 // sg_detach leaves the core running. The receiver is not called again.
@@ -110,14 +144,18 @@ func sg_detach() {
 	outMu.Unlock()
 }
 
-func start(options string) error {
+func first(b string) error {
 	if running != nil {
 		return nil
 	}
-	var s settings
-	if err := json.Unmarshal([]byte(options), &s); err != nil {
+	if err := json.Unmarshal([]byte(b), &options); err != nil {
 		return err
 	}
+	setNetworks(options.Networks)
+	return start(options, "")
+}
+
+func start(s settings, code string) error {
 	place, err := profile.Default()
 	if s.Dir != "" {
 		place, err = profile.At(s.Dir), nil
@@ -133,7 +171,11 @@ func start(options string) error {
 	}
 	_, err = os.Stat(filepath.Join(place.Data, "device_name"))
 	fresh := os.IsNotExist(err)
-	p, err := profile.OpenAt(place)
+	keys := profile.Keys{Store: vault.System(), Code: code, Protect: s.Dir == ""}
+	if len(s.Key) > 0 {
+		keys.Store, keys.Protect = vault.Given(s.Key), true
+	}
+	p, err := profile.OpenWith(place, keys)
 	if err != nil {
 		return err
 	}
@@ -164,7 +206,6 @@ func start(options string) error {
 		o.DAV, o.LDAP, o.IMAP, o.SMTP = "", "", "", ""
 	}
 	if s.Networks != nil {
-		setNetworks(s.Networks)
 		o.Networks = func() []netip.Prefix {
 			outMu.Lock()
 			defer outMu.Unlock()
@@ -184,19 +225,42 @@ func start(options string) error {
 		return err
 	}
 	running = a
-	go func() {
-		for {
-			select {
-			case <-kick:
-				deliver([]byte(`{"event":"changed"}`))
-			case <-a.Done():
-				b, _ := json.Marshal(map[string]string{"event": "stopped", "log": name})
-				deliver(b)
-				return
-			}
-		}
-	}()
+	go follow(a, name)
 	return nil
+}
+
+// follow tells the window what happens, and starts the core again where a change
+// needs that.
+func follow(a *app.App, log string) {
+	for {
+		select {
+		case <-kick:
+			deliver([]byte(`{"event":"changed"}`))
+			continue
+		case <-a.Done():
+		}
+		if !a.Again() {
+			b, _ := json.Marshal(map[string]string{"event": "stopped", "log": log})
+			deliver(b)
+			return
+		}
+		deliver([]byte(`{"event":"busy"}`))
+		mu.Lock()
+		if running != a { // sg_stop was faster
+			mu.Unlock()
+			return
+		}
+		next, err := a.Restart()
+		running, failure = next, err
+		mu.Unlock()
+		if err != nil {
+			b, _ := json.Marshal(map[string]string{"event": "failed", "error": explain(err)})
+			deliver(b)
+			return
+		}
+		a = next
+		deliver([]byte(`{"event":"started"}`))
+	}
 }
 
 func setNetworks(list []string) {
@@ -226,10 +290,10 @@ func sg_networks(list *C.char) {
 //export sg_call
 func sg_call(request *C.char) {
 	b := []byte(C.GoString(request))
-	mu.Lock()
-	a := running
-	mu.Unlock()
 	go func() {
+		mu.Lock() // also waits while it is busy, so not for the window
+		a := running
+		mu.Unlock()
 		if a != nil {
 			deliver(a.CallJSON(b))
 		}

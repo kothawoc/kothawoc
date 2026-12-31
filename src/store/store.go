@@ -80,8 +80,13 @@ type Store struct {
 // Options are all optional.
 type Options struct {
 	Log *slog.Logger
-	// Disk opens the folders used. Default disk.Plain.
+	// Disk opens the synced folder. Default disk.Plain.
 	Disk disk.Opener
+	// Lines encrypts the index.
+	Lines disk.Lines
+	// Folder and Index are the names of the two folders in the profile. Default
+	// "self" and "sync".
+	Folder, Index string
 	// Keep picks files that OpenKept can still open for some time after they were
 	// deleted by another device or with Remove. They are not synced.
 	Keep func(path string) bool
@@ -117,7 +122,7 @@ func (l Mergers) Merge(path string, base, win, lose []byte) ([]byte, bool, error
 	return l.find(path).Merge(path, base, win, lose)
 }
 
-// Open tracks the folder "self" in the profile folder dir, creating it the
+// Open tracks the synced folder in the profile folder dir, creating it the
 // first time.
 func Open(dir string, self identity.ID, o Options) (*Store, error) {
 	log := o.Log
@@ -133,13 +138,14 @@ func Open(dir string, self identity.ID, o Options) (*Store, error) {
 		changed: make(chan struct{}), warned: map[string]bool{},
 		history: map[string][]Record{}, merger: o.Merge, keepFor: o.Keep,
 	}
-	index := filepath.Join(dir, "sync")
+	index := filepath.Join(dir, cmp.Or(o.Index, "sync"))
 	if err := os.MkdirAll(index, 0o700); err != nil {
 		return nil, err
 	}
-	folder := filepath.Join(dir, "self")
+	folder := filepath.Join(dir, cmp.Or(o.Folder, "self"))
+	s.journal.seal = o.Lines
 	var err error
-	if s.journal.disk, err = o.Disk(index); err != nil {
+	if s.journal.disk, err = disk.Plain(index); err != nil {
 		return nil, err
 	}
 	opened := false
@@ -155,7 +161,14 @@ func Open(dir string, self identity.ID, o Options) (*Store, error) {
 	err = s.loadJournal(next)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		if err := os.MkdirAll(filepath.Join(folder, internal), 0o700); err != nil {
+		if err := os.MkdirAll(folder, 0o700); err != nil {
+			return nil, err
+		}
+		d, err := o.Disk(folder)
+		if err != nil {
+			return nil, err
+		}
+		if err := errors.Join(d.MkdirAll(internal), d.Close()); err != nil {
 			return nil, err
 		}
 	case err != nil:
@@ -200,7 +213,7 @@ func (s *Store) Folder() string { return s.disk.Path() }
 
 // present checks that the folder is still the one we set up.
 func (s *Store) present() error {
-	st, err := os.Stat(filepath.Join(s.disk.Path(), internal))
+	st, err := os.Stat(s.disk.Real(internal))
 	if err != nil || !st.IsDir() {
 		return ErrFolderMissing
 	}
@@ -339,7 +352,7 @@ func (s *Store) walk(ctx context.Context, dir string, seen map[string]fs.FileInf
 		return
 	}
 	if s.WatchDir != nil {
-		s.WatchDir(filepath.Join(s.disk.Path(), filepath.FromSlash(dir)))
+		s.WatchDir(s.disk.Real(dir))
 	}
 	list, err := s.disk.ReadDir(dir)
 	if err != nil {

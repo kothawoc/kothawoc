@@ -388,3 +388,21 @@ func TestServeStopsAtOnce(t *testing.T) {
 		t.Fatal("still serving")
 	}
 }
+
+// A link that comes up while a node is closed must not stay.
+func TestCloseLeavesNoLink(t *testing.T) {
+	a, b := pair(t)
+	a.tcp.SetAddr(b.id, b.listen(t))
+	b.tcp.SetAddr(a.id, a.listen(t))
+	if _, err := a.Connect(t.Context(), a.tcp, b.id); err != nil {
+		t.Fatal(err)
+	}
+	next(t, b)
+	b.Close()
+	waitFor(t, "links to end", func() bool { return len(a.Links()) == 0 })
+	a.Connect(t.Context(), a.tcp, b.id)
+	if _, err := b.Connect(t.Context(), b.tcp, a.id); err == nil {
+		t.Error("a closed node connected")
+	}
+	waitFor(t, "new links to end", func() bool { return len(a.Links())+len(b.Links()) == 0 })
+}

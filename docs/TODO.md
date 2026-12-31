@@ -2,21 +2,15 @@
 
 Known gaps and ideas that were put off on purpose. The next steps are in `phase-1-design.md`, section 10.
 
-## Encrypting the mail server's copy
+## Encryption
 
-mox reads and writes its own files, so it goes around our `disk` layer. If the synced files are encrypted
-later, mox's copy of all mail in `mailserver/` would still be readable. Options, from least to most work:
-
-1. Put the profile in an encrypted folder (gocryptfs, fscrypt or LUKS). No changes, also covers Tor's files, but depends on
-   the system.
-2. Change mox to use a file layer. Estimated from reading the code, not tried: about 300 lines.
-   - Message files, 100 to 150 lines: `store.CreateMessageTemp`, `moxio.LinkOrCopy`, `store.MsgReader` and the places that
-     remove files.
-   - Database, about 150 lines in bbolt: it maps its file into memory. Load and decrypt it into memory instead, and encrypt
-     pages in `db.ops.writeAt`. The whole index is then in memory; measure that with a large mailbox.
-   - The junk filter has its own files. It is off.
-   - These changes would have to be carried along with every mox update. Offer them to the project.
-3. Write another `mail.Server` on go-imap's server and our own files. Storage, search and threading would be ours to write.
+- The mail index is kept in memory as a whole. Measured with a few thousand messages; try it with 100,000.
+- Show encrypted files as an ordinary folder with FUSE. WebDAV needs a file manager or program that knows it.
+- If the key store and recovery code are both lost, the application only says that it is locked. It could offer to start afresh
+  with a new identity.
+- Tor's state (which relays it uses) and the log are not encrypted.
+- Protection against older copies being put back, and against changes to the mail index.
+- Offer the change to bbolt to its project.
 
 ## Mail
 
@@ -34,7 +28,7 @@ later, mox's copy of all mail in `mailserver/` would still be readable. Options,
 
 - Try it with real providers.
 - OAuth, which Outlook.com and some others need.
-- Passwords are synced unencrypted. A choice to keep one on a single device could be added.
+- Passwords are synced to all devices. A choice to keep one on a single device could be added.
 - If a message is deleted on one device, while another that was off fetches it with a mark set at the provider (such as
   read), it comes back. A change beats a deletion.
 - An option to fetch only recent mail, and one to fetch through Tor.
@@ -64,7 +58,7 @@ later, mox's copy of all mail in `mailserver/` would still be readable. Options,
 - A calendar request (PROPFIND) without a body gets an error. The standard says to answer as if all was asked for. No program
   that does this has turned up yet.
 - Deletions are remembered for good, and cannot be undone.
-- Records are not signed. The device key is not encrypted.
+- Records are not signed.
 - Large files start again if a transfer is interrupted.
 - Android has only been tried in an emulator (Android 15), with a picture in front of its camera. Not tried: a real phone, direct
   links on the local network, older Android versions, and how much battery it uses.

@@ -33,8 +33,14 @@ const pingService = "ping@personalsync.v1"
 // serveMail runs the local mail server. Its folder is only a copy of the synced
 // mail, and is filled again if it is deleted.
 func serveMail(ctx context.Context, ln net.Listener, p *profile.Profile, files *store.Store, pass string, log *slog.Logger) error {
+	st := p.Storage()
+	key, err := st.MailKey()
+	if err != nil {
+		ln.Close()
+		return err
+	}
 	server, err := moxserver.Open(moxserver.Options{
-		Dir: filepath.Join(p.State, "mailserver"), Password: pass, Bodies: mail.OpenBodies(files),
+		Dir: filepath.Join(p.State, st.Mail), Password: pass, Bodies: mail.OpenBodies(files), Disk: st.MailDisk, Key: key,
 	})
 	if err != nil {
 		ln.Close()

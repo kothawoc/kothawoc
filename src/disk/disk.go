@@ -26,9 +26,12 @@ type File interface {
 // FS is one folder. Names are relative, use "/" and cannot lead outside it.
 // Sizes are always those of the content.
 type FS interface {
-	Path() string // where the folder is, for messages and watching
+	Path() string // where the folder is, for messages
+	// Real is where the system has a file or folder, such as for watching.
+	Real(name string) string
 	Open(name string) (File, error)
 	// Create makes an empty file, or empties one, that only the user can read.
+	// It is written from start to end, and nothing can be added after Sync.
 	Create(name string) (File, error)
 	ReadDir(name string) ([]fs.DirEntry, error)
 	Lstat(name string) (fs.FileInfo, error)
@@ -58,6 +61,8 @@ func Plain(path string) (FS, error) {
 type plain struct{ root *os.Root }
 
 func (p plain) Path() string { return p.root.Name() }
+
+func (p plain) Real(name string) string { return filepath.Join(p.Path(), filepath.FromSlash(name)) }
 
 func (p plain) open(name string, flags int) (File, error) {
 	f, err := p.root.OpenFile(filepath.FromSlash(name), flags, 0o600)

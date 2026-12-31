@@ -33,7 +33,7 @@ func mailCommand(p *profile.Profile, args []string) error {
 	if cmd == "verify" && len(args) <= 1 {
 		return verify(p, args)
 	}
-	d, err := syncedFolder(p.Dir)
+	d, err := syncedFolder(p)
 	if err != nil {
 		return err
 	}
@@ -217,23 +217,28 @@ func verify(p *profile.Profile, args []string) error {
 	return nil
 }
 
-// syncedFolder opens "self". A running program sees what is changed in it.
-func syncedFolder(dir string) (disk.FS, error) {
-	self := filepath.Join(dir, "self")
-	d, err := disk.Plain(self)
+// syncedFolder opens the synced folder. A running program sees what is changed
+// in it.
+func syncedFolder(p *profile.Profile) (disk.FS, error) {
+	st := p.Storage()
+	self := filepath.Join(p.Dir, st.Folder)
+	d, err := st.Disk(self)
 	if err == nil {
 		if _, err = d.Lstat(".sync"); err == nil {
 			return d, nil
 		}
 		d.Close()
 	}
-	if _, err := os.Stat(filepath.Join(dir, "sync", "index")); err == nil {
+	if _, err := os.Stat(filepath.Join(p.Dir, st.Index, "index")); err == nil {
 		return nil, fmt.Errorf("the synced folder %s is missing", self)
 	}
-	if err := os.MkdirAll(filepath.Join(self, ".sync"), 0o700); err != nil {
+	if err := os.MkdirAll(self, 0o700); err != nil {
 		return nil, err
 	}
-	return disk.Plain(self)
+	if d, err = st.Disk(self); err != nil {
+		return nil, err
+	}
+	return d, d.MkdirAll(".sync")
 }
 
 func addAccount(d disk.FS, list []account.Account, args []string) error {

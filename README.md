@@ -163,7 +163,8 @@ inbox is copied, and new mail as it arrives. Add folders with `-folder 'Sent Ite
 
 - **Nothing changes at the provider.** Mail is not deleted or marked as read there, and what you do with it here is not
   sent back. Some providers do their own thing after POP3 access; check their settings.
-- **The account and password are synced** to all your devices and stored unencrypted in `self/`. Every running device fetches;
+- **The account and password are synced** to all your devices. Where the profile is protected (see below), the
+  password is stored encrypted. Every running device fetches;
   a message is still stored once. Use `run -fetch=false` on a device that should not.
 - **Many providers need an app password**, made in their settings. Those that only accept their own login page (OAuth), such as
   Outlook.com, do not work yet.
@@ -199,6 +200,43 @@ Mail normally leaves from the device it was written on. To let it always leave f
 - Mail that cannot be sent is tried again for 3 days. You are told if it is refused.
 - If the program is stopped at just the wrong moment, a message can be sent twice, but it is not lost.
 
+## Protection
+
+Links between devices are always encrypted. This is about what is stored on each device.
+
+**Keys and passwords.** The application keeps a key in the system's key store (GNOME Keyring, KWallet or another with the
+"Secret Service" interface, and Android's own key store). With it, the device key, the password for programs and the
+passwords of mail accounts are encrypted. This happens by itself, except with `-profile`/`--profile`. If there is no key
+store, they are stored readable, as before.
+
+    bin/personalsync protect          # show what is protected
+    bin/personalsync protect on       # or off, which stays off
+    bin/personalsync code             # make a recovery code
+
+Without the key store, only the **recovery code** opens the profile. If both are lost, so is this device's identity: it has to
+be set up and paired again. Its files are only lost if they are encrypted too.
+
+**All files.** If the disk is not encrypted already, this encrypts the content and names of all synced files here, and
+the mail server's index:
+
+    bin/personalsync encrypt on       # or off; also in the settings of the application
+
+- It needs a recovery code, and shows a new one if there is none.
+- Everything is copied, checked and only then deleted, so for a while it needs as much free space as the files use. Deleting
+  does not wipe a disk: old content may be found on it until it is overwritten.
+- Other programs can no longer open the files directly. File managers can, at `webdav://me@127.0.0.1:5233/files/` (KDE) or
+  `dav://me@127.0.0.1:5233/files/` (GNOME), with the password that `apps` shows. This also works without encryption.
+- It is each device's own choice. The others do not notice.
+- Still readable: names of trusted devices, settings, the log, how many files there are and their sizes.
+- It protects a device that is switched off or a copied disk, not against programs that run as you.
+
+**Headless devices** often have no key store. They can read the recovery code from a file instead, which should be on another
+disk, or come from systemd (`LoadCredentialEncrypted=personalsync-code:...`):
+
+    bin/personalsync -key-file /media/key/code code          # makes the code, and the file
+    bin/personalsync -key-file /media/key/code encrypt on
+    bin/personalsync -key-file /media/key/code run
+
 ## Files in a profile
 
 The folders follow the XDG standard of Linux desktops:
@@ -213,15 +251,17 @@ With `-profile DIR` (`--profile` for the application), everything is in that one
 
 | File | Contents |
 |---|---|
-| `device_key` | This device's private key, unencrypted. Never copy it to another device. |
+| `device_key` | This device's private key, encrypted if the profile is protected. Never copy it to another device. |
 | `app_password` | The password for mail, calendar and contact programs. Delete it and restart to get a new one. |
 | `tls_ca.pem`, `tls_key.pem` | Only after using `-tls`: the certificate for programs to trust, and the private key. Delete both to get new ones |
 | `trusted_devices` | One trusted key per line, with a name. Use `remove` to remove a device: a line that is only deleted here comes back when your other devices still vouch for it. |
+| `vault.json` | The key for everything encrypted, itself encrypted with the key store and the recovery code. Without this file they are of no use |
+| `storage.json` | Whether all files are encrypted |
 | `device_name` | What other devices call this one |
 | `features.json` | What is switched on or off here. Not synced |
 | `rules.json` | Tunnels, what other devices may reach here, and which are muted. Not synced |
 | `log`, `log.old` | Messages of the graphical application, from this run and the last |
-| `self/` | Your synced files, unencrypted |
+| `self/` | Your synced files. With encryption, this, `sync/` and `mailserver/` have `.encrypted` in their names |
 | `mailserver/` | The mail server's index. It has links to your mail and not a second copy. While the program is stopped it can be deleted; it is filled again |
 | `sync/` | What has been synced. If you delete `self/` on purpose, delete this too |
 | `tor/` | Tor's own state |

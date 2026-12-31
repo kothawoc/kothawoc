@@ -17,6 +17,7 @@ type dev struct {
 	*App
 	t     *testing.T
 	notes chan Note
+	imap  string // address, "" for none
 }
 
 func newDev(t *testing.T, name string) *dev {
@@ -33,7 +34,7 @@ func newDev(t *testing.T, name string) *dev {
 func (d *dev) start(p *profile.Profile) {
 	d.t.Helper()
 	a, err := Start(p, Options{
-		LAN: true, Listen: "127.0.0.1:0", // for relink
+		IMAP: d.imap, LAN: true, Listen: "127.0.0.1:0", // for relink
 		Notify: func(n Note) { d.notes <- n }, Log: slog.New(slog.NewTextHandler(d.t.Output(), nil)).With("on", p.Name()),
 		Networks: func() []netip.Prefix { return []netip.Prefix{netip.MustParsePrefix("127.0.0.1/8")} },
 	})

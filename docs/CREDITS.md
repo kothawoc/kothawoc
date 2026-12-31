@@ -12,6 +12,10 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [go-arti](https://github.com/bounce-chat/go-arti) | MIT | 2026 Hayden Parker | Tor (`transport/tor`) | [276c07a983](https://github.com/bounce-chat/go-arti/tree/276c07a983156ac522a2494d4137cf3bcb89e088), submodule |
 | [gliderlabs/ssh](https://github.com/gliderlabs/ssh) | BSD-3-Clause | 2016 Glider Labs | Accepting SSH links (`link`) | [909fa952d4](https://github.com/gliderlabs/ssh/tree/909fa952d4e4cea072e860c61ecdd365764b4dce), newer than release 0.3.8 because we need its handshake timeout |
 | [golang.org/x/crypto](https://cs.opensource.google/go/x/crypto) | BSD-3-Clause | 2009 The Go Authors | SSH protocol | v0.62.0 |
+| [go-keyring](https://github.com/zalando/go-keyring) | MIT | 2016 Zalando SE | The system's key store (`vault`) | v0.2.9 |
+| [godbus](https://github.com/godbus/dbus) | BSD-2-Clause | See `LICENSES/` | Finding out whether KWallet is used (`vault`), and go-keyring | v5.2.2 |
+| [golang.org/x/net](https://cs.opensource.google/go/x/net) | BSD-3-Clause | 2009 The Go Authors | WebDAV access to files (`dav`) | See `go.mod` |
+| [bbolt](https://github.com/etcd-io/bbolt) | MIT | 2013 Ben Johnson | mox's database, and encrypting it (`mail/moxserver`) | With changes: see the code log |
 | [gofrs/flock](https://github.com/gofrs/flock) | BSD-3-Clause | See `LICENSES/` | Locking a profile | v0.13.0 |
 | [fsnotify](https://github.com/fsnotify/fsnotify) | BSD-3-Clause | See `LICENSES/` | Noticing file changes (`filesync`) | v1.10.1 |
 | [go-webdav](https://github.com/emersion/go-webdav) | MIT | 2020 Simon Ser | CalDAV and CardDAV protocol (`dav`) | [14ed67689d](https://github.com/emersion/go-webdav/tree/14ed67689d7e2fe610c3612f852f66f71c6e84b7), release 0.8.2 |
@@ -19,7 +23,7 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [go-vcard](https://github.com/emersion/go-vcard) | MIT | 2017 emersion | Reading and writing contacts (`dav`, `pim`) | [3f59d540ed](https://github.com/emersion/go-vcard/tree/3f59d540edef42a9cdc14301fae19a6f48a3aa61), with a fix: see the code log |
 | [diff3](https://github.com/epiclabs-io/diff3) | MIT | 2024 epic labs | Merging long text (`pim`) | [3b1669897f](https://github.com/epiclabs-io/diff3/tree/3b1669897fb1aa7c1fb2699a3c6a45bbb46e9ec1) |
 | [glauth/ldap](https://github.com/glauth/ldap) | BSD-3-Clause | 2012 The Go Authors | LDAP protocol (`ldap`) | [a3afdd19db](https://github.com/glauth/ldap/tree/a3afdd19db09), with a fix: see the code log |
-| [mox](https://github.com/mjl-/mox) | MIT, with parts under MPL-2.0 | 2021 Mechiel Lukkien | Local IMAP server and its message store (`mail/moxserver`) | [774d3e0521](https://github.com/mjl-/mox/tree/774d3e0521c70a2298412cb9204decfcd95e58f2), unmodified |
+| [mox](https://github.com/mjl-/mox) | MIT, with parts under MPL-2.0 | 2021 Mechiel Lukkien | Local IMAP server and its message store (`mail/moxserver`) | [774d3e0521](https://github.com/mjl-/mox/tree/774d3e0521c70a2298412cb9204decfcd95e58f2), with changes: see the code log |
 | [bstore](https://github.com/mjl-/bstore) | MIT | 2022 Mechiel Lukkien | Reading and changing mox's database (`mail/moxserver`) | v0.0.12 |
 | [go-imap](https://github.com/emersion/go-imap) | MIT | 2013 The Go-IMAP Authors; 2016 Proton Technologies AG; 2023 Simon Ser | Fetching mail (`mail/fetch`), and tests. Its server is the fallback for mox | [f882fa5249](https://github.com/emersion/go-imap/tree/f882fa52492f44fbc6a1e8986432f3d8b5f25257) |
 | [go-pop3](https://github.com/knadh/go-pop3) | MIT | 2021, Kailash Nadh | Fetching mail over POP3 (`mail/fetch`) | v1.0.2 |
@@ -31,8 +35,8 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [golang.org/x/term](https://cs.opensource.google/go/x/term) | BSD-3-Clause | 2009 The Go Authors | Asking for a password | See `go.mod` |
 
 Indirect: [go-shlex](https://github.com/anmitsu/go-shlex) (MIT, through gliderlabs/ssh), [rrule-go](https://github.com/teambition/rrule-go) (MIT, through go-ical), [asn1-ber](https://github.com/go-asn1-ber/asn1-ber) (MIT, through
-glauth/ldap), `golang.org/x/net` and
-`golang.org/x/sys` (BSD-3-Clause). go-imap and go-pop3 bring in go-message and go-sasl (MIT). mox brings in bbolt, xxhash, perks,
+glauth/ldap) and
+`golang.org/x/sys` (BSD-3-Clause). go-imap and go-pop3 bring in go-message and go-sasl (MIT). mox brings in xxhash, perks,
 sconf and xfmt (MIT), adns, autocert, flate, `golang.org/x/text` and protobuf (BSD-3-Clause), and Prometheus client
 libraries and golang_protobuf_extensions (Apache-2.0). The only MPL-2.0 part of mox is the Public Suffix List, a data file used
 unchanged. go-arti also links Arti and its Rust dependencies; their licence texts still need
@@ -103,6 +107,7 @@ Add a row whenever code is copied or adapted.
 | `third_party/go-vcard/` | All of [go-vcard 3f59d540ed](https://github.com/emersion/go-vcard/tree/3f59d540edef42a9cdc14301fae19a6f48a3aa61) | MIT | Added `original.go` and its test, and calls to it in `card.go`, `decoder.go` and `encoder.go`, so that unchanged fields are written exactly as they were read. Two tests adjusted for this; `go.mod` needs Go 1.21 | 2026-12-30 |
 | `third_party/glauth-ldap/` | [glauth/ldap a3afdd19db](https://github.com/glauth/ldap/tree/a3afdd19db09), without `examples/` | BSD-3-Clause | `search.go`, `server_search.go`, `server.go`: searches also get the filter as it was received, and can give a result code without closing the connection | 2026-12-30 |
 | `third_party/mox/` | The packages we use of [mox 774d3e0521](https://github.com/mjl-/mox/tree/774d3e0521c70a2298412cb9204decfcd95e58f2), without tests | MIT; `publicsuffix/` data MPL-2.0 | Added `store/messagefiles.go`, `store/memfile_*.go` and `imapserver/serveconn.go`. Calls to them in `store/account.go`, `msgreader.go`, `tmp.go`, `cleanuptemp.go` and `imapserver/server.go`, so that message files can be kept elsewhere and connections come from us | 2026-12-31 |
+| `third_party/bbolt/` | [bbolt v1.3.13](https://github.com/etcd-io/bbolt/tree/v1.3.13), without tests and commands | MIT | Added `encrypted*.go` and `convert.go`. `db.go` reads and maps the file through them; `tx.go` refuses backups of encrypted databases. `go.mod` needs `golang.org/x/crypto` | 2026-12-31 |
 
 ## Rules
 

@@ -44,6 +44,7 @@ var (
 	ErrDuplicate = errors.New("already linked")
 	// ErrNotLinked means there is no link to the device at the moment.
 	ErrNotLinked = errors.New("not linked to this device")
+	errClosed    = errors.New("closed")
 )
 
 const (
@@ -71,9 +72,10 @@ type Node struct {
 	// that misses one for twice as long is closed. Default 30 seconds.
 	Keepalive time.Duration
 
-	mu    sync.Mutex
-	links map[linkKey]*Link
-	guest Guest
+	mu     sync.Mutex
+	links  map[linkKey]*Link
+	guest  Guest
+	closed bool // see Close
 }
 
 // Guest serves a device that is not trusted. It has proved its key.
@@ -177,6 +179,16 @@ func (n *Node) Linked(peer identity.ID, via string) bool {
 	return n.links[linkKey{peer, via}] != nil
 }
 
+// Close ends all links, also those that are just being made.
+func (n *Node) Close() {
+	n.mu.Lock()
+	n.closed = true
+	n.mu.Unlock()
+	for _, l := range n.Links() {
+		l.Close()
+	}
+}
+
 // add registers a link, or returns ErrDuplicate if an existing one is better.
 func (n *Node) add(l *Link) error {
 	self, err := n.id()
@@ -185,6 +197,11 @@ func (n *Node) add(l *Link) error {
 	}
 	key := linkKey{l.Peer, l.Via}
 	n.mu.Lock()
+	if n.closed {
+		n.mu.Unlock()
+		l.Close()
+		return errClosed
+	}
 	if old := n.links[key]; old != nil {
 		// If both devices dialled at once, both keep the link dialled by the
 		// device with the lower ID, so they agree without asking. If the same

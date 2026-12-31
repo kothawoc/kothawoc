@@ -8,6 +8,7 @@ ScrollView {
     readonly property var s: core.state
     property var accounts: []
     property var programs: ({})
+    readonly property var guard: s.protection || ({})
 
     function load() {
         if (!visible)
@@ -39,7 +40,12 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; text: qsTr("The new name is used for pairing from now on.") }
             Note { Layout.fillWidth: true; minor: true; wrapMode: Text.WrapAnywhere; text: page.s.fingerprint || "" }
             CheckBox { visible: core.desktop; text: qsTr("Start with the computer, in the tray"); checked: core.autostart; onToggled: core.autostart = checked }
-            Button { text: qsTr("Open the synced folder"); onClicked: core.openFolder(page.s.folder) }
+            Button {
+                text: qsTr("Open the synced folder")
+                enabled: !page.guard.encrypted || page.service("dav").startsWith("127.")
+                onClicked: page.guard.encrypted ? core.openFiles((page.programs.davUser || "me") + "@" + page.service("dav") + "/files/") : core.openFolder(page.s.folder)
+            }
+            Note { Layout.fillWidth: true; minor: true; visible: !!page.guard.encrypted; text: qsTr("The files are encrypted, so this device's own server shows them. It needs the password below, and \"Calendars, notes and contacts\" switched on.") }
         }
 
         Card {
@@ -119,6 +125,41 @@ ScrollView {
         Card {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
+            Note { font.bold: true; text: qsTr("Protection") }
+            CheckBox {
+                id: keys
+                Layout.fillWidth: true
+                text: qsTr("Encrypt passwords and this device's key")
+                enabled: !!page.guard.available && !page.guard.encrypted
+                checked: !!page.guard.keyStore
+                onToggled: { window.ask("protect", { yes: checked }); checked = Qt.binding(() => !!page.guard.keyStore) }
+            }
+            Note {
+                Layout.fillWidth: true; minor: true
+                text: page.guard.available ? qsTr("The system keeps the key for it, in its wallet or key store.") : qsTr("This system has no wallet or key store that can be used.")
+            }
+            CheckBox {
+                Layout.fillWidth: true
+                visible: !!page.guard.canEncrypt
+                text: qsTr("Encrypt all files on this device")
+                enabled: !!page.guard.keyStore || !!page.guard.encrypted
+                checked: !!page.guard.encrypted
+                onToggled: {
+                    if (!checked)
+                        window.ask("encrypt", { yes: false })
+                    else
+                        secret.start(true)
+                    checked = Qt.binding(() => !!page.guard.encrypted)
+                }
+            }
+            Note { Layout.fillWidth: true; minor: true; visible: !!page.guard.canEncrypt; text: qsTr("Other programs can then only open them through this device's own server. If your disk is encrypted already, you do not need this.") }
+            Button { visible: !!page.guard.keyStore; text: page.guard.code ? qsTr("New recovery code") : qsTr("Make a recovery code"); onClicked: secret.start(false) }
+            Note { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: page.guard.warning || "" }
+        }
+
+        Card {
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
             Note { font.bold: true; text: qsTr("Tunnels") }
             Note { Layout.fillWidth: true; minor: true; text: qsTr("Use a program or server that only another of your devices can reach.") }
             Button { text: qsTr("Set up"); onClicked: window.tunnels() }
@@ -148,6 +189,55 @@ ScrollView {
                 Button { text: qsTr("Copy password"); onClicked: core.copy(page.programs.password) }
             }
         }
+    }
+
+    Dialog {
+        id: secret
+        property string code
+        property bool encrypt
+        function start(all) {
+            encrypt = all
+            written.checked = false
+            if (all && page.guard.code) { // that one still works
+                code = ""
+                open()
+            } else {
+                window.ask("code.new", {}, r => { code = r.code; open() })
+            }
+        }
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 32, 400)
+        modal: true
+        closePolicy: Popup.NoAutoClose
+        title: encrypt ? qsTr("Encrypt all files?") : qsTr("Recovery code")
+        onClosed: code = ""
+        contentItem: ColumnLayout {
+            spacing: 10
+            TextEdit {
+                Layout.fillWidth: true
+                visible: secret.code !== ""
+                readOnly: true
+                selectByMouse: true
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                font.family: "monospace"
+                font.pixelSize: 14
+                color: palette.text
+                text: secret.code
+            }
+            Button { visible: secret.code !== ""; text: qsTr("Copy"); onClicked: core.copy(secret.code) }
+            Note {
+                Layout.fillWidth: true
+                text: secret.code !== "" ? qsTr("Write it down and keep it away from this device. If the wallet is lost, only this code opens your data here. An earlier code no longer works.")
+                                         : qsTr("You need your recovery code if the wallet is lost.")
+            }
+            CheckBox { id: written; Layout.fillWidth: true; text: secret.code !== "" ? qsTr("I have written it down") : qsTr("I still have it") }
+        }
+        footer: DialogButtonBox {
+            Button { text: secret.encrypt ? qsTr("Cancel") : qsTr("Close"); enabled: secret.encrypt || written.checked; DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+            Button { visible: secret.encrypt; enabled: written.checked; text: qsTr("Encrypt"); DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole }
+        }
+        onAccepted: window.ask("encrypt", { yes: true })
     }
 
     Dialog {

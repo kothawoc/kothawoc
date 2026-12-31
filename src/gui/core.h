@@ -12,6 +12,10 @@ class Core : public QObject {
     // What app.State has. Empty until it runs.
     Q_PROPERTY(QVariantMap state READ state NOTIFY stateChanged)
     Q_PROPERTY(QString problem READ problem NOTIFY problemChanged)
+    // Whether the problem can be solved with a recovery code.
+    Q_PROPERTY(bool locked READ locked NOTIFY problemChanged)
+    // While it converts files, for example.
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool scanner READ scanner CONSTANT)
     Q_PROPERTY(bool desktop READ desktop CONSTANT)
     Q_PROPERTY(bool autostart READ autostart WRITE setAutostart NOTIFY autostartChanged)
@@ -25,6 +29,8 @@ public:
 
     QVariantMap state() const { return m_state; }
     QString problem() const { return m_problem; }
+    bool locked() const { return m_locked; }
+    bool busy() const { return m_busy; }
     bool scanner() const;
     bool desktop() const;
     bool autostart() const;
@@ -34,7 +40,11 @@ public:
     Q_INVOKABLE void call(const QString &what, const QVariantMap &arguments = {}, const QJSValue &done = {});
     Q_INVOKABLE void copy(const QString &text);
     Q_INVOKABLE QString pasted() const;
+    // Tries again to start. The code may be empty.
+    Q_INVOKABLE void unlock(const QString &code);
     Q_INVOKABLE void openFolder(const QString &path);
+    // Opens an address in the file manager.
+    Q_INVOKABLE void openFiles(const QString &address);
     // Whether Android lets it work while the phone sleeps.
     Q_INVOKABLE bool mayStayAwake() const;
     Q_INVOKABLE void askToStayAwake();
@@ -42,6 +52,7 @@ public:
 signals:
     void stateChanged();
     void problemChanged();
+    void busyChanged();
     void autostartChanged();
     void changed(); // something in the files or links
     void show();
@@ -51,11 +62,13 @@ private:
     static void receive(void *self, const char *json);
     void handle(const QByteArray &json);
     void refresh();
+    void setProblem(const QString &error);
+    void setBusy(bool busy);
 
     QVariantMap m_state;
     QString m_problem;
     QHash<int, QJSValue> m_waiting;
     int m_next = 1;
-    bool m_running = false;
+    bool m_started = false, m_locked = false, m_busy = false;
     bool m_asked = false, m_again = false;
 };

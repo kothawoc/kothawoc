@@ -11,7 +11,6 @@ import (
 	"sync"
 
 	"personalsync/dav"
-	"personalsync/disk"
 	"personalsync/identity"
 	"personalsync/lan"
 	"personalsync/ldap"
@@ -213,7 +212,7 @@ func (a *App) runPart(name string, p *part) error {
 		})
 	case "dav":
 		return a.serve(p, name, func(ln net.Listener) {
-			serveDAV(p.ctx, ln, (&dav.Server{Store: a.files, Log: a.log}).Handler(a.pass), a.log)
+			serveDAV(p.ctx, ln, (&dav.Server{Store: a.files, Folder: a.folder, Log: a.log}).Handler(a.pass), a.log)
 		})
 	case "ldap":
 		return a.serve(p, name, func(ln net.Listener) {
@@ -228,7 +227,8 @@ func (a *App) runPart(name string, p *part) error {
 			}
 		})
 	case "fetch":
-		progress, err := disk.Plain(filepath.Join(a.Profile.Dir, "sync"))
+		st := a.Profile.Storage()
+		progress, err := st.IndexDisk(filepath.Join(a.Profile.Dir, st.Index))
 		if err != nil {
 			return err
 		}
@@ -279,7 +279,7 @@ func (a *App) serve(p *part, name string, serve func(net.Listener)) error {
 	s := Service{Name: name, Addr: ln.Addr().String()}
 	if a.on("tls") {
 		var cert tls.Certificate
-		if cert, err = localtls.Load(a.Profile.Dir); err != nil {
+		if cert, err = localtls.Load(a.Profile.Dir, a.Profile); err != nil {
 			ln.Close()
 			return err
 		}

@@ -57,6 +57,7 @@ public class SyncService extends Service {
         started = true;
         context = c;
         File data = new File(c.getFilesDir(), "profile");
+        data.mkdirs();
         String options;
         try {
             // Libraries expect these. Android does not set them.
@@ -69,6 +70,7 @@ public class SyncService extends Service {
                     .put("runtime", new File(c.getCacheDir(), "run").getPath())
                     .put("name", name == null || name.isEmpty() ? Build.MODEL : name)
                     .put("networks", new JSONArray())
+                    .put("key", DeviceKey.get(new File(data, "key.wrapped")))
                     .toString();
         } catch (JSONException | ErrnoException e) {
             throw new RuntimeException(e);
@@ -79,8 +81,7 @@ public class SyncService extends Service {
             String error = startCore(ascii(options));
             if (error != null)
                 Log.e("personalsync", error);
-            else
-                follow(c);
+            follow(c); // the user may unlock it later
         }, "start").start();
     }
 

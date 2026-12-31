@@ -66,6 +66,7 @@ type State struct {
 	Tunnels     []Tunnel        `json:"tunnels"`
 	Allowed     []Allowed       `json:"allowed"`
 	Features    map[string]bool `json:"features"` // whether each is on
+	Protection  Protection      `json:"protection"`
 }
 
 // State describes the running program.
@@ -74,6 +75,7 @@ func (a *App) State() (State, error) {
 	s := State{
 		Name: a.Profile.Name(), ID: a.Profile.ID.Onion(), Fingerprint: a.Profile.ID.Fingerprint(),
 		Folder: a.files.Folder(), Removed: a.group.Removed(), UseTor: a.on("tor"), Held: a.held(), Devices: []Device{},
+		Protection: a.protection(),
 	}
 	links := a.node.Links()
 	for _, p := range peers {
@@ -157,6 +159,13 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.group.Remove(id)
 	case "feature":
 		return nil, a.SetFeature(r.Name, r.Yes)
+	case "protect":
+		return nil, a.Protect(r.Yes)
+	case "encrypt":
+		return nil, a.SetEncrypted(r.Yes)
+	case "code.new":
+		code, err := a.NewCode()
+		return map[string]string{"code": code}, err
 	case "notify":
 		return a.SendNote(r.ID, r.Title, r.Text)
 	case "mute":

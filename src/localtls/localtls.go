@@ -30,6 +30,12 @@ const (
 	renew   = 30 * 24 * time.Hour
 )
 
+// Secrets stores files that may have to be encrypted, such as a profile.
+type Secrets interface {
+	ReadSecret(name string) ([]byte, error)
+	WriteSecret(name string, b []byte) error
+}
+
 // Load returns the certificate for this device, making one the first time and
 // when it is about to end.
 //
@@ -37,22 +43,26 @@ const (
 // certificate that vouches for itself. The authority is only valid for this
 // device's own addresses, and its key is never saved. So trusting it does not
 // let anyone make other certificates.
-func Load(dir string) (tls.Certificate, error) {
-	keys, ca := filepath.Join(dir, keyFile), filepath.Join(dir, CAFile)
+func Load(dir string, secret Secrets) (tls.Certificate, error) {
+	ca := filepath.Join(dir, CAFile)
 	_, caErr := os.Stat(ca)
-	c, err := tls.LoadX509KeyPair(keys, keys)
+	var c tls.Certificate
+	b, err := secret.ReadSecret(keyFile)
+	if err == nil {
+		c, err = tls.X509KeyPair(b, b)
+	}
 	if err == nil && caErr == nil && time.Until(c.Leaf.NotAfter) > renew {
 		return c, nil
 	}
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return c, fmt.Errorf("%s: %w. Delete it to get a new one", keys, err)
+		return c, fmt.Errorf("%s: %w. Delete it to get a new one", filepath.Join(dir, keyFile), err)
 	}
 	caPEM, keyPEM, err := create(time.Now())
 	if err != nil {
 		return c, err
 	}
 	// The key last: once it is there, both are.
-	if err := errors.Join(put(ca, caPEM), put(keys, keyPEM)); err != nil {
+	if err := errors.Join(put(ca, caPEM), secret.WriteSecret(keyFile, keyPEM)); err != nil {
 		return c, err
 	}
 	return tls.X509KeyPair(keyPEM, keyPEM)

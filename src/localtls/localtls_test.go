@@ -23,9 +23,9 @@ func check(t *testing.T, err error) {
 
 func TestForward(t *testing.T) {
 	dir := t.TempDir()
-	cert, err := Load(dir)
+	cert, err := Load(dir, plain(dir))
 	check(t, err)
-	again, err := Load(dir)
+	again, err := Load(dir, plain(dir))
 	check(t, err)
 	if !bytes.Equal(cert.Certificate[0], again.Certificate[0]) {
 		t.Error("not the same certificate the second time")
@@ -101,13 +101,23 @@ func TestRenewed(t *testing.T) {
 	check(t, err)
 	check(t, put(filepath.Join(dir, CAFile), ca))
 	check(t, put(filepath.Join(dir, keyFile), key))
-	c, err := Load(dir)
+	c, err := Load(dir, plain(dir))
 	check(t, err)
 	if time.Until(c.Leaf.NotAfter) < renew {
 		t.Error("not renewed")
 	}
 	check(t, os.WriteFile(filepath.Join(dir, keyFile), []byte("x"), 0o600))
-	if _, err := Load(dir); err == nil {
+	if _, err := Load(dir, plain(dir)); err == nil {
 		t.Error("replaced a damaged file without asking")
 	}
+}
+
+// plain stores secrets as they are.
+type plain string
+
+func (p plain) ReadSecret(name string) ([]byte, error) {
+	return os.ReadFile(filepath.Join(string(p), name))
+}
+func (p plain) WriteSecret(name string, b []byte) error {
+	return os.WriteFile(filepath.Join(string(p), name), b, 0o600)
 }

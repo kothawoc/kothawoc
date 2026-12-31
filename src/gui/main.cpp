@@ -137,7 +137,7 @@ int main(int argc, char **argv) {
         std::signal(SIGTERM, onSignal);
         std::signal(SIGINT, onSignal);
     }
-    if (hidden && hasTray)
+    if (hidden && hasTray && core.problem().isEmpty())
         return app.exec();
 #endif
     show();

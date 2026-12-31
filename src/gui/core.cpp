@@ -28,7 +28,7 @@ Core::~Core() {
 #ifdef Q_OS_ANDROID
     sg_detach();
 #else
-    if (m_running)
+    if (m_started)
         sg_stop();
 #endif
 }
@@ -44,13 +44,29 @@ bool Core::start(const QVariantMap &options) {
         sg_free(error);
         if (text == "shown")
             return false;
-        m_problem = text;
-        emit problemChanged();
+        m_started = true; // it can still be unlocked
+        setProblem(text);
         return true;
     }
-    m_running = true;
+    m_started = true;
     refresh();
     return true;
+}
+
+void Core::setProblem(const QString &error) {
+    m_locked = error.startsWith("locked:");
+    m_problem = m_locked ? error.mid(7) : error;
+    emit problemChanged();
+}
+
+void Core::setBusy(bool busy) {
+    m_busy = busy;
+    emit busyChanged();
+}
+
+void Core::unlock(const QString &code) {
+    setBusy(true);
+    sg_unlock(code.toUtf8().data());
 }
 
 // Called from any thread.
@@ -72,13 +88,24 @@ void Core::handle(const QByteArray &json) {
         emit note(o["from"].toString(), o["title"].toString(), o["text"].toString());
         return;
     }
+    if (event == "busy") {
+        setBusy(true);
+        return;
+    }
+    if (event == "started" || event == "failed") {
+        setProblem(o["error"].toString());
+        setBusy(false);
+        m_asked = false; // the answer may have been lost
+        refresh();
+        emit changed();
+        return;
+    }
     if (event == "show") {
         emit show();
         return;
     }
     if (event == "stopped") {
-        m_problem = tr("It has stopped because of a problem. Details are in the file %1.").arg(o["log"].toString());
-        emit problemChanged();
+        setProblem(tr("It has stopped because of a problem. Details are in the file %1.").arg(o["log"].toString()));
         return;
     }
     const int id = o["call"].toInt();
@@ -129,6 +156,7 @@ static const char *activity = "personalsync/app/MainActivity";
 void Core::openFolder(const QString &) {
     QJniObject::callStaticMethod<void>(activity, "openFiles", QNativeInterface::QAndroidApplication::context());
 }
+void Core::openFiles(const QString &) {}
 bool Core::mayStayAwake() const {
     return QJniObject::callStaticMethod<jboolean>(activity, "mayStayAwake", QNativeInterface::QAndroidApplication::context());
 }
@@ -137,6 +165,11 @@ void Core::askToStayAwake() {
 }
 #else
 void Core::openFolder(const QString &path) { QDesktopServices::openUrl(QUrl::fromLocalFile(path)); }
+void Core::openFiles(const QString &address) {
+    // Each desktop has its own name for it.
+    const bool kde = qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains("KDE", Qt::CaseInsensitive);
+    QDesktopServices::openUrl(QUrl((kde ? "webdav://" : "dav://") + address));
+}
 bool Core::mayStayAwake() const { return true; }
 void Core::askToStayAwake() {}
 #endif

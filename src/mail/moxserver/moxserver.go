@@ -78,6 +78,8 @@ type Options struct {
 	// Disk opens the folder for messages that are not linked yet. Default
 	// disk.Plain.
 	Disk disk.Opener
+	// Key encrypts the database, if it is set. It has 64 bytes.
+	Key []byte
 }
 
 var (
@@ -136,6 +138,7 @@ func Open(o Options) (_ *Server, err error) {
 		return nil, err
 	}
 	store.MessageFiles = s.files
+	useKey(dir, o.Key)
 	if err := store.Init(ctx); err != nil {
 		s.files.disk.Close()
 		return nil, fmt.Errorf("mail server store: %w", err)

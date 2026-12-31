@@ -18,11 +18,16 @@ require (
 	github.com/glauth/ldap v0.0.0-20261226211036-a3afdd19db09
 	github.com/gliderlabs/ssh v0.3.9-0.20250127223818-909fa952d4e4
 	github.com/go-asn1-ber/asn1-ber v1.5.5
+	github.com/godbus/dbus/v5 v5.2.2
 	github.com/gofrs/flock v0.13.0
 	github.com/knadh/go-pop3 v1.0.2
 	github.com/mjl-/mox v0.0.19-0.20261224171911-774d3e0521c7
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
+	github.com/zalando/go-keyring v0.2.9
+	go.etcd.io/bbolt v1.3.13
 	golang.org/x/crypto v0.62.0
+	golang.org/x/net v0.65.0
+	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.49.0
 	xmjl.nl/bstore v0.0.12
 )
@@ -31,6 +36,7 @@ require (
 	github.com/anmitsu/go-shlex v0.0.0-20200514113438-38f4b401e2be // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.2.0 // indirect
+	github.com/danieljoos/wincred v1.2.3 // indirect
 	github.com/emersion/go-message v0.18.2 // indirect
 	github.com/matttproud/golang_protobuf_extensions/v2 v2.0.0 // indirect
 	github.com/mjl-/adns v0.0.0-20260809141028-22f885debe71 // indirect
@@ -41,9 +47,6 @@ require (
 	github.com/prometheus/common v0.45.0 // indirect
 	github.com/prometheus/procfs v0.12.0 // indirect
 	github.com/teambition/rrule-go v1.8.2 // indirect
-	go.etcd.io/bbolt v1.3.13 // indirect
-	golang.org/x/net v0.65.0 // indirect
-	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	google.golang.org/protobuf v1.31.0 // indirect
 	xmjl.nl/sconf v0.0.10 // indirect
@@ -55,3 +58,5 @@ replace github.com/emersion/go-vcard => ../third_party/go-vcard
 replace github.com/glauth/ldap => ../third_party/glauth-ldap
 
 replace github.com/mjl-/mox => ../third_party/mox
+
+replace go.etcd.io/bbolt => ../third_party/bbolt

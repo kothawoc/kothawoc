@@ -1,6 +1,7 @@
 package store
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"maps"
 	"math/rand/v2"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -26,12 +28,12 @@ type dev struct {
 	t       *testing.T
 	profile string
 	cursors map[*dev]Cursor
-	disk    disk.Opener
+	disk    disk.FS // the synced folder, as another program sees it
 }
 
 func newDev(t *testing.T, n byte) *dev {
 	t.Helper()
-	d := &dev{t: t, disk: testDisk, profile: t.TempDir(), cursors: map[*dev]Cursor{}}
+	d := &dev{t: t, profile: t.TempDir(), cursors: map[*dev]Cursor{}}
 	d.open(n)
 	t.Cleanup(func() { d.Store.Close() })
 	return d
@@ -39,21 +41,33 @@ func newDev(t *testing.T, n byte) *dev {
 
 func (d *dev) open(n byte) {
 	d.t.Helper()
-	s, err := Open(d.profile, identity.ID{n}, Options{Disk: d.disk, Merge: pim.Merger{}})
+	options := Options{Disk: testDisk, Lines: testLines, Merge: pim.Merger{}}
+	s, err := Open(d.profile, identity.ID{n}, options)
 	if err != nil {
 		d.t.Fatal(err)
 	}
 	d.Store = s
+	if d.disk != nil {
+		d.disk.Close()
+	}
+	if d.disk, err = testDisk(filepath.Join(d.profile, "self")); err != nil {
+		d.t.Fatal(err)
+	}
 }
 
 func (d *dev) indexPath() string { return filepath.Join(d.profile, "sync", indexFile) }
 
-func (d *dev) file(p string) string { return filepath.Join(d.profile, "self", p) }
+func (d *dev) file(p string) string { return d.disk.Real(p) }
 
 func (d *dev) write(p, content string) {
 	d.t.Helper()
-	os.MkdirAll(filepath.Dir(d.file(p)), 0o700)
-	if err := writeRaw(d.file(p), content); err != nil {
+	d.disk.MkdirAll(path.Dir(p))
+	f, err := d.disk.Create(p)
+	if err == nil {
+		_, err = f.Write([]byte(content))
+		err = errors.Join(err, f.Close())
+	}
+	if err != nil {
 		d.t.Fatal(err)
 	}
 }
@@ -69,7 +83,7 @@ func (d *dev) edit(p, content string) { d.t.Helper(); d.write(p, content); d.sca
 
 func (d *dev) del(p string) {
 	d.t.Helper()
-	if err := os.Remove(d.file(p)); err != nil {
+	if err := d.disk.Remove(p); err != nil {
 		d.t.Fatal(err)
 	}
 	d.scan()
@@ -79,27 +93,27 @@ func (d *dev) del(p string) {
 func (d *dev) tree() map[string]string {
 	d.t.Helper()
 	out := map[string]string{}
-	top := d.file("")
-	err := filepath.WalkDir(top, func(p string, e fs.DirEntry, err error) error {
+	var look func(dir string)
+	look = func(dir string) {
+		list, err := d.disk.ReadDir(dir)
 		if err != nil {
-			return err
+			d.t.Fatal(err)
 		}
-		rel, _ := filepath.Rel(top, p)
-		if rel == internal {
-			return fs.SkipDir
-		}
-		if !e.IsDir() {
-			b, err := readRaw(p)
-			if err != nil {
-				return err
+		for _, e := range list {
+			switch p := path.Join(dir, e.Name()); {
+			case p == internal:
+			case e.IsDir():
+				look(p)
+			default:
+				b, err := disk.ReadFile(d.disk, p)
+				if err != nil {
+					d.t.Fatal(err)
+				}
+				out[p] = string(b)
 			}
-			out[filepath.ToSlash(rel)] = b
 		}
-		return nil
-	})
-	if err != nil {
-		d.t.Fatal(err)
 	}
+	look(".")
 	return out
 }
 
@@ -293,7 +307,7 @@ func TestMissingFolderIsNotDeletion(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 	a.Close()
-	if _, err := Open(a.profile, identity.ID{1}, Options{}); !errors.Is(err, ErrFolderMissing) {
+	if _, err := Open(a.profile, identity.ID{1}, Options{Disk: testDisk, Lines: testLines}); !errors.Is(err, ErrFolderMissing) {
 		t.Fatalf("got %v", err)
 	}
 	os.Remove(self)
@@ -357,7 +371,7 @@ func TestFileArrivesWhereUnscannedFolderIs(t *testing.T) {
 	if got["n/deep/inside"] != "x" || !slices.Contains(slices.Collect(maps.Values(got)), "file") {
 		t.Fatalf("lost something: %v", got)
 	}
-	os.MkdirAll(b.file("empty/deeper"), 0o700)
+	b.disk.MkdirAll("empty/deeper")
 	a.edit("empty", "now a file")
 	settleAll(t, a, b)
 	if got := same(t, a, b); got["empty"] != "now a file" {
@@ -393,16 +407,21 @@ func TestInterruptedApply(t *testing.T) {
 func stopHalfway(t *testing.T, d *dev, n byte) {
 	t.Helper()
 	d.Close()
-	b, err := readRaw(d.indexPath())
+	all, err := os.ReadFile(d.indexPath())
 	if err != nil {
 		t.Fatal(err)
 	}
-	i := strings.LastIndex(b, `{"next":`)
-	if i < 0 {
+	b, i, found := all, 0, 0
+	for l := range bytes.Lines(all) {
+		i += len(l)
+		if plain, err := testLines.Open(bytes.TrimSuffix(l, []byte("\n"))); err == nil && bytes.HasPrefix(plain, []byte(`{"next":`)) {
+			found = i
+		}
+	}
+	if i = found; i == 0 {
 		t.Fatal("nothing was announced")
 	}
-	i += strings.Index(b[i:], "\n") + 1
-	if err := writeRaw(d.indexPath(), b[:i]); err != nil {
+	if err := os.WriteFile(d.indexPath(), b[:i], 0o600); err != nil {
 		t.Fatal(err)
 	}
 	d.open(n)
@@ -552,7 +571,7 @@ func TestRandomHistories(t *testing.T) {
 			for step := range 40 {
 				d := ds[rng.IntN(3)]
 				p := paths[rng.IntN(len(paths))]
-				old, err := readRaw(d.file(p))
+				old, err := disk.ReadFile(d.disk, p)
 				exists := err == nil
 				switch k := rng.IntN(10); {
 				case k < 4:
@@ -568,12 +587,12 @@ func TestRandomHistories(t *testing.T) {
 					os.Chtimes(d.file(p), when, when)
 					written[content] = true
 					if exists {
-						replaced[old] = true
+						replaced[string(old)] = true
 					}
 				case k < 5:
 					if exists {
-						os.Remove(d.file(p))
-						replaced[old] = true
+						d.disk.Remove(p)
+						replaced[string(old)] = true
 					}
 				case k < 7:
 					d.scan()

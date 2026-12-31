@@ -26,7 +26,7 @@ import (
 	"personalsync/profile"
 )
 
-const usage = `usage: personalsync [-profile DIR] COMMAND
+const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
 
   id                     show this device's public key and onion address
   name [NAME]            show or change what other devices call this one
@@ -51,6 +51,16 @@ const usage = `usage: personalsync [-profile DIR] COMMAND
   feature                list what this device does, and what is switched off
   feature NAME... on|off switch features, now and for later starts. For a server
                          that only stores files: feature imap smtp dav ldap fetch off
+  protect                show how keys, passwords and files are protected
+  protect on|off         encrypt the device key and passwords with a key in the
+                         system's key store (GNOME Keyring, KWallet, ...). The
+                         application does this by itself
+  code                   make a recovery code, for when the key store is lost.
+                         Without a key store, use -key-file FILE: the code is
+                         written there, and FILE is needed for every command
+  encrypt on|off         also encrypt all files on this device. It needs a
+                         recovery code. Other programs can reach the files at
+                         http://127.0.0.1:5233/files/ (WebDAV)
   trust 'KEY' [NAME]     trust a device by hand, using the key its "id" shows. It
                          also has to trust this one
   peers                  list trusted devices
@@ -61,8 +71,7 @@ const usage = `usage: personalsync [-profile DIR] COMMAND
   mail add [options] NAME USER [HOST[:PORT]]
                          add an account; asks for the password. Mail is fetched
                          from HOST, where nothing is changed or deleted. The
-                         account and its password are synced to your devices,
-                         unencrypted
+                         account and its password are synced to your devices
       -smtp HOST[:PORT]  send with this account, through this server
       -address ADDRESS   which From address to use it for (repeatable; default
                          USER). *@DOMAIN stands for all in a domain
@@ -118,6 +127,7 @@ func run(args []string) error {
 	top := flag.NewFlagSet("personalsync", flag.ExitOnError)
 	top.Usage = func() { fmt.Fprint(os.Stderr, usage) }
 	dir := top.String("profile", "", "keep everything in this folder")
+	keyFile := top.String("key-file", os.Getenv("PERSONALSYNC_KEY_FILE"), "file with the recovery code")
 	top.Parse(args)
 	args = top.Args()
 	if len(args) == 0 {
@@ -126,7 +136,7 @@ func run(args []string) error {
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -137,7 +147,11 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	p, err := profile.OpenAt(place)
+	k, file, err := keys(*keyFile, cmd == "run" && *dir == "")
+	if err != nil {
+		return err
+	}
+	p, err := profile.OpenWith(place, k)
 	if err != nil {
 		return err
 	}
@@ -211,11 +225,17 @@ the port. Use SSL/TLS (not STARTTLS), https:// or ldaps://. See personalsync tls
 password     %s
 `, app.DefaultIMAP, app.DefaultSMTP, moxserver.User, app.DefaultDAV, dav.User, app.DefaultLDAP, ldap.Base, ldap.User, pass)
 	case "tls":
-		return showCertificate(p.Dir)
+		return showCertificate(p)
 	case "mail":
 		return mailCommand(p, args)
 	case "run":
 		return daemon(p, args)
+	case "protect":
+		return protect(p, args)
+	case "code":
+		return newCode(p, file)
+	case "encrypt":
+		return encrypt(p, args, file)
 	}
 	return nil
 }
@@ -254,11 +274,19 @@ func daemon(p *profile.Profile, args []string) error {
 	if err != nil {
 		return err
 	}
-	select {
-	case <-ctx.Done():
-	case <-a.Done():
+	for {
+		select {
+		case <-ctx.Done():
+			return a.Stop()
+		case <-a.Done():
+		}
+		if !a.Again() {
+			return a.Stop()
+		}
+		if a, err = a.Restart(); err != nil {
+			return err
+		}
 	}
-	return a.Stop()
 }
 
 // pair shows a code, or uses one, and stays until that is done.
@@ -321,8 +349,9 @@ func pair(p *profile.Profile, args []string) error {
 	}
 }
 
-func showCertificate(dir string) error {
-	cert, err := localtls.Load(dir)
+func showCertificate(p *profile.Profile) error {
+	dir := p.Dir
+	cert, err := localtls.Load(dir, p)
 	if err != nil {
 		return err
 	}

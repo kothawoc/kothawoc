@@ -47,15 +47,27 @@ vdirsyncer.
 
 ### Encryption at rest
 
-Not done yet, but there is one place to add it. The synced folder, its temporary files, old versions and the index are only
-touched through the small `disk.FS` interface. `disk.Plain` stores files as they are. The store's tests also pass
-on a stand-in that scrambles everything, which checks that no content gets round it. Things to know when adding it:
+Each profile can have a random master key (`vault.json`). It is stored encrypted, once with a random key from the system's key
+store, and once with a random recovery code of 160 bits. There is no passphrase, as people choose weak ones. All other keys are
+made from it with HKDF, one for each purpose.
 
-- File and folder names, and rough sizes, still show unless the new version hides them too.
-- Other programs could no longer open the files directly, only through CalDAV and the like.
-- `device_key`, `trusted_devices` and `app_password` are outside it. The key would normally be what unlocks the rest, so
-  it needs a passphrase or the system's keyring.
-- Tor keeps its own files, which cannot go through it.
+| What | When | How |
+|---|---|---|
+| `device_key`, `app_password`, `tls_key.pem` | With a vault | XChaCha20-Poly1305, bound to the file's name (`vault.Seal`) |
+| `self/secrets/` | With a vault | `disk.Sealed` for these files only; their names stay |
+| All of `self/`, old versions, temporary files | Encryption on | `disk.Sealed`: 64 KiB pieces with ChaCha20-Poly1305, a key for each file; names with HMAC-SIV and AES-CTR |
+| The index in `sync/` | Encryption on | Each line by itself (`disk.Lines`), as the file only grows |
+| mox's database | Encryption on | AES-256-XTS for each page, in our copy of bbolt. XTS does not detect changes |
+
+- The store sees plain names, content, sizes and times. Its tests pass on both kinds of storage.
+- A program that runs would take what another one encrypts for content, and sync it. So all changes need the profile's lock, and
+  a profile that was opened before a change cannot be started after it.
+- Turning encryption on or off stops the core, copies everything, reads the copy back and compares it, switches `storage.json`, and
+  deletes the original. The core then starts again in the same process. A crash at any point leaves one complete set.
+- KWallet writes a new secret to disk 5 seconds after accepting it, so protecting waits for 7.
+- An encrypted database cannot be mapped into memory, so all of it is kept there.
+- The keys for all of this are in memory while the program runs.
+- On Android only keys and passwords are encrypted. Android encrypts the storage of apps itself.
 
 ### Records
 

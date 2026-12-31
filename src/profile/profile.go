@@ -7,7 +7,6 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/json"
-	"encoding/pem"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -15,12 +14,14 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"unicode"
 
 	"github.com/gofrs/flock"
 	"golang.org/x/crypto/ssh"
 
 	"personalsync/identity"
+	"personalsync/vault"
 )
 
 // ErrTrusted means that a device was trusted before.
@@ -45,7 +46,15 @@ type Profile struct {
 	Key     ed25519.PrivateKey
 	ID      identity.ID
 
-	mu sync.Mutex // for changing files
+	// Warning is why the key store could not be used, if it was tried. The
+	// profile works without it.
+	Warning error
+
+	mu    sync.Mutex                  // for changing files
+	vault atomic.Pointer[vault.Vault] // nil if nothing is encrypted
+
+	place Place
+	keys  Keys
 }
 
 // Peer is a trusted device.
@@ -58,8 +67,11 @@ type Peer struct {
 func Open(dir string) (*Profile, error) { return OpenAt(At(dir)) }
 
 // OpenAt loads a profile, creating the folders and key if needed.
-func OpenAt(where Place) (*Profile, error) {
-	p := &Profile{Dir: where.Data, State: where.State, Runtime: where.Runtime}
+func OpenAt(where Place) (*Profile, error) { return OpenWith(where, Keys{}) }
+
+// OpenWith is OpenAt for a profile that may be protected.
+func OpenWith(where Place, keys Keys) (*Profile, error) {
+	p := &Profile{Dir: where.Data, State: where.State, Runtime: where.Runtime, place: where, keys: keys}
 	var err error
 	for _, d := range []*string{&p.Dir, &p.State, &p.Runtime} {
 		if *d, err = filepath.Abs(*d); err != nil {
@@ -68,6 +80,9 @@ func OpenAt(where Place) (*Profile, error) {
 		if err = os.MkdirAll(*d, 0o700); err != nil {
 			return nil, err
 		}
+	}
+	if err := p.unlock(); err != nil {
+		return nil, err
 	}
 	p.Key, err = p.loadKey()
 	if errors.Is(err, fs.ErrNotExist) {
@@ -85,7 +100,7 @@ func OpenAt(where Place) (*Profile, error) {
 func (p *Profile) path(name string) string { return filepath.Join(p.Dir, name) }
 
 func (p *Profile) loadKey() (ed25519.PrivateKey, error) {
-	b, err := os.ReadFile(p.path(keyFile))
+	b, err := p.ReadSecret(keyFile)
 	if err != nil {
 		return nil, err
 	}
@@ -106,20 +121,11 @@ func (p *Profile) createKey() error {
 	if err != nil {
 		return err
 	}
-	block, err := ssh.MarshalPrivateKey(k, "")
+	b, err := encodeKey(k)
 	if err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(p.Dir, keyFile+".*") // created with mode 0600
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	_, err = tmp.Write(pem.EncodeToMemory(block))
-	if err = errors.Join(err, tmp.Sync(), tmp.Close()); err != nil {
-		return err
-	}
-	return p.settle(tmp.Name(), keyFile)
+	return p.newSecret(keyFile, b)
 }
 
 // settle moves the complete file tmp to name, unless that exists: two programs
@@ -142,6 +148,15 @@ func (p *Profile) Signer() (ssh.Signer, error) { return ssh.NewSignerFromKey(p.K
 
 // Lock claims the profile for a running program until unlock is called.
 func (p *Profile) Lock() (unlock func() error, err error) {
+	if unlock, err = p.lock(); err == nil {
+		if err = p.settled(); err != nil {
+			unlock()
+		}
+	}
+	return unlock, err
+}
+
+func (p *Profile) lock() (unlock func() error, err error) {
 	l := flock.New(p.path(lockFile))
 	ok, err := l.TryLock()
 	if err != nil {
@@ -245,7 +260,7 @@ func (p *Profile) Trust(peer Peer) error {
 // the profile's calendars and contacts, making one the first time.
 func (p *Profile) AppPassword() (string, error) {
 	for range 2 {
-		b, err := os.ReadFile(p.path(passFile))
+		b, err := p.ReadSecret(passFile)
 		if s := strings.TrimSpace(string(b)); err == nil && s != "" {
 			return s, nil
 		} else if err == nil {
@@ -253,17 +268,8 @@ func (p *Profile) AppPassword() (string, error) {
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return "", err
 		}
-		tmp, err := os.CreateTemp(p.Dir, passFile+"-*") // only the user can read it
-		if err != nil {
-			return "", err
-		}
-		defer os.Remove(tmp.Name())
-		_, err = tmp.WriteString(rand.Text() + "\n")
-		if err = errors.Join(err, tmp.Sync(), tmp.Close()); err != nil {
-			return "", err
-		}
-		// Unlike a rename, this fails if another process was first.
-		if err := p.settle(tmp.Name(), passFile); err != nil {
+		// This changes nothing if another process was first.
+		if err := p.newSecret(passFile, []byte(rand.Text()+"\n")); err != nil {
 			return "", err
 		}
 	}
@@ -352,14 +358,24 @@ func (p *Profile) Save(name string, v any) error {
 }
 
 func (p *Profile) replace(name, content string) error {
-	tmp, err := os.CreateTemp(p.Dir, name+"-*")
+	tmp, err := p.temp(name, content)
 	if err != nil {
 		return err
 	}
-	defer os.Remove(tmp.Name())
+	defer os.Remove(tmp)
+	return os.Rename(tmp, p.path(name))
+}
+
+// temp writes a complete temporary file, that only the user can read.
+func (p *Profile) temp(name, content string) (string, error) {
+	tmp, err := os.CreateTemp(p.Dir, name+"-*")
+	if err != nil {
+		return "", err
+	}
 	_, err = tmp.WriteString(content)
 	if err = errors.Join(err, tmp.Sync(), tmp.Close()); err != nil {
-		return err
+		os.Remove(tmp.Name())
+		return "", err
 	}
-	return os.Rename(tmp.Name(), p.path(name))
+	return tmp.Name(), nil
 }
