@@ -34,6 +34,8 @@ type rules struct {
 	// Calls has the devices that may see the calls of this phone, answer them and
 	// make some.
 	Calls []string `json:"calls,omitempty"`
+	// Texts has the devices that may read the text messages on this phone.
+	Texts []string `json:"texts,omitempty"`
 	// KeepPlaying says not to pause players during the calls of a phone.
 	KeepPlaying bool `json:"keepPlaying,omitempty"`
 	// Mirror has the devices that may see the notifications of this phone's apps.
@@ -58,7 +60,7 @@ type rules struct {
 
 // lists has those of devices.
 func (r *rules) lists() []*[]string {
-	return []*[]string{&r.Muted, &r.Clipboard, &r.NoClip, &r.Control, &r.Calls, &r.Mirror, &r.Media, &r.Run, &r.Sound, &r.Screen}
+	return []*[]string{&r.Muted, &r.Clipboard, &r.NoClip, &r.Control, &r.Calls, &r.Texts, &r.Mirror, &r.Media, &r.Run, &r.Sound, &r.Screen}
 }
 
 // listed puts a device on a list, or takes it off.

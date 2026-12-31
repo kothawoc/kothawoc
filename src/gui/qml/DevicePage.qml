@@ -97,6 +97,11 @@ ScrollView {
         }
 
         Section {
+            visible: page.device.texts === true && page.device.via.length > 0
+            Button { Layout.fillWidth: true; text: qsTr("Read its text messages"); onClicked: window.texts(page.deviceId, null) }
+        }
+
+        Section {
             visible: core.state.hasMirror === true || core.state.hasCalls === true
             Note { font.bold: true; text: qsTr("What it may do with this phone") }
             Switch2 {
@@ -122,6 +127,17 @@ ScrollView {
                 }
             }
             Note { visible: core.state.hasCalls === true; Layout.fillWidth: true; minor: true; text: qsTr("It shows who is calling, and can answer, reject and make calls, and send text messages. That may cost money. You speak on this phone.") }
+            Switch2 {
+                visible: core.state.hasTexts === true
+                text: qsTr("Read text messages")
+                on: page.device.mayTexts === true
+                onChanged: yes => {
+                    window.ask("texts.allow", { id: page.deviceId, yes: yes })
+                    if (yes)
+                        core.askForTexts()
+                }
+            }
+            Note { visible: core.state.hasTexts === true; Layout.fillWidth: true; minor: true; text: qsTr("All that are on this phone, older ones too. Such messages often have codes for logging in, so only allow it for a device that nobody else uses.") }
         }
 
         Section {

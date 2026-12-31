@@ -56,6 +56,7 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   accessibility service, but such a phone is locked, and its lock is left out of them.
 - Pictures on the clipboard are only sent by hand, up to 10 MB.
 - Which loudspeaker plays the sound of another device is chosen in the desktop's volume control, where PersonalSync is listed while it plays.
+- Text messages with pictures or for several people (MMS) are not among those that a computer can read. A list has the threads of the last 5,000 messages.
 - A phone remembers up to 20 missed calls for a computer that is away, until PersonalSync is restarted there.
 - The sound of a screen goes over the ordinary link. If that is Tor and the picture has a direct path, the sound is about a second late.
 - Google Play allows the call log permission to few kinds of apps.

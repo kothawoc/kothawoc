@@ -49,7 +49,7 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Remote control: wlroots desktops, presenting slides, dragging across, several screens of different sizes
 - [ ] Clipboard: GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
-- [ ] Text messages: reading older ones
+- [ ] Text messages: pictures (MMS)
 - [ ] Sound: mute the computer meanwhile, lower quality for slow links
 - [ ] Media players: jump in the song, cover pictures, loudspeaker
 - [ ] Phone notifications: pictures, other buttons

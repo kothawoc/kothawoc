@@ -88,6 +88,9 @@ type Options struct {
 	Calls func(action, number string) error
 	// Text, if set, sends a text message with this phone.
 	Text func(number, text string) error
+	// Texts, if set, reads the messages of a thread until some time, or for "" the
+	// latest of each, the latest first.
+	Texts func(thread string, before int64, most int) ([]PhoneText, error)
 	// Battery, if set, tells how full it is, or nil.
 	Battery func() *Battery
 	// Ring, if set, makes a noise so that the device can be found, or stops it.
@@ -294,6 +297,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.node.Services[notifyService] = a.receiveNote
 	a.node.Services[controlService] = a.receiveControl
 	a.node.Services[callService] = a.receiveCall
+	a.node.Services[textsService] = a.receiveTexts
 	a.node.Services[statusService], a.node.Services[findService] = told(a.receiveStatus), told(a.receiveFind)
 	a.node.Services[mirrorService] = told(a.receiveMirror)
 	a.node.Services[mediaService] = told(a.receiveMedia)

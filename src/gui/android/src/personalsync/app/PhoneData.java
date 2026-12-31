@@ -97,6 +97,9 @@ class PhoneData {
             case "text":
                 Calls.text(c, r.getString("number"), r.getString("text"));
                 break;
+            case "texts":
+                out.put("texts", Texts.read(c, r.getString("key"), r.getLong("before"), r.getInt("value")));
+                break;
             case "capture":
                 if (Build.VERSION.SDK_INT < 29)
                     throw new Exception("this version of Android cannot give its sound");

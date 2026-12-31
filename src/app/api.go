@@ -74,6 +74,8 @@ type Device struct {
 	Hears       bool      `json:"hears"`           // the other way round
 	MayMedia    bool      `json:"mayMedia"`        // it may control what plays here
 	Players     []Player  `json:"players"`         // what plays there
+	MayTexts    bool      `json:"mayTexts"`        // it may read the text messages on this phone
+	Texts       bool      `json:"texts"`           // this device may read those of that phone
 	MayCall     bool      `json:"mayCall"`         // it may see and make calls with this phone
 	Phone       *Call     `json:"phone,omitempty"` // the calls of that phone, if this device may see them
 	Controls    bool      `json:"controls"`        // this device, now
@@ -119,7 +121,8 @@ type State struct {
 	Watching     *ScreenUser          `json:"watching,omitempty"` // whose screen is seen here
 	HasMedia     bool                 `json:"hasMedia"`
 	KeepPlaying  bool                 `json:"keepPlaying"` // during the calls of a phone
-	HasCalls     bool                 `json:"hasCalls"`    // this is a phone
+	HasTexts     bool                 `json:"hasTexts"`
+	HasCalls     bool                 `json:"hasCalls"` // this is a phone
 	// ShareProblem tells why that does not work now.
 	ShareProblem string     `json:"shareProblem"`
 	Protection   Protection `json:"protection"`
@@ -155,7 +158,7 @@ func (a *App) State() (State, error) {
 	a.screenState(&s)
 	s.HasMedia, s.HasCommands, s.Commands = a.o.Media != nil, a.o.Run != nil, a.rules.Commands
 	s.KeepPlaying, s.Apps = a.rules.KeepPlaying, a.rules.Apps
-	s.HasCalls, s.HasMirror = a.o.Calls != nil, a.o.Mirror != nil
+	s.HasCalls, s.HasMirror, s.HasTexts = a.o.Calls != nil, a.o.Mirror != nil, a.o.Texts != nil
 	s.CanShare, s.ShareProblem = a.o.Capture != nil, a.shareProblem
 	for i := range s.Devices {
 		s.Devices[i].Muted = slices.Contains(a.rules.Muted, s.Devices[i].ID)
@@ -177,6 +180,7 @@ func (a *App) State() (State, error) {
 			s.Devices[i].Notes = slices.SortedFunc(maps.Values(l), func(x, y AppNote) int { return cmp.Or(cmp.Compare(y.Time, x.Time), cmp.Compare(x.Key, y.Key)) })
 		}
 		s.Devices[i].MayCall = slices.Contains(a.rules.Calls, id)
+		s.Devices[i].MayTexts, s.Devices[i].Texts = slices.Contains(a.rules.Texts, id), a.statuses[id].Texts
 		if p := a.phones[id]; p != nil {
 			c := p.call
 			s.Devices[i].Phone = &c
@@ -229,6 +233,7 @@ type Request struct {
 	Action string `json:"action"`
 	Number string `json:"number"`
 	Phase  string `json:"phase"`
+	Before int64  `json:"before"` // for "texts", in ms
 
 	// For media players: Key is one of them.
 	Players []Player `json:"players"`
@@ -423,6 +428,10 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.sendText(r.ID, r.Number, r.Text)
 	case "calls.keepplaying":
 		return nil, a.keepPlaying(r.Yes)
+	case "texts.allow":
+		return nil, a.allowTexts(r.ID, r.Yes)
+	case "texts": // of another phone
+		return a.readTexts(r.ID, r.Key, r.Before)
 	case "calls.allow":
 		return nil, a.allowCalls(r.ID, r.Yes)
 	case "call.do": // on another phone

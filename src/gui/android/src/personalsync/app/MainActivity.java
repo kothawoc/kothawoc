@@ -99,6 +99,13 @@ public class MainActivity extends QtActivity {
             a.runOnUiThread(() -> a.requestPermissions(Calls.PERMISSIONS, 3));
     }
 
+    /** And for reading text messages. */
+    public static void askForTexts(Context c) {
+        MainActivity a = shown;
+        if (a != null && !Texts.allowed(c))
+            a.runOnUiThread(() -> a.requestPermissions(Texts.PERMISSIONS, 3));
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code, names, results);

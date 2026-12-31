@@ -60,6 +60,10 @@ func desk(o *app.Options) {
 			_, err := androidData{}.call(phoneRequest{Do: "text", Number: number, Text: text})
 			return err
 		}
+		o.Texts = func(thread string, before int64, most int) ([]app.PhoneText, error) {
+			a, err := androidData{}.call(phoneRequest{Do: "texts", Key: thread, Before: before, Value: most})
+			return a.Texts, err
+		}
 	}
 	o.SetClipboard = func(text string) error {
 		s := C.CString(text)

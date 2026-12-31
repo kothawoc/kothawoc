@@ -310,6 +310,7 @@ ApplicationWindow {
     Component { id: watchPage; WatchPage {} }
     Component { id: notesPage; NotesPage {} }
     Component { id: appsPage; AppsPage {} }
+    Component { id: textsPage; TextsPage {} }
     Component { id: devicePage; DevicePage {} }
     Component { id: personPage; PersonPage {} }
     Component { id: groupsPage; GroupsPage {} }
@@ -336,6 +337,7 @@ ApplicationWindow {
         core.call("clipboard.send", { id: id, action: "current", text: core.pasted(), picture: core.desktop ? core.pastedPicture() : "" }, done)
     }
     function apps() { stack.push(appsPage) }
+    function texts(id: string, m) { stack.push(textsPage, m ? { deviceId: id, thread: m.thread, who: m.name || m.number, number: m.number } : { deviceId: id }) }
     function person(p) { stack.push(personPage, { personId: p.id }) }
     function talk(p) { stack.push(talkPage, { personId: p.id }) }
     readonly property int news: (s.me ? s.me.requests.length : 0) + (s.asked || []).length + (s.people || []).reduce((n, p) => n + p.unread, 0)

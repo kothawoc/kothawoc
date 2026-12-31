@@ -242,6 +242,10 @@ PersonalSync can also be chosen for telephone links (`tel:`) on the desktop. It 
 There you can also send text messages, and find numbers by name in your address books. Answers show up with the phone's
 notifications. What plays on the computer pauses during a call, unless you switch that off.
 
+The messages that are on the phone can be read there too, once "Read text messages" is ticked on the phone. That is a question of its own,
+as such messages often have codes for logging in. The computer asks the phone each time and keeps none of them.
+
+    personalsync texts phone
     personalsync people ada
     personalsync text phone +12025550123 On my way
 

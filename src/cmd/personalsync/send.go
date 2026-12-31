@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -273,6 +274,37 @@ func text(p *profile.Profile, args []string) error {
 		return err
 	}
 	return app.Ask(p, app.Request{Do: "text", ID: id.Onion(), Number: args[1], Text: strings.Join(args[2:], " ")}, nil)
+}
+
+func texts(p *profile.Profile, args []string) error {
+	if len(args) < 1 || len(args) > 2 {
+		return errors.New("usage: texts DEVICE [THREAD|on|off]")
+	}
+	id, err := deviceNamed(p, args[0])
+	if err != nil {
+		return err
+	}
+	r := app.Request{Do: "texts", ID: id.Onion()}
+	if len(args) == 2 {
+		if r.Key = args[1]; r.Key == "on" || r.Key == "off" {
+			return app.Ask(p, app.Request{Do: "texts.allow", ID: r.ID, Yes: r.Key == "on"}, nil)
+		}
+	}
+	var l []app.PhoneText
+	if err := app.Ask(p, r, &l); err != nil {
+		return err
+	}
+	for _, t := range slices.Backward(l) {
+		who, thread := cmp.Or(t.Name, t.Number), ""
+		if t.Mine {
+			who = "to " + who
+		}
+		if r.Key == "" {
+			thread = "[" + t.Thread + "]  "
+		}
+		fmt.Printf("%s  %s%s: %s\n", time.UnixMilli(t.Time).Format("2006-01-02 15:04"), thread, who, strings.ReplaceAll(t.Text, "\n", "\n    "))
+	}
+	return nil
 }
 
 func people(p *profile.Profile, args []string) error {

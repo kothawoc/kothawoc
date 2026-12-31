@@ -82,7 +82,7 @@ class Calls extends BroadcastReceiver {
         });
     }
 
-    private static String name(Context c, String number) {
+    static String name(Context c, String number) {
         if (number == null || number.isEmpty() || c.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED)
             return "";
         Uri u = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number));

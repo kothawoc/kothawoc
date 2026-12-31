@@ -59,6 +59,7 @@ public:
     Q_INVOKABLE void askForPhone();
     // And to see and make calls.
     Q_INVOKABLE void askForCalls();
+    Q_INVOKABLE void askForTexts(); // to read them
     Q_INVOKABLE bool mayUseHands() const;
     Q_INVOKABLE void askForHands();
     Q_INVOKABLE void openAppInfo();

@@ -36,19 +36,21 @@ type phoneRequest struct {
 	Y         float64    `json:"y"`
 	Ops       []phone.Op `json:"ops,omitempty"`
 	ID        string     `json:"id"`
+	Before    int64      `json:"before"` // for "texts"
 }
 
 type phoneAnswer struct {
 	phone.Info
-	Error   string       `json:"error"`
-	Rows    []phone.Row  `json:"rows"`
-	IDs     []string     `json:"ids"`
-	Photo   []byte       `json:"photo"`
-	Battery *app.Battery `json:"battery"`
-	FD      int          `json:"fd"`    // for "capture"
-	State   string       `json:"state"` // for "screen"
-	W       float64      `json:"w"`     // for "hands"
-	H       float64      `json:"h"`
+	Error   string          `json:"error"`
+	Rows    []phone.Row     `json:"rows"`
+	IDs     []string        `json:"ids"`
+	Photo   []byte          `json:"photo"`
+	Battery *app.Battery    `json:"battery"`
+	FD      int             `json:"fd"`    // for "capture"
+	State   string          `json:"state"` // for "screen"
+	W       float64         `json:"w"`     // for "hands"
+	H       float64         `json:"h"`
+	Texts   []app.PhoneText `json:"texts"`
 }
 
 func (androidData) call(r phoneRequest) (a phoneAnswer, err error) {

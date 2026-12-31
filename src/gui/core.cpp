@@ -281,6 +281,10 @@ void Core::askForCalls() {
     QJniObject::callStaticMethod<void>(activity, "askForCalls", QNativeInterface::QAndroidApplication::context());
 }
 
+void Core::askForTexts() {
+    QJniObject::callStaticMethod<void>(activity, "askForTexts", QNativeInterface::QAndroidApplication::context());
+}
+
 bool Core::mayUseHands() const {
     return QJniObject::callStaticMethod<jboolean>(activity, "mayUseHands", QNativeInterface::QAndroidApplication::context());
 }
@@ -320,6 +324,7 @@ bool Core::mayStayAwake() const { return true; }
 void Core::askToStayAwake() {}
 void Core::askForPhone() {}
 void Core::askForCalls() {}
+void Core::askForTexts() {}
 bool Core::mayUseHands() const { return true; }
 void Core::askForHands() {}
 void Core::openAppInfo() {}
