@@ -2,6 +2,7 @@ package vcard
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -47,5 +48,24 @@ func TestEscapedSemicolon(t *testing.T) {
 	}
 	if got := formatLine("N", &Field{Value: card.Value("N")}); got != line {
 		t.Errorf("got %s, want %s", got, line)
+	}
+}
+
+func TestList(t *testing.T) {
+	want := []string{"work", `a,b`, `c\d`, "x;y"}
+	f := NewList("CATEGORIES", want)
+	line := formatLine("CATEGORIES", f)
+	if line != `CATEGORIES:work,a\,b,c\\d,x\;y` || !slices.Equal(f.List(), want) {
+		t.Error(line, f.List())
+	}
+	if _, f, err := parseLine(line); err != nil || !slices.Equal(f.List(), want) {
+		t.Error(f.List(), err)
+	}
+	if _, f, _ := parseLine(`CATEGORIES: a ,,b\`); len(f.List()) != 2 {
+		t.Error(f.List())
+	}
+	f = &Field{Value: "a,b"}
+	if !slices.Equal(f.List(), []string{"a", "b"}) {
+		t.Error(f.List())
 	}
 }

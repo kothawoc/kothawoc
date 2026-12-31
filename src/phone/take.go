@@ -116,6 +116,10 @@ func (s *Sync) Take(from Source, book, device string, again bool) (int, error) {
 		ids[r["_id"]] = p
 		rows = append(rows, r["_id"])
 	}
+	names, err := s.otherGroups()
+	if err != nil {
+		return 0, err
+	}
 	n := 0
 	var errs []error
 	for part := range slices.Chunk(rows, 100) {
@@ -139,7 +143,7 @@ func (s *Sync) Take(from Source, book, device string, again bool) (int, error) {
 			}
 			p := ids[id]
 			card := newCard(strings.TrimSuffix(p[len(book)+1:], ".vcf"), time.Now())
-			change(card, data[id])
+			change(card, titles(data[id], names))
 			if pictures[id] {
 				setPhoto(card, s.pictureOf(id))
 			}

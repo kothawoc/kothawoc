@@ -76,7 +76,7 @@ type System interface {
 
 // version is a part of what is remembered of a row. When the mapping changes,
 // so does this, and all rows are written again.
-const version = "2:"
+const version = "3:"
 
 // Sync does the work.
 type Sync struct {
@@ -88,11 +88,12 @@ type Sync struct {
 	// Report, if set, is told about a problem, or "" when there is none.
 	Report func(problem string)
 
-	info Info
-	zone *time.Location
-	used map[string]bool // copies
-	bad  map[string]store.Hash
-	mu   sync.Mutex
+	info   Info
+	zone   *time.Location
+	used   map[string]bool // copies
+	bad    map[string]store.Hash
+	groups groupTable
+	mu     sync.Mutex
 }
 
 // ErrNotAllowed means that the user has to permit it.

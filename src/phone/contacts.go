@@ -31,6 +31,9 @@ func (s *Sync) contacts() error {
 		}
 		return err != nil
 	}
+	if err := s.readGroups(); err != nil {
+		return err
+	}
 	one := func(r Row) []string { return []string{r["_id"]} }
 	drop := func(r Row) error {
 		_, err := s.System.Apply(contactsAuthority, []Op{{Do: "delete", URI: raw, Where: "_id=?", Args: one(r)}})
@@ -68,6 +71,7 @@ func (s *Sync) contacts() error {
 		for _, d := range l {
 			list = append(list, item{kind: d["mimetype"], values: d})
 		}
+		list = titles(list, s.groups.title)
 		newPhoto, picture, err := s.photoChanged(data, r["_id"])
 		if fail(err) {
 			rows[i] = nil
@@ -80,7 +84,11 @@ func (s *Sync) contacts() error {
 					return nil, err
 				}
 			}
-			change(card, list)
+			if mark != "" && !strings.HasPrefix(mark, version) {
+				change(card, list, groupKind) // from before the phone was given them
+			} else {
+				change(card, list)
+			}
 			if newPhoto {
 				setPhoto(card, picture)
 			}
@@ -135,7 +143,10 @@ func (s *Sync) contacts() error {
 		groups = append([]group{{ops: []Op{{Do: "insert", URI: s.uri(contactsAuthority + "/settings"), Values: Row{
 			"account_name": s.info.Account, "account_type": s.info.Type, "ungrouped_visible": "1", "should_sync": "1"}}}}}, groups...)
 	}
-	return errors.Join(append(errs, s.apply(contactsAuthority, groups))...)
+	if len(groups) > 0 {
+		errs = append(errs, s.apply(contactsAuthority, groups), s.cleanGroups())
+	}
+	return errors.Join(errs...)
 }
 
 var dataColumns = []string{"data1", "data2", "data3", "data4", "data5", "data6", "data7", "data8", "data9", "data10"}
@@ -203,6 +214,14 @@ func (s *Sync) contact(f store.Record, id, dirty string) (group, bool) {
 		ops = append(ops, o)
 	}
 	for _, i := range items(card) {
+		if i.kind == groupKind {
+			g, err := s.groupNamed(i.values["data1"])
+			if err != nil {
+				s.Log.Warn("cannot make a group on the phone", "err", err)
+				return group{}, false
+			}
+			i.values = Row{"data1": g}
+		}
 		row(i.kind, i.values, nil)
 	}
 	picture := photo(card)

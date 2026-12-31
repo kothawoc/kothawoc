@@ -38,6 +38,7 @@ var columns = map[string][]string{
 	nickKind:  {"data1"},
 	webKind:   {"data1", "data2", "data3"},
 	dateKind:  {"data1", "data2", "data3"},
+	groupKind: {"data1"}, // its name here, not its id
 }
 
 // An item is one row of a contact, and the field it stands for.
@@ -231,6 +232,9 @@ func items(c vcard.Card) []item {
 	}
 	add(dateKind, c.Get(vcard.FieldBirthday), Row{"data1": date(c.Value(vcard.FieldBirthday)), "data2": "3"})
 	add(dateKind, c.Get(vcard.FieldAnniversary), Row{"data1": date(c.Value(vcard.FieldAnniversary)), "data2": "1"})
+	for _, g := range categories(c) {
+		add(groupKind, nil, Row{"data1": g})
+	}
 	return out
 }
 
@@ -269,9 +273,11 @@ func setPhoto(c vcard.Card, b []byte) {
 }
 
 // change makes the contact have what the rows say, where they differ from what
-// it would give itself. Fields that Android does not have stay.
-func change(c vcard.Card, rows []item) {
-	have := items(c)
+// it would give itself. Fields that Android does not have stay, and so do those of
+// the kinds that are given to be kept.
+func change(c vcard.Card, rows []item, keep ...string) {
+	have := slices.DeleteFunc(items(c), func(i item) bool { return slices.Contains(keep, i.kind) })
+	rows = slices.DeleteFunc(slices.Clone(rows), func(i item) bool { return slices.Contains(keep, i.kind) })
 	var fresh []item
 	for _, r := range rows {
 		if columns[r.kind] == nil {
@@ -365,6 +371,8 @@ func set(c vcard.Card, old item, now Row) {
 		one(c, vcard.FieldNickname, now["data1"])
 	case dateKind:
 		setDate(c, old, now)
+	case groupKind:
+		recategorise(c, old.values["data1"], now["data1"])
 	default:
 		setField(c, old, now)
 	}

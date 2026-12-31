@@ -167,10 +167,10 @@ func (f *fake) delete(t string, which func(Row) bool) {
 			continue
 		}
 		id := r["_id"]
-		for child, col := range map[string]string{"raw_contacts": "data/raw_contact_id", "events": "reminders/event_id", "calendars": "events/calendar_id"} {
+		for child, col := range map[string]string{"raw_contacts": "data/raw_contact_id", "events": "reminders/event_id", "groups": "data/data1", "calendars": "events/calendar_id"} {
 			if child == t {
 				table, c, _ := strings.Cut(col, "/")
-				defer f.delete(table, func(r Row) bool { return r[c] == id })
+				defer f.delete(table, func(r Row) bool { return r[c] == id && (t != "groups" || r["mimetype"] == groupKind) })
 			}
 		}
 		if t == "events" {

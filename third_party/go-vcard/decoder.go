@@ -121,7 +121,7 @@ func parseLine(l string) (key string, field *Field, err error) {
 	}
 
 	field.Value = parseValue(l)
-	field.remember(line, key)
+	field.remember(line, key, l)
 	return
 }
 

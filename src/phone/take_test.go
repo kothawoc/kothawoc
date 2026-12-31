@@ -16,9 +16,12 @@ func TestTake(t *testing.T) {
 		return id
 	}
 	name := func(n string) Row { return Row{"mimetype": nameKind, "data1": n, "data2": n} }
+	e.insert("groups", Row{"title": "Family", "account_type": "com.google"})
+	e.insert("groups", Row{"title": "My Contacts", "system_id": "Contacts", "account_type": "com.google"})
 	number := Row{"mimetype": phoneKind, "data1": "+49 30 1234", "data2": "2"}
 	google := Source{Type: "com.google", Name: "me@example.org"}
-	ann := add(google.Name, google.Type, "g1", name("Ann"), number, Row{"mimetype": photoKind, "data15": "c21hbGw="})
+	ann := add(google.Name, google.Type, "g1", name("Ann"), number, Row{"mimetype": photoKind, "data15": "c21hbGw="},
+		Row{"mimetype": groupKind, "data1": e.row("groups", "title", "Family")["_id"]}, Row{"mimetype": groupKind, "data1": e.row("groups", "title", "My Contacts")["_id"]})
 	add(google.Name, google.Type, "g2", name("Bob"))
 	add(google.Name, google.Type, "g3") // empty
 	add("", "", "", name("Cat"))
@@ -49,7 +52,7 @@ func TestTake(t *testing.T) {
 	}
 	take(google, false, 2)
 	p := find("Ann")
-	e.has(e.read(p), "TEL;TYPE=CELL:+49 30 1234")
+	e.has(e.read(p), "TEL;TYPE=CELL:+49 30 1234", "CATEGORIES:Family")
 	if !strings.Contains(e.read(p), "PHOTO") || !strings.Contains(e.read(p), "bGFyZ2U") {
 		t.Error(e.read(p))
 	}
