@@ -176,6 +176,7 @@ ApplicationWindow {
     Component { id: editGroupPage; EditGroupPage {} }
     Component { id: composePage; ComposePage {} }
     Component { id: threadPage; ThreadPage {} }
+    Component { id: askPage; AskPage {} }
     Component { id: talkPage; TalkPage {} }
     Component { id: mePage; MePage {} }
     Component { id: collectionsPage; CollectionsPage {} }
@@ -188,13 +189,14 @@ ApplicationWindow {
     function apps() { stack.push(appsPage) }
     function person(p) { stack.push(personPage, { personId: p.id }) }
     function talk(p) { stack.push(talkPage, { personId: p.id }) }
-    readonly property int news: (s.me ? s.me.requests.length : 0) + (s.people || []).reduce((n, p) => n + p.unread, 0)
+    readonly property int news: (s.me ? s.me.requests.length : 0) + (s.asked || []).length + (s.people || []).reduce((n, p) => n + p.unread, 0)
     readonly property int newPosts: (s.groups || []).reduce((n, g) => n + (g.subscribed ? g.unread : 0), 0)
     function groups() { stack.push(groupsPage) }
     function group(g) { stack.push(groupPage, { group: g }) }
     function editGroup(g) { stack.push(editGroupPage, { group: g }) }
     function compose(id) { stack.push(composePage, { group: id }) }
     function thread(p) { stack.push(threadPage, { group: p.group, key: p.key }) }
+    function askWriter(p) { stack.push(askPage, { post: p }) }
     function myCard() { stack.push(mePage) }
     function collections() { stack.push(collectionsPage) }
     function notes(device) { stack.push(notesPage, { device: device }) }

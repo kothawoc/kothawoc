@@ -48,6 +48,23 @@ ScrollView {
             }
         }
 
+        Repeater {
+            model: core.state.asked || []
+            Card {
+                id: asks
+                required property var modelData
+                Layout.leftMargin: 12
+                Layout.rightMargin: 12
+                Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: qsTr("%1 wants to connect").arg(asks.modelData.name) }
+                Note { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: asks.modelData.text }
+                Note { Layout.fillWidth: true; minor: true; text: qsTr("They have read a post of yours, and asked through friends. Anyone can use any name. If you agree, they get your card, and your devices connect directly. They get none of your files, calendars or contacts.") }
+                RowLayout {
+                    Button { text: qsTr("No"); onClicked: window.ask("person.answer", { id: asks.modelData.id }) }
+                    Button { text: qsTr("Connect"); onClicked: window.ask("person.answer", { id: asks.modelData.id, yes: true }) }
+                }
+            }
+        }
+
         Card {
             visible: page.me.id !== ""
             Layout.margins: 12

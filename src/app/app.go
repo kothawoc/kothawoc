@@ -175,6 +175,8 @@ type App struct {
 	talk        talks
 	news        *news.Store
 	passer      *news.Passer
+	asksMu      sync.Mutex
+	askCount    map[string]int    // requests passed on, by device and day
 	newsMu      sync.Mutex        // for the files about groups
 	seenNews    uint64            // for notifications
 	found       map[string]*found // groups that others have, by name
@@ -210,7 +212,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -297,6 +299,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 		})
 		syncer.OnLink(a.ctx, l)
 		a.pullNews(l.Peer)
+		a.passOn(nil)
 		a.wg.Go(func() { a.sendWaiting(l.Peer) })
 		a.wg.Go(func() { a.tellStatus(l.Peer) })
 		if a.allowsRun(l.Peer.Onion()) {

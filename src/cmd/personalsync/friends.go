@@ -152,12 +152,35 @@ func friend(p *profile.Profile, args []string) error {
 			}
 			fmt.Printf("%s\t%s\t%s\n", f.Name, how, f.ID)
 		}
+		for _, x := range s.Asked {
+			fmt.Printf("%s\twants to connect: %q\t%s\n", x.Name, x.Text, x.ID)
+		}
 		return nil
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
 	case "code":
 		return pairAs(p, args, "friend")
+	case "ask":
+		if len(args) < 2 {
+			return errors.New("usage: friend ask GROUP POST [TEXT]")
+		}
+		g, err := groupNamed(p, args[0])
+		if err != nil {
+			return err
+		}
+		return app.Ask(p, app.Request{Do: "person.ask", ID: g.ID, Key: args[1], Text: strings.Join(args[2:], " ")}, nil)
+	case "accept", "refuse":
+		var s app.State
+		if err := app.Ask(p, app.Request{Do: "state"}, &s); err != nil {
+			return err
+		}
+		name := strings.Join(args, " ")
+		l := slices.DeleteFunc(s.Asked, func(x app.Asked) bool { return x.Name != name && x.ID != name })
+		if len(l) != 1 {
+			return fmt.Errorf("%d people named %q have asked; use the long name that \"friend\" shows", len(l), name)
+		}
+		return app.Ask(p, app.Request{Do: "person.answer", ID: l[0].ID, Yes: cmd == "accept"}, nil)
 	case "add":
 		if len(args) != 1 {
 			return errors.New("usage: friend add FILE")

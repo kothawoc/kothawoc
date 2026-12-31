@@ -109,9 +109,11 @@ func (a *App) startPeople() {
 	a.node.FriendServices = map[string]link.Handler{
 		cardService: a.receiveCard,
 		talkService: a.receiveTalk,
+		askService:  a.receiveAsk,
 		lan.Name:    a.node.Services[lan.Name],
 	}
 	a.node.Services[keyService] = told(a.receiveKey)
+	a.node.Services[askService] = a.receiveAsk // own devices pass requests on to each other
 }
 
 // trustedPerson says whether to connect to somebody. That needs their card: a
@@ -198,6 +200,7 @@ func (a *App) onFriend(l *link.Link) {
 	a.wg.Go(func() { a.sendCard(l) })
 	a.deliver(l)
 	a.pullNews(l.Peer)
+	a.passOn(nil)
 	a.keepLAN(l)
 }
 
@@ -271,19 +274,58 @@ func (a *App) keepFriends(ctx context.Context, t link.Transport) {
 	}
 }
 
+// nextDevice is when to try another device of a friend, while Tor is still looking
+// for the one before. That can take over a minute if it is switched off.
+const nextDevice = 8 * time.Second
+
 // reach tries a friend's devices until one answers.
 func (a *App) reach(ctx context.Context, t link.Transport, p people.Person) {
-	for _, d := range a.friendOrder(p) {
-		if ctx.Err() != nil || len(a.friendLinks(p)) > 0 {
-			return
-		}
-		dctx, cancel := context.WithTimeout(ctx, connectTimeout)
-		_, err := a.node.Connect(dctx, t, d)
+	ctx, cancel := context.WithTimeout(ctx, connectTimeout+time.Minute)
+	defer cancel()
+	list := a.friendOrder(p)
+	results := make(chan error)
+	running := 0
+	defer func() {
 		cancel()
-		if err == nil || errors.Is(err, link.ErrDuplicate) {
+		for ; running > 0; running-- {
+			<-results
+		}
+	}()
+	for i := 0; i < len(list) || running > 0; {
+		if i < len(list) {
+			if len(a.friendLinks(p)) > 0 {
+				return
+			}
+			d := list[i]
+			i++
+			running++
+			go func() {
+				dctx, stop := context.WithTimeout(ctx, connectTimeout)
+				defer stop()
+				_, err := a.node.Connect(dctx, t, d)
+				if errors.Is(err, link.ErrDuplicate) {
+					err = nil
+				}
+				if err != nil && ctx.Err() == nil {
+					a.log.Info("a friend's device is not reachable", "friend", a.personName(p.ID), "device", d.Fingerprint(), "err", err)
+				}
+				results <- err
+			}()
+		}
+		var next <-chan time.Time
+		if i < len(list) {
+			next = time.After(nextDevice)
+		}
+		select {
+		case err := <-results:
+			running--
+			if err == nil {
+				return
+			}
+		case <-next:
+		case <-ctx.Done():
 			return
 		}
-		a.log.Info("a friend's device is not reachable", "friend", a.personName(p.ID), "device", d.Fingerprint(), "err", err)
 	}
 }
 
@@ -534,6 +576,11 @@ func (a *App) takeCard(from identity.ID, m cardMessage) error {
 			a.log.Warn("statement not taken", "of", a.personName(id), "err", err)
 		}
 	}
+	if !a.persons.Get(id).Link.Met {
+		if err := a.persons.SetLink(id, func(l *people.Link) { l.Met = true }); err != nil {
+			return err
+		}
+	}
 	return a.keepCard(id, c)
 }
 
@@ -706,9 +753,8 @@ func (a *App) friends() []Friend {
 			continue
 		}
 		p, trusted := a.trustedPerson(id)
-		_, met := a.files.Stat(people.Path(id, lastCard))
 		links := a.friendLinks(p)
-		f := Friend{ID: id.String(), Name: cmp.Or(c.name, id.String()[:8]), Trusted: trusted, Ignored: p.Link.Ignored, Met: met, Linked: len(links) > 0, Devices: []PersonDevice{}}
+		f := Friend{ID: id.String(), Name: cmp.Or(c.name, id.String()[:8]), Trusted: trusted, Ignored: p.Link.Ignored, Met: p.Link.Met || len(links) > 0, Linked: len(links) > 0, Devices: []PersonDevice{}}
 		names := map[identity.ID]string{}
 		for _, k := range c.keys {
 			if s, err := person.ParseStatement(k.Value); err == nil && s.Person == id {
@@ -866,7 +912,9 @@ func init() {
 			a.changed()
 			return err
 		}),
-		"person.trust": about(func(a *App, id person.ID, r Request) error { return a.trust(id, r.Yes) }),
+		"person.ask":    does(func(a *App, r Request) error { return a.askToConnect(r.ID, r.Key, r.Text) }), // who wrote a post
+		"person.answer": about(func(a *App, id person.ID, r Request) error { return a.answerAsk(id, r.Yes) }),
+		"person.trust":  about(func(a *App, id person.ID, r Request) error { return a.trust(id, r.Yes) }),
 		"person.order": about(func(a *App, id person.ID, r Request) error {
 			l, err := devicesOf(r.List)
 			if err != nil {

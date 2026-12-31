@@ -86,6 +86,7 @@ type State struct {
 	Devices     []Device             `json:"devices"`
 	Me          Me                   `json:"me"`
 	People      []Friend             `json:"people"`
+	Asked       []Asked              `json:"asked"`  // people who want to connect
 	Groups      []GroupInfo          `json:"groups"` // carried here, or subscribed
 	Pair        PairState            `json:"pair"`
 	Held        int                  `json:"held"` // messages that wait for an answer
@@ -118,7 +119,7 @@ func (a *App) State() (State, error) {
 	s := State{
 		Name: a.Profile.Name(), ID: a.Profile.ID.Onion(), Fingerprint: a.Profile.ID.Fingerprint(),
 		Folder: a.files.Folder(), Removed: a.group.Removed(), UseTor: a.on("tor"), Held: a.held(), Devices: []Device{},
-		Protection: a.protection(), Skip: a.skipped(), Me: a.myself(), People: a.friends(), Groups: a.groupList(),
+		Protection: a.protection(), Skip: a.skipped(), Me: a.myself(), People: a.friends(), Groups: a.groupList(), Asked: a.asked(),
 	}
 	links := a.node.Links()
 	for _, p := range peers {

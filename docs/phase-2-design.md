@@ -334,12 +334,13 @@ One file for each post, and an index that can be rebuilt, as for mail. If encryp
 | 8 | Direct mail; learning keys from signed mail (see `TODO.md`) | A key from mail never connects anybody by itself |
 | 9 | Markdown | |
 
-Steps 1 and 2 are built (2026-12-31) and tested with simulated people, but not yet over Tor. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
+Steps 1 and 2 are built (2026-12-31) and tested with simulated people, and over Tor between sessions on one laptop and a phone in the emulator. Differences from the above: what is known about a person is in the folder `self/people/<id>/`, and a user's card and identity are made when they ask for them, so phase 1 profiles need no conversion. All devices should still get the new version at the same time.
 
 Step 3 is built as well. Conversations are in `self/conversations/<id>/`, so all own devices have them, with a small file for each message that has arrived. Both sides can delete only what they wrote. A person may leave at most 200 MB there.
 
-Step 4 is built, and of step 5 the feed, threads, browsing, groups and ignoring; asking to connect through friends is not. As built:
+Step 4 is built, and step 5 as well. As built:
 
+- A request to connect goes back along `Path`, to any device of the next friend that is linked. It waits up to 7 days on the way. The one who asks is ticked as trusting the other at once, and is let in only when the other agrees.
 - What the user picks is in `self/groups/`: a file for each device with the groups it carries, and one for each group with whether it is subscribed and what was read.
 - Subscribing puts a group on that device. Others are ticked on the group's page, from any device.
 - A group of a stranger is only found at somebody who carries it, so it spreads as friends subscribe.

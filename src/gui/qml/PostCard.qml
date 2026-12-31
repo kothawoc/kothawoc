@@ -29,6 +29,7 @@ Card {
                 id: menu
                 MenuItem { text: qsTr("Copy"); onTriggered: core.copy(card.post.text) }
                 MenuItem { text: qsTr("How it came here"); onTriggered: window.say(card.post.way.length ? qsTr("Through: %1").arg(card.post.way.slice().reverse().join(" \u2192 ")) : qsTr("It was written on this device.")) }
+                MenuItem { text: qsTr("Ask %1 to connect\u2026").arg(card.post.authorName); enabled: !card.post.mine && !(core.state.people || []).some(p => p.id === card.post.author && p.met); onTriggered: window.askWriter(card.post) }
                 MenuItem { text: qsTr("Do not show posts by %1").arg(card.post.authorName); enabled: !card.post.mine; onTriggered: window.ask("person.ignore", { id: card.post.author, yes: true }) }
                 MenuItem { text: qsTr("Delete for everyone"); enabled: card.post.mayDelete === true; onTriggered: window.ask("group.delete", { id: card.post.group, key: card.post.key }) }
             }

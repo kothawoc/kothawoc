@@ -66,3 +66,30 @@ func readAll(r io.Reader, most int64) (string, error) {
 	}
 	return string(b), err
 }
+
+// tellLarge is tell for a message that is too large to go with the request. The
+// other side reads it from the channel.
+func (a *App) tellLarge(to identity.ID, service string, message any) error {
+	b, err := json.Marshal(message)
+	if err != nil {
+		return err
+	}
+	ch, err := a.node.Open(to, service, nil)
+	if errors.Is(err, link.ErrNotLinked) {
+		return errAway
+	}
+	if err != nil {
+		return err
+	}
+	defer ch.Close()
+	defer time.AfterFunc(time.Minute, func() { ch.Close() }).Stop()
+	if _, err := ch.Write(b); err != nil {
+		return errAway
+	}
+	ch.CloseWrite()
+	s, err := readAll(ch, 500)
+	if s != "ok" {
+		return cmp.Or(errorOf(clean(s, 200, false)), err, errAway)
+	}
+	return nil
+}

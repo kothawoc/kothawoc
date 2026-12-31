@@ -33,6 +33,7 @@ require (
 	golang.org/x/net v0.65.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.49.0
+	golang.org/x/text v0.45.0
 	xmjl.nl/bstore v0.0.12
 )
 
@@ -50,7 +51,6 @@ require (
 	github.com/prometheus/common v0.45.0 // indirect
 	github.com/prometheus/procfs v0.12.0 // indirect
 	github.com/teambition/rrule-go v1.8.2 // indirect
-	golang.org/x/text v0.45.0 // indirect
 	google.golang.org/protobuf v1.31.0 // indirect
 	xmjl.nl/sconf v0.0.10 // indirect
 	xmjl.nl/xfmt v0.0.3 // indirect

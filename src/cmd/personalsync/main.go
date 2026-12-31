@@ -54,6 +54,10 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   me leave               use the card of your other devices instead of this one's (*)
   friend                 list the people in your address books (*)
   friend code [CODE]     show a code for somebody to read, or use theirs (*)
+  friend ask GROUP POST [TEXT]
+                         ask who wrote a post to connect; it goes through friends (*)
+  friend accept|refuse NAME
+                         answer somebody who has asked you (*)
   friend add FILE        put a card that was sent to you into the address book (*)
   friend connect|disconnect NAME
                          connect directly, once they have done the same (*)
