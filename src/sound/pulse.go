@@ -14,8 +14,10 @@ import (
 // The sound servers of Linux desktops are PipeWire and PulseAudio. Both speak the
 // protocol of the latter.
 
+const name = "PersonalSync"
+
 func connect() (*pulse.Client, error) {
-	c, err := pulse.NewClient(pulse.ClientApplicationName("PersonalSync"), pulse.ClientApplicationIconName("personalsync"), pulse.ClientTimeout(5*time.Second))
+	c, err := pulse.NewClient(pulse.ClientApplicationName(name), pulse.ClientApplicationIconName("personalsync"), pulse.ClientTimeout(5*time.Second))
 	if err != nil {
 		return nil, errors.New("there is no sound server here")
 	}
@@ -39,18 +41,22 @@ func Record(ctx context.Context, take func([]float32)) error {
 		return err
 	}
 	defer c.Close()
+	return record(ctx, c, "@DEFAULT_MONITOR@", take)
+}
+
+func record(ctx context.Context, c *pulse.Client, source string, take func([]float32)) error {
 	s, err := c.NewRecord(pulse.Float32Writer(func(b []float32) (int, error) { take(b); return len(b), nil }),
 		pulse.RecordStereo, pulse.RecordSampleRate(Rate), pulse.RecordLatency(0.02), // the server may use seconds else
 		pulse.RecordMediaName("To another device"),
 		pulse.RecordRawOption(func(r *proto.CreateRecordStream) {
-			r.SourceIndex, r.SourceName = proto.Undefined, "@DEFAULT_MONITOR@"
+			r.SourceIndex, r.SourceName = proto.Undefined, source
 		}))
 	if err != nil {
 		return err
 	}
 	defer s.Close()
 	s.Start()
-	return wait(ctx, func() (bool, error) { return s.Closed(), s.Error() })
+	return wait(ctx, s)
 }
 
 // Play plays on this computer.
@@ -67,10 +73,16 @@ func Play(ctx context.Context, fill func([]float32)) error {
 	}
 	defer s.Close()
 	s.Start()
-	return wait(ctx, func() (bool, error) { return s.Closed(), s.Error() })
+	return wait(ctx, s)
 }
 
-func wait(ctx context.Context, look func() (bool, error)) error {
+// stream is something that plays or records. Its error is only settled once it is closed.
+type stream interface {
+	Closed() bool
+	Error() error
+}
+
+func wait(ctx context.Context, s stream) error {
 	t := time.NewTicker(500 * time.Millisecond)
 	defer t.Stop()
 	for {
@@ -78,8 +90,8 @@ func wait(ctx context.Context, look func() (bool, error)) error {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-t.C:
-			if closed, err := look(); err != nil || closed {
-				return errors.Join(err, errors.New("the sound server has stopped"))
+			if s.Closed() {
+				return errors.Join(s.Error(), errors.New("the sound server has stopped"))
 			}
 		}
 	}

@@ -46,6 +46,8 @@ type rules struct {
 	Media []string `json:"media,omitempty"`
 	// Sound has the devices that may play the sound of this one.
 	Sound []string `json:"sound,omitempty"`
+	// Quiet says to keep this device silent while its sound plays on another one.
+	Quiet bool `json:"quiet,omitempty"`
 	// Screen has the devices that may see this screen at any time, and ScreenAsk the
 	// people who may ask to.
 	Screen    []string `json:"screen,omitempty"`

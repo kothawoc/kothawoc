@@ -123,6 +123,7 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   do DEVICE [NAME]       run such a command on a device, or list them (*)
   sound DEVICE play|give|stop|allow|deny
                          play its sound here, or that of this device there; or let it do so when it wants (*)
+  sound quiet on|off     keep this device silent while its sound plays on another (*)
   mute DEVICE            do not show those of a device here (*); see unmute
   tunnel                 list tunnels, and what other devices may reach (*)
   tunnel allow ADDRESS DEVICE|all
@@ -438,7 +439,8 @@ func daemon(p *profile.Profile, args []string) error {
 	o.Inbox = app.Downloads()
 	o.Battery, o.Run = app.LinuxBattery, app.RunCommand
 	if sound.Possible() {
-		o.Record, o.Play = sound.Record, sound.Play
+		sound.Tidy()
+		o.Record, o.RecordQuiet, o.Play = sound.Record, sound.RecordQuiet, sound.Play
 	}
 	if media.Possible() {
 		o.WatchMedia, o.Media = media.Watch, media.Do

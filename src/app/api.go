@@ -120,6 +120,8 @@ type State struct {
 	Watchers     []ScreenUser         `json:"watchers"`           // who sees it
 	Watching     *ScreenUser          `json:"watching,omitempty"` // whose screen is seen here
 	HasMedia     bool                 `json:"hasMedia"`
+	CanQuiet     bool                 `json:"canQuiet"`
+	Quiet        bool                 `json:"quiet"`       // this device is silent while its sound plays elsewhere
 	KeepPlaying  bool                 `json:"keepPlaying"` // during the calls of a phone
 	HasTexts     bool                 `json:"hasTexts"`
 	HasCalls     bool                 `json:"hasCalls"` // this is a phone
@@ -157,6 +159,7 @@ func (a *App) State() (State, error) {
 	s.HasSound, s.HasSpeaker = a.o.Record != nil, a.o.Play != nil
 	a.screenState(&s)
 	s.HasMedia, s.HasCommands, s.Commands = a.o.Media != nil, a.o.Run != nil, a.rules.Commands
+	s.CanQuiet, s.Quiet = a.o.RecordQuiet != nil, a.rules.Quiet
 	s.KeepPlaying, s.Apps = a.rules.KeepPlaying, a.rules.Apps
 	s.HasCalls, s.HasMirror, s.HasTexts = a.o.Calls != nil, a.o.Mirror != nil, a.o.Texts != nil
 	s.CanShare, s.ShareProblem = a.o.Capture != nil, a.shareProblem
@@ -377,6 +380,8 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.setCommand(r.Name, r.Text)
 	case "command.run":
 		return nil, a.runThere(r.ID, r.Name)
+	case "sound.quiet":
+		return nil, a.change(func(l *rules) error { l.Quiet = r.Yes; return nil })
 	case "sound.allow":
 		return nil, a.allowSound(r.ID, r.Yes)
 	case "sound":

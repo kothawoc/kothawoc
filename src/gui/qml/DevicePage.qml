@@ -232,6 +232,13 @@ ScrollView {
                 onChanged: yes => window.ask("sound.allow", { id: page.deviceId, yes: yes })
             }
             Note { visible: core.state.hasSound === true; Layout.fillWidth: true; minor: true; text: core.desktop ? qsTr("It then hears all that this device plays, calls too, but not the microphone.") : qsTr("That is the sound of music, videos and games, but not of calls, nor the microphone. Android asks each time, as if for the screen, which is not sent. The phone plays it too; turn its volume down.") }
+            Switch2 {
+                visible: core.state.canQuiet === true
+                text: qsTr("Keep this computer silent meanwhile")
+                on: core.state.quiet === true
+                onChanged: yes => window.ask("sound.quiet", { yes: yes })
+            }
+            Note { visible: core.state.canQuiet === true; Layout.fillWidth: true; minor: true; text: qsTr("For all devices, from the next time that sound is played there.") }
         }
 
         Section {

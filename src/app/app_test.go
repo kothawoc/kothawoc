@@ -28,6 +28,7 @@ type dev struct {
 	touch      bool
 	capture    func(context.Context) (remote.Capture, error)
 	record     sound.Recorder
+	quiet      sound.Recorder
 	play       sound.Player
 	run        func(string) error
 	screen     func(context.Context, remote.Tokens) (screen.Source, error)
@@ -71,7 +72,7 @@ func (d *dev) start(p *profile.Profile) {
 		Touch:   d.touch,
 		Capture: d.capture,
 		Calls:   d.calls, Text: d.text, Texts: d.texts,
-		Record: d.record, Play: d.play,
+		Record: d.record, RecordQuiet: d.quiet, Play: d.play,
 		Screen: d.screen, Compress: func() screen.Encoder { return plain{} },
 		Expand: func() (screen.Decoder, error) { return plain{}, nil }, ShowScreen: d.seen.show,
 		Run: d.run, Media: d.media, WatchMedia: d.watchMedia,

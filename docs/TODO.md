@@ -9,7 +9,7 @@ How things are and will stay for now is in `limits.md`.
 - [ ] A real phone (direct links, battery use, two SIM cards, a waiting call), older Android versions, two different networks
 - [ ] GNOME, and a screen reader
 - [ ] Screen sharing on a real desktop and phone, with a friend, and directly between two networks
-- [ ] Report to others: KDE's wrong scroll direction (`NotifyPointerAxis`), its InputCapture `Disable` that enables, our fixes to bbolt, go-vcard and glauth/ldap
+- [ ] Report to others: KDE's wrong scroll direction (`NotifyPointerAxis`), its InputCapture `Disable` that enables, our fixes to bbolt, go-vcard, pulse and glauth/ldap
 
 ## Mail
 
@@ -48,7 +48,7 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Clipboard: GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
 - [ ] Text messages: pictures (MMS)
-- [ ] Sound: mute the computer meanwhile, lower quality for slow links
+- [ ] Sound: lower quality for slow links
 - [ ] Media players: jump in the song, cover pictures, loudspeaker
 - [ ] Phone notifications: pictures, other buttons
 - [ ] Tunnels for UDP (not in the brief, only an idea; later)

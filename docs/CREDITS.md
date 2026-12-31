@@ -14,7 +14,7 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [golang.org/x/crypto](https://cs.opensource.google/go/x/crypto) | BSD-3-Clause | 2009 The Go Authors | SSH protocol | v0.62.0 |
 | [go-keyring](https://github.com/zalando/go-keyring) | MIT | 2016 Zalando SE | The system's key store (`vault`) | v0.2.9 |
 | [godbus](https://github.com/godbus/dbus) | BSD-2-Clause | See `LICENSES/` | D-Bus: KWallet (`vault`), go-keyring, KDE's clipboard, the RemoteDesktop portal | v5.2.2 |
-| [pulse](https://github.com/jfreymuth/pulse) | MIT | See `LICENSES/` | Recording and playing sound on Linux (`sound`) | v0.1.3 |
+| [pulse](https://github.com/jfreymuth/pulse) | MIT | See `LICENSES/` | Recording and playing sound on Linux (`sound`) | v0.1.3 with changes: see the code log |
 | [Pion Opus](https://github.com/pion/opus) | MIT | See `LICENSES/` | Compressing sound (`sound`) | v0.2.0 |
 | [xgb](https://github.com/jezek/xgb) | BSD-3-Clause | See `LICENSES/` | Remote control on X11 (`remote`) | v1.1.1 |
 | [libei](https://gitlab.freedesktop.org/libinput/libei) | MIT | 2020 Red Hat | Its protocol description, from which `remote/ei.go` was written; no code | 1.3.901 |
@@ -121,6 +121,7 @@ Add a row whenever code is copied or adapted.
 | `third_party/glauth-ldap/` | [glauth/ldap a3afdd19db](https://github.com/glauth/ldap/tree/a3afdd19db09), without `examples/` | BSD-3-Clause | `search.go`, `server_search.go`, `server.go`: searches also get the filter as it was received, and can give a result code without closing the connection. `ldap.go`: requests to add an entry can be read | 2026-12-30 |
 | `third_party/mox/` | The packages we use of [mox 774d3e0521](https://github.com/mjl-/mox/tree/774d3e0521c70a2298412cb9204decfcd95e58f2), without tests | MIT; `publicsuffix/` data MPL-2.0 | Added `store/messagefiles.go`, `store/memfile_*.go` and `imapserver/serveconn.go`. Calls to them in `store/account.go`, `msgreader.go`, `tmp.go`, `cleanuptemp.go` and `imapserver/server.go`, so that message files can be kept elsewhere and connections come from us | 2026-12-31 |
 | `third_party/go-nntp/` | [kothawoc/go-nntp](https://github.com/kothawoc/go-nntp), without `client/` and `examples/` | MIT | `server/`: ranges, single overviews, article numbers, `NEXT`/`LAST`, `NEWGROUPS`, logging in, empty lists and folded header fields follow RFC 3977 and 4643; subjects are listed without reading whole posts; nothing is answered before login, and what one command may send is limited; `IHAVE` only if the backend has it; passwords are not logged | 2026-12-31 |
+| `third_party/pulse/` | [pulse v0.1.3](https://github.com/jfreymuth/pulse/tree/v0.1.3), without tests and examples | MIT | Fixed waiting for ever, a panic and data races when the server stops (`client.go`, `playback.go`, `record.go`, `proto/client.go`) | 2026-12-31 |
 | `third_party/bbolt/` | [bbolt v1.3.13](https://github.com/etcd-io/bbolt/tree/v1.3.13), without tests and commands | MIT | Added `encrypted*.go` and `convert.go`. `db.go` reads and maps the file through them; `tx.go` refuses backups of encrypted databases. `go.mod` needs `golang.org/x/crypto` | 2026-12-31 |
 
 ## Rules

@@ -251,8 +251,11 @@ func do(p *profile.Profile, args []string) error {
 }
 
 func soundOf(p *profile.Profile, args []string) error {
+	if len(args) == 2 && args[0] == "quiet" && (args[1] == "on" || args[1] == "off") {
+		return app.Ask(p, app.Request{Do: "sound.quiet", Yes: args[1] == "on"}, nil)
+	}
 	if len(args) != 2 {
-		return errors.New("usage: sound DEVICE play|give|stop|allow|deny")
+		return errors.New("usage: sound DEVICE play|give|stop|allow|deny, or sound quiet on|off")
 	}
 	id, err := deviceNamed(p, args[0])
 	if err != nil {

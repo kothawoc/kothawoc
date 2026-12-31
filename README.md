@@ -197,6 +197,9 @@ same button there, from Android 10. Android asks each time, and has only one
 question for sound and screen; the screen is not sent. It leaves out calls, and
 apps that do not allow it.
 
+A computer can stay silent while its sound plays on another device: tick "Keep this computer silent meanwhile" there, or use
+`sound quiet on`. The volume control of the desktop then shows an output called "PersonalSync: plays elsewhere" until it ends.
+
 ## Seeing another screen
 
 "See its screen" is under ⋮ on the other computer's card, or "Ask to see their screen" on a friend's page. Somebody has to agree

@@ -24,7 +24,8 @@ import (
 func desk(o *app.Options) {
 	o.Battery, o.Run = app.LinuxBattery, app.RunCommand
 	if sound.Possible() {
-		o.Record, o.Play = sound.Record, sound.Play
+		sound.Tidy()
+		o.Record, o.RecordQuiet, o.Play = sound.Record, sound.RecordQuiet, sound.Play
 	}
 	if screen.Possible() {
 		o.Screen = screen.Open

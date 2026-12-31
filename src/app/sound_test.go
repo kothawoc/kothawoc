@@ -24,6 +24,12 @@ func TestSound(t *testing.T) {
 		}
 		return ctx.Err()
 	}
+	var silent atomic.Int64
+	a.quiet = func(ctx context.Context, take func([]float32)) error {
+		silent.Add(1)
+		defer silent.Add(-1)
+		return a.record(ctx, take)
+	}
 	a.start(p)
 	q := b.Profile
 	ok(t, b.Stop())
@@ -63,6 +69,16 @@ func TestSound(t *testing.T) {
 	relink(a, b)
 	loud.Store(0)
 	until(t, "sound again", func() bool { return loud.Load() > 3 })
+	if silent.Load() > 0 {
+		t.Error("silent without having been asked")
+	}
+	ok(t, b.soundDo(Request{ID: a.id(), Action: "stop"}))
+	until(t, "stopped", func() bool { return recording.Load() == 0 })
+	_, err = a.Call(Request{Do: "sound.quiet", Yes: true})
+	ok(t, err)
+	_, err = b.Call(play)
+	ok(t, err)
+	until(t, "silent", func() bool { return silent.Load() == 1 && a.state().Quiet && a.state().CanQuiet })
 	ok(t, a.allowSound(b.id(), false))
 	until(t, "taken back", func() bool { return recording.Load() == 0 && !of(b).Heard && !of(a).Hears })
 

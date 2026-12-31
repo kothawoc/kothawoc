@@ -265,11 +265,16 @@ func (a *App) receiveSound(l *link.Link, ch link.Channel, extra []byte) {
 		old.stop()
 	}
 	a.hearers[id] = h
+	silent := a.rules.Quiet && allowed // not for somebody who only watches the screen
 	a.mu.Unlock()
 	a.changed()
 	a.log.Info("gives its sound", "device", l.Peer.Fingerprint())
 	if _, err := ch.Write([]byte{0}); err == nil {
-		err = sound.Send(ctx, in, a.o.Record)
+		record := a.o.Record
+		if silent && a.o.RecordQuiet != nil {
+			record = a.o.RecordQuiet
+		}
+		err = sound.Send(ctx, in, record)
 		a.log.Info("sound no longer given", "device", l.Peer.Fingerprint(), "err", err)
 	}
 	a.mu.Lock()

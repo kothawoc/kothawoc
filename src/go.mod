@@ -38,6 +38,8 @@ require (
 )
 
 require (
+	github.com/pion/datachannel v1.6.4
+	github.com/pion/ice/v4 v4.4.11
 	github.com/pion/turn/v5 v5.1.5
 	github.com/pion/webrtc/v4 v4.2.32
 	github.com/yuin/goldmark v1.7.12
@@ -45,9 +47,7 @@ require (
 
 require (
 	github.com/google/uuid v1.6.0 // indirect
-	github.com/pion/datachannel v1.6.4 // indirect
 	github.com/pion/dtls/v3 v3.1.16 // indirect
-	github.com/pion/ice/v4 v4.4.11 // indirect
 	github.com/pion/interceptor v0.1.53 // indirect
 	github.com/pion/logging v0.2.4 // indirect
 	github.com/pion/mdns/v2 v2.2.2 // indirect
@@ -90,5 +90,8 @@ replace github.com/glauth/ldap => ../third_party/glauth-ldap
 replace github.com/mjl-/mox => ../third_party/mox
 
 replace go.etcd.io/bbolt => ../third_party/bbolt
+
+// With fixes for races.
+replace github.com/jfreymuth/pulse => ../third_party/pulse
 
 replace github.com/kothawoc/go-nntp => ../third_party/go-nntp
