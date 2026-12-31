@@ -34,7 +34,17 @@ type callMessage struct {
 	Do      string `json:"do,omitempty"`      // one of callActions
 	Number  string `json:"number,omitempty"`  // for dial and text
 	Text    string `json:"text,omitempty"`
+	// Missed are the calls that the receiver was not there to hear of.
+	Missed []missedCall `json:"missed,omitempty"`
 }
+
+type missedCall struct {
+	Number string `json:"number"`
+	Name   string `json:"name"`
+	Time   int64  `json:"time"` // in ms
+}
+
+const mostMissed = 20 // that a phone remembers for each device
 
 var callActions = []string{"answer", "reject", "mute", "end", "dial"}
 
@@ -56,6 +66,11 @@ func (a *App) allowCalls(id string, yes bool) error {
 		return errors.New("this device makes no calls")
 	}
 	err := a.change(func(r *rules) error { r.Calls = listed(r.Calls, id, yes); return nil })
+	if err == nil && !yes {
+		a.mu.Lock()
+		delete(a.missed, id)
+		a.mu.Unlock()
+	}
 	if d, perr := identity.ParseOnion(id); perr == nil && err == nil {
 		a.wg.Go(func() { a.tellCall(d) })
 	}
@@ -91,32 +106,56 @@ func (a *App) callNow(phase, number, name string) error {
 	}
 	a.call = c
 	a.callTime = max(time.Now().UnixMilli(), a.callTime+1)
+	missed := missedCall{c.Number, c.Name, a.callTime}
 	to := slices.Clone(a.rules.Calls)
 	a.mu.Unlock()
 	for _, id := range to {
-		if d, err := identity.ParseOnion(id); err == nil {
-			a.wg.Go(func() { a.tellCall(d) })
+		d, err := identity.ParseOnion(id)
+		if err != nil {
+			continue
 		}
+		a.wg.Go(func() {
+			if a.tellCall(d) == nil || !c.Missed || old.Phase != "ringing" {
+				return
+			}
+			a.mu.Lock()
+			if slices.Contains(a.rules.Calls, id) {
+				l := append(a.missed[id], missed)
+				slices.SortFunc(l, func(x, y missedCall) int { return cmp.Compare(x.Time, y.Time) })
+				a.missed[id] = l[max(0, len(l)-mostMissed):]
+			}
+			a.mu.Unlock()
+			a.tellCall(d) // it may have connected just before
+		})
 	}
 	return nil
 }
 
 // tellCall tells a device what this phone is doing, and whether it may do
-// something about it.
-func (a *App) tellCall(to identity.ID) {
+// something about it. It also tells of calls that it has missed.
+func (a *App) tellCall(to identity.ID) error {
 	if a.o.Calls == nil {
-		return
+		return nil
 	}
+	id := to.Onion()
 	a.mu.Lock()
-	m := callMessage{Call: &Call{}, Time: a.callTime, Allowed: slices.Contains(a.rules.Calls, to.Onion())}
+	m := callMessage{Call: &Call{}, Time: a.callTime, Allowed: slices.Contains(a.rules.Calls, id)}
 	if m.Allowed {
+		m.Missed = slices.Clone(a.missed[id])
 		c := a.call
 		m.Call = &c
 	}
 	a.mu.Unlock()
-	if err := a.sendCall(to, m); err != nil && !errors.Is(err, errAway) {
+	err := a.sendCall(to, m)
+	if err == nil && len(m.Missed) > 0 { // until then it is not sure that they have arrived
+		a.mu.Lock()
+		a.missed[id] = slices.DeleteFunc(a.missed[id], func(c missedCall) bool { return slices.Contains(m.Missed, c) })
+		a.mu.Unlock()
+	}
+	if err != nil && !errors.Is(err, errAway) {
 		a.log.Info("calls not shown", "device", to.Fingerprint(), "err", err)
 	}
+	return err
 }
 
 func (a *App) sendCall(to identity.ID, m callMessage) error { return a.tell(to, callService, m) }
@@ -244,6 +283,9 @@ func (a *App) phoneCall(from identity.ID, m callMessage) {
 	}
 	a.mu.Unlock()
 	a.changed()
+	if m.Allowed {
+		a.showMissed(from, m.Missed)
+	}
 	var was Call
 	if old != nil {
 		was = old.call
@@ -326,6 +368,48 @@ func (a *App) showCall(from identity.ID, was, c Call) {
 				a.o.Notify(Note{ID: "call problem", From: n.From, Title: "The phone did not do that", Text: err.Error()})
 			}
 		}
+	}
+	if err := a.o.Notify(n); err != nil {
+		a.log.Info("cannot show a call", "err", err)
+	}
+}
+
+// showMissed tells of calls that came while this device was away from the phone.
+func (a *App) showMissed(from identity.ID, l []missedCall) {
+	l = l[max(0, len(l)-mostMissed):]
+	id := from.Onion()
+	a.mu.Lock()
+	// It tells them again if the link broke before it heard that they have arrived.
+	l = slices.DeleteFunc(l, func(c missedCall) bool { return slices.Contains(a.missedShown[id], c) })
+	shown := append(a.missedShown[id], l...)
+	a.missedShown[id] = shown[max(0, len(shown)-2*mostMissed):]
+	a.mu.Unlock()
+	if len(l) == 0 || a.o.Notify == nil || a.muted(from) {
+		return
+	}
+	who := func(c missedCall) string {
+		return cmp.Or(clean(c.Name, 100, false), clean(c.Number, 40, false), "Unknown number")
+	}
+	when := func(c missedCall) string {
+		t := time.UnixMilli(c.Time)
+		if t.Format(time.DateOnly) == time.Now().Format(time.DateOnly) {
+			return t.Format("15:04")
+		}
+		return t.Format("2006-01-02 15:04")
+	}
+	n := Note{ID: "missed " + id, From: DeviceName(a.Profile, from)}
+	if len(l) == 1 {
+		n.Title, n.Text = who(l[0]), "Called at "+when(l[0])+", and was not answered."
+		if number := clean(l[0].Number, 40, false); number != n.Title {
+			n.Text += " " + number
+		}
+	} else {
+		n.Title = fmt.Sprintf("%d missed calls", len(l))
+		var lines []string
+		for _, c := range slices.Backward(l) {
+			lines = append(lines, when(c)+" "+who(c))
+		}
+		n.Text = strings.Join(lines, "\n")
 	}
 	if err := a.o.Notify(n); err != nil {
 		a.log.Info("cannot show a call", "err", err)
