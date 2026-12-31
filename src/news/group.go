@@ -1,0 +1,152 @@
+// Package news keeps groups and their posts, and passes them on between people
+// who are linked. A group belongs to whoever's ID its name starts with. Its owner
+// decides who may post and what stays, with signed control messages, which
+// every device checks for itself.
+package news
+
+import (
+	"encoding/json"
+	"errors"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"personalsync/person"
+	"personalsync/post"
+)
+
+// Values of Settings.
+const (
+	Public  = "public"  // for everyone, passed on from friend to friend
+	Private = "private" // only its members have it, or know of it
+
+	Everyone = "everyone"
+	Replies  = "replies" // everyone may answer, Posters may begin
+	Named    = "named"   // only Posters
+	Owner    = "owner"
+)
+
+const (
+	mostTitle       = 100
+	mostDescription = 2000
+	mostPeople      = 1000
+	// DefaultDays is how long posts are kept if the owner does not say.
+	DefaultDays = 365
+	// Forever in place of a number of days keeps them for good.
+	Forever = -1
+)
+
+// Settings are what the owner decides. They are the text of a "newgroup" message.
+type Settings struct {
+	Kind        string      `json:"kind"` // cannot be changed
+	Title       string      `json:"title"`
+	Description string      `json:"description,omitempty"`
+	Posting     string      `json:"posting"`
+	Posters     []person.ID `json:"posters,omitempty"`
+	Members     []person.ID `json:"members,omitempty"` // of a private group
+	Days        int         `json:"days"`              // how long posts are kept
+	Most        int         `json:"most"`              // bytes in a post
+}
+
+func (s Settings) check() (Settings, error) {
+	if s.Posting == "" {
+		s.Posting = Everyone
+	}
+	if s.Days == 0 {
+		s.Days = DefaultDays
+	}
+	if s.Most == 0 {
+		s.Most = post.Most
+	}
+	s.Title = strings.Join(strings.Fields(s.Title), " ")
+	switch {
+	case s.Kind != Public && s.Kind != Private:
+		return s, errors.New("a group is either public or private")
+	case !slices.Contains([]string{Everyone, Replies, Named, Owner}, s.Posting):
+		return s, errors.New("unknown rule for who may post")
+	case s.Title == "":
+		return s, errors.New("the group has no name")
+	case len([]rune(s.Title)) > mostTitle || len([]rune(s.Description)) > mostDescription:
+		return s, errors.New("the name or description of the group is too long")
+	case len(s.Members) > mostPeople || len(s.Posters) > mostPeople:
+		return s, errors.New("too many people")
+	case s.Kind == Public && len(s.Members) > 0:
+		return s, errors.New("a public group has no members")
+	case s.Days < Forever || s.Most < 1000 || s.Most > post.Most:
+		return s, errors.New("impossible limits")
+	}
+	return s, nil
+}
+
+// Text is for the "newgroup" message.
+func (s Settings) Text() (string, error) {
+	s, err := s.check()
+	if err != nil {
+		return "", err
+	}
+	b, err := json.MarshalIndent(s, "", " ")
+	return string(b), err
+}
+
+func parseSettings(text string) (s Settings, err error) {
+	if json.Unmarshal([]byte(text), &s) != nil {
+		return s, errors.New("the settings of the group cannot be read")
+	}
+	return s.check()
+}
+
+var plainName = regexp.MustCompile(`^[a-z0-9]+([-_][a-z0-9]+)*$`)
+
+const longestName = 40
+
+// Name puts together the name of a group.
+func Name(owner person.ID, name string) (string, error) {
+	if len(name) > longestName || !plainName.MatchString(name) {
+		return "", errors.New("the short name of a group has only small letters, digits, - and _")
+	}
+	return owner.String() + "." + name, nil
+}
+
+// OwnerOf returns to whom a group belongs, if that is a name of one.
+func OwnerOf(group string) (person.ID, bool) {
+	who, name, _ := strings.Cut(group, ".")
+	id, err := person.Parse(who)
+	if err != nil {
+		return id, false
+	}
+	n, err := Name(id, name) // only one way to write it
+	return id, err == nil && n == group
+}
+
+// Group is one that this device carries.
+type Group struct {
+	Name     string
+	Owner    person.ID
+	Settings Settings
+	Known    bool // the settings have arrived
+	Removed  bool // by its owner
+	Changed  time.Time
+}
+
+// Member says whether somebody may see the group.
+func (g Group) Member(who person.ID) bool {
+	return g.Known && (g.Settings.Kind == Public || who == g.Owner || slices.Contains(g.Settings.Members, who))
+}
+
+// MayPost says whether somebody may, and whether only as an answer.
+func (g Group) MayPost(who person.ID) (yes, onlyReplies bool) {
+	if !g.Known || g.Removed || !g.Member(who) {
+		return false, false
+	}
+	named := who == g.Owner || slices.Contains(g.Settings.Posters, who)
+	switch g.Settings.Posting {
+	case Everyone:
+		return true, false
+	case Replies:
+		return true, !named
+	case Named:
+		return named, false
+	}
+	return who == g.Owner, false
+}

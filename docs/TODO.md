@@ -85,7 +85,15 @@ Done: notifications, sending files, clipboard, remote control (touchpad, keyboar
 - Calls: the sound on the computer needs Bluetooth hands-free, where the computer is a headset for the phone (PipeWire and oFono or its own backend
   can do that). Open `tel:` links. A list of missed calls, also of when the computer was away. Only tried in an emulator, not with two SIM cards or a second
   call that waits. Google Play allows the call log permission to few kinds of apps; elsewhere it does not matter.
-- Undecided, the user is not sure about wanting it (2026-12-31): showing a screen (the ScreenCast portal, MediaProjection).
+- Screen sharing, with optional remote control (wanted since 2026-12-31, not started). Two cases, with permissions of their own:
+  - **With friends**, for example to help parents. Not allowed by default. The person whose screen it is has to agree each time, and
+    separately to being controlled. They see all the while that it is on, and can stop it at once.
+  - **Between one's own devices**, such as reaching the desktop at home from the laptop elsewhere. Nobody may be there to agree, so this needs a lasting
+    permission, set on the device that is to be reached, for each device and off at first.
+  - How: WebRTC for the picture and sound, set up over the existing Tor link, with STUN to find a direct path and a TURN server as fallback.
+    Capture with the ScreenCast portal on the Linux desktop and MediaProjection on Android; control as in `remote/`.
+  - To settle: whose STUN and TURN servers. A direct path shows both sides each other's IP address, and the servers see them too, which
+    Tor otherwise hides, so the app should say so first. Whether the desktop's portal and Android allow it with nobody there to confirm, also after a restart.
 - Text messages: only sending. Reading older ones needs one more Android permission and a page for conversations.
 - Sound: choosing the loudspeaker, muting the computer meanwhile, lower quality for slow links.
 - Media players: going to a place in the song, cover pictures, and choosing the loudspeaker.
