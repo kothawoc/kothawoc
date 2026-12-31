@@ -22,6 +22,10 @@ func desk(o *app.Options) {
 		return err
 	}
 	o.Play = playSound
+	if a, err := (androidData{}).call(phoneRequest{Do: "capture", Action: "can"}); err == nil && a.FD == 0 {
+		o.Record, o.RecordAsks = recordSound, true
+		o.RecordOver = func() { androidData{}.call(phoneRequest{Do: "capture", Action: "stop"}) }
+	}
 	o.Battery = func() *app.Battery {
 		a, _ := androidData{}.call(phoneRequest{Do: "battery"})
 		return a.Battery

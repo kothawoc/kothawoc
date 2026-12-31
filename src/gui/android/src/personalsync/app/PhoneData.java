@@ -18,6 +18,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.BatteryManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.CalendarContract;
@@ -95,6 +96,14 @@ class PhoneData {
                 break;
             case "text":
                 Calls.text(c, r.getString("number"), r.getString("text"));
+                break;
+            case "capture":
+                if (Build.VERSION.SDK_INT < 29)
+                    throw new Exception("this version of Android cannot give its sound");
+                if (r.getString("action").equals("start"))
+                    out.put("fd", Capture.start());
+                else if (r.getString("action").equals("stop"))
+                    Capture.stop();
                 break;
             case "media":
                 Media.act(r.getString("action"), r.getString("key"), r.optInt("value"));

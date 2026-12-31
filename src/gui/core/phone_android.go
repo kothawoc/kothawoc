@@ -43,6 +43,7 @@ type phoneAnswer struct {
 	IDs     []string     `json:"ids"`
 	Photo   []byte       `json:"photo"`
 	Battery *app.Battery `json:"battery"`
+	FD      int          `json:"fd"` // for "capture"
 }
 
 func (androidData) call(r phoneRequest) (a phoneAnswer, err error) {

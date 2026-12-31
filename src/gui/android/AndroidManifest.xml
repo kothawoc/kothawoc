@@ -14,6 +14,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- To give the sound of other apps to a device. Android has it below that of the microphone, which is not used. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Only asked for when the user switches this on. -->
@@ -78,7 +81,14 @@
 
         <service
             android:name=".SyncService"
-            android:foregroundServiceType="connectedDevice"
+            android:foregroundServiceType="connectedDevice|mediaProjection"
+            android:exported="false" />
+
+        <activity
+            android:name=".SoundActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
             android:exported="false" />
 
         <!-- Only runs if the user allows it in Android's settings. -->

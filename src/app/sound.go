@@ -43,7 +43,7 @@ func (a *App) allowSound(id string, yes bool) error {
 	if err := a.trusted(id); err != nil {
 		return err
 	}
-	if a.o.Record == nil && yes {
+	if (a.o.Record == nil || a.o.RecordAsks) && yes {
 		return errors.New("this device cannot give its sound to others")
 	}
 	err := a.change(func(r *rules) error { r.Sound = listed(r.Sound, id, yes); return nil })
@@ -61,7 +61,19 @@ func (a *App) stopHearer(id string) bool {
 	if h != nil {
 		h.stop()
 	}
+	a.recordOver()
 	return h != nil
+}
+
+// recordOver ends what Android has allowed, if the sound goes to nobody now and
+// is not wanted again.
+func (a *App) recordOver() {
+	a.mu.Lock()
+	over := len(a.offered) == 0
+	a.mu.Unlock()
+	if over && a.o.RecordOver != nil {
+		a.o.RecordOver()
+	}
 }
 
 func (a *App) stopHeard(id string) bool {
@@ -92,6 +104,7 @@ func (a *App) giveSound(id string) error {
 		a.mu.Lock()
 		delete(a.offered, id)
 		a.mu.Unlock()
+		a.recordOver()
 	}
 	return err
 }
@@ -249,6 +262,7 @@ func (a *App) receiveSound(l *link.Link, ch link.Channel, extra []byte) {
 		}
 	}
 	a.mu.Unlock()
+	a.recordOver()
 	a.changed()
 }
 

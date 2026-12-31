@@ -232,6 +232,10 @@ bool Core::mayStayAwake() const {
 void Core::askToStayAwake() {
     QJniObject::callStaticMethod<void>(activity, "askToStayAwake", QNativeInterface::QAndroidApplication::context());
 }
+void Core::giveSound(const QString &device, const QJSValue &) {
+    QJniObject::callStaticMethod<void>(activity, "giveSound", QNativeInterface::QAndroidApplication::context(), QJniObject::fromString(device).object<jstring>());
+}
+
 void Core::askForNotes() {
     QJniObject::callStaticMethod<void>(activity, "askForNotes", QNativeInterface::QAndroidApplication::context());
 }
@@ -266,6 +270,7 @@ void Core::askToStayAwake() {}
 void Core::askForPhone() {}
 void Core::askForCalls() {}
 void Core::askForNotes() {}
+void Core::giveSound(const QString &device, const QJSValue &done) { call("sound", {{"id", device}, {"action", "give"}}, done); }
 #endif
 
 bool Core::scanner() const {

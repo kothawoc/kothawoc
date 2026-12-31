@@ -17,4 +17,5 @@
     <string name="found">Found it</string>
     <string name="send_clip">Send clipboard</string>
     <string name="clip_empty">There is no text on the clipboard.</string>
+    <string name="sound_refused">Without this permission Android does not give the sound of apps. The microphone is not used.</string>
 </resources>

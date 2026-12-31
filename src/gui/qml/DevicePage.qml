@@ -160,7 +160,7 @@ ScrollView {
                 visible: core.state.hasSound === true && page.device.hasSpeaker === true && !page.sounding
                 Layout.fillWidth: true
                 text: qsTr("Play the sound of this device there")
-                onClicked: window.ask("sound", { id: page.deviceId, action: "give" })
+                onClicked: core.giveSound(page.deviceId, (r, error) => { if (error) window.say(error) })
             }
             Button {
                 visible: page.sounding
@@ -169,12 +169,12 @@ ScrollView {
                 onClicked: window.ask("sound", { id: page.deviceId, action: "stop" })
             }
             Switch2 {
-                visible: core.state.hasSound === true
+                visible: core.desktop && core.state.hasSound === true
                 text: qsTr("Let it play the sound of this device when it wants")
                 on: page.device.maySound === true
                 onChanged: yes => window.ask("sound.allow", { id: page.deviceId, yes: yes })
             }
-            Note { visible: core.state.hasSound === true; Layout.fillWidth: true; minor: true; text: qsTr("It then hears all that this device plays, calls too, but not the microphone.") }
+            Note { visible: core.state.hasSound === true; Layout.fillWidth: true; minor: true; text: core.desktop ? qsTr("It then hears all that this device plays, calls too, but not the microphone.") : qsTr("That is the sound of music, videos and games, but not of calls, nor the microphone. Android asks each time, as if for the screen, which is not sent. The phone plays it too; turn its volume down.") }
         }
 
         Section {

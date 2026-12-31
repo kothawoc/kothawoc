@@ -46,6 +46,13 @@ public class MainActivity extends QtActivity {
             open(c, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     }
 
+    /** Begins to give the sound of this phone to a device. */
+    public static void giveSound(Context c, String device) {
+        MainActivity a = shown;
+        if (a != null)
+            SoundActivity.start(a, device);
+    }
+
     /** The same for calls. */
     public static void askForCalls(Context c) {
         MainActivity a = shown;

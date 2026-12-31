@@ -57,6 +57,8 @@ public:
     Q_INVOKABLE void askForCalls();
     // And to see the notifications of other apps.
     Q_INVOKABLE void askForNotes();
+    // Gives the sound of this device to another, on Android after its questions.
+    Q_INVOKABLE void giveSound(const QString &device, const QJSValue &done);
     // Moves the pointer or types on a device that is being controlled.
     Q_INVOKABLE void input(const QString &device, const QVariantMap &event);
     // Lets the user choose files for a device.

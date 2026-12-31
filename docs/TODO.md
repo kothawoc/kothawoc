@@ -87,7 +87,7 @@ Done: notifications, sending files, clipboard, remote control (touchpad, keyboar
   call that waits. Google Play allows the call log permission to few kinds of apps; elsewhere it does not matter.
 - Undecided, the user is not sure about wanting it (2026-12-31): showing a screen (the ScreenCast portal, MediaProjection).
 - Text messages: only sending. Reading older ones needs one more Android permission and a page for conversations.
-- Sound: that of a phone (Android asks each time), choosing the loudspeaker, muting the computer meanwhile, lower quality for slow links.
+- Sound: choosing the loudspeaker, muting the computer meanwhile, lower quality for slow links.
 - Media players: going to a place in the song, cover pictures, and choosing the loudspeaker.
 - Phone notifications: their pictures and other buttons, and answering from the desktop's own notification.
 - Enhancement, for later: links over Bluetooth, for devices that share no network and to spare them Tor. BlueZ on Linux (RFCOMM or L2CAP over D-Bus) and

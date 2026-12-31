@@ -218,9 +218,12 @@ func (p *xCapture) read() {
 		}
 		if r, ok := e.(xproto.KeyReleaseEvent); ok {
 			// While a key repeats, each release is followed by a press at the same time.
-			if kept, _ = p.c.PollForEvent(); kept == nil {
+			// On a busy computer that can take a little to arrive.
+			for range 10 {
+				if kept, _ = p.c.PollForEvent(); kept != nil {
+					break
+				}
 				time.Sleep(2 * time.Millisecond)
-				kept, _ = p.c.PollForEvent()
 			}
 			if n, ok := kept.(xproto.KeyPressEvent); ok && n.Detail == r.Detail && n.Time == r.Time {
 				kept = nil

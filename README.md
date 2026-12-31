@@ -185,8 +185,10 @@ do not want to hear it twice. The microphone is never sent.
     personalsync sound phone give
     personalsync sound phone stop
 
-It works with PipeWire and PulseAudio. A phone can play sound, but not yet give
-its own.
+It works with PipeWire and PulseAudio. A phone gives its own sound with the
+same button there, from Android 10. Android asks each time, and has only one
+question for sound and screen; the screen is not sent. It leaves out calls, and
+apps that do not allow it.
 
 ## Commands
 

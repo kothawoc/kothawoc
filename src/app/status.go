@@ -73,7 +73,7 @@ func (a *App) tellStatus(to identity.ID) {
 	a.mu.Lock()
 	b := a.battery
 	a.mu.Unlock()
-	s := status{Battery: b, Ring: a.o.Ring != nil, Sound: a.o.Record != nil, Speaker: a.o.Play != nil}
+	s := status{Battery: b, Ring: a.o.Ring != nil, Sound: a.o.Record != nil && !a.o.RecordAsks, Speaker: a.o.Play != nil}
 	if s == (status{}) {
 		return
 	}

@@ -91,6 +91,10 @@ type Options struct {
 	// Record, if set, gives the sound of this device, and Play plays some.
 	Record sound.Recorder
 	Play   sound.Player
+	// RecordAsks says that the user has to begin that on this device each time.
+	// RecordOver is called once nobody hears it any more.
+	RecordAsks bool
+	RecordOver func()
 	// Run, if set, runs a line in the shell.
 	Run func(line string) error
 	// Capture, if set, lets the mouse and keyboard here be used for other

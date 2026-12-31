@@ -214,7 +214,7 @@ public class ShareActivity extends Activity {
         return s == null ? "file" : s;
     }
 
-    private static JSONObject ask(JSONObject r) throws JSONException, IOException {
+    static JSONObject ask(JSONObject r) throws JSONException, IOException {
         byte[] b = request(r.toString().getBytes(StandardCharsets.UTF_8));
         JSONObject a = new JSONObject(b == null ? "{}" : new String(b, StandardCharsets.UTF_8));
         if (!a.optString("error").isEmpty())
@@ -223,7 +223,7 @@ public class ShareActivity extends Activity {
         return out == null ? new JSONObject() : out;
     }
 
-    private static void say(Context c, String text) {
+    static void say(Context c, String text) {
         new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(c, text, Toast.LENGTH_LONG).show());
     }
 }

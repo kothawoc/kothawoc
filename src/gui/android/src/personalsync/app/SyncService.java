@@ -9,6 +9,9 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.app.Activity;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
@@ -50,6 +53,10 @@ import java.util.Map;
 /** Keeps the core running while the window is closed. */
 public class SyncService extends Service {
     private static final String STOP = "personalsync.app.STOP";
+    static final String SOUND = "personalsync.app.SOUND", LEAVE = "leave", DEVICE = "device";
+
+    private static volatile SyncService shown;
+    private static volatile boolean projecting;
 
     // In gui/core/jni_android.c.
     private static native String startCore(String options);
@@ -226,6 +233,7 @@ public class SyncService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        shown = this;
         show();
         startOnce(getApplicationContext());
     }
@@ -241,8 +249,37 @@ public class SyncService extends Service {
             }).start();
             return START_NOT_STICKY;
         }
+        boolean sound = i != null && SOUND.equals(i.getAction());
+        if (sound)
+            projecting = true;
         show(); // Android wants this after each startForegroundService
+        if (sound) {
+            MediaProjection p = getSystemService(MediaProjectionManager.class).getMediaProjection(Activity.RESULT_OK, i.getParcelableExtra(LEAVE));
+            if (p == null) {
+                projecting(false);
+                return START_STICKY;
+            }
+            Capture.allow(p);
+            String device = i.getStringExtra(DEVICE);
+            Context c = getApplicationContext();
+            new Thread(() -> {
+                try {
+                    ShareActivity.ask(new JSONObject().put("do", "sound").put("action", "give").put("id", device));
+                } catch (JSONException | IOException e) {
+                    Capture.stop();
+                    ShareActivity.say(c, e.getMessage());
+                }
+            }).start();
+        }
         return START_STICKY; // makes the service again if Android had to stop it
+    }
+
+    /** Says whether the sound of this phone is given away, which Android wants to know. */
+    static void projecting(boolean yes) {
+        SyncService s = shown;
+        projecting = yes;
+        if (s != null)
+            new Handler(Looper.getMainLooper()).post(s::show);
     }
 
     private void show() {
@@ -259,7 +296,7 @@ public class SyncService extends Service {
                 .setOngoing(true)
                 .build();
         if (Build.VERSION.SDK_INT >= 29)
-            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE | (projecting ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0));
         else
             startForeground(1, n);
     }
