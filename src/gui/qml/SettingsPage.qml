@@ -176,6 +176,7 @@ ScrollView {
                     ["nntp", qsTr("Groups for newsreaders")],
                     ["matrix", qsTr("Conversations and groups for Matrix programs")],
                     ["xmpp", qsTr("The same for XMPP (Jabber) programs")],
+                    ["syncthing", qsTr("Syncthing between your devices")],
                     ["tls", qsTr("Encryption for programs that insist on it")],
                     ["fetch", qsTr("Fetching mail from your accounts")],
                     ["lan", qsTr("Direct links on the local network")],
@@ -384,6 +385,7 @@ ScrollView {
                 Key { text: qsTr("Chat user") } Value { text: page.programs.chatUser || "" }
                 Key { text: qsTr("Chat (XMPP)") } Value { text: page.service("xmpp") }
                 Key { text: qsTr("XMPP user") } Value { text: page.programs.xmppUser || "" }
+                Key { visible: syncthing.visible; text: qsTr("Relay for Syncthing") } Value { id: syncthing; visible: !!(page.s.features || {}).syncthing; text: (page.service("syncthing").startsWith("127.") ? "relay://" : "") + page.service("syncthing") }
                 Key { text: qsTr("Password") } Value { text: show.checked ? page.programs.password || "" : "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" }
             }
             Note { Layout.fillWidth: true; minor: true; visible: !!(page.s.features || {}).imap; text: qsTr("Mail signed by one of your contacts has the tag \"signed\", and \"suspicious\" if somebody else signed it. In Thunderbird, add tags with these names to see them.") }

@@ -3650,6 +3650,10 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <source>The usual port for %1</source>
         <translation>Обычный порт: %1</translation>
     </message>
+    <message>
+        <source>Relay for Syncthing</source>
+        <translation>Ретранслятор для Syncthing</translation>
+    </message>
 </context>
 <context>
     <name>PostCard</name>
@@ -4340,6 +4344,14 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
     <message>
         <source>Keep</source>
         <translation>Оставить</translation>
+    </message>
+    <message>
+        <source>Syncthing between your devices</source>
+        <translation>Syncthing между вашими устройствами</translation>
+    </message>
+    <message>
+        <source>Relay for Syncthing</source>
+        <translation>Ретранслятор для Syncthing</translation>
     </message>
 </context>
 <context>

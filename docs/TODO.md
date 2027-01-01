@@ -20,7 +20,6 @@ How things are and will stay for now is in `limits.md`.
 
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
 - [ ] Links over Bluetooth (later)
-- [ ] Syncthing's relay protocol, so that Syncthing can reach its other devices through Kothawoc
 
 ## Notes
 
@@ -28,6 +27,7 @@ How things are and will stay for now is in `limits.md`.
 
 ## Before a release
 
+- [ ] Updates on the phone with Obtainium: try it with our releases, and a button for it on the website
 - [ ] Website: pictures of a real phone
 - [ ] Pictures in each of the nine languages, for the front pages as well as the guides
 - [ ] Guides: try chat programs (also Thunderbird, for XMPP and Matrix), remote control, screen sharing and tunnels step by step

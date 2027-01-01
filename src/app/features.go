@@ -29,10 +29,14 @@ const featuresFile = "features.json"
 
 // Features can be switched on and off while the program runs. "phone" is only
 // for Android, and off until the user wants it.
-var Features = []string{"imap", "smtp", "dav", "ldap", "nntp", "matrix", "xmpp", "tls", "fetch", "lan", "tor", "phone"}
+var Features = []string{"imap", "smtp", "dav", "ldap", "nntp", "matrix", "xmpp", "syncthing", "tls", "fetch", "lan", "tor", "phone"}
 
 // forPrograms are the ones that programs on this device connect to.
-var forPrograms = []string{"smtp", "dav", "ldap", "nntp", "matrix", "xmpp", "imap"}
+var forPrograms = []string{"smtp", "dav", "ldap", "nntp", "matrix", "xmpp", "imap", "syncthing"}
+
+// hasTLS says whether a service has a second port for encrypted connections.
+// Syncthing encrypts by itself, at the usual one.
+func hasTLS(name string) bool { return name != "syncthing" }
 
 // part is a feature that is on.
 type part struct {
@@ -68,7 +72,7 @@ func (a *App) wanted(name string) bool {
 }
 
 func (a *App) addr(name string) *string {
-	return map[string]*string{"imap": &a.o.IMAP, "smtp": &a.o.SMTP, "dav": &a.o.DAV, "ldap": &a.o.LDAP, "nntp": &a.o.NNTP, "matrix": &a.o.Matrix, "xmpp": &a.o.XMPP}[name]
+	return map[string]*string{"imap": &a.o.IMAP, "smtp": &a.o.SMTP, "dav": &a.o.DAV, "ldap": &a.o.LDAP, "nntp": &a.o.NNTP, "matrix": &a.o.Matrix, "xmpp": &a.o.XMPP, "syncthing": &a.o.Syncthing}[name]
 }
 
 func (a *App) startFeatures() (err error) {
@@ -92,7 +96,7 @@ func (a *App) startFeatures() (err error) {
 		}
 	}
 	// Encryption first, as the others look whether it is on.
-	for _, name := range []string{"tls", "smtp", "dav", "ldap", "nntp", "matrix", "xmpp", "imap", "fetch", "lan", "tor", "phone"} {
+	for _, name := range []string{"tls", "smtp", "dav", "ldap", "nntp", "matrix", "xmpp", "imap", "syncthing", "fetch", "lan", "tor", "phone"} {
 		if a.wanted(name) {
 			if err := a.startPart(name); err != nil {
 				return err
@@ -254,6 +258,12 @@ func (a *App) runPart(name string, p *part) error {
 				a.log.Error("XMPP programs cannot connect any more", "err", err)
 			}
 		})
+	case "syncthing":
+		return a.serve(p, name, func(ln net.Listener) {
+			if err := a.relay.Serve(p.ctx, ln); err != nil {
+				a.log.Error("Syncthing cannot connect any more", "err", err)
+			}
+		})
 	case "imap":
 		return a.serve(p, name, func(ln net.Listener) {
 			if err := serveMail(p.ctx, ln, a.Profile, a.files, a.pass, a.log); err != nil {
@@ -330,7 +340,7 @@ func (a *App) serve(p *part, name string, serve func(net.Listener)) error {
 	}
 	a.log.Info("ready for programs", "service", name, "addr", ln.Addr())
 	s := Service{Name: name, Addr: ln.Addr().String()}
-	if a.on("tls") {
+	if a.on("tls") && hasTLS(name) {
 		// The rest works without it, so this is no reason to stop.
 		if err := a.serveTLS(p, &s, *ln.Addr().(*net.TCPAddr)); err != nil {
 			if a.o.Must["tls"] {

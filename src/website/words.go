@@ -66,7 +66,7 @@ func newWords(code, labels string) (*words, error) {
 var (
 	link    = regexp.MustCompile(`\]\([^()]+\)|<a [^>]*>`)
 	number  = regexp.MustCompile(`\]\((\d)\)|<a (\d)>`)
-	same    = regexp.MustCompile(`^(Kothawoc|GitHub|IMAP|SMTP|LDAP|NNTP|Matrix|XMPP|Android|AppImage|Fedora|Debian 13|Arch, CachyOS, Manjaro|CalDAV, CardDAV|\{\{if \.Title.*|<a [^>]*>(LDAP|GitHub)</a>)$`)
+	same    = regexp.MustCompile(`^(Kothawoc|GitHub|IMAP|SMTP|LDAP|NNTP|Matrix|XMPP|Syncthing|Android|AppImage|Fedora|Debian 13|Arch, CachyOS, Manjaro|CalDAV, CardDAV|\{\{if \.Title.*|<a [^>]*>(LDAP|GitHub|Syncthing)</a>)$`)
 	bold    = regexp.MustCompile(`\*\*([^*]+)\*\*`)
 	nothing = regexp.MustCompile("`[^`]*`|\\{\\{[^}]*\\}\\}|</?[a-z][^>]*>|\\]\\([^()]+\\)") // not to be translated by itself
 )

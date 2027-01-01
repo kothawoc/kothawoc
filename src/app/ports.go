@@ -36,6 +36,9 @@ func (a *App) wantedAddr(name string) string {
 	if addr == "" {
 		addr = *(&App{o: Defaults()}).addr(name)
 	}
+	if addr == "" {
+		addr = DefaultSyncthing // the only one that is not on by itself
+	}
 	if p := a.ports[name].Port; p != 0 && !a.o.Must[name] {
 		if host, _, err := net.SplitHostPort(addr); err == nil {
 			addr = net.JoinHostPort(host, strconv.Itoa(p))
@@ -51,7 +54,9 @@ func (a *App) allPorts() map[string]Port {
 		_, s, _ := net.SplitHostPort(a.wantedAddr(name))
 		n, _ := strconv.Atoi(s)
 		p := Port{Port: n, TLS: a.ports[name].TLS}
-		p.TLS = p.secure()
+		if p.TLS = p.secure(); !hasTLS(name) {
+			p.TLS = 0
+		}
 		out[name] = p
 	}
 	return out
@@ -124,7 +129,7 @@ func (a *App) tryPorts(name string) error {
 	if err := try(addr); err != nil {
 		return err
 	}
-	if !a.on("tls") {
+	if !a.on("tls") || !hasTLS(name) {
 		return nil
 	}
 	host, _, _ := net.SplitHostPort(addr)

@@ -3650,6 +3650,10 @@ Muestra tu código a un amigo que tenga esta aplicación, o lee el suyo. Se os p
         <source>The usual port for %1</source>
         <translation>El puerto habitual para %1</translation>
     </message>
+    <message>
+        <source>Relay for Syncthing</source>
+        <translation>Relé para Syncthing</translation>
+    </message>
 </context>
 <context>
     <name>PostCard</name>
@@ -4340,6 +4344,14 @@ Muestra tu código a un amigo que tenga esta aplicación, o lee el suyo. Se os p
     <message>
         <source>Keep</source>
         <translation>Conservar</translation>
+    </message>
+    <message>
+        <source>Syncthing between your devices</source>
+        <translation>Syncthing entre tus dispositivos</translation>
+    </message>
+    <message>
+        <source>Relay for Syncthing</source>
+        <translation>Relé para Syncthing</translation>
     </message>
 </context>
 <context>

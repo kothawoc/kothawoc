@@ -1029,3 +1029,51 @@ Through Tor it is slow for anything large. In the same network there is no such 
 
 Guides
 指南
+
+[Syncthing](1): let it reach your other devices through Kothawoc
+[Syncthing](1)：让它通过 Kothawoc 连接你的其他设备
+
+Its relay protocol
+它的中继协议
+
+Syncthing keeps folders the same on several devices. If it runs on your devices, it can use Kothawoc's links between them, also where they cannot reach each other directly. Kothawoc is then a relay for it, but only between your own devices: no public relay is needed, and no open port.
+Syncthing 让多台设备上的文件夹保持一致。如果它在你的设备上运行，就可以使用 Kothawoc 在设备之间的连接，即使设备之间无法直接相连。这时 Kothawoc 就是它的中继，但只在你自己的设备之间：不需要公共中继，也不需要开放端口。
+
+On each device:
+在每台设备上：
+
+In Kothawoc, open **Settings**, and switch on **Syncthing between your devices** under **What this device does**.
+在 Kothawoc 中打开**Settings**，在**What this device does**下打开**Syncthing between your devices**。
+
+In Syncthing, open Actions, Settings, Connections. Add this to Sync Protocol Listen Addresses, after a comma: `relay://127.0.0.1:22067`
+在 Syncthing 中打开“Actions”、“Settings”、“Connections”。在“Sync Protocol Listen Addresses”中加一个逗号，然后添加：`relay://127.0.0.1:22067`
+
+On at least one of two devices, and better on both:
+至少在两台设备中的一台上，最好两台都做：
+
+In Syncthing, choose the other device, and then Edit, Advanced.
+在 Syncthing 中选择另一台设备，然后选择“Edit”、“Advanced”。
+
+Under Addresses, enter `dynamic, relay://127.0.0.1:22067`
+在“Addresses”下输入 `dynamic, relay://127.0.0.1:22067`
+
+The address is the same for every device. Kothawoc finds out which of them has the Syncthing that is wanted.
+每台设备的地址都相同。Kothawoc 会找出所需的 Syncthing 在哪台设备上。
+
+Syncthing encrypts everything by itself, and checks whom it talks to. Kothawoc encrypts it once more, and cannot read it.
+Syncthing 自己加密所有内容，并检查对方是谁。Kothawoc 会再加密一次，并且无法读取。
+
+Syncthing still uses a direct connection where it finds one.
+只要能找到直接连接，Syncthing 仍会使用它。
+
+With `default` among the listen addresses, Syncthing also uses public relays. To use only this one, replace `default` with `tcp://0.0.0.0:22000, quic://0.0.0.0:22000`
+如果地址中有 `default`，Syncthing 也会使用公共中继。若只想用这一个，请把 `default` 换成 `tcp://0.0.0.0:22000, quic://0.0.0.0:22000`
+
+Through Tor it is slow: a few megabytes in a minute is normal. In the same network there is no such limit.
+通过 Tor 会很慢：每分钟几兆字节是正常的。在同一网络中没有这个限制。
+
+After Kothawoc was restarted, Syncthing can take a minute or two to come back.
+重启 Kothawoc 后，Syncthing 可能需要一两分钟才能恢复连接。
+
+Devices of friends cannot use it.
+朋友的设备不能使用它。

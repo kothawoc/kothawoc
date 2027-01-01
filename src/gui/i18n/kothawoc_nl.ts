@@ -3650,6 +3650,10 @@ Toon je code aan een vriend die deze app heeft, of lees die van je vriend. Het w
         <source>The usual port for %1</source>
         <translation>De gebruikelijke poort voor %1</translation>
     </message>
+    <message>
+        <source>Relay for Syncthing</source>
+        <translation>Relay voor Syncthing</translation>
+    </message>
 </context>
 <context>
     <name>PostCard</name>
@@ -4340,6 +4344,14 @@ Toon je code aan een vriend die deze app heeft, of lees die van je vriend. Het w
     <message>
         <source>Keep</source>
         <translation>Houden</translation>
+    </message>
+    <message>
+        <source>Syncthing between your devices</source>
+        <translation>Syncthing tussen je apparaten</translation>
+    </message>
+    <message>
+        <source>Relay for Syncthing</source>
+        <translation>Relay voor Syncthing</translation>
     </message>
 </context>
 <context>

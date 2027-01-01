@@ -108,7 +108,7 @@ Used for ideas. Move to the code log below if any code is taken.
 |---|---|---|
 | [Mutagen `sspl/`](https://github.com/mutagen-io/mutagen/tree/master/sspl) | SSPL | The rest of Mutagen is MIT or otherwise non-copyleft. Check the comment at the top of every file used. |
 | [jsync](https://github.com/marck1391/jsync) | GPL-3.0 | |
-| [Syncthing](https://github.com/syncthing/syncthing) | MPL-2.0 | Copied files would stay MPL. |
+| [Syncthing](https://github.com/syncthing/syncthing) | MPL-2.0 | Copied files would stay MPL. Its relay server is MIT, but not the protocol library that it uses. `src/relay` was written from the [description of the protocol](https://docs.syncthing.net/specs/relay-v1.html), without their code. |
 | [vjeantet/ldapserver](https://github.com/vjeantet/ldapserver) | Unclear | Sources disagree between MIT and GPL. |
 
 ## Indirect dependencies to watch

@@ -13,7 +13,7 @@
     </message>
     <message>
         <source>Short name, such as &quot;work&quot;</source>
-        <translation>Nom court, par exemple « travail »</translation>
+        <translation>Nom court, par exemple «&#xa0;travail&#xa0;»</translation>
     </message>
     <message>
         <source>Short name</source>
@@ -131,7 +131,7 @@
     </message>
     <message>
         <source>Ask %1 to connect?</source>
-        <translation>Demander la connexion à %1 ?</translation>
+        <translation>Demander la connexion à %1&#xa0;?</translation>
     </message>
     <message>
         <source>They get your card and what you write here. It goes back the way the post came, from friend to friend. Those in between see for whom it is, but cannot read it. You are connected when they agree.</source>
@@ -189,11 +189,11 @@
     </message>
     <message>
         <source>contacts: %1</source>
-        <translation>contacts : %1</translation>
+        <translation>contacts&#xa0;: %1</translation>
     </message>
     <message>
         <source>entries: %1</source>
-        <translation>entrées : %1</translation>
+        <translation>entrées&#xa0;: %1</translation>
     </message>
     <message>
         <source>Change</source>
@@ -257,11 +257,11 @@
     </message>
     <message>
         <source>Copied to the address book &quot;%1&quot;: %2</source>
-        <translation>Copiés dans le carnet d’adresses « %1 » : %2</translation>
+        <translation>Copiés dans le carnet d’adresses «&#xa0;%1&#xa0;»&#xa0;: %2</translation>
     </message>
     <message>
         <source>If a calendar does not show up, look for &quot;Kothawoc&quot; in the calendar app&apos;s list of calendars or accounts. Not every app shows tasks and notes.</source>
-        <translation>Si un agenda n’apparaît pas, cherchez « Kothawoc » dans la liste des agendas ou des comptes de l’application d’agenda. Toutes les applications n’affichent pas les tâches et les notes.</translation>
+        <translation>Si un agenda n’apparaît pas, cherchez «&#xa0;Kothawoc&#xa0;» dans la liste des agendas ou des comptes de l’application d’agenda. Toutes les applications n’affichent pas les tâches et les notes.</translation>
     </message>
     <message>
         <source>Calendars</source>
@@ -317,23 +317,23 @@
     </message>
     <message>
         <source>Remove from your devices?</source>
-        <translation>Retirer de vos appareils ?</translation>
+        <translation>Retirer de vos appareils&#xa0;?</translation>
     </message>
     <message>
         <source>Delete on all devices?</source>
-        <translation>Supprimer sur tous les appareils ?</translation>
+        <translation>Supprimer sur tous les appareils&#xa0;?</translation>
     </message>
     <message>
         <source>&quot;%1&quot; stays with its owner. You can show it again on the owner&apos;s page.</source>
-        <translation>« %1 » reste chez son propriétaire. Vous pouvez le réafficher sur la page de cette personne.</translation>
+        <translation>«&#xa0;%1&#xa0;» reste chez son propriétaire. Vous pouvez le réafficher sur la page de cette personne.</translation>
     </message>
     <message>
         <source>&quot;%1&quot; and what is in it (%2) will be deleted on all your devices.</source>
-        <translation>« %1 » et son contenu (%2) seront supprimés sur tous vos appareils.</translation>
+        <translation>«&#xa0;%1&#xa0;» et son contenu (%2) seront supprimés sur tous vos appareils.</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is empty. It will be deleted on all your devices.</source>
-        <translation>« %1 » est vide. Il sera supprimé sur tous vos appareils.</translation>
+        <translation>«&#xa0;%1&#xa0;» est vide. Il sera supprimé sur tous vos appareils.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -356,7 +356,7 @@
     </message>
     <message>
         <source>This group is public: friends of friends can read it, and see which devices it came through.</source>
-        <translation>Ce groupe est public : les amis d’amis peuvent le lire, et voir par quels appareils il est passé.</translation>
+        <translation>Ce groupe est public&#xa0;: les amis d’amis peuvent le lire, et voir par quels appareils il est passé.</translation>
     </message>
     <message>
         <source>Subject</source>
@@ -395,7 +395,7 @@
     </message>
     <message>
         <source>It has stopped because of a problem. &quot;kothawoc log&quot; shows details.</source>
-        <translation>Arrêt à cause d’un problème. « kothawoc log » donne les détails.</translation>
+        <translation>Arrêt à cause d’un problème. «&#xa0;kothawoc log&#xa0;» donne les détails.</translation>
     </message>
     <message>
         <source>It has stopped because of a problem. Details are in the file %1.</source>
@@ -499,7 +499,7 @@ Il est dans vos téléchargements.</translation>
     </message>
     <message>
         <source>Share the clipboard automatically?</source>
-        <translation>Partager le presse-papiers automatiquement ?</translation>
+        <translation>Partager le presse-papiers automatiquement&#xa0;?</translation>
     </message>
     <message>
         <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in Kothawoc.</source>
@@ -688,7 +688,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>refused by the other device: %1</source>
-        <translation>refusé par l’autre appareil : %1</translation>
+        <translation>refusé par l’autre appareil&#xa0;: %1</translation>
     </message>
     <message>
         <source>not enough space on this device</source>
@@ -716,11 +716,11 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>locked: the system&apos;s key store is needed, or the recovery code</source>
-        <translation>verrouillé : il faut le trousseau du système ou le code de récupération</translation>
+        <translation>verrouillé&#xa0;: il faut le trousseau du système ou le code de récupération</translation>
     </message>
     <message>
         <source>locked: the system&apos;s key store is needed, or the recovery code (%1)</source>
-        <translation>verrouillé : il faut le trousseau du système ou le code de récupération (%1)</translation>
+        <translation>verrouillé&#xa0;: il faut le trousseau du système ou le code de récupération (%1)</translation>
     </message>
     <message>
         <source>that is not the recovery code of this profile</source>
@@ -728,7 +728,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>this profile is in use: %1</source>
-        <translation>ce profil est en cours d’utilisation : %1</translation>
+        <translation>ce profil est en cours d’utilisation&#xa0;: %1</translation>
     </message>
     <message>
         <source>make a recovery code first. Without it, everything is lost if the key store is</source>
@@ -736,7 +736,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>not enough space: %1 MB are needed for a while, and %2 MB are free</source>
-        <translation>pas assez de place : il faut %1 Mo pendant un moment, et %2 Mo sont libres</translation>
+        <translation>pas assez de place&#xa0;: il faut %1 Mo pendant un moment, et %2 Mo sont libres</translation>
     </message>
     <message>
         <source>it is busy with the last change</source>
@@ -748,19 +748,19 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>the files are encrypted; switch that off first</source>
-        <translation>les fichiers sont chiffrés ; désactivez d’abord cela</translation>
+        <translation>les fichiers sont chiffrés&#xa0;; désactivez d’abord cela</translation>
     </message>
     <message>
         <source>the system&apos;s key store did not answer. Is it waiting for a password?</source>
-        <translation>le trousseau du système n’a pas répondu. Attend-il un mot de passe ?</translation>
+        <translation>le trousseau du système n’a pas répondu. Attend-il un mot de passe&#xa0;?</translation>
     </message>
     <message>
         <source>the system&apos;s key store: %1</source>
-        <translation>le trousseau du système : %1</translation>
+        <translation>le trousseau du système&#xa0;: %1</translation>
     </message>
     <message>
         <source>synced folder is missing or was replaced; if you removed it on purpose, also remove the profile&apos;s sync folder</source>
-        <translation>le dossier synchronisé manque ou a été remplacé ; si vous l’avez retiré exprès, retirez aussi le dossier « sync » du profil</translation>
+        <translation>le dossier synchronisé manque ou a été remplacé&#xa0;; si vous l’avez retiré exprès, retirez aussi le dossier «&#xa0;sync&#xa0;» du profil</translation>
     </message>
     <message>
         <source>Connecting</source>
@@ -804,23 +804,23 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>not connected: it was declined</source>
-        <translation>non connecté : la demande a été refusée</translation>
+        <translation>non connecté&#xa0;: la demande a été refusée</translation>
     </message>
     <message>
         <source>the other device stopped: %1</source>
-        <translation>l’autre appareil s’est arrêté : %1</translation>
+        <translation>l’autre appareil s’est arrêté&#xa0;: %1</translation>
     </message>
     <message>
         <source>this code is of another person. Read it under People</source>
-        <translation>ce code est celui d’une autre personne. Lisez-le sous « Personnes »</translation>
+        <translation>ce code est celui d’une autre personne. Lisez-le sous «&#xa0;Personnes&#xa0;»</translation>
     </message>
     <message>
         <source>this code is for adding a device of one&apos;s own. Your friend has to show the one under People</source>
-        <translation>ce code sert à ajouter un de ses propres appareils. Votre ami doit montrer celui sous « Personnes »</translation>
+        <translation>ce code sert à ajouter un de ses propres appareils. Votre ami doit montrer celui sous «&#xa0;Personnes&#xa0;»</translation>
     </message>
     <message>
         <source>this is the code of this device; read it with the other one</source>
-        <translation>c’est le code de cet appareil ; lisez-le avec l’autre</translation>
+        <translation>c’est le code de cet appareil&#xa0;; lisez-le avec l’autre</translation>
     </message>
     <message>
         <source>there is no way to reach the other device while Tor is off</source>
@@ -828,7 +828,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>the other device is not showing this code any longer; make a new one</source>
-        <translation>l’autre appareil n’affiche plus ce code ; créez-en un nouveau</translation>
+        <translation>l’autre appareil n’affiche plus ce code&#xa0;; créez-en un nouveau</translation>
     </message>
     <message>
         <source>cannot reach the other device</source>
@@ -836,19 +836,19 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>it took too long. Is the other device still showing its code? (%1)</source>
-        <translation>cela a pris trop de temps. L’autre appareil affiche-t-il encore son code ? (%1)</translation>
+        <translation>cela a pris trop de temps. L’autre appareil affiche-t-il encore son code&#xa0;? (%1)</translation>
     </message>
     <message>
         <source>this device may not add or remove your devices; do it on one that may</source>
-        <translation>cet appareil ne peut ni ajouter ni retirer vos appareils ; faites-le sur un appareil autorisé</translation>
+        <translation>cet appareil ne peut ni ajouter ni retirer vos appareils&#xa0;; faites-le sur un appareil autorisé</translation>
     </message>
     <message>
         <source>no other device could add or remove devices then; choose another one first</source>
-        <translation>aucun autre appareil ne pourrait alors ajouter ou retirer des appareils ; choisissez-en d’abord un autre</translation>
+        <translation>aucun autre appareil ne pourrait alors ajouter ou retirer des appareils&#xa0;; choisissez-en d’abord un autre</translation>
     </message>
     <message>
         <source>make your own card first, under People</source>
-        <translation>créez d’abord votre carte, sous « Personnes »</translation>
+        <translation>créez d’abord votre carte, sous «&#xa0;Personnes&#xa0;»</translation>
     </message>
     <message>
         <source>you have no card yet</source>
@@ -928,11 +928,11 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>fetching: %1</source>
-        <translation>à la relève : %1</translation>
+        <translation>à la relève&#xa0;: %1</translation>
     </message>
     <message>
         <source>sending: %1</source>
-        <translation>à l’envoi : %1</translation>
+        <translation>à l’envoi&#xa0;: %1</translation>
     </message>
     <message>
         <source>login refused</source>
@@ -940,7 +940,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>login refused: %1</source>
-        <translation>connexion au compte refusée : %1</translation>
+        <translation>connexion au compte refusée&#xa0;: %1</translation>
     </message>
     <message>
         <source>the server closed the connection</source>
@@ -948,7 +948,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>the server cannot tell messages apart (UIDL): %1</source>
-        <translation>le serveur ne distingue pas les messages (UIDL) : %1</translation>
+        <translation>le serveur ne distingue pas les messages (UIDL)&#xa0;: %1</translation>
     </message>
     <message>
         <source>this account is only used through Tor, which is not connected</source>
@@ -960,15 +960,15 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>account name &quot;%1&quot;: use up to 40 lower-case letters, digits, - and _</source>
-        <translation>nom de compte « %1 » : utilisez au plus 40 lettres minuscules, chiffres, - et _</translation>
+        <translation>nom de compte «&#xa0;%1&#xa0;»&#xa0;: utilisez au plus 40 lettres minuscules, chiffres, - et _</translation>
     </message>
     <message>
         <source>there already is an account &quot;%1&quot;</source>
-        <translation>il existe déjà un compte « %1 »</translation>
+        <translation>il existe déjà un compte «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>no usable account &quot;%1&quot;</source>
-        <translation>pas de compte utilisable « %1 »</translation>
+        <translation>pas de compte utilisable «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>account %1 is only for fetching</source>
@@ -992,15 +992,15 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>bad address &quot;%1&quot;</source>
-        <translation>adresse incorrecte « %1 »</translation>
+        <translation>adresse incorrecte «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>server &quot;%1&quot; must be HOST:PORT</source>
-        <translation>le serveur « %1 » doit être HÔTE:PORT</translation>
+        <translation>le serveur «&#xa0;%1&#xa0;» doit être HÔTE:PORT</translation>
     </message>
     <message>
         <source>the password would be sent unencrypted; that is only allowed to 127.0.0.1</source>
-        <translation>le mot de passe serait envoyé sans chiffrement ; ce n’est permis que vers 127.0.0.1</translation>
+        <translation>le mot de passe serait envoyé sans chiffrement&#xa0;; ce n’est permis que vers 127.0.0.1</translation>
     </message>
     <message>
         <source>only another device has the password of account %1</source>
@@ -1080,7 +1080,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>that picture cannot be used: %1</source>
-        <translation>cette image est inutilisable : %1</translation>
+        <translation>cette image est inutilisable&#xa0;: %1</translation>
     </message>
     <message>
         <source>there is no folder for downloads</source>
@@ -1128,11 +1128,11 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>tick &quot;Connect directly&quot; for that person first</source>
-        <translation>cochez d’abord « Se connecter directement » pour cette personne</translation>
+        <translation>cochez d’abord «&#xa0;Se connecter directement&#xa0;» pour cette personne</translation>
     </message>
     <message>
         <source>tick &quot;Connect directly&quot; for them first</source>
-        <translation>cochez d’abord « Se connecter directement » pour elle</translation>
+        <translation>cochez d’abord «&#xa0;Se connecter directement&#xa0;» pour elle</translation>
     </message>
     <message>
         <source>that post is gone</source>
@@ -1216,7 +1216,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>that is too long for the clipboard; send it as a file</source>
-        <translation>c’est trop long pour le presse-papiers ; envoyez-le comme fichier</translation>
+        <translation>c’est trop long pour le presse-papiers&#xa0;; envoyez-le comme fichier</translation>
     </message>
     <message>
         <source>that is not a telephone number</source>
@@ -1244,7 +1244,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>the command failed: %1</source>
-        <translation>la commande a échoué : %1</translation>
+        <translation>la commande a échoué&#xa0;: %1</translation>
     </message>
     <message>
         <source>that player is gone</source>
@@ -1332,7 +1332,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>%1 is allowed for all devices; take that back first</source>
-        <translation>%1 est autorisé pour tous les appareils ; annulez d’abord cela</translation>
+        <translation>%1 est autorisé pour tous les appareils&#xa0;; annulez d’abord cela</translation>
     </message>
     <message>
         <source>%1 can be reached by other devices, use 127.0.0.1</source>
@@ -1422,7 +1422,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>Not shown on %1: %2</source>
-        <translation>Non affiché sur %1 : %2</translation>
+        <translation>Non affiché sur %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Make it ring, to find it</source>
@@ -1518,7 +1518,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>All that are on this phone, older ones too. Such messages often have codes for logging in, so only allow it for a device that nobody else uses.</source>
-        <translation>Tous ceux de ce téléphone, même anciens. Ils contiennent souvent des codes de connexion ; ne l’autorisez donc que pour un appareil que personne d’autre n’utilise.</translation>
+        <translation>Tous ceux de ce téléphone, même anciens. Ils contiennent souvent des codes de connexion&#xa0;; ne l’autorisez donc que pour un appareil que personne d’autre n’utilise.</translation>
     </message>
     <message>
         <source>Mouse and keyboard</source>
@@ -1534,7 +1534,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>Android has to allow it too: in its settings for accessibility, choose Kothawoc and switch it on.</source>
-        <translation>Android doit aussi l’autoriser : dans ses réglages d’accessibilité, choisissez Kothawoc et activez-le.</translation>
+        <translation>Android doit aussi l’autoriser&#xa0;: dans ses réglages d’accessibilité, choisissez Kothawoc et activez-le.</translation>
     </message>
     <message>
         <source>Open these settings</source>
@@ -1542,7 +1542,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>If Android calls that a restricted setting, it is because Kothawoc did not come from a store. Open the page about the app, then its menu (three dots) at the top, and choose &quot;Allow restricted settings&quot;. That entry only appears after the first try.</source>
-        <translation>Si Android parle de paramètre restreint, c’est que Kothawoc ne vient pas d’une boutique. Ouvrez la page de l’application, puis son menu (trois points) en haut, et choisissez « Autoriser les paramètres restreints ». Cette entrée n’apparaît qu’après le premier essai.</translation>
+        <translation>Si Android parle de paramètre restreint, c’est que Kothawoc ne vient pas d’une boutique. Ouvrez la page de l’application, puis son menu (trois points) en haut, et choisissez «&#xa0;Autoriser les paramètres restreints&#xa0;». Cette entrée n’apparaît qu’après le premier essai.</translation>
     </message>
     <message>
         <source>Open the page about the app</source>
@@ -1590,7 +1590,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>It does not work now: %1. Choose the side again to retry.</source>
-        <translation>Cela ne marche pas pour le moment : %1. Choisissez de nouveau le côté pour réessayer.</translation>
+        <translation>Cela ne marche pas pour le moment&#xa0;: %1. Choisissez de nouveau le côté pour réessayer.</translation>
     </message>
     <message>
         <source>Screen</source>
@@ -1674,7 +1674,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>That is the sound of music, videos and games, but not of calls, nor the microphone. Android asks each time, as if for the screen, which is not sent. The phone plays it too; turn its volume down.</source>
-        <translation>C’est le son de la musique, des vidéos et des jeux, mais pas des appels ni du microphone. Android demande à chaque fois, comme pour l’écran, qui n’est pas envoyé. Le téléphone le joue aussi ; baissez son volume.</translation>
+        <translation>C’est le son de la musique, des vidéos et des jeux, mais pas des appels ni du microphone. Android demande à chaque fois, comme pour l’écran, qui n’est pas envoyé. Le téléphone le joue aussi&#xa0;; baissez son volume.</translation>
     </message>
     <message>
         <source>Keep this computer silent meanwhile</source>
@@ -1722,11 +1722,11 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>Otherwise it is only sent when you choose &quot;Send clipboard&quot;. With this, text that you copy here goes there at once. Between computers it also comes back; a phone always needs the button.</source>
-        <translation>Sinon, il n’est envoyé que si vous choisissez « Envoyer le presse-papiers ». Avec ceci, le texte que vous copiez ici y va aussitôt. Entre ordinateurs, il revient aussi ; un téléphone a toujours besoin du bouton.</translation>
+        <translation>Sinon, il n’est envoyé que si vous choisissez «&#xa0;Envoyer le presse-papiers&#xa0;». Avec ceci, le texte que vous copiez ici y va aussitôt. Entre ordinateurs, il revient aussi&#xa0;; un téléphone a toujours besoin du bouton.</translation>
     </message>
     <message>
         <source>With this, text that you copy there comes here at once. Android does not let this app see what you copy on the phone, so that always needs &quot;Send clipboard&quot;.</source>
-        <translation>Avec ceci, le texte que vous copiez là-bas arrive ici aussitôt. Android ne laisse pas cette application voir ce que vous copiez sur le téléphone ; il faut donc toujours « Envoyer le presse-papiers ».</translation>
+        <translation>Avec ceci, le texte que vous copiez là-bas arrive ici aussitôt. Android ne laisse pas cette application voir ce que vous copiez sur le téléphone&#xa0;; il faut donc toujours «&#xa0;Envoyer le presse-papiers&#xa0;».</translation>
     </message>
     <message>
         <source>It is not on there yet. That device asks about it.</source>
@@ -1746,7 +1746,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>Remove %1?</source>
-        <translation>Retirer %1 ?</translation>
+        <translation>Retirer %1&#xa0;?</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -1777,7 +1777,7 @@ Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d�
     </message>
     <message>
         <source>Tor: %1</source>
-        <translation>Tor : %1</translation>
+        <translation>Tor&#xa0;: %1</translation>
     </message>
     <message>
         <source>Connecting to Tor. Until then only devices on the same network can be reached.</source>
@@ -1813,7 +1813,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>On the phone: %1</source>
-        <translation>Au téléphone : %1</translation>
+        <translation>Au téléphone&#xa0;: %1</translation>
     </message>
     <message>
         <source>You speak on the phone itself.</source>
@@ -1889,7 +1889,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Share the clipboard with it automatically?</source>
-        <translation>Partager automatiquement le presse-papiers avec lui ?</translation>
+        <translation>Partager automatiquement le presse-papiers avec lui&#xa0;?</translation>
     </message>
     <message>
         <source>It has switched that on. Text that you copy here then goes there at once.</source>
@@ -1969,7 +1969,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Done: %1</source>
-        <translation>Terminé : %1</translation>
+        <translation>Terminé&#xa0;: %1</translation>
     </message>
     <message>
         <source>Remote control</source>
@@ -2008,7 +2008,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Somebody unknown: %1</source>
-        <translation>Une personne inconnue : %1</translation>
+        <translation>Une personne inconnue&#xa0;: %1</translation>
     </message>
     <message>
         <source>Name</source>
@@ -2132,7 +2132,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Delete it for everyone?</source>
-        <translation>Le supprimer pour tout le monde ?</translation>
+        <translation>Le supprimer pour tout le monde&#xa0;?</translation>
     </message>
     <message>
         <source>All posts are deleted, on every device that hears of it. It cannot be brought back.</source>
@@ -2265,7 +2265,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Groups are for talking with friends, and friends of friends. Make your card first, under People.</source>
-        <translation>Les groupes servent à parler avec des amis, et leurs amis. Créez d’abord votre carte, sous « Personnes ».</translation>
+        <translation>Les groupes servent à parler avec des amis, et leurs amis. Créez d’abord votre carte, sous «&#xa0;Personnes&#xa0;».</translation>
     </message>
     <message>
         <source>Nothing has been posted yet.</source>
@@ -2273,7 +2273,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>You have not subscribed to any group. Under Groups you see those of your friends, and can make your own.</source>
-        <translation>Vous n’êtes abonné à aucun groupe. Sous « Groupes », vous voyez ceux de vos amis et pouvez créer les vôtres.</translation>
+        <translation>Vous n’êtes abonné à aucun groupe. Sous «&#xa0;Groupes&#xa0;», vous voyez ceux de vos amis et pouvez créer les vôtres.</translation>
     </message>
 </context>
 <context>
@@ -2331,11 +2331,11 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Private: only its %1 members have it and know of it.</source>
-        <translation>Privé : seuls ses %1 membres l’ont et le connaissent.</translation>
+        <translation>Privé&#xa0;: seuls ses %1 membres l’ont et le connaissent.</translation>
     </message>
     <message>
         <source>Public: it goes from friend to friend. Whoever has it can see which devices a post came through, so also who is connected with whom.</source>
-        <translation>Public : il passe d’ami en ami. Qui l’a peut voir par quels appareils un message est passé, donc aussi qui est connecté à qui.</translation>
+        <translation>Public&#xa0;: il passe d’ami en ami. Qui l’a peut voir par quels appareils un message est passé, donc aussi qui est connecté à qui.</translation>
     </message>
     <message>
         <source>Posts are kept for good.</source>
@@ -2351,7 +2351,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>You are not connected to any other member, so nothing gets through. Connect with one under People.</source>
-        <translation>Vous n’êtes connecté à aucun autre membre, donc rien ne passe. Connectez-vous à l’un d’eux sous « Personnes ».</translation>
+        <translation>Vous n’êtes connecté à aucun autre membre, donc rien ne passe. Connectez-vous à l’un d’eux sous «&#xa0;Personnes&#xa0;».</translation>
     </message>
     <message>
         <source>Subscribe</source>
@@ -2395,7 +2395,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>New in the group, and without it: %1</source>
-        <translation>Nouveaux dans le groupe, et encore sans accès : %1</translation>
+        <translation>Nouveaux dans le groupe, et encore sans accès&#xa0;: %1</translation>
     </message>
     <message>
         <source>Share with them too</source>
@@ -2615,7 +2615,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Held: %1</source>
-        <translation>Retenu : %1</translation>
+        <translation>Retenu&#xa0;: %1</translation>
     </message>
     <message>
         <source>Send with…</source>
@@ -2671,7 +2671,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Signed by a device you do not know: %1</source>
-        <translation>Signé par un appareil que vous ne connaissez pas : %1</translation>
+        <translation>Signé par un appareil que vous ne connaissez pas&#xa0;: %1</translation>
     </message>
     <message>
         <source>⚠ Changed after it was signed, or a forgery</source>
@@ -2683,11 +2683,11 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>%1: straight to their device</source>
-        <translation>%1 : directement à son appareil</translation>
+        <translation>%1&#xa0;: directement à son appareil</translation>
     </message>
     <message>
         <source>%1: through the mail provider</source>
-        <translation>%1 : par le fournisseur de mail</translation>
+        <translation>%1&#xa0;: par le fournisseur de mail</translation>
     </message>
     <message>
         <source>To read and write mail, use a mail program. The settings show how to connect it.</source>
@@ -2695,7 +2695,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Send from this device?</source>
-        <translation>Envoyer depuis cet appareil ?</translation>
+        <translation>Envoyer depuis cet appareil&#xa0;?</translation>
     </message>
     <message>
         <source>%1 should send this message, but is not connected. If it has just sent it, the message goes out twice.</source>
@@ -2707,7 +2707,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Do not send this message?</source>
-        <translation>Ne pas envoyer ce message ?</translation>
+        <translation>Ne pas envoyer ce message&#xa0;?</translation>
     </message>
     <message>
         <source>It is deleted from the outbox on all your devices.</source>
@@ -2826,7 +2826,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Lost both?</source>
-        <translation>Les deux sont perdus ?</translation>
+        <translation>Les deux sont perdus&#xa0;?</translation>
     </message>
     <message>
         <source>Just a moment. With many files this can take a while.</source>
@@ -2834,15 +2834,15 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Let them click and type here?</source>
-        <translation>Laisser cliquer et écrire ici ?</translation>
+        <translation>Laisser cliquer et écrire ici&#xa0;?</translation>
     </message>
     <message>
         <source>Let them hear it too?</source>
-        <translation>Laisser aussi entendre le son ?</translation>
+        <translation>Laisser aussi entendre le son&#xa0;?</translation>
     </message>
     <message>
         <source>Show your screen?</source>
-        <translation>Montrer votre écran ?</translation>
+        <translation>Montrer votre écran&#xa0;?</translation>
     </message>
     <message>
         <source>%1 wants to use your mouse and keyboard.</source>
@@ -2890,7 +2890,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Call this number?</source>
-        <translation>Appeler ce numéro ?</translation>
+        <translation>Appeler ce numéro&#xa0;?</translation>
     </message>
     <message>
         <source>No phone is connected that lets this device make calls. That is switched on at the phone, on the page about this device.</source>
@@ -2906,7 +2906,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Open this link?</source>
-        <translation>Ouvrir ce lien ?</translation>
+        <translation>Ouvrir ce lien&#xa0;?</translation>
     </message>
     <message>
         <source>It opens in your usual program, not through Tor unless that uses it. The site can see your internet address.</source>
@@ -2926,7 +2926,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
     </message>
     <message>
         <source>Start again as a new device?</source>
-        <translation>Repartir comme nouvel appareil ?</translation>
+        <translation>Repartir comme nouvel appareil&#xa0;?</translation>
     </message>
     <message>
         <source>If neither the wallet nor the recovery code can be had back, this device can start with a new identity. Then link it with your other devices again, and remove the old one there.
@@ -2934,7 +2934,7 @@ Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et
 Nothing is deleted. Files that are not encrypted stay in place. The rest is moved to a folder named &quot;locked&quot; with today&apos;s date, in case the key turns up.</source>
         <translation>Si ni le trousseau ni le code de récupération ne peuvent être retrouvés, cet appareil peut repartir avec une nouvelle identité. Reliez-le ensuite à vos autres appareils, et retirez-y l’ancien.
 
-Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste est déplacé dans un dossier nommé « locked » avec la date du jour, au cas où la clé réapparaîtrait.</translation>
+Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste est déplacé dans un dossier nommé «&#xa0;locked&#xa0;» avec la date du jour, au cas où la clé réapparaîtrait.</translation>
     </message>
     <message>
         <source>Start again</source>
@@ -3049,7 +3049,7 @@ Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste es
     </message>
     <message>
         <source>Your name and the names of your devices. If you like, also what your contact has under:</source>
-        <translation>Votre nom et les noms de vos appareils. Si vous voulez, aussi ce que votre contact contient sous :</translation>
+        <translation>Votre nom et les noms de vos appareils. Si vous voulez, aussi ce que votre contact contient sous&#xa0;:</translation>
     </message>
     <message>
         <source>Signed mail</source>
@@ -3069,7 +3069,7 @@ Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste es
     </message>
     <message>
         <source>They are shown under People. Nobody is connected by that.</source>
-        <translation>Ces personnes apparaissent sous « Personnes ». Cela ne connecte personne.</translation>
+        <translation>Ces personnes apparaissent sous «&#xa0;Personnes&#xa0;». Cela ne connecte personne.</translation>
     </message>
     <message>
         <source>Backup</source>
@@ -3077,7 +3077,7 @@ Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste es
     </message>
     <message>
         <source>If all ticked devices are lost, only this code lets you stay the same person for others. Write it down or print it, and keep it safe: whoever has it can pass as you.</source>
-        <translation>Si tous les appareils cochés sont perdus, seul ce code vous permet de rester la même personne pour les autres. Notez-le ou imprimez-le, et gardez-le en lieu sûr : qui l’a peut se faire passer pour vous.</translation>
+        <translation>Si tous les appareils cochés sont perdus, seul ce code vous permet de rester la même personne pour les autres. Notez-le ou imprimez-le, et gardez-le en lieu sûr&#xa0;: qui l’a peut se faire passer pour vous.</translation>
     </message>
     <message>
         <source>Show the backup code</source>
@@ -3089,7 +3089,7 @@ Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste es
     </message>
     <message>
         <source>Enter it here to let this device add and remove your devices:</source>
-        <translation>Saisissez-le ici pour que cet appareil puisse ajouter et retirer vos appareils :</translation>
+        <translation>Saisissez-le ici pour que cet appareil puisse ajouter et retirer vos appareils&#xa0;:</translation>
     </message>
     <message>
         <source>Use</source>
@@ -3155,11 +3155,11 @@ Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste es
     </message>
     <message>
         <source>The other person chooses &quot;Read code&quot; under People, and points their camera here.</source>
-        <translation>L’autre personne choisit « Lire un code » sous « Personnes », et vise ceci avec sa caméra.</translation>
+        <translation>L’autre personne choisit «&#xa0;Lire un code&#xa0;» sous «&#xa0;Personnes&#xa0;», et vise ceci avec sa caméra.</translation>
     </message>
     <message>
         <source>On the other device, choose &quot;Read code&quot; and point its camera here.</source>
-        <translation>Sur l’autre appareil, choisissez « Lire un code » et visez ceci avec sa caméra.</translation>
+        <translation>Sur l’autre appareil, choisissez «&#xa0;Lire un code&#xa0;» et visez ceci avec sa caméra.</translation>
     </message>
     <message>
         <source>Pairing code</source>
@@ -3175,7 +3175,7 @@ Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste es
     </message>
     <message>
         <source>It works once, for five minutes. Whoever reads it gets access to everything, so do not send it to others.</source>
-        <translation>Il sert une seule fois, pendant cinq minutes. Qui le lit accède à tout ; ne l’envoyez donc à personne.</translation>
+        <translation>Il sert une seule fois, pendant cinq minutes. Qui le lit accède à tout&#xa0;; ne l’envoyez donc à personne.</translation>
     </message>
     <message>
         <source>Copy as text</source>
@@ -3183,11 +3183,11 @@ Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste es
     </message>
     <message>
         <source>Point the camera at the code on the other device, or paste it as text:</source>
-        <translation>Visez avec la caméra le code de l’autre appareil, ou collez-le comme texte :</translation>
+        <translation>Visez avec la caméra le code de l’autre appareil, ou collez-le comme texte&#xa0;:</translation>
     </message>
     <message>
         <source>Paste the code that the other device shows:</source>
-        <translation>Collez le code affiché par l’autre appareil :</translation>
+        <translation>Collez le code affiché par l’autre appareil&#xa0;:</translation>
     </message>
     <message>
         <source>Code of the other device</source>
@@ -3207,11 +3207,11 @@ Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste es
     </message>
     <message>
         <source>Join two groups?</source>
-        <translation>Réunir deux ensembles ?</translation>
+        <translation>Réunir deux ensembles&#xa0;?</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is already in a group with other devices (%2), and so is this one. If you join them, ALL devices of both groups share EVERYTHING: mail, passwords, calendars, contacts and files. This cannot be undone.</source>
-        <translation>« %1 » fait déjà partie d’un ensemble avec d’autres appareils (%2), et celui-ci aussi. Si vous les réunissez, TOUS les appareils des deux ensembles partagent TOUT : courrier, mots de passe, agendas, contacts et fichiers. C’est irréversible.</translation>
+        <translation>«&#xa0;%1&#xa0;» fait déjà partie d’un ensemble avec d’autres appareils (%2), et celui-ci aussi. Si vous les réunissez, TOUS les appareils des deux ensembles partagent TOUT&#xa0;: courrier, mots de passe, agendas, contacts et fichiers. C’est irréversible.</translation>
     </message>
     <message>
         <source>REJECT</source>
@@ -3227,7 +3227,7 @@ Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste es
     </message>
     <message>
         <source>Connect with %1?</source>
-        <translation>Se connecter avec %1 ?</translation>
+        <translation>Se connecter avec %1&#xa0;?</translation>
     </message>
     <message>
         <source>They get your card and are added to your address book. Your devices then connect directly, which lets you talk and share. They get none of your files, calendars or contacts.</source>
@@ -3243,11 +3243,11 @@ Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste es
     </message>
     <message>
         <source>Not connected: %1</source>
-        <translation>Non connecté : %1</translation>
+        <translation>Non connecté&#xa0;: %1</translation>
     </message>
     <message>
         <source>Not paired: %1</source>
-        <translation>Non associé : %1</translation>
+        <translation>Non associé&#xa0;: %1</translation>
     </message>
     <message>
         <source>Connected with %1.</source>
@@ -3286,7 +3286,7 @@ Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste es
     </message>
     <message>
         <source>Make a card for yourself first. Others know you by it, on all your devices. They see this name:</source>
-        <translation>Créez d’abord une carte pour vous. Les autres vous reconnaissent grâce à elle, sur tous vos appareils. Ils voient ce nom :</translation>
+        <translation>Créez d’abord une carte pour vous. Les autres vous reconnaissent grâce à elle, sur tous vos appareils. Ils voient ce nom&#xa0;:</translation>
     </message>
     <message>
         <source>Your name</source>
@@ -3298,15 +3298,15 @@ Rien n’est supprimé. Les fichiers non chiffrés restent en place. Le reste es
     </message>
     <message>
         <source>If one of your other devices has a card already, connect this one with it instead, under Devices.</source>
-        <translation>Si un de vos autres appareils a déjà une carte, reliez plutôt celui-ci à lui, sous « Appareils ».</translation>
+        <translation>Si un de vos autres appareils a déjà une carte, reliez plutôt celui-ci à lui, sous «&#xa0;Appareils&#xa0;».</translation>
     </message>
     <message>
         <source>Remove &quot;%1&quot; from your devices?</source>
-        <translation>Retirer « %1 » de vos appareils ?</translation>
+        <translation>Retirer «&#xa0;%1&#xa0;» de vos appareils&#xa0;?</translation>
     </message>
     <message>
         <source>Is &quot;%1&quot; your device?</source>
-        <translation>« %1 » est-il votre appareil ?</translation>
+        <translation>«&#xa0;%1&#xa0;» est-il votre appareil&#xa0;?</translation>
     </message>
     <message>
         <source>%1 asks for that.</source>
@@ -3362,7 +3362,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>You: %1</source>
-        <translation>Vous : %1</translation>
+        <translation>Vous&#xa0;: %1</translation>
     </message>
     <message>
         <source>Talk (%1)</source>
@@ -3394,7 +3394,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>They write mail with this app. That does not prove who they are. If you add them and both of you tick &quot;Connect directly&quot;, your devices connect.</source>
-        <translation>Cette personne écrit du courrier avec cette application. Cela ne prouve pas qui elle est. Si vous l’ajoutez et que vous cochez tous les deux « Se connecter directement », vos appareils se connectent.</translation>
+        <translation>Cette personne écrit du courrier avec cette application. Cela ne prouve pas qui elle est. Si vous l’ajoutez et que vous cochez tous les deux «&#xa0;Se connecter directement&#xa0;», vos appareils se connectent.</translation>
     </message>
     <message>
         <source>Forget</source>
@@ -3513,7 +3513,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>As a member of &quot;%1&quot; they also get %2: %3</source>
-        <translation>En tant que membre de « %1 », reçoit aussi %2 : %3</translation>
+        <translation>En tant que membre de «&#xa0;%1&#xa0;», reçoit aussi %2&#xa0;: %3</translation>
     </message>
     <message>
         <source>only when I am busy</source>
@@ -3624,7 +3624,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>Not available: %1</source>
-        <translation>Indisponible : %1</translation>
+        <translation>Indisponible&#xa0;: %1</translation>
     </message>
     <message>
         <source>Without encryption only, as another program uses the other port.</source>
@@ -3632,7 +3632,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>Without encryption only: %1</source>
-        <translation>Sans chiffrement seulement : %1</translation>
+        <translation>Sans chiffrement seulement&#xa0;: %1</translation>
     </message>
     <message>
         <source>Switched off</source>
@@ -3649,6 +3649,10 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     <message>
         <source>The usual port for %1</source>
         <translation>Le port habituel pour %1</translation>
+    </message>
+    <message>
+        <source>Relay for Syncthing</source>
+        <translation>Relais pour Syncthing</translation>
     </message>
 </context>
 <context>
@@ -3671,7 +3675,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>Through: %1</source>
-        <translation>Par : %1</translation>
+        <translation>Par&#xa0;: %1</translation>
     </message>
     <message>
         <source>It was written on this device.</source>
@@ -3703,7 +3707,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>Open: %1</source>
-        <translation>Ouvrir : %1</translation>
+        <translation>Ouvrir&#xa0;: %1</translation>
     </message>
     <message>
         <source>Reply</source>
@@ -3726,7 +3730,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>Kothawoc: %1 of %2 devices connected</source>
-        <translation>Kothawoc : %1 appareils connectés sur %2</translation>
+        <translation>Kothawoc&#xa0;: %1 appareils connectés sur %2</translation>
     </message>
 </context>
 <context>
@@ -3899,7 +3903,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>The files are encrypted, so this device&apos;s own server shows them. It needs the password below, and &quot;Calendars, notes and contacts&quot; switched on.</source>
-        <translation>Les fichiers sont chiffrés, c’est donc le serveur de cet appareil qui les montre. Il lui faut le mot de passe ci-dessous, et « Agendas, notes et contacts » activé.</translation>
+        <translation>Les fichiers sont chiffrés, c’est donc le serveur de cet appareil qui les montre. Il lui faut le mot de passe ci-dessous, et «&#xa0;Agendas, notes et contacts&#xa0;» activé.</translation>
     </message>
     <message>
         <source>Calendars and address books</source>
@@ -4259,7 +4263,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>Mail signed by one of your contacts has the tag &quot;signed&quot;, and &quot;suspicious&quot; if somebody else signed it. In Thunderbird, add tags with these names to see them.</source>
-        <translation>Le courrier signé par un de vos contacts porte l’étiquette « signed », et « suspicious » si quelqu’un d’autre l’a signé. Dans Thunderbird, ajoutez des étiquettes de ces noms pour les voir.</translation>
+        <translation>Le courrier signé par un de vos contacts porte l’étiquette «&#xa0;signed&#xa0;», et «&#xa0;suspicious&#xa0;» si quelqu’un d’autre l’a signé. Dans Thunderbird, ajoutez des étiquettes de ces noms pour les voir.</translation>
     </message>
     <message>
         <source>Show password</source>
@@ -4291,7 +4295,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>Encrypt all files?</source>
-        <translation>Chiffrer tous les fichiers ?</translation>
+        <translation>Chiffrer tous les fichiers&#xa0;?</translation>
     </message>
     <message>
         <source>Recovery code</source>
@@ -4331,7 +4335,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>Remove the account %1?</source>
-        <translation>Retirer le compte %1 ?</translation>
+        <translation>Retirer le compte %1&#xa0;?</translation>
     </message>
     <message>
         <source>It is removed on all your devices. Mail that was fetched stays, and nothing changes at the provider.</source>
@@ -4340,6 +4344,14 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     <message>
         <source>Keep</source>
         <translation>Garder</translation>
+    </message>
+    <message>
+        <source>Syncthing between your devices</source>
+        <translation>Syncthing entre vos appareils</translation>
+    </message>
+    <message>
+        <source>Relay for Syncthing</source>
+        <translation>Relais pour Syncthing</translation>
     </message>
 </context>
 <context>
@@ -4425,7 +4437,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>Send this contact to %1?</source>
-        <translation>Envoyer ce contact à %1 ?</translation>
+        <translation>Envoyer ce contact à %1&#xa0;?</translation>
     </message>
     <message>
         <source>Send a contact</source>
@@ -4496,7 +4508,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>You: %1</source>
-        <translation>Vous : %1</translation>
+        <translation>Vous&#xa0;: %1</translation>
     </message>
     <message>
         <source>not sent</source>
@@ -4535,7 +4547,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     <name>ThreadPage</name>
     <message>
         <source>To %1: %2</source>
-        <translation>À %1 : %2</translation>
+        <translation>À %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Reply to the first post instead</source>
@@ -4586,7 +4598,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>Which device?</source>
-        <translation>Quel appareil ?</translation>
+        <translation>Quel appareil&#xa0;?</translation>
     </message>
     <message>
         <source>Allow</source>
@@ -4610,7 +4622,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     </message>
     <message>
         <source>Last try: %1</source>
-        <translation>Dernier essai : %1</translation>
+        <translation>Dernier essai&#xa0;: %1</translation>
     </message>
     <message>
         <source>Port or address there, such as 8080 or udp:5353</source>
@@ -4629,7 +4641,7 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     <name>VideoView</name>
     <message>
         <source>This cannot be played: %1</source>
-        <translation>Lecture impossible : %1</translation>
+        <translation>Lecture impossible&#xa0;: %1</translation>
     </message>
     <message>
         <source>Pause</source>

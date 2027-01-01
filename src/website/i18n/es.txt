@@ -1029,3 +1029,51 @@ Por Tor es lento para cualquier cosa grande. En la misma red no hay ese límite.
 
 Guides
 Guías
+
+[Syncthing](1): let it reach your other devices through Kothawoc
+[Syncthing](1): que llegue a tus otros dispositivos a través de Kothawoc
+
+Its relay protocol
+Su protocolo de relé
+
+Syncthing keeps folders the same on several devices. If it runs on your devices, it can use Kothawoc's links between them, also where they cannot reach each other directly. Kothawoc is then a relay for it, but only between your own devices: no public relay is needed, and no open port.
+Syncthing mantiene carpetas iguales en varios dispositivos. Si funciona en los tuyos, puede usar las conexiones de Kothawoc entre ellos, también donde no pueden llegar el uno al otro directamente. Kothawoc es entonces un relé para él, pero solo entre tus propios dispositivos: no hace falta ningún relé público ni un puerto abierto.
+
+On each device:
+En cada dispositivo:
+
+In Kothawoc, open **Settings**, and switch on **Syncthing between your devices** under **What this device does**.
+En Kothawoc, abre **Settings** y activa **Syncthing between your devices** en **What this device does**.
+
+In Syncthing, open Actions, Settings, Connections. Add this to Sync Protocol Listen Addresses, after a comma: `relay://127.0.0.1:22067`
+En Syncthing, abre «Actions», «Settings», «Connections». Añade esto en «Sync Protocol Listen Addresses», después de una coma: `relay://127.0.0.1:22067`
+
+On at least one of two devices, and better on both:
+En al menos uno de dos dispositivos, y mejor en ambos:
+
+In Syncthing, choose the other device, and then Edit, Advanced.
+En Syncthing, elige el otro dispositivo, y luego «Edit», «Advanced».
+
+Under Addresses, enter `dynamic, relay://127.0.0.1:22067`
+En «Addresses», escribe `dynamic, relay://127.0.0.1:22067`
+
+The address is the same for every device. Kothawoc finds out which of them has the Syncthing that is wanted.
+La dirección es la misma para todos los dispositivos. Kothawoc averigua cuál de ellos tiene el Syncthing que se busca.
+
+Syncthing encrypts everything by itself, and checks whom it talks to. Kothawoc encrypts it once more, and cannot read it.
+Syncthing lo cifra todo por sí mismo y comprueba con quién habla. Kothawoc lo cifra una vez más, y no puede leerlo.
+
+Syncthing still uses a direct connection where it finds one.
+Syncthing sigue usando una conexión directa donde la encuentra.
+
+With `default` among the listen addresses, Syncthing also uses public relays. To use only this one, replace `default` with `tcp://0.0.0.0:22000, quic://0.0.0.0:22000`
+Con `default` entre las direcciones, Syncthing también usa relés públicos. Para usar solo este, sustituye `default` por `tcp://0.0.0.0:22000, quic://0.0.0.0:22000`
+
+Through Tor it is slow: a few megabytes in a minute is normal. In the same network there is no such limit.
+A través de Tor es lento: unos pocos megabytes por minuto es lo normal. En la misma red no hay ese límite.
+
+After Kothawoc was restarted, Syncthing can take a minute or two to come back.
+Después de reiniciar Kothawoc, Syncthing puede tardar uno o dos minutos en volver.
+
+Devices of friends cannot use it.
+Los dispositivos de amigos no pueden usarlo.

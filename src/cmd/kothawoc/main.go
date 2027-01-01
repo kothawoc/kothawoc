@@ -238,6 +238,10 @@ const usage = `usage: kothawoc [-profile DIR] [-key-file FILE] COMMAND
       -matrix HOST:PORT  where Matrix programs can read and write in conversations
                          and groups, on this device only
       -xmpp HOST:PORT    the same for XMPP (Jabber) programs
+      -syncthing HOST:PORT
+                         a relay for Syncthing, on this device only, to reach
+                         your other devices (default none; 127.0.0.1:22067 if
+                         switched on with "feature")
       -ldap HOST:PORT    where programs can look up contacts with LDAP, on this
                          device only (default 127.0.0.1:5389, "" for none)
       -imap HOST:PORT    where mail programs connect, on this device only
@@ -380,13 +384,15 @@ Conversations and groups, for chat programs (Matrix)
 The same, for XMPP (Jabber) programs
   address    %s@%s
   server     %s
+Relay for Syncthing, once switched on ("kothawoc feature syncthing on")
+  address    relay://%s
 The addresses may differ if run was given -imap, -smtp, -dav, -ldap, -nntp,
--matrix or -xmpp.
+-matrix, -xmpp or -syncthing.
 For programs that insist on encryption, start run with -tls. "kothawoc port"
 lists the ports for that. Use SSL/TLS (not STARTTLS), https:// or ldaps://. See kothawoc tls.
 
 password     %s
-`, at("imap"), at("smtp"), moxserver.User, at("dav"), dav.User, at("ldap"), ldap.Base, ldap.User, at("nntp"), nntp.User, at("matrix"), chat.User, chat.User, xmpp.Domain, at("xmpp"), pass)
+`, at("imap"), at("smtp"), moxserver.User, at("dav"), dav.User, at("ldap"), ldap.Base, ldap.User, at("nntp"), nntp.User, at("matrix"), chat.User, chat.User, xmpp.Domain, at("xmpp"), at("syncthing"), pass)
 	case "tls":
 		return showCertificate(p)
 	case "mail":
@@ -461,6 +467,7 @@ func daemon(p *profile.Profile, args []string) error {
 	fs.StringVar(&o.NNTP, "nntp", o.NNTP, "local address for newsreaders")
 	fs.StringVar(&o.Matrix, "matrix", o.Matrix, "local address for Matrix programs")
 	fs.StringVar(&o.XMPP, "xmpp", o.XMPP, "local address for XMPP programs")
+	fs.StringVar(&o.Syncthing, "syncthing", o.Syncthing, "local address of a relay for Syncthing")
 	fs.StringVar(&o.IMAP, "imap", o.IMAP, "local address for mail programs")
 	fs.StringVar(&o.SMTP, "smtp", o.SMTP, "local address for sending mail")
 	fs.BoolVar(&o.TLS, "tls", false, "also accept encrypted connections from programs")

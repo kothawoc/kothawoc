@@ -137,7 +137,7 @@ func Handler(ctx context.Context, allowed func(peer identity.ID, target string) 
 			cancel()
 		}()
 		if c, ok := conn.(*net.TCPConn); ok {
-			join(ctx, c, ch, ch)
+			Join(ctx, c, ch, ch)
 		} else {
 			serveUDP(ctx, conn, ch)
 		}
@@ -169,7 +169,7 @@ func Forward(ctx context.Context, ln net.Listener, node *link.Node, peer identit
 				abort(conn)
 				return
 			}
-			join(ctx, conn, ch, r)
+			Join(ctx, conn, ch, r)
 			ch.Close()
 		})
 	}
@@ -203,8 +203,8 @@ func abort(c *net.TCPConn) {
 	c.Close()
 }
 
-// join copies both ways until both have ended, or one breaks.
-func join(ctx context.Context, conn *net.TCPConn, ch link.Channel, r io.Reader) {
+// Join copies both ways until both have ended, or one breaks.
+func Join(ctx context.Context, conn *net.TCPConn, ch link.Channel, r io.Reader) {
 	defer context.AfterFunc(ctx, func() { ch.Close(); abort(conn) })()
 	out := make(chan error, 1)
 	go func() {

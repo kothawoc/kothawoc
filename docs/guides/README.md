@@ -11,6 +11,7 @@ Each explains one thing, step by step. Words in **bold** are what the window say
 - [Remote control](remote-control.md): a phone as touchpad, or one mouse for several computers
 - [Screen sharing](screen-sharing.md): help a friend, or reach your own computer
 - [Tunnels](tunnels.md): use a program or server that another device can reach
+- [Syncthing](syncthing.md): let it reach your other devices through Kothawoc
 
 ## Connecting other programs
 
@@ -26,6 +27,7 @@ address, the user name, and **Show password**. One password is for all of them. 
 | Groups | NNTP | 1119 | 11119 |
 | Chat | Matrix | 8008 | 18008 |
 | Chat | XMPP | 5222 | 15222 |
+| Syncthing | Its relay protocol | 22067 | |
 
 - The server is always `127.0.0.1`, which is the device itself. Nothing else can connect, so choose no encryption in the program.
 - If a program insists on encryption, switch on **Encryption for programs that insist on it**. Choose SSL/TLS there, not STARTTLS. The program

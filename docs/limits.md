@@ -45,9 +45,9 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 
 - Notes were tried with the calendar service of Evolution 3.56: finding the list, writing, changing and deleting there, and changes from elsewhere. Its
   windows were not, nor were its events, todos and contacts.
-- Notes with jtx Board 2.17 and DAVx⁵ 4.5 (Android 15 in the emulator, Kothawoc on the computer): found by itself, notes came and went, Markdown is
-  shown. If a note changed in Kothawoc since DAVx⁵ last looked, a change to it on the phone is dropped by DAVx⁵ without a word, as the older version
-  is refused.
+- If a program changes an older version of an entry, such as DAVx⁵ on a phone that was away, that is combined with the newer one. Where both changed the
+  same detail, the program's change counts, and the other version is kept in `.conflicts`. Deleting an older version is still refused, and so is a
+  change to one that was deleted, or of which the older version is no longer there.
 - Android: todos and notes have no place in its own apps. New contacts go to one address book ("personal", if there is one). Phonetic names and
   alarms after the start of an event are not shown. Events with an unknown time zone are left out, with a line in the log. Contacts of a book that is
   only to be read can be changed, and are then changed back.
@@ -116,6 +116,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - Files can be dropped on a device, a conversation or a post on the desktop; folders and addresses from a browser cannot.
 - Newsreaders show the long names of groups; the title is only in the description.
 - Notifications do not say whether one that waited was shown in the end.
+- Syncthing does not tell others an address on 127.0.0.1, so the relay has to be entered for each other device. Its token for relays is not supported, and
+  two Syncthings on one device do not find each other through it.
 
 ## What was tried
 
@@ -131,6 +133,11 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - The clipboard with GNOME 48 and 50, without a screen in a container (`scripts/test-gnome.sh`), not yet on a real desktop.
 - The packages and the AppImage: installed and started in containers with Debian 12 and 13, Ubuntu 24.04 and 26.04, Fedora 44 and Arch.
 - Remote control with KDE and X11. STUN servers: 40 of the list were asked on 2026-12-31, all answered.
+- Notes with jtx Board 2.17 and DAVx⁵ 4.5 (Android 15 in the emulator, Kothawoc on the computer): found by itself, notes came and went, and a note that was
+  changed on both sides had both changes. Android can wait a minute before it sends one. jtx Board keeps the old text of a note that is open while a new one
+  arrives, and saving it there undoes the change; that is a fault in jtx Board.
+- Syncthing 1.29 through the relay, in two containers that had no other way: linked directly (300 MB in 6 seconds), after a restart of Kothawoc (back in
+  80 seconds), and over Tor (10 MB in 46 seconds). Not on a phone.
 
 ## The earlier name
 

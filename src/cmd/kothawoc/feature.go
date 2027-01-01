@@ -11,17 +11,18 @@ import (
 )
 
 var featureText = map[string]string{
-	"imap":   "mail programs on this device can read mail",
-	"smtp":   "mail programs on this device can send",
-	"dav":    "calendar and contact programs can connect",
-	"ldap":   "programs can look up contacts",
-	"nntp":   "newsreaders can read and write in groups",
-	"matrix": "Matrix programs can read and write in conversations and groups",
-	"xmpp":   "XMPP programs can do the same",
-	"tls":    "these also accept encrypted connections",
-	"fetch":  "this device fetches mail from your accounts",
-	"lan":    "direct links on the local network",
-	"tor":    "links through Tor",
+	"imap":      "mail programs on this device can read mail",
+	"smtp":      "mail programs on this device can send",
+	"dav":       "calendar and contact programs can connect",
+	"ldap":      "programs can look up contacts",
+	"nntp":      "newsreaders can read and write in groups",
+	"matrix":    "Matrix programs can read and write in conversations and groups",
+	"xmpp":      "XMPP programs can do the same",
+	"syncthing": "Syncthing can reach your other devices through this one",
+	"tls":       "these also accept encrypted connections",
+	"fetch":     "this device fetches mail from your accounts",
+	"lan":       "direct links on the local network",
+	"tor":       "links through Tor",
 }
 
 // port shows or sets where programs on this device find the services.
@@ -37,7 +38,10 @@ func port(p *profile.Profile, args []string) error {
 		}
 		for _, name := range app.Features {
 			if q, ok := ports[name]; ok {
-				fmt.Printf("%-6s %5d, with TLS %5d", name, q.Port, q.TLS)
+				fmt.Printf("%-9s %5d", name, q.Port)
+				if q.TLS != 0 {
+					fmt.Printf(", with TLS %5d", q.TLS)
+				}
 				for _, x := range s.Services {
 					if x.Name == name && x.Problem+x.TLSProblem != "" {
 						fmt.Print("  ", cmp.Or(x.Problem, x.TLSProblem))
@@ -82,7 +86,7 @@ func feature(p *profile.Profile, args []string) error {
 			if name == "phone" {
 				continue // only for the Android application
 			}
-			fmt.Printf("%-6s %-4s %s\n", name, map[bool]string{true: "on", false: "off"}[on[name]], featureText[name])
+			fmt.Printf("%-9s %-4s %s\n", name, map[bool]string{true: "on", false: "off"}[on[name]], featureText[name])
 		}
 		return nil
 	}

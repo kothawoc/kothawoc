@@ -3650,6 +3650,10 @@ Mostra il tuo codice a un amico che ha questa app, o leggi il suo. Viene chiesto
         <source>The usual port for %1</source>
         <translation>La porta solita per %1</translation>
     </message>
+    <message>
+        <source>Relay for Syncthing</source>
+        <translation>Relay per Syncthing</translation>
+    </message>
 </context>
 <context>
     <name>PostCard</name>
@@ -4340,6 +4344,14 @@ Mostra il tuo codice a un amico che ha questa app, o leggi il suo. Viene chiesto
     <message>
         <source>Keep</source>
         <translation>Conserva</translation>
+    </message>
+    <message>
+        <source>Syncthing between your devices</source>
+        <translation>Syncthing tra i tuoi dispositivi</translation>
+    </message>
+    <message>
+        <source>Relay for Syncthing</source>
+        <translation>Relay per Syncthing</translation>
     </message>
 </context>
 <context>

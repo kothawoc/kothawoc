@@ -28,6 +28,7 @@ import (
 	"kothawoc/phone"
 	"kothawoc/pim"
 	"kothawoc/profile"
+	"kothawoc/relay"
 	"kothawoc/remote"
 	"kothawoc/screen"
 	"kothawoc/sound"
@@ -47,14 +48,16 @@ const (
 	DefaultXMPP   = "127.0.0.1:5222"
 	DefaultIMAP   = "127.0.0.1:5143"
 	DefaultSMTP   = "127.0.0.1:5587"
-	TLSOffset     = 10000 // from the port without encryption
+	// The usual one of a relay. It is off at first, as few need it.
+	DefaultSyncthing = "127.0.0.1:22067"
+	TLSOffset        = 10000 // from the port without encryption
 )
 
 // Options say what to run.
 type Options struct {
 	Tor, LAN, TLS, Fetch bool
 	// Addresses for programs on this device. Empty means none.
-	DAV, LDAP, NNTP, Matrix, XMPP, IMAP, SMTP string
+	DAV, LDAP, NNTP, Matrix, XMPP, IMAP, SMTP, Syncthing string
 	// Must has the services, such as "imap", that must work. Others are left
 	// out with a warning if their address is in use.
 	// Those in it also go before what the user has switched on or off.
@@ -174,6 +177,7 @@ type App struct {
 	stop   context.CancelFunc
 	wg     tasks
 	node   *link.Node
+	relay  *relay.Server
 	lan    *lan.Service
 	files  *store.Store
 	folder disk.FS
@@ -350,6 +354,8 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.node.Services[commandService] = told(a.receiveCommand)
 	a.node.Services[fileService], a.node.Services[clipService] = a.receiveFile, a.receiveClip
 	a.node.Services[tunnel.Name] = tunnel.Handler(a.ctx, a.mayReach, a.log)
+	a.relay = &relay.Server{Node: a.node, Log: a.log}
+	a.node.Services[relay.Name] = a.relay.Handle
 	a.node.Services[lan.Name] = func(l *link.Link, ch link.Channel, b []byte) {
 		if a.on("lan") {
 			a.lan.Handle(l, ch, b)

@@ -132,6 +132,9 @@ A tunnel makes a program or server that one device can reach available on anothe
 back, also for connections that are open. All programs and users on the device with the tunnel can use it. The rules are not
 synced, so that a device cannot give itself access to another.
 
+Syncthing can reach your other devices through Kothawoc as well, with `bin/kothawoc feature syncthing on` on each of them. See
+[the guide](docs/guides/syncthing.md).
+
 ## Files and the clipboard
 
 "Send files" on a device's card gives it files, which land with its downloads and are not part of the synced folder. On a computer you can also

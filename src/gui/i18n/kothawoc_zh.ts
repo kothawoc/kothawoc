@@ -3650,6 +3650,10 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <source>The usual port for %1</source>
         <translation>%1的默认端口</translation>
     </message>
+    <message>
+        <source>Relay for Syncthing</source>
+        <translation>Syncthing 中继</translation>
+    </message>
 </context>
 <context>
     <name>PostCard</name>
@@ -4340,6 +4344,14 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
     <message>
         <source>Keep</source>
         <translation>保留</translation>
+    </message>
+    <message>
+        <source>Syncthing between your devices</source>
+        <translation>在你的设备之间使用 Syncthing</translation>
+    </message>
+    <message>
+        <source>Relay for Syncthing</source>
+        <translation>Syncthing 中继</translation>
     </message>
 </context>
 <context>

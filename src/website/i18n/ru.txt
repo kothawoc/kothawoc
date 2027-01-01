@@ -1029,3 +1029,51 @@ Through Tor it is slow for anything large. In the same network there is no such 
 
 Guides
 Руководства
+
+[Syncthing](1): let it reach your other devices through Kothawoc
+[Syncthing](1): чтобы он достигал других ваших устройств через Kothawoc
+
+Its relay protocol
+Его протокол ретрансляции
+
+Syncthing keeps folders the same on several devices. If it runs on your devices, it can use Kothawoc's links between them, also where they cannot reach each other directly. Kothawoc is then a relay for it, but only between your own devices: no public relay is needed, and no open port.
+Syncthing поддерживает папки одинаковыми на нескольких устройствах. Если он работает на ваших устройствах, он может использовать соединения Kothawoc между ними, даже там, где они не могут связаться напрямую. Тогда Kothawoc служит для него ретранслятором, но только между вашими собственными устройствами: не нужен ни публичный ретранслятор, ни открытый порт.
+
+On each device:
+На каждом устройстве:
+
+In Kothawoc, open **Settings**, and switch on **Syncthing between your devices** under **What this device does**.
+В Kothawoc откройте **Settings** и включите **Syncthing between your devices** в разделе **What this device does**.
+
+In Syncthing, open Actions, Settings, Connections. Add this to Sync Protocol Listen Addresses, after a comma: `relay://127.0.0.1:22067`
+В Syncthing откройте «Actions», «Settings», «Connections». Добавьте в «Sync Protocol Listen Addresses» после запятой: `relay://127.0.0.1:22067`
+
+On at least one of two devices, and better on both:
+Хотя бы на одном из двух устройств, а лучше на обоих:
+
+In Syncthing, choose the other device, and then Edit, Advanced.
+В Syncthing выберите другое устройство, затем «Edit», «Advanced».
+
+Under Addresses, enter `dynamic, relay://127.0.0.1:22067`
+В поле «Addresses» введите `dynamic, relay://127.0.0.1:22067`
+
+The address is the same for every device. Kothawoc finds out which of them has the Syncthing that is wanted.
+Адрес одинаков для всех устройств. Kothawoc сам выясняет, на каком из них находится нужный Syncthing.
+
+Syncthing encrypts everything by itself, and checks whom it talks to. Kothawoc encrypts it once more, and cannot read it.
+Syncthing сам всё шифрует и проверяет, с кем он говорит. Kothawoc шифрует это ещё раз и не может прочитать.
+
+Syncthing still uses a direct connection where it finds one.
+Syncthing по-прежнему использует прямое соединение там, где находит его.
+
+With `default` among the listen addresses, Syncthing also uses public relays. To use only this one, replace `default` with `tcp://0.0.0.0:22000, quic://0.0.0.0:22000`
+Если среди адресов есть `default`, Syncthing использует и публичные ретрансляторы. Чтобы использовать только этот, замените `default` на `tcp://0.0.0.0:22000, quic://0.0.0.0:22000`
+
+Through Tor it is slow: a few megabytes in a minute is normal. In the same network there is no such limit.
+Через Tor это медленно: несколько мегабайт в минуту — это нормально. В одной сети такого ограничения нет.
+
+After Kothawoc was restarted, Syncthing can take a minute or two to come back.
+После перезапуска Kothawoc Syncthing может вернуться через минуту или две.
+
+Devices of friends cannot use it.
+Устройства друзей не могут этим пользоваться.
