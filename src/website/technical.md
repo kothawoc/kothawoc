@@ -86,6 +86,4 @@ It is written in [Go](https://go.dev), with a window in [Qt](https://www.qt.io).
 The idea, the decisions and the trials on real devices are by [kothawoc](https://github.com/kothawoc). The code that joins all of it, the window and these pages
 were written by [Claude](https://claude.com/product/claude-code), an AI model by [Anthropic](https://www.anthropic.com).
 
-Everything that is in it, or helped to make it:
-
-CREDITS
+[Everything that is in it, or helped to make it](credits.html)

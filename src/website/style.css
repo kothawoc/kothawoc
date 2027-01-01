@@ -49,6 +49,9 @@ h2 { font-size: 1.6rem; margin: 0 0 .8rem; }
 .short { aspect-ratio: 1; object-fit: cover; object-position: top; }
 .button { display: inline-block; background: var(--accent); color: var(--back); padding: .6rem 1.2rem; border-radius: 8px; text-decoration: none; margin-right: 1rem; font-weight: 600; }
 .text { max-width: 44rem; margin: 3rem auto 0; }
+/* A wide table, as in the credits, gets the whole page. */
+.text:has(th:nth-child(5)) { max-width: none; }
+.text:has(th:nth-child(5)) > :is(p, ul) { max-width: 44rem; }
 .text h1 { font-size: 2.3rem; }
 .text h2 { margin-top: 2.6rem; }
 section.text { border-top: 1px solid var(--line); padding-top: 1rem; max-width: none; }
