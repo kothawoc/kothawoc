@@ -87,6 +87,8 @@ void Theme::setMode(const QString &mode) {
 
 bool Theme::dark() const {
 #ifdef Q_OS_ANDROID
+    if (m_mode == "light" || m_mode == "dark")
+        return m_mode == "dark";
     return qGuiApp->styleHints()->colorScheme() == Qt::ColorScheme::Dark;
 #else
     return isDark(qGuiApp->palette());

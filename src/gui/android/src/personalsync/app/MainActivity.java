@@ -125,6 +125,10 @@ public class MainActivity extends QtActivity {
         SyncService.look(this); // it may be allowed now
     }
 
+    public static void switchOff(Context c) {
+        SyncService.stop(c);
+    }
+
     /** Whether Android lets it use the network while the phone sleeps. */
     public static boolean mayStayAwake(Context c) {
         return c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName());

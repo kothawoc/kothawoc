@@ -10,6 +10,8 @@ Card {
     property bool opens: false // to its thread
     signal answer()
     readonly property real indent: Math.min(post.depth || 0, 6) * 14
+    // The subject was made from the text, which would repeat it.
+    readonly property bool untitled: !!post.rich && post.plain === post.subject
     Layout.leftMargin: 12 + indent
     Layout.rightMargin: 12
 
@@ -35,22 +37,31 @@ Card {
             }
         }
     }
-    Note { Layout.fillWidth: true; visible: !card.post.depth && text !== ""; font.bold: !card.post.read || card.post.unread > 0; textFormat: Text.PlainText; text: card.post.subject || "" }
-    Note {
+    Note { Layout.fillWidth: true; visible: !card.post.depth && text !== "" && !card.untitled; font.bold: !card.post.read || card.post.unread > 0; textFormat: Text.PlainText; text: card.post.subject || "" }
+    Item {
+        id: part
+        readonly property bool cut: card.opens && body.implicitHeight > 150
         Layout.fillWidth: true
-        visible: !card.opens && !!card.post.rich
-        textFormat: Text.RichText
-        text: card.post.rich || ""
-        linkColor: palette.link; onLinkActivated: link => window.follow(link)
+        visible: !!card.post.rich
+        implicitHeight: cut ? 130 : body.implicitHeight
+        clip: cut
+        Note {
+            id: body
+            font.bold: card.untitled && (!card.post.read || card.post.unread > 0)
+            width: parent.width
+            textFormat: Text.RichText
+            text: card.post.rich || ""
+            linkColor: palette.link; onLinkActivated: link => window.follow(link)
+        }
     }
+    Note { visible: part.visible && part.cut; text: "\u2026"; Accessible.ignored: true }
     Note {
         Layout.fillWidth: true
-        // A subject made from the text would only repeat it.
-        visible: text !== "" && (card.opens || !card.post.rich) && (!!card.post.depth || card.post.text !== card.post.subject)
+        visible: text !== "" && !card.post.rich && (!!card.post.depth || card.post.text !== card.post.subject)
         textFormat: Text.PlainText
         maximumLineCount: card.opens ? 4 : 100000
         elide: card.opens ? Text.ElideRight : Text.ElideNone
-        text: (card.opens && card.post.plain) || card.post.text || ""
+        text: card.post.text || ""
     }
     FileList { Layout.fillWidth: true; files: card.post.files || []; small: card.opens; tall: card.opens ? 180 : 420 }
     RowLayout {

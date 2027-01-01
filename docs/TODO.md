@@ -16,9 +16,6 @@ How things are and will stay for now is in `limits.md`.
 - [ ] OAuth, which Outlook.com and others need
 - [ ] A separate signing key for an account, as a choice
 
-## Friends and groups
-
-
 ## Files and encryption
 
 - [ ] Protect against older copies being put back, and against changes to the mail index
@@ -39,4 +36,4 @@ How things are and will stay for now is in `limits.md`.
 ## Before a release
 
 - [ ] Translations: the core's texts need codes or a table (the window's are ready)
-- [ ] Put the source of Qt and FFmpeg (`mirrors/qt-6.8.3`) beside the Android package
+- [ ] Run `make sources`, and publish what it makes beside the Android package

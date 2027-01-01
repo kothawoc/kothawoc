@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -318,46 +317,54 @@ func (a *App) devices() []identity.ID {
 
 // serve starts a service for programs on this device.
 func (a *App) serve(p *part, name string, serve func(net.Listener)) error {
-	addr := *a.addr(name)
-	if addr == "" {
-		d := Defaults()
-		addr = *(&App{o: d}).addr(name)
-	}
+	addr := a.wantedAddr(name)
 	ln, err := listenLocal(addr)
 	if err != nil {
 		if a.o.Must[name] {
 			return fmt.Errorf("-%s: %w", name, err)
 		}
 		// Such as another profile running.
-		a.log.Warn("not available to programs, choose another address with -"+name, "err", err)
+		a.log.Warn("not available to programs, choose another port in the settings or with \"personalsync port\"", "service", name, "err", err)
 		a.addService(Service{Name: name, Addr: addr, Problem: err.Error()})
 		return nil
 	}
 	a.log.Info("ready for programs", "service", name, "addr", ln.Addr())
 	s := Service{Name: name, Addr: ln.Addr().String()}
 	if a.on("tls") {
-		var cert tls.Certificate
-		if cert, err = localtls.Load(a.Profile.Dir, a.Profile); err != nil {
-			ln.Close()
-			return err
-		}
-		to := *ln.Addr().(*net.TCPAddr)
-		to.Port += TLSOffset
-		sec, err := listenLocal(to.String())
-		if err != nil {
-			ln.Close()
-			return fmt.Errorf("-tls: %w", err)
-		}
-		a.log.Info("ready for programs", "service", name+" with TLS", "addr", sec.Addr())
-		s.TLS = sec.Addr().String()
-		p.wg.Go(func() {
-			if err := localtls.Forward(p.ctx, sec, cert, s.Addr); err != nil {
-				a.log.Error("TLS stopped", "service", name, "err", err)
+		// The rest works without it, so this is no reason to stop.
+		if err := a.serveTLS(p, &s, *ln.Addr().(*net.TCPAddr)); err != nil {
+			if a.o.Must["tls"] {
+				ln.Close()
+				return fmt.Errorf("-tls: %w", err)
 			}
-		})
+			a.log.Warn("no encrypted connections for programs", "service", name, "err", err)
+			s.TLSProblem = err.Error()
+		}
 	}
 	a.addService(s)
 	p.wg.Go(func() { serve(ln) })
+	return nil
+}
+
+// serveTLS accepts encrypted connections too, for the service at an address.
+func (a *App) serveTLS(p *part, s *Service, to net.TCPAddr) error {
+	cert, err := localtls.Load(a.Profile.Dir, a.Profile)
+	if err != nil {
+		return err
+	}
+	to.Port = Port{Port: to.Port, TLS: a.ports[s.Name].TLS}.secure()
+	sec, err := listenLocal(to.String())
+	if err != nil {
+		return err
+	}
+	name, plain := s.Name, s.Addr
+	a.log.Info("ready for programs", "service", name+" with TLS", "addr", sec.Addr())
+	s.TLS = sec.Addr().String()
+	p.wg.Go(func() {
+		if err := localtls.Forward(p.ctx, sec, cert, plain); err != nil {
+			a.log.Error("TLS stopped", "service", name, "err", err)
+		}
+	})
 	return nil
 }
 

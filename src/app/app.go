@@ -4,6 +4,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -191,6 +192,7 @@ type App struct {
 	friendGone chan struct{}
 	woken      chan struct{}    // see wakes
 	chosen     map[string]bool  // features.json
+	ports      map[string]Port  // ports.json
 	parts      map[string]*part // features that are on
 	rules      rules
 	waiting    sync.Mutex             // for waitingFile
@@ -285,7 +287,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, missed: map[string][]missedCall{}, missedShown: map[string][]missedCall{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, speakersOf: map[string][]sound.Speaker{}, mediaAt: map[string]time.Time{}, seen: map[string][]byte{}, leftAt: map[identity.ID]time.Time{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, watchers: map[string]*watcher{}, screenAsks: map[string]*screenAsked{}, agreed: map[string]time.Time{}, hands: map[string]bool{}, screenSound: map[string]bool{}, noDirect: map[string]time.Time{}, screenOffers: map[string]ScreenUser{}, offerTime: map[string]time.Time{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), friendGone: make(chan struct{}, 1), woken: make(chan struct{}), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, sentIDs: map[string]time.Time{}, takenBack: map[string]taken{}, mailQuota: map[person.ID]quota{}, space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, ports: map[string]Port{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, missed: map[string][]missedCall{}, missedShown: map[string][]missedCall{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, speakersOf: map[string][]sound.Speaker{}, mediaAt: map[string]time.Time{}, seen: map[string][]byte{}, leftAt: map[identity.ID]time.Time{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, watchers: map[string]*watcher{}, screenAsks: map[string]*screenAsked{}, agreed: map[string]time.Time{}, hands: map[string]bool{}, screenSound: map[string]bool{}, noDirect: map[string]time.Time{}, screenOffers: map[string]ScreenUser{}, offerTime: map[string]time.Time{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), friendGone: make(chan struct{}, 1), woken: make(chan struct{}), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, sentIDs: map[string]time.Time{}, takenBack: map[string]taken{}, mailQuota: map[person.ID]quota{}, space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -303,7 +305,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if err := p.Load(rulesFile, &a.rules); err != nil {
 		return nil, err
 	}
-	if err := p.Load(featuresFile, &a.chosen); err != nil {
+	if err := errors.Join(p.Load(featuresFile, &a.chosen), p.Load(portsFile, &a.ports)); err != nil {
 		return nil, err
 	}
 	signer, err := p.Signer()

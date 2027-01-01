@@ -39,6 +39,8 @@ type Service struct {
 	Addr    string `json:"addr"`
 	TLS     string `json:"tls,omitempty"`
 	Problem string `json:"problem,omitempty"`
+	// TLSProblem is why there is none, if it is switched on.
+	TLSProblem string `json:"tlsProblem,omitempty"`
 }
 
 // TorState is how far Tor has got.
@@ -107,6 +109,7 @@ type State struct {
 	Pair         PairState            `json:"pair"`
 	Held         int                  `json:"held"` // messages that wait for an answer
 	Services     []Service            `json:"services"`
+	Ports        map[string]Port      `json:"ports"` // of all services for programs
 	Tunnels      []Tunnel             `json:"tunnels"`
 	Allowed      []Allowed            `json:"allowed"`
 	Transfers    []Transfer           `json:"transfers"`
@@ -217,6 +220,7 @@ func (a *App) State() (State, error) {
 	s.Tunnels, s.Allowed = a.tunnels()
 	s.Tor, s.Pair, s.Services = a.tor, a.pair.PairState, slices.Clone(a.services)
 	s.Phone, s.Space = a.problem, a.space
+	s.Ports = a.allPorts()
 	s.Features = map[string]bool{}
 	for _, name := range Features {
 		s.Features[name] = a.parts[name] != nil
@@ -272,7 +276,9 @@ type Request struct {
 	Folders []string `json:"folders"`
 	Larger  int64    `json:"larger"`
 
-	// For "account.add". Servers may leave out the port.
+	Port Port `json:"port"` // for "port", with zeros for the usual ones
+
+	// For "account.add". Servers may leave out the port. Kind is "pop3", or IMAP is used.
 	User      string       `json:"user"`
 	Password  string       `json:"password"`
 	Direct    DirectChoice `json:"direct"`
@@ -317,6 +323,8 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.group.Remove(id)
 	case "feature":
 		return nil, a.SetFeature(r.Name, r.Yes)
+	case "port":
+		return nil, a.SetPort(r.Name, r.Port)
 	case "folders":
 		return a.files.Folders(), nil
 	case "skip":
@@ -765,6 +773,10 @@ func (a *App) addAccount(r Request) error {
 	if r.Fetch != "" {
 		x.Protocol, x.Folders = "imap", []account.Folder{{Remote: "INBOX", Local: "Inbox"}}
 		x.Server, x.Security = account.Endpoint(r.Fetch, security(r.Fetch), "993", "143")
+		if r.Kind == "pop3" {
+			x.Protocol, x.Folders = r.Kind, nil
+			x.Server, x.Security = account.Endpoint(r.Fetch, security(r.Fetch), "995", "110")
+		}
 	}
 	if r.Send != "" {
 		x.Send.Server, x.Send.Security = account.Endpoint(r.Send, security(r.Send), "465", "587")

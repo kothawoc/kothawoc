@@ -139,6 +139,9 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
                          on this one, for all programs here (*)
   tunnel remove PORT     (*)
   feature                list what this device does, and what is switched off
+  port                   list the ports for programs on this device
+  port NAME PORT [PORT]  use another one, and another for encrypted connections;
+                         "default" for the usual ones
   feature NAME... on|off switch features, now and for later starts. For a server
                          that only stores files: feature imap smtp dav ldap nntp
                          matrix xmpp fetch off
@@ -272,7 +275,7 @@ func run(args []string) error {
 		top.SetOutput(os.Stdout)
 		top.Usage()
 		return nil
-	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "log", "skip", "start-over", "deleted", "restore", "versions", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "texts", "people", "me", "friend", "talk", "group":
+	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "port", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "log", "skip", "start-over", "deleted", "restore", "versions", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "texts", "people", "me", "friend", "talk", "group":
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -322,6 +325,8 @@ func run(args []string) error {
 		return app.Ask(p, app.Request{Do: "mute", ID: id.Onion(), Yes: cmd == "mute"}, nil)
 	case "feature":
 		return feature(p, args)
+	case "port":
+		return port(p, args)
 	case "tunnel":
 		return tunnels(p, args)
 	case "trust":
@@ -346,6 +351,11 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
+		ports, err := app.SavedPorts(p)
+		if err != nil {
+			return err
+		}
+		at := func(name string) string { return fmt.Sprintf("127.0.0.1:%d", ports[name].Port) }
 		fmt.Printf(`Mail (both without encryption, as it stays on this device)
   incoming   %s (IMAP)
   outgoing   %s (SMTP)
@@ -368,11 +378,11 @@ The same, for XMPP (Jabber) programs
   server     %s
 The addresses may differ if run was given -imap, -smtp, -dav, -ldap, -nntp,
 -matrix or -xmpp.
-For programs that insist on encryption, start run with -tls and add 10000 to
-the port. Use SSL/TLS (not STARTTLS), https:// or ldaps://. See personalsync tls.
+For programs that insist on encryption, start run with -tls. "personalsync port"
+lists the ports for that. Use SSL/TLS (not STARTTLS), https:// or ldaps://. See personalsync tls.
 
 password     %s
-`, app.DefaultIMAP, app.DefaultSMTP, moxserver.User, app.DefaultDAV, dav.User, app.DefaultLDAP, ldap.Base, ldap.User, app.DefaultNNTP, nntp.User, app.DefaultMatrix, chat.User, chat.User, xmpp.Domain, app.DefaultXMPP, pass)
+`, at("imap"), at("smtp"), moxserver.User, at("dav"), dav.User, at("ldap"), ldap.Base, ldap.User, at("nntp"), nntp.User, at("matrix"), chat.User, chat.User, xmpp.Domain, at("xmpp"), pass)
 	case "tls":
 		return showCertificate(p)
 	case "mail":

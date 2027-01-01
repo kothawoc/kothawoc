@@ -30,7 +30,7 @@ ScrollView {
 
     function service(name) {
         const l = (s.services || []).filter(x => x.name === name)
-        return l.length ? (l[0].problem ? qsTr("not available, the address %1 is in use").arg(l[0].addr) : l[0].addr) : qsTr("off")
+        return l.length ? (l[0].problem ? qsTr("not available, the address %1 is in use. Choose another port below.").arg(l[0].addr) : l[0].addr) : qsTr("off")
     }
 
     ColumnLayout {
@@ -375,6 +375,16 @@ ScrollView {
                 CheckBox { id: show; text: qsTr("Show password") }
                 Button { text: qsTr("Copy password"); onClicked: core.copy(page.programs.password) }
             }
+            Button { text: qsTr("Change the ports"); onClicked: window.ports() }
+        }
+
+        Card {
+            visible: !core.desktop
+            Layout.margins: 12
+            Layout.topMargin: 0
+            Note { font.bold: true; text: qsTr("Switch off") }
+            Note { Layout.fillWidth: true; text: qsTr("Nothing is synced then, and no device can reach this one, until you open PersonalSync again.") }
+            Button { text: qsTr("Switch off PersonalSync"); onClicked: core.switchOff() }
         }
 
         Button { Layout.leftMargin: 12; Layout.bottomMargin: 12; text: qsTr("Licences"); onClicked: window.licences() }

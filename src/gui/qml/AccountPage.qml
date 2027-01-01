@@ -24,8 +24,15 @@ ScrollView {
             TextField { id: user; Layout.fillWidth: true; inputMethodHints: Qt.ImhEmailCharactersOnly | Qt.ImhNoAutoUppercase }
             Label { text: qsTr("Password") }
             TextField { id: password; Layout.fillWidth: true; echoMode: TextInput.Password; inputMethodHints: Qt.ImhSensitiveData }
-            Label { text: qsTr("Incoming mail (IMAP server)") }
-            TextField { id: fetch; Layout.fillWidth: true; placeholderText: "imap.example.org"; inputMethodHints: Qt.ImhUrlCharactersOnly }
+            Label { text: qsTr("Incoming mail") }
+            ComboBox {
+                id: kind
+                Layout.fillWidth: true
+                readonly property bool pop: currentIndex === 1
+                model: [qsTr("IMAP"), qsTr("POP3")]
+                Accessible.name: qsTr("How to fetch mail")
+            }
+            TextField { id: fetch; Layout.fillWidth: true; Accessible.name: qsTr("Server for incoming mail"); placeholderText: kind.pop ? "pop.example.org" : "imap.example.org"; inputMethodHints: Qt.ImhUrlCharactersOnly }
             ComboBox {
                 id: days
                 Layout.fillWidth: true
@@ -50,7 +57,7 @@ ScrollView {
                 enabled: name.text !== "" && user.text !== "" && (fetch.text !== "" || send.text !== "")
                 onClicked: {
                     page.busy = true
-                    core.call("account.add", { name: name.text, user: user.text, password: password.text, fetch: fetch.text, send: send.text,
+                    core.call("account.add", { name: name.text, user: user.text, password: password.text, fetch: fetch.text, kind: kind.pop ? "pop3" : "imap", send: send.text,
                                                addresses: addresses.text.split(","), days: days.values[days.currentIndex], tor: tor.checked, only: only.checked }, (r, error) => {
                         page.busy = false
                         if (error)

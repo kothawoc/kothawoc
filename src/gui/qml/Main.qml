@@ -308,6 +308,7 @@ ApplicationWindow {
     Component { id: pairPage; PairPage {} }
     Component { id: accountPage; AccountPage {} }
     Component { id: tunnelPage; TunnelPage {} }
+    Component { id: portsPage; PortsPage {} }
     Component { id: remotePage; RemotePage {} }
     Component { id: watchPage; WatchPage {} }
     Component { id: notesPage; NotesPage {} }
@@ -359,6 +360,7 @@ ApplicationWindow {
     function watch(id: string, name: string) { stack.push(watchPage, { deviceId: id, name: name }) }
     function control(device) { stack.push(remotePage, { device: device }) }
     function tunnels() { stack.push(tunnelPage) }
+    function ports() { stack.push(portsPage) }
     property var draft: ({}) // of a post
     function size(b) {
         return b >= 1e9 ? qsTr("%1 GB").arg((b / 1e9).toFixed(1)) : b >= 1e6 ? qsTr("%1 MB").arg((b / 1e6).toFixed(1)) : qsTr("%1 kB").arg(Math.ceil(b / 1000))
@@ -395,6 +397,7 @@ ApplicationWindow {
         }
     }
     Loader { id: picker; active: !core.desktop; Component.onCompleted: if (active) setSource("PhonePicker.qml") }
+    Loader { active: !core.desktop; Component.onCompleted: if (active) setSource("PhoneColours.qml", { on: window }) }
     Connections { target: core; function onWantsFiles() { if (picker.item) picker.item.open() } }
     function licences() { stack.push(licencesPage) }
     function elsewhere(folder) { stack.push(elsewherePage, { folder: folder || "" }) }

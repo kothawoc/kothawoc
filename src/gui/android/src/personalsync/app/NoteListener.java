@@ -43,6 +43,12 @@ public class NoteListener extends NotificationListenerService {
         return l != null && l.contains(new ComponentName(c, NoteListener.class).flattenToString());
     }
 
+    /** After requestUnbind. */
+    static void again(Context c) {
+        if (running == null && allowed(c))
+            requestRebind(new ComponentName(c, NoteListener.class));
+    }
+
     /** Sends the list, if this runs. */
     static void look() {
         NoteListener n = running;
@@ -52,6 +58,10 @@ public class NoteListener extends NotificationListenerService {
 
     @Override
     public void onListenerConnected() {
+        if (SyncService.off(this)) { // Android starts this by itself
+            requestUnbind();
+            return;
+        }
         running = this;
         Media.start(this);
         try {

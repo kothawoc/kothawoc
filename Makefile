@@ -15,7 +15,7 @@ BIN  := $(CURDIR)/bin
 
 PREFIX ?= $(HOME)/.local
 
-.PHONY: build app deb test tor licenses mirror install uninstall
+.PHONY: build app deb test tor licenses mirror sources install uninstall
 # Showing the screen on Wayland needs PipeWire's headers. Without them it is left out.
 TAGS := $(shell pkg-config --exists libpipewire-0.3 2>/dev/null && echo -tags pipewire)
 
@@ -63,6 +63,18 @@ deb: build app
 
 mirror:
 	scripts/mirror.sh
+
+# What has to be offered beside the Android package, which has Qt and FFmpeg in it
+# (LGPL): their source, from "make mirror", and how the package is built.
+SOURCES := qt-ffmpeg-source-for-android
+sources:
+	@cd mirrors/qt-6.8.3 && for f in *.tar.xz; do \
+	    case $$f in qt*) grep " $$f$$" md5sums.txt | md5sum -c --quiet - || exit 1;; esac; xz -t $$f || exit 1; done
+	rm -rf bin/$(SOURCES) && mkdir -p bin/$(SOURCES)
+	cp mirrors/qt-6.8.3/*.tar.xz scripts/android.sh scripts/qt-source.txt bin/$(SOURCES)
+	mv bin/$(SOURCES)/qt-source.txt bin/$(SOURCES)/README.txt
+	tar -C bin -cf bin/$(SOURCES).tar $(SOURCES) && rm -r bin/$(SOURCES)
+	@ls -l bin/$(SOURCES).tar
 
 # Copy the licence of every Go module that is linked in.
 licenses:

@@ -173,7 +173,7 @@ func (a *App) threads(groups []news.Group) []Thread {
 	slices.SortFunc(all, func(x, y thread) int { return cmp.Or(y.last.Compare(x.last), cmp.Compare(x.first.Key, y.first.Key)) })
 	out := []Thread{}
 	for _, x := range all[:min(len(all), mostThreads)] {
-		out = append(out, Thread{PostInfo: a.postInfo(x.first, clean(a.lightPost(x.first.Key).Text, 500, true), a.filesOf(x.first, x.follow), x.g, x.m, 0), Answers: x.answers, Unread: x.unread, Last: x.last})
+		out = append(out, Thread{PostInfo: a.postInfo(x.first, clean(a.lightPost(x.first.Key).Text, 2000, true), a.filesOf(x.first, x.follow), x.g, x.m, 0), Answers: x.answers, Unread: x.unread, Last: x.last})
 	}
 	return out
 }

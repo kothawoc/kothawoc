@@ -10,6 +10,7 @@ import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.content.Context;
@@ -73,8 +74,24 @@ public class SyncService extends Service {
         return context;
     }
 
+    // There once the user has stopped it, until the app is opened. Android starts some services
+    // by itself again, such as the one for notifications. A file, as the window is another process.
+    private static File offFile(Context c) {
+        return new File(c.getNoBackupFilesDir(), "off");
+    }
+
+    static boolean off(Context c) {
+        return offFile(c).exists();
+    }
+
+    /** As the button of the notification does. */
+    static void stop(Context c) {
+        c.startService(new Intent(c, SyncService.class).setAction(STOP));
+    }
+
     /** From the window, which is in another process. */
     static void begin(Context c) {
+        offFile(c).delete();
         c.startForegroundService(new Intent(c, SyncService.class));
     }
 
@@ -88,6 +105,7 @@ public class SyncService extends Service {
     }
 
     static void start(Context c) {
+        offFile(c).delete();
         c.startForegroundService(new Intent(c, SyncService.class));
         startOnce(c.getApplicationContext());
     }
@@ -129,6 +147,7 @@ public class SyncService extends Service {
             if (error != null)
                 Log.e("personalsync", error);
             follow(c); // the user may unlock it later
+            NoteListener.again(c);
             NoteListener.look();
             Media.look();
         }, "start").start();
@@ -249,18 +268,33 @@ public class SyncService extends Service {
         super.onCreate();
         shown = this;
         show();
-        startOnce(getApplicationContext());
+        if (!off(this))
+            startOnce(getApplicationContext());
     }
 
     @Override
     public int onStartCommand(Intent i, int flags, int id) {
         if (i != null && STOP.equals(i.getAction())) {
+            try {
+                offFile(this).createNewFile();
+            } catch (IOException e) {
+                Log.w("personalsync", "it may start again", e);
+            }
+            // The window too, as it is of no use without this.
+            for (ActivityManager.AppTask t : getSystemService(ActivityManager.class).getAppTasks())
+                t.finishAndRemoveTask();
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
             new Thread(() -> {
                 stopCore();
                 Process.killProcess(Process.myPid());
             }).start();
+            return START_NOT_STICKY;
+        }
+        if (off(this)) {
+            show(); // Android may want it first
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
             return START_NOT_STICKY;
         }
         if (i != null && LOOK.equals(i.getAction())) {

@@ -1,0 +1,14 @@
+Source of Qt and FFmpeg for the Android package of PersonalSync
+===============================================================
+
+The package contains these libraries, unchanged, as The Qt Company builds them:
+
+  Qt 6.8.3 (qtbase, qtdeclarative, qtsvg, qtmultimedia)   LGPL-3.0
+  FFmpeg 7.1, which Qt Multimedia uses                    LGPL-2.1 or later
+
+Their licences are in the package (Settings, Licences). They are shared libraries
+(lib/<architecture>/*.so), so you can put your own builds of them in their place:
+unpack the .apk, which is a zip file, replace the files, and align and sign it again
+as at the end of android.sh. Or build the whole package with your Qt: android.sh, from
+the source of PersonalSync, takes the one in QT_ROOT.
+https://doc.qt.io/qt-6/android-building.html says how to build Qt for Android.
