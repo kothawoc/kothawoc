@@ -1,0 +1,107 @@
+package xmpp
+
+import (
+	"encoding/base64"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"regexp"
+	"testing"
+	"time"
+
+	"personalsync/chat"
+	"personalsync/chat/chattest"
+)
+
+var (
+	ben    = chat.Person{ID: "ben", Name: "Ben"}
+	carla  = chat.Person{ID: "carla", Name: "Carla"}
+	garden = chat.Room{ID: "g-garden", Name: "Garden", People: []chat.Person{ben, carla}, MayWrite: true}
+	talk   = chat.Room{ID: "p-ben", Name: "Ben", Direct: true, People: []chat.Person{ben}, MayWrite: true}
+)
+
+const gardenJID = "g-garden@groups.localhost"
+
+type client struct {
+	t *testing.T
+	net.Conn
+	got string
+}
+
+func (c *client) send(s string, a ...any) {
+	c.t.Helper()
+	if _, err := fmt.Fprintf(c, s, a...); err != nil {
+		c.t.Fatal(err)
+	}
+}
+
+// until returns what came up to a match.
+func (c *client) until(re string) string {
+	c.t.Helper()
+	x, b := regexp.MustCompile("(?s)"+re), make([]byte, 1<<16)
+	c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	for {
+		if i := x.FindStringIndex(c.got); i != nil {
+			s := c.got[:i[1]]
+			c.got = c.got[i[1]:]
+			return s
+		}
+		n, err := c.Read(b)
+		if err != nil {
+			c.t.Fatalf("waiting for %s: %v, got %s", re, err, c.got)
+		}
+		c.got += string(b[:n])
+	}
+}
+
+// start has a server, and a program that logged in.
+func start(t *testing.T, h *chattest.House) (*Server, *client) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, done, ended := &Server{Stream: chat.NewStream(h), Log: slog.New(slog.NewTextHandler(io.Discard, nil))}, make(chan struct{}), make(chan struct{})
+	go func() { s.Serve(ln, "pass", done); close(ended) }()
+	t.Cleanup(func() { close(done); <-ended })
+	conn, err := net.Dial("tcp", ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	c := &client{t: t, Conn: conn}
+	const head = "<stream:stream to='localhost' xmlns='jabber:client' xmlns:stream='http://etherx.jabber.org/streams' version='1.0'>"
+	c.send(head)
+	c.until("</stream:features>")
+	c.send("<auth xmlns='%s' mechanism='PLAIN'>%s</auth>", saslNS, base64.StdEncoding.EncodeToString([]byte("\x00me\x00pass")))
+	c.until("<success[^>]*>")
+	c.send(head)
+	c.until("</stream:features>")
+	c.send("<iq type='set' id='b'><bind xmlns='urn:ietf:params:xml:ns:xmpp-bind'><resource>desk</resource></bind></iq><presence/>")
+	c.until("</bind></iq>")
+	c.until("<presence from='me@localhost/desk' to='me@localhost/desk'/>")
+	return s, c
+}
+
+// enter goes into the garden, and returns what comes.
+func (c *client) enter(more string) string {
+	c.t.Helper()
+	c.send("<presence to='%s/Anna'><x xmlns='%s'>%s</x></presence>", gardenJID, mucNS, more)
+	return c.until("<subject>.*?</message>")
+}
+
+// What is meant for one person in a room must not reach all of them.
+func TestPrivateInRoom(t *testing.T) {
+	h := chattest.New(garden)
+	_, c := start(t, h)
+	c.enter("")
+	c.send("<message to='%s/Ben' type='chat' id='1'><body>secret</body></message>", gardenJID)
+	c.until("type='error' from='" + gardenJID + "/Ben'[^>]*id='1'")
+	c.send("<message to='%s' type='chat' id='2'><body>secret</body></message>", gardenJID)
+	c.until("type='error'[^>]*id='2'")
+	c.send("<message to='%s' type='groupchat' id='3'><body>for all</body></message>", gardenJID)
+	c.until("id='3'><body>for all</body>")
+	if l := h.Said(garden.ID); len(l) != 1 || l[0].Text != "for all" {
+		t.Error(l)
+	}
+}

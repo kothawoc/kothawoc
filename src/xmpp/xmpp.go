@@ -698,6 +698,15 @@ func (x *session) message(n *node) error {
 		}
 		return refuse("item-not-found", "there is nobody and no group with that address")
 	}
+	// To one person in a room, which would otherwise reach all. Some programs also send
+	// that they saw something in this way.
+	_, _, one := split(n.attr("to"))
+	if !l.Direct && (one != "" || n.attr("type") != "groupchat") && n.child(markerNS, "displayed") == nil {
+		if body == "" && n.child(retractNS, "retract") == nil {
+			return nil
+		}
+		return refuse("not-acceptable", "only messages to the whole group are possible here; write to a friend directly")
+	}
 	if d := n.child(markerNS, "displayed"); d != nil {
 		if key := x.s.ours(d.attr("id")); key != "" {
 			if house.ReadUpTo(l.ID, key) == nil {
