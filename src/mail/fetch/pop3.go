@@ -36,6 +36,7 @@ func (f *Fetcher) connectPOP3(ctx context.Context, a account.Account) (*pop3.Con
 	if err != nil {
 		return nil, nil, err
 	}
+	defer context.AfterFunc(ctx, func() { conn.Close() })()
 	c, err := pop3.New(pop3.Opt{Dialer: connected{busy{conn}}}).NewConn()
 	if err != nil {
 		conn.Close()
