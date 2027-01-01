@@ -170,7 +170,7 @@ func (s *Server) drop(dir string) error {
 		return err
 	}
 	for _, f := range s.Store.List(dir) {
-		if err := s.Store.Remove(f.Path, nil); err != nil {
+		if err := s.Store.Remove(f.Path, nil); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 	}
