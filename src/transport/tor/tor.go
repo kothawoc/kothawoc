@@ -39,27 +39,35 @@ func Open(dir string, key ed25519.PrivateKey) (*Transport, error) {
 }
 
 // Bootstrap connects to the Tor network, which can take minutes the first
-// time. progress may be nil.
+// time. progress may be nil, and is not called any more when this returns.
 func (t *Transport) Bootstrap(ctx context.Context, progress func(Status)) error {
 	if progress != nil {
 		updates := t.client.StatusUpdates()
-		done := make(chan struct{})
-		defer func() { t.client.Unsubscribe(updates); close(done) }()
-		go func() {
-			for {
-				select {
-				case s, ok := <-updates:
-					if !ok {
-						return
-					}
-					progress(s)
-				case <-done:
-					return
-				}
-			}
-		}()
+		stop := pass(updates, progress)
+		defer func() { t.client.Unsubscribe(updates); stop() }()
 	}
 	return t.client.Bootstrap(ctx)
+}
+
+// pass calls f with what comes. After stop has returned it does so no more: a late
+// "100 %" would hide that Tor is ready.
+func pass(from <-chan Status, f func(Status)) (stop func()) {
+	end, ended := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(ended)
+		for {
+			select {
+			case s, ok := <-from:
+				if !ok {
+					return
+				}
+				f(s)
+			case <-end:
+				return
+			}
+		}
+	}()
+	return func() { close(end); <-ended }
 }
 
 func (t *Transport) Name() string { return "tor" }

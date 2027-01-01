@@ -54,7 +54,7 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   linked through Tor. After sleep (suspend), links and mail are checked within 20 seconds; that was
   not tried with a real one.
 - Controlling a phone: typing works in the field that has the cursor. Below Android 13 the whole text of a field is written again, passwords
-  cannot be typed, and this was not tried. When the pointer comes from the edge of a computer's screen, its layout counts. Ctrl and the wheel zoom;
+  cannot be typed, and up and down go by whole paragraphs. When the pointer comes from the edge of a computer's screen, its layout counts. Ctrl and the wheel zoom;
   other gestures with several fingers are not possible.
 - KDE before 6.4 or so types only characters of the keyboard layout. Its wrong scroll direction is corrected in `remote/portal.go`.
 - On Wayland, the pointer is put in place by way of a corner of the screen when it has rested, as the portal does not tell where it is.
@@ -95,4 +95,6 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - Linking, conversations and groups over Tor between separate sessions on one laptop and a phone in the emulator (Android 15). Shared calendars,
   direct mail (1.4 MB in 4 to 24 s) and asking through a friend between sessions on the laptop only.
 - Controlling a phone: Android 15 in the emulator.
+- Android 11 in the emulator: linking, files, notifications, clipboard, contacts, calendars, controlling it and seeing its screen. With the emulator's
+  older graphics (`-gpu swiftshader_indirect`) half of each shape is missing there; with `-gpu guest` all is right.
 - Remote control with KDE and X11. STUN servers: 40 of the list were asked on 2026-12-31, all answered.

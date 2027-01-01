@@ -32,7 +32,6 @@ How things are and will stay for now is in `limits.md`.
 
 ## Device features
 
-- [ ] Controlling a phone: below Android 13
 - [ ] Remote control: wlroots desktops, dragging across
 - [ ] Clipboard: GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free)

@@ -467,13 +467,112 @@ public class Hands extends AccessibilityService {
                     return;
                 }
             }
-            if (Build.VERSION.SDK_INT < 33)
+            if (Build.VERSION.SDK_INT < 33) {
+                edit(h, k, mods);
                 return;
+            }
             int a = k == KeyEvent.KEYCODE_DPAD_UP ? GLOBAL_ACTION_DPAD_UP : k == KeyEvent.KEYCODE_DPAD_DOWN ? GLOBAL_ACTION_DPAD_DOWN
                     : k == KeyEvent.KEYCODE_DPAD_LEFT ? GLOBAL_ACTION_DPAD_LEFT : k == KeyEvent.KEYCODE_DPAD_RIGHT ? GLOBAL_ACTION_DPAD_RIGHT
                     : k == KeyEvent.KEYCODE_ENTER ? GLOBAL_ACTION_DPAD_CENTER : 0;
             if (a != 0)
                 h.performGlobalAction(a);
+        }
+
+        /** What keys do in a field, for older versions: move the cursor, select, and use the clipboard. */
+        private static void edit(Hands h, int k, int mods) {
+            AccessibilityNodeInfo n = h.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            if (n == null)
+                return;
+            boolean shift = (mods & KeyEvent.META_SHIFT_ON) != 0, ctrl = (mods & KeyEvent.META_CTRL_ON) != 0;
+            if (k == KeyEvent.KEYCODE_TAB) {
+                AccessibilityNodeInfo next = n.focusSearch(shift ? View.FOCUS_BACKWARD : View.FOCUS_FORWARD);
+                if (next != null)
+                    next.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+                return;
+            }
+            if (!n.isEditable())
+                return;
+            if (ctrl && k == KeyEvent.KEYCODE_V) {
+                n.performAction(AccessibilityNodeInfo.ACTION_PASTE);
+                return;
+            }
+            if (n.isPassword())
+                return;
+            if (ctrl && (k == KeyEvent.KEYCODE_C || k == KeyEvent.KEYCODE_X)) {
+                n.performAction(k == KeyEvent.KEYCODE_C ? AccessibilityNodeInfo.ACTION_COPY : AccessibilityNodeInfo.ACTION_CUT);
+                return;
+            }
+            String t = n.isShowingHintText() || n.getText() == null ? "" : n.getText().toString();
+            int from = n.getTextSelectionStart(), at = n.getTextSelectionEnd();
+            if (from < 0 || at < 0 || from > t.length() || at > t.length())
+                from = at = t.length();
+            if (backwards && from < at && from == low && at == high) {
+                from = high;
+                at = low;
+            }
+            int line = t.lastIndexOf('\n', at - 1) + 1, end = t.indexOf('\n', at); // where it is
+            if (end < 0)
+                end = t.length();
+            switch (k) {
+            case KeyEvent.KEYCODE_A:
+                if (!ctrl)
+                    return;
+                from = 0;
+                at = t.length();
+                shift = true;
+                break;
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                if (from != at && !shift)
+                    at = Math.min(from, at);
+                else
+                    do {
+                        at = at > 0 ? Character.offsetByCodePoints(t, at, -1) : 0;
+                    } while (ctrl && at > 0 && !(word(t, at) && !word(t, at - 1)));
+                break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (from != at && !shift)
+                    at = Math.max(from, at);
+                else
+                    do {
+                        at = at < t.length() ? Character.offsetByCodePoints(t, at, 1) : at;
+                    } while (ctrl && at < t.length() && !(word(t, at - 1) && !word(t, at)));
+                break;
+            case KeyEvent.KEYCODE_MOVE_HOME:
+                at = ctrl ? 0 : line;
+                break;
+            case KeyEvent.KEYCODE_MOVE_END:
+                at = ctrl ? t.length() : end;
+                break;
+            case KeyEvent.KEYCODE_DPAD_UP: // by whole lines, as it is not known where they are wrapped
+                at = line == 0 ? 0 : Math.min(line - 1, t.lastIndexOf('\n', line - 2) + 1 + at - line);
+                break;
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                int after = end < t.length() ? t.indexOf('\n', end + 1) : t.length();
+                at = end == t.length() ? end : Math.min(after < 0 ? t.length() : after, end + 1 + at - line);
+                break;
+            default:
+                return;
+            }
+            select(n, shift ? from : at, at);
+        }
+
+        private static boolean word(String t, int i) {
+            return Character.isLetterOrDigit(t.charAt(i));
+        }
+
+        // The last selection. Android takes it only with the smaller end first, so it does not say which one moves.
+        private static int low, high;
+        private static boolean backwards;
+
+        private static void select(AccessibilityNodeInfo n, int anchor, int at) {
+            int from = Math.min(anchor, at), to = Math.max(anchor, at);
+            low = from;
+            high = to;
+            backwards = at < anchor;
+            Bundle b = new Bundle();
+            b.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, from);
+            b.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, to);
+            n.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, b);
         }
 
         /** The way of older versions: the whole text of the field is written again. */
@@ -498,10 +597,7 @@ public class Hands extends AccessibilityService {
             Bundle b = new Bundle();
             b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, t.subSequence(0, from) + s + t.subSequence(to, t.length()));
             n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b);
-            b = new Bundle();
-            b.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, from + s.length());
-            b.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, from + s.length());
-            n.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, b);
+            select(n, from + s.length(), from + s.length());
         }
     }
 
