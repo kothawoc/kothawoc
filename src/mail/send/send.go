@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"mime"
 	"path"
 	"reflect"
@@ -64,6 +65,7 @@ type Sender struct {
 type attempt struct {
 	at      time.Time
 	account account.Account // if this changes there is no need to wait
+	refused bool            // the login, which is not to be tried more often
 }
 
 const (
@@ -110,6 +112,17 @@ func (s *Sender) Run(ctx context.Context) {
 		case <-timer.C:
 		}
 		timer.Stop()
+	}
+}
+
+// Again tries what waits for another try now, as when the device wakes up.
+func (s *Sender) Again() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	maps.DeleteFunc(s.next, func(_ string, n attempt) bool { return !n.refused })
+	select {
+	case s.kick <- struct{}{}:
+	default: // it does so already, or does not run
 	}
 }
 
@@ -328,7 +341,7 @@ func (s *Sender) send(ctx context.Context, plans map[string]Plan, list []Entry) 
 		}
 		log.Warn("mail not sent", "id", e.ID, "again", !st.Failed, "err", serr)
 		s.mu.Lock()
-		s.next[e.ID] = attempt{time.Now().Add(again), a}
+		s.next[e.ID] = attempt{time.Now().Add(again), a, errors.Is(serr, errLogin)}
 		s.mu.Unlock()
 		if !st.Failed && (errors.Is(serr, errLogin) || time.Since(e.Created) > tellAfter) {
 			s.tell(e, "wait", "Mail is waiting to be sent: "+e.Subject,

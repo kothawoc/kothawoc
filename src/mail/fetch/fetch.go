@@ -39,7 +39,10 @@ type Fetcher struct {
 	// Look, if set, sees each new message. If it returns true the message is
 	// here already, because it also came directly.
 	Look func(content []byte, folder string) bool
-	TLS  *tls.Config // for tests
+	// Wakes, if set, gives a channel that is closed when the device wakes up. Links
+	// to servers may be dead then, without anybody having said so.
+	Wakes func() <-chan struct{}
+	TLS   *tls.Config // for tests
 }
 
 const (
@@ -47,6 +50,8 @@ const (
 	quiet     = 2 * time.Minute
 	loginWait = 30 * time.Minute // repeated wrong passwords can lock an account
 )
+
+var networkBack = 3 * time.Second // how long a network takes after waking up; changed by tests
 
 var errLogin = errors.New("login refused")
 
@@ -133,9 +138,28 @@ func (f *Fetcher) keep(ctx context.Context, a account.Account) {
 	pause := first
 	for ctx.Err() == nil {
 		began := time.Now()
-		err := f.session(ctx, a, log)
+		var woken <-chan struct{}
+		if f.Wakes != nil {
+			woken = f.Wakes()
+		}
+		sctx, stop := context.WithCancel(ctx)
+		go func() {
+			select {
+			case <-woken:
+				stop()
+			case <-sctx.Done():
+			}
+		}()
+		err := f.session(sctx, a, log)
+		again := sctx.Err() != nil && !errors.Is(err, errLogin)
+		stop()
 		if ctx.Err() != nil {
 			return
+		}
+		if again {
+			pause = first
+			wait(ctx, networkBack)
+			continue
 		}
 		next := f.every()
 		if err != nil {
@@ -151,8 +175,17 @@ func (f *Fetcher) keep(ctx context.Context, a account.Account) {
 		} else {
 			pause = first
 		}
+		if errors.Is(err, errLogin) {
+			woken = nil
+		}
 		// The random part stops devices asking at the same moment.
-		wait(ctx, next+rand.N(next/10+1))
+		select {
+		case <-ctx.Done():
+		case <-woken:
+			pause = first
+			wait(ctx, networkBack)
+		case <-time.After(next + rand.N(next/10+1)):
+		}
 	}
 }
 

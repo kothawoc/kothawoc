@@ -257,7 +257,7 @@ func (a *App) runPart(name string, p *part) error {
 		}
 		p.wg.Go(func() {
 			defer progress.Close()
-			(&fetch.Fetcher{Self: a.Profile.ID, Password: a.Profile.MailPassword, Files: a.files, Progress: progress, Log: a.log, Tor: a.dialTor, Look: a.lookAtMail}).Run(p.ctx)
+			(&fetch.Fetcher{Self: a.Profile.ID, Password: a.Profile.MailPassword, Files: a.files, Progress: progress, Log: a.log, Tor: a.dialTor, Look: a.lookAtMail, Wakes: a.wakes}).Run(p.ctx)
 		})
 	case "phone":
 		return a.startPhone(p)

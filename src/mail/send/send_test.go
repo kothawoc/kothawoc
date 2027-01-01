@@ -429,8 +429,24 @@ func TestTrouble(t *testing.T) {
 	d.Sender.mu.Unlock()
 	ok(t, d.submit("ann@home.example", "after", "a@x.example"))
 	until(t, "told", func() bool { l := d.inbox(); return len(l) == 1 && strings.Contains(l[0], "login refused") })
+	tries := d.one().Status.Tries
+	d.Sender.Again() // as after sleep; but not with a wrong password, which can lock an account
+	time.Sleep(300 * time.Millisecond)
+	if n := d.one().Status.Tries; n != tries {
+		t.Error("tried a wrong password again")
+	}
 	d.account("home", p, "none", nil, "ann@home.example")
 	p.wait(t, "a@x.example: after", "a@x.example: mixed", "later@x.example: mixed")
+
+	p.mu.Lock()
+	p.open = false
+	p.mu.Unlock()
+	ok(t, d.submit("ann@home.example", "sleep", "later@x.example"))
+	until(t, "waits an hour", func() bool { return d.Count("outbox") > 0 && d.one().Status.Tries == 1 })
+	p.mu.Lock()
+	p.open = true
+	p.mu.Unlock()
+	until(t, "sent after sleep", func() bool { d.Sender.Again(); return d.Count("outbox") == 0 })
 
 	if err := d.submit("ann@home.example", "x", "nodomain"); err == nil {
 		t.Error("bad recipient accepted")

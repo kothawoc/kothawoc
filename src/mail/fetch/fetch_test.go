@@ -291,6 +291,41 @@ func TestRun(t *testing.T) {
 	}
 }
 
+// After sleep it does not wait for its time, nor for a server that has gone away.
+func TestWakes(t *testing.T) {
+	old := networkBack
+	networkBack = 10 * time.Millisecond
+	defer func() { networkBack = old }()
+	for name, caps := range map[string]imap.CapSet{"idle": {imap.CapIMAP4rev1: {}, imap.CapIdle: {}}, "no idle": {imap.CapIMAP4rev1: {}}} {
+		t.Run(name, func(t *testing.T) {
+			p := newProvider(t, false, caps)
+			d, f := newDevice(t, 1, p.client)
+			f.Every = time.Hour
+			var mu sync.Mutex
+			woken := make(chan struct{})
+			f.Wakes = func() <-chan struct{} { mu.Lock(); defer mu.Unlock(); return woken }
+			ctx, stop := context.WithCancel(t.Context())
+			var wg sync.WaitGroup
+			wg.Go(func() { f.Run(ctx) })
+			defer wg.Wait()
+			defer stop()
+			self, err := disk.Plain(d.Files.Folder())
+			ok(t, err)
+			defer self.Close()
+			ok(t, account.Save(self, p.account(), "secret"))
+			ok(t, d.Files.Scan(ctx))
+			for n := range int32(3) {
+				until(t, func() bool { return p.logins.Load() == n+1 })
+				time.Sleep(200 * time.Millisecond)
+				mu.Lock()
+				close(woken)
+				woken = make(chan struct{})
+				mu.Unlock()
+			}
+		})
+	}
+}
+
 func until(t *testing.T, f func() bool) {
 	t.Helper()
 	for end := time.Now().Add(15 * time.Second); !f(); time.Sleep(50 * time.Millisecond) {

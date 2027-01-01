@@ -5,9 +5,10 @@ import (
 )
 
 const (
-	clockEvery = 20 * time.Second
-	asleepFor  = 30 * time.Second // shorter than this does no harm to links
-	wakeCheck  = 15 * time.Second // for an answer, through Tor
+	clockEvery  = 20 * time.Second
+	asleepFor   = 30 * time.Second // shorter than this does no harm to links
+	wakeCheck   = 15 * time.Second // for an answer, through Tor
+	networkBack = 5 * time.Second  // how long a network may take to be there
 )
 
 // watchClock notices when the device has slept: the clock on the wall went on, and that
@@ -30,6 +31,11 @@ func (a *App) wake() {
 	a.woken = make(chan struct{})
 	a.mu.Unlock()
 	a.node.Check(wakeCheck)
+	a.soon("send again", func() {
+		if sleep(a.ctx, networkBack) {
+			a.sender.Again()
+		}
+	})
 }
 
 // wakes returns a channel that is closed when the device wakes up.
