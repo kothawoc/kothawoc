@@ -20,7 +20,6 @@ import (
 	"personalsync/mail/fetch"
 	"personalsync/mail/moxserver"
 	"personalsync/mail/send"
-	"personalsync/mount"
 	"personalsync/profile"
 	"personalsync/transport/tor"
 )
@@ -30,9 +29,8 @@ import (
 const featuresFile = "features.json"
 
 // Features can be switched on and off while the program runs. "phone" is only
-// for Android, and off until the user wants it. So is "folder", which shows
-// encrypted files to all programs.
-var Features = []string{"imap", "smtp", "dav", "ldap", "nntp", "tls", "fetch", "lan", "tor", "phone", "folder"}
+// for Android, and off until the user wants it.
+var Features = []string{"imap", "smtp", "dav", "ldap", "nntp", "tls", "fetch", "lan", "tor", "phone"}
 
 // forPrograms are the ones that programs on this device connect to.
 var forPrograms = []string{"smtp", "dav", "ldap", "nntp", "imap"}
@@ -64,7 +62,7 @@ func (a *App) wanted(name string) bool {
 		return a.o.LAN
 	case "tor":
 		return a.o.Tor
-	case "phone", "folder":
+	case "phone":
 		return false
 	}
 	return *a.addr(name) != ""
@@ -95,7 +93,7 @@ func (a *App) startFeatures() (err error) {
 		}
 	}
 	// Encryption first, as the others look whether it is on.
-	for _, name := range []string{"tls", "smtp", "dav", "ldap", "nntp", "imap", "fetch", "lan", "tor", "phone", "folder"} {
+	for _, name := range []string{"tls", "smtp", "dav", "ldap", "nntp", "imap", "fetch", "lan", "tor", "phone"} {
 		if a.wanted(name) {
 			if err := a.startPart(name); err != nil {
 				return err
@@ -263,8 +261,6 @@ func (a *App) runPart(name string, p *part) error {
 		})
 	case "phone":
 		return a.startPhone(p)
-	case "folder":
-		a.showFolder(p)
 	case "lan":
 		for _, l := range append(a.node.Links(), a.node.Friends()...) {
 			a.wg.Go(func() { a.keepLAN(l) })
@@ -285,33 +281,6 @@ func (a *App) runPart(name string, p *part) error {
 		})
 	}
 	return nil
-}
-
-// showFolder lets programs use the files as if they were not encrypted. That it
-// does not work is no reason to stop.
-func (a *App) showFolder(p *part) {
-	if !a.Profile.Storage().Encrypted {
-		return // it is an ordinary folder already
-	}
-	s := Service{Name: "folder", Addr: filepath.Join(a.Profile.Runtime, "files")}
-	show := a.o.Mount
-	if show == nil {
-		show = mount.Open
-	}
-	f, err := show(a.folder, s.Addr, a.log)
-	if err != nil {
-		a.log.Warn("the folder cannot be shown to programs", "err", err)
-		s.Problem = err.Error()
-		a.addService(s)
-		return
-	}
-	a.addService(s)
-	p.wg.Go(func() {
-		<-p.ctx.Done()
-		if err := f.Close(); err != nil {
-			a.log.Warn("the folder is still shown", "err", err)
-		}
-	})
 }
 
 // dialTor connects to a mail server.

@@ -5,7 +5,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"io"
 	"log/slog"
 	"net"
 	"net/netip"
@@ -61,9 +60,6 @@ type Options struct {
 	Listen  string
 	Connect map[string]string
 	Log     *slog.Logger
-	// Mount shows a folder to other programs until it is closed. Without it,
-	// the system does that.
-	Mount func(d disk.FS, at string, log *slog.Logger) (io.Closer, error)
 	// Changed, if set, is called when State would be different. It must return
 	// quickly, and may be called at any time until Stop returns.
 	Changed func()

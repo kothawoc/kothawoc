@@ -424,7 +424,7 @@ func (a *App) takeMail(peer identity.ID, raw []byte) error {
 	if full {
 		return errors.New(later + "too much mail in one day")
 	}
-	if _, err := mail.Deliver(a.files, key, raw, mail.State{Folder: "Inbox", Received: at}); err != nil {
+	if _, err := mail.Deliver(a.files, key, raw, mail.State{Folder: "Inbox", Tags: a.tags(raw, by), Received: at}); err != nil {
 		return errors.New(later + err.Error())
 	}
 	a.log.Info("mail came directly", "from", a.personName(who))
@@ -438,27 +438,42 @@ type quota struct {
 
 // lookAtMail sees what is fetched from a provider. It says whether the message
 // also came directly, and learns who writes.
-func (a *App) lookAtMail(raw []byte, folder string) bool {
+func (a *App) lookAtMail(raw []byte, folder string) (twice bool, tags []string) {
 	mark := sign.Mark(raw)
 	if mark == "" {
-		return false
+		return false, nil
 	}
 	uses, name := mail.Uses(a.files, folder), strings.ToLower(folder)
 	if strings.Contains(name, "junk") || strings.Contains(name, "spam") || slices.Contains(uses, mail.Junk) || slices.Contains(uses, mail.Trash) || slices.Contains(uses, mail.Sent) {
-		return false
+		return false, nil
 	}
 	by, at, err := sign.Check(raw)
 	if err != nil {
-		return false
+		return false, nil
 	}
 	if _, friend := a.friendOf(by); friend && folder == "Inbox" {
 		if a.files.Known(directKey(raw)) {
-			return true
+			return true, nil
 		}
 		a.files.Import(path.Join(arrivedMail, mark), []byte("ok\n"), at)
 	}
 	a.learn(raw, by, at)
-	return false
+	return false, a.tags(raw, by)
+}
+
+// tags are for mail programs, which show them if the user gives them a name and
+// a colour there. by is who signed the message.
+func (a *App) tags(raw []byte, by identity.ID) []string {
+	if by == a.Profile.ID || a.Profile.Trusted(by) {
+		return []string{mail.TagSigned}
+	}
+	switch kind, _ := a.whoSigned(raw, by); kind {
+	case "known":
+		return []string{mail.TagSigned}
+	case "other":
+		return []string{mail.TagSuspicious}
+	}
+	return nil
 }
 
 // Writer is somebody known from signed mail only.

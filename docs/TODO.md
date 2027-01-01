@@ -14,7 +14,6 @@ How things are and will stay for now is in `limits.md`.
 ## Mail
 
 - [ ] OAuth, which Outlook.com and others need
-- [ ] Show in mail programs whether a signature is good
 - [ ] A separate signing key for an account, as a choice
 
 ## Friends and groups
@@ -41,5 +40,4 @@ How things are and will stay for now is in `limits.md`.
 ## Before a release
 
 - [ ] Translations: the core's texts need codes or a table (the window's are ready)
-- [ ] Packages for other distributions than Debian
 - [ ] Put the source of Qt and FFmpeg (`mirrors/qt-6.8.3`) beside the Android package

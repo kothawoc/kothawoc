@@ -93,11 +93,11 @@ func TestDirectMail(t *testing.T) {
 	raw := anna.signed(letter("anna@home.example", "ben@home.example", "two"))
 	ok(t, ben.takeMail(anna.Profile.ID, raw))
 	ok(t, ben.takeMail(anna.Profile.ID, raw))
-	if !ben.lookAtMail(raw, "Inbox") {
+	if twice, _ := ben.lookAtMail(raw, "Inbox"); !twice {
 		t.Error("kept twice")
 	}
 	raw = anna.signed(letter("anna@home.example", "ben@home.example", "three"))
-	if ben.lookAtMail(raw, "Inbox") {
+	if twice, _ := ben.lookAtMail(raw, "Inbox"); twice {
 		t.Error("it was not there")
 	}
 	ok(t, ben.takeMail(anna.Profile.ID, raw))
@@ -225,8 +225,23 @@ func TestLearnFromMail(t *testing.T) {
 	if _, err := anna.Call(Request{Do: "person.meet", ID: eve.me().String(), Key: "ben@home.example", Yes: true}); err == nil {
 		t.Error("took Ben's place")
 	}
-	_, err = mail.Deliver(anna.files, mail.Incoming("x", forged), forged, mail.State{Folder: "Inbox", Received: time.Now()})
-	ok(t, err)
+	tagged := func(raw []byte, want ...string) {
+		t.Helper()
+		_, tags := anna.lookAtMail(raw, "Inbox")
+		key := mail.Incoming("x", raw)
+		_, err := mail.Deliver(anna.files, key, raw, mail.State{Folder: "Inbox", Flags: []string{"signed", "suspicious", `\Seen`}, Tags: tags, Received: time.Now()})
+		ok(t, err)
+		if s, _, _ := mail.StateOf(anna.files, key); !slices.Equal(s.Flags, append([]string{`\seen`}, want...)) {
+			t.Errorf("%q, not %q", s.Flags, want)
+		}
+	}
+	tagged(from(ben, "ben@home.example", "real"), mail.TagSigned)
+	tagged(from(anna, "anna@home.example", "own"), mail.TagSigned)
+	tagged(from(eve, "nobody@home.example", "whoever that is"))
+	anna.call(Request{Do: "person.meet", ID: eve.me().String(), Key: "nobody@home.example"})
+	tagged([]byte(strings.Replace(string(from(ben, "ben@home.example", "changed")), "changed", "altered", 1)))
+	tagged([]byte(letter("ben@home.example", "anna@home.example", "not signed")))
+	tagged(forged, mail.TagSuspicious)
 	if l := anna.App.mail("Inbox", 1); l[0].Signature != "other" || l[0].By != "Benny" {
 		t.Errorf("%+v", l)
 	}

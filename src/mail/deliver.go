@@ -54,7 +54,7 @@ func Deliver(files *store.Store, key string, content []byte, s State) (bool, err
 	if err != nil || !added {
 		return false, err
 	}
-	return true, Mark(files, key, flags)
+	return true, setFlags(files, key, append(elsewhere(flags), s.Tags...))
 }
 
 // Never makes sure that a message is not delivered from a place, as it is here
@@ -93,9 +93,17 @@ func CheckFolder(name string) error {
 // changed since it was delivered. Deliver does this too, but the program may be
 // stopped before it can. So it has to be called for messages that are known.
 func Mark(files *store.Store, key string, flags []string) error {
-	flags = slices.DeleteFunc(lower(flags), func(f string) bool {
+	return setFlags(files, key, elsewhere(flags))
+}
+
+// elsewhere leaves only flags that may come from a provider.
+func elsewhere(flags []string) []string {
+	return slices.DeleteFunc(lower(flags), func(f string) bool {
 		return !slices.Contains([]string{`\seen`, `\answered`, `\flagged`, `\draft`, `$forwarded`}, f)
 	})
+}
+
+func setFlags(files *store.Store, key string, flags []string) error {
 	if len(flags) == 0 {
 		return nil
 	}
@@ -111,7 +119,7 @@ func Mark(files *store.Store, key string, flags []string) error {
 		return err
 	}
 	// Flags can differ by when a device looks, so they are a change of their own.
-	s.Flags = flags
+	s.Flags = sorted(flags)
 	_, err = files.Write(key, []byte(s.encode()), func(r *store.Record) error {
 		if r == nil || !r.Imported() {
 			return errChanged

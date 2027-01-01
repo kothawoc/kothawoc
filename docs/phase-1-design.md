@@ -79,9 +79,6 @@ made from it with HKDF, one for each purpose.
   deletes the original. The core then starts again in the same process. A crash at any point leaves one complete set.
 - KWallet writes a new secret to disk 5 seconds after accepting it, so protecting waits for 7.
 - An encrypted database cannot be mapped into memory, so all of it is kept there.
-- `mount/` shows encrypted files as an ordinary folder (FUSE), if the user switches that on. It is off by default, as every program of the user can
-  read them there. A file that is being changed is a nameless one in `.sync/tmp`, encrypted with a key that is only in memory; it takes the
-  place of the old one when it is closed or synced to disk, so nobody gets half a file.
 - The keys for all of this are in memory while the program runs.
 - On Android only keys and passwords are encrypted. Android encrypts the storage of apps itself.
 
@@ -195,7 +192,11 @@ encryption there and passes the content on to the ordinary port, so the services
   is keeping such keys, and contacts learning them.
 - **Checking.** Known gateway tags are removed from a temporary copy of the subject. The signer applies
   the same rule before signing, so a subject that really begins with a tag still verifies.
-- **Limits.** A gateway that changes the body, for example by adding a footer, breaks the signature. This is
+- **In mail programs.** Mail gets the tag (IMAP keyword) `signed` when it arrives, if a contact or an own device signed it, and
+  `suspicious` if somebody else did than the contact it says it is from. Thunderbird 153 shows them once the user adds tags
+  with the names "Signed" and "Suspicious". Providers cannot set these.
+- **Limits.** The tags are not set again when somebody becomes a contact later. Mail whose signature no longer fits has none,
+  as lists and gateways change mail too. A gateway that changes the body, for example by adding a footer, breaks the signature. This is
   shown as "changed", not hidden.
 - **Master key (optional).** It signs the user's device keys, so contacts see several devices as one person
   and a lost device can be revoked.

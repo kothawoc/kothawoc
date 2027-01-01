@@ -11,9 +11,6 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   stays where it is. If more than half of an account's mail (and over 50 messages) is deleted here at once, it all stays there. Not tried with a
   real provider.
 - Tor's own files stay readable with encryption: they name relays, but neither this device nor others, and have no keys.
-- Encrypted files in an ordinary folder: changing a few bytes of a large file writes all of it again when it is closed, or each time a database
-  syncs to disk. No links, rights or attributes. Needs `fusermount3`. git, SQLite, tar and mapped files were tried, and random changes compared with an ordinary
-  file; file managers were not.
 - Messages over 100 MB are left at the provider, with a warning. Smaller ones are in memory while they are fetched: 190 to 320 MB in all for one of
   60 MB. 20,000 messages took 70 s to fetch from a server on the same computer and 30 s to show, with 170 MB; 2,000 took 60 s over a link with
   0.6 s delay and 400 kB/s.

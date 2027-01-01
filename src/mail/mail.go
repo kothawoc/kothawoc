@@ -51,7 +51,14 @@ type State struct {
 	Folder   string    `json:"folder"`
 	Flags    []string  `json:"flags,omitempty"` // as in IMAP, in lower case
 	Received time.Time `json:"received"`
+	Tags     []string  `json:"-"` // for Deliver, which adds them to the flags
 }
+
+// Tags for mail whose signature was checked when it came.
+const (
+	TagSigned     = "signed"     // by the contact it is from, or a device of the user
+	TagSuspicious = "suspicious" // by somebody else than the contact it says it is from
+)
 
 func (f Folder) encode() string {
 	f.Uses = sorted(f.Uses)

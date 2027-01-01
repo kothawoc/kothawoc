@@ -37,8 +37,8 @@ type Fetcher struct {
 	Every time.Duration
 	Tor   account.Dialer // for accounts that want it
 	// Look, if set, sees each new message. If it returns true the message is
-	// here already, because it also came directly.
-	Look func(content []byte, folder string) bool
+	// here already, because it also came directly. Otherwise it has tags for it.
+	Look func(content []byte, folder string) (twice bool, tags []string)
 	// Wakes, if set, gives a channel that is closed when the device wakes up. Links
 	// to servers may be dead then, without anybody having said so.
 	Wakes func() <-chan struct{}
@@ -292,8 +292,11 @@ func since(a account.Account) time.Time {
 	return time.Now().AddDate(0, 0, -a.Days)
 }
 
-func (f *Fetcher) twice(content []byte, folder string) bool {
-	return f.Look != nil && f.Look(content, folder)
+func (f *Fetcher) look(content []byte, folder string) (twice bool, tags []string) {
+	if f.Look == nil {
+		return false, nil
+	}
+	return f.Look(content, folder)
 }
 
 func key(a account.Account, remote string, header []byte) string {

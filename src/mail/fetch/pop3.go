@@ -133,10 +133,14 @@ func (f *Fetcher) popMessage(c *pop3.Conn, a account.Account, id int) (bool, err
 		return false, nil
 	}
 	k := key(a, "INBOX", b)
-	if !f.Files.Known(k) && f.twice(b, "Inbox") {
+	if f.Files.Known(k) {
 		return false, nil
 	}
-	return mail.Deliver(f.Files, k, b, mail.State{Folder: "Inbox", Received: received(b)})
+	twice, tags := f.look(b, "Inbox")
+	if twice {
+		return false, nil
+	}
+	return mail.Deliver(f.Files, k, b, mail.State{Folder: "Inbox", Tags: tags, Received: received(b)})
 }
 
 // received works out when a message arrived. POP3 does not say, and it must be

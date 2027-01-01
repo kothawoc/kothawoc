@@ -43,7 +43,7 @@ Architecture: $arch
 Maintainer: The PersonalSync authors <nobody@localhost>
 Installed-Size: $(du -sk --exclude=DEBIAN "$root" | cut -f1)
 Depends: $libs, qml6-module-qtcore, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-templates, qml6-module-qtquick-window, qml6-module-qtqml-workerscript
-Recommends: qml6-module-qtmultimedia, qml6-module-qtquick-dialogs, qt6-wayland, xdg-desktop-portal, xdg-user-dirs, fuse3
+Recommends: qml6-module-qtmultimedia, qml6-module-qtquick-dialogs, qt6-wayland, xdg-desktop-portal, xdg-user-dirs
 Section: net
 Priority: optional
 Description: keep your own devices in step without anybody's server
