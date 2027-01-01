@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel">الاتصال</string>
+    <string name="notes">الإشعارات</string>
+    <string name="running">المزامنة مع أجهزتك</string>
+    <string name="filming">يستخدم حاسوب كاميرا هذا الهاتف</string>
+    <string name="stop">إيقاف</string>
+    <string name="files">الملفات المتزامنة</string>
+    <string name="share_file">إرسال إلى</string>
+    <string name="share_text">وضع في حافظة</string>
+    <string name="share_none">لا يوجد أي من أجهزتك متصلًا.</string>
+    <string name="share_sending">جارٍ الإرسال…</string>
+    <string name="share_done">تم الإرسال</string>
+    <string name="share_unreadable">تعذر فتح ملف</string>
+    <string name="find">العثور على هذا الهاتف</string>
+    <string name="finding">%s يبحث عن هذا الهاتف</string>
+    <string name="found">عثرت عليه</string>
+    <string name="send_clip">إرسال الحافظة</string>
+    <string name="clip_large">تلك الصورة كبيرة جدًا على الحافظة. أرسلها كملف.</string>
+    <string name="clip_empty">لا يوجد نص أو صورة في الحافظة.</string>
+    <string name="asks">الأسئلة</string>
+    <string name="screen_wanted">يريد جهاز رؤية هذه الشاشة</string>
+    <string name="screen_touch">المس هنا إذا أردت السماح بذلك.</string>
+    <string name="sound_refused">دون هذا الإذن لا يعطي Android صوت التطبيقات. لا يُستخدم الميكروفون.</string>
+    <string name="hands">يتيح للأجهزة التي تختارها في PersonalSync استخدام هذا الهاتف بفأرتها ولوحة مفاتيحها. لا يُقرأ ما على الشاشة، ما عدا الحقل الذي تكتب فيه.</string>
+</resources>

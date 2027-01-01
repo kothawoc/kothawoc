@@ -361,6 +361,14 @@ public class SyncService extends Service {
         }
     }
 
+    // Another language, perhaps.
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        if (!off(this))
+            show();
+    }
+
     private void show() {
         NotificationManager m = getSystemService(NotificationManager.class);
         m.createNotificationChannel(new NotificationChannel("run", getString(R.string.channel), NotificationManager.IMPORTANCE_LOW));

@@ -10,6 +10,8 @@ ApplicationWindow {
     minimumHeight: 420
     title: "PersonalSync"
     visible: false // main.cpp decides
+    LayoutMirroring.enabled: language.mirrored
+    LayoutMirroring.childrenInherit: true
 
     readonly property var s: core.state
     readonly property color good: theme.dark ? "#4cc38a" : "#1e7d52"
@@ -87,7 +89,7 @@ ApplicationWindow {
         }
         RowLayout {
             ToolButton {
-                text: "\u2039"
+                text: language.mirrored ? "\u203a" : "\u2039"
                 visible: stack.depth > 1
                 Accessible.name: qsTr("Back")
                 onClicked: stack.goBack()
@@ -95,6 +97,7 @@ ApplicationWindow {
             Label {
                 Layout.fillWidth: true
                 Layout.margins: 10
+                horizontalAlignment: Text.AlignLeft
                 elide: Text.ElideRight
                 font.bold: true
                 textFormat: Text.PlainText // others choose the names of groups

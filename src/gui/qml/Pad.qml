@@ -2,6 +2,8 @@ import QtQuick
 
 // The mouse and keyboard, for the screen of another device.
 MouseArea {
+    LayoutMirroring.enabled: false // left is left
+    LayoutMirroring.childrenInherit: true
     id: pad
     property string deviceId
     property size far // of the screen there; it fits into this as large as possible

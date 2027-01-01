@@ -222,7 +222,7 @@ func (w *writer) node(n ast.Node, depth int) {
 		w.line()
 	case *ast.Heading:
 		w.line()
-		h := fmt.Sprint("h", min(n.Level+2, 6)) // not larger than the name of the page
+		h := fmt.Sprint("h", min(n.Level+1, 4)) // not larger than the name of the page, nor smaller than the text
 		w.in("<"+h+">", "</"+h+">", n, depth)
 		w.line()
 	case *ast.ThematicBreak:

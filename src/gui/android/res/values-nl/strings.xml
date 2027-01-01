@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel">Verbinding</string>
+    <string name="notes">Meldingen</string>
+    <string name="running">Synchroniseert met je apparaten</string>
+    <string name="filming">Een computer gebruikt de camera van deze telefoon</string>
+    <string name="stop">Stoppen</string>
+    <string name="files">Gesynchroniseerde bestanden</string>
+    <string name="share_file">Versturen naar</string>
+    <string name="share_text">Op het klembord zetten van</string>
+    <string name="share_none">Geen van je apparaten is verbonden.</string>
+    <string name="share_sending">Versturen…</string>
+    <string name="share_done">Verstuurd</string>
+    <string name="share_unreadable">Een bestand kon niet worden geopend</string>
+    <string name="find">Deze telefoon zoeken</string>
+    <string name="finding">%s zoekt deze telefoon</string>
+    <string name="found">Gevonden</string>
+    <string name="send_clip">Klembord versturen</string>
+    <string name="clip_large">Die afbeelding is te groot voor het klembord. Verstuur hem als bestand.</string>
+    <string name="clip_empty">Er staat geen tekst of afbeelding op het klembord.</string>
+    <string name="asks">Vragen</string>
+    <string name="screen_wanted">Een apparaat wil dit scherm zien</string>
+    <string name="screen_touch">Tik hier als je het wilt toestaan.</string>
+    <string name="sound_refused">Zonder deze toestemming geeft Android het geluid van apps niet. De microfoon wordt niet gebruikt.</string>
+    <string name="hands">Laat de apparaten die je in PersonalSync kiest deze telefoon met hun muis en toetsenbord gebruiken. Wat op het scherm staat wordt niet gelezen, behalve het veld waarin je typt.</string>
+</resources>

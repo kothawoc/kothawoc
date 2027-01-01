@@ -16,6 +16,7 @@ class Rich : public QObject {
     Q_PROPERTY(bool composing READ composing WRITE setComposing NOTIFY moved) // a word is not finished, and not in the document yet
     Q_PROPERTY(QString markdown READ markdown WRITE setMarkdown NOTIFY changed)
     Q_PROPERTY(QString kind READ kind NOTIFY looksChanged) // of the line with the cursor
+    Q_PROPERTY(int level READ level NOTIFY looksChanged) // of the heading there, or 0
     Q_PROPERTY(QString link READ link NOTIFY looksChanged)
     Q_PROPERTY(bool bold READ bold NOTIFY looksChanged)
     Q_PROPERTY(bool italic READ italic NOTIFY looksChanged)
@@ -40,6 +41,7 @@ public:
     QString markdown() const;
     void setMarkdown(const QString &s);
     QString kind() const;
+    int level() const;
     QString link() const;
     bool bold() const { return has(1); }
     bool italic() const { return has(2); }
@@ -49,7 +51,10 @@ public:
     // toggle changes what is selected: "bold", "italic", "crossed" or "code".
     Q_INVOKABLE void toggle(const QString &what);
     // line makes the selected lines "heading", "list", "number", "task", "quote", "block" or, if they are that already, plain.
-    Q_INVOKABLE void line(const QString &kind);
+    // The level is that of a heading.
+    Q_INVOKABLE void line(const QString &kind, int level = 1);
+    // leave makes a plain line below the last one, if that is not plain. It tells whether it did.
+    Q_INVOKABLE bool leave();
     // deeper moves items of a list in, or out.
     Q_INVOKABLE bool deeper(int by);
     // setLink gives the selection, or the link at the cursor, an address. It returns where the cursor belongs.

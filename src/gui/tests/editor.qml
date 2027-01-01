@@ -5,6 +5,9 @@ import "../qml"
 // Each check starts from Markdown, does something to the formatted text, and looks at the Markdown.
 Window {
     id: window
+    visible: true
+    width: 500
+    height: 300
     property int bad: 0
     QtObject {
         id: core
@@ -60,6 +63,16 @@ Window {
         ["space after it", "**bc**", "bc|", "**bc** e", ["!bold", "~2bc ", "e"]],
         ["another word", "**bc**", "bc|", "**xy**", ["~2xy"]],
         ["bold ends", "**a**", "a|", "**a**b", ["!bold", "b"]],
+        // With keys: ^ is Enter, & is Shift and Enter, _ is down.
+        ["shift, heading", "", "|", "one\n# two", ["#one&two", "=heading"]],
+        ["shift, list", "", "|", "- one\n- two\n\nx", ["=list", "#one&two", "#&", "#&", "#x"]],
+        ["shift, tasks", "", "|", "- [ ] one\n\nx", ["=task", "#one", "#&", "#&", "#x"]],
+        ["heading cut", "# onetwo", "one|two", "# one\nxtwo", ["#^", "#x"]],
+        ["above a heading", "a\n# b", "a\n|b", "a\n\n# xb", ["#^", "#x"]],
+        ["between headings", "# a\n## b", "a|\nb", "# a\nx\n## b", ["#^", "#x"]],
+        ["down from a list", "- a\n- b", "a|\nb", "- a\n- b\n\nx", ["#_", "#_", "#x"]],
+        ["down from code", "```\na\n```", "a|", "```\na\n```\nx", ["#_", "#x"]],
+        ["down from text", "a", "a|", "ax", ["#_", "#x"]],
         ["code", "```\na\n```", "a|", "```\na\nb\n```", ["\n", "b"]]
     ]
     Timer {
@@ -83,7 +96,13 @@ Window {
                 const p = parts[part]
                 if (p.startsWith("!"))
                     editor.style(p.substring(1))
-                else if (p.startsWith("~")) {
+                else if (p.startsWith("="))
+                    editor.line(p.substring(1))
+                else if (p.startsWith("#")) {
+                    editor.area.forceActiveFocus()
+                    for (const c of p.substring(1))
+                        keys.press(window, c === "^" || c === "&" ? Qt.Key_Return : c === "_" ? Qt.Key_Down : c.toUpperCase().charCodeAt(0), c === "&" ? Qt.ShiftModifier : 0, c === "^" || c === "&" ? "\r" : c === "_" ? "" : c)
+                } else if (p.startsWith("~")) {
                     const at = editor.area.selectionStart
                     editor.rich.composing = true
                     editor.area.remove(at - Number(p[1]), at)
@@ -106,7 +125,7 @@ Window {
 
     Component.onCompleted: {
         const bold = () => editor.style("bold"), italic = () => editor.style("italic"), crossed = () => editor.style("crossed"), code = () => editor.style("code")
-        const line = k => () => editor.line(k)
+        const line = (k, n) => () => editor.line(k, n)
         check("bold", "a word b", "a «word» b", "a **word** b", bold)
         check("bold off", "a **word** b", "a «word» b", "a word b", bold)
         check("part of it off", "**one two**", "«one »two", "one **two**", bold)
@@ -122,9 +141,12 @@ Window {
         check("list to numbers", "- one\n- two", "«one\ntwo»", "1. one\n2. two", line("number"))
         check("tasks", "one", "one|", "- [ ] one", line("task"))
         check("quote", "one\ntwo", "«one\ntwo»", "> one\n> two", line("quote"))
-        check("heading", "one", "one|", "## one", line("heading"))
-        check("heading off", "## one", "one|", "one", line("heading"))
-        check("heading keeps italic", "a *b*", "a b|", "## a *b*", line("heading"))
+        check("heading", "one", "one|", "# one", line("heading"))
+        check("smaller heading", "# one", "one|", "### one", line("heading", 3))
+        check("out of a list", "- one\n- two", "one\ntwo|", "- one\n\ntwo", line(""))
+        check("lines inside a line", "", "|", "one\n# two", () => { editor.rich.paste("one\u2028two"); editor.area.cursorPosition = 5; editor.line("heading") })
+        check("heading off", "## one", "one|", "one", line("heading", 2))
+        check("heading keeps italic", "a *b*", "a b|", "## a *b*", line("heading", 2))
         check("lines of code", "one\n*two*", "«one\ntwo»", "```\none\ntwo\n```", line("block"))
         check("code off", "```\none\n```", "one|", "one", line("block"))
         check("text after a list", "- one\n\ntwo", "one\ntwo|", "- one\n\ntwo", () => {})
@@ -149,7 +171,7 @@ Window {
             if (plain().replace(/\u00a0/g, " ") !== was)
                 fail("typed", was, "gave", md, "which is", plain())
         }
-        for (const s of ["- a\n- b\n    - c\n- d", "1. a\n2. b", "- [x] a\n- [ ] b", "> a\n> b", "## a\nb", "a\n\n\nb", "**a *b* c** ~~d~~", "- a\n\nb\n\n> c\n\nd"])
+        for (const s of ["- a\n- b\n    - c\n- d", "1. a\n2. b", "- [x] a\n- [ ] b", "> a\n> b", "## a\nb", "# a\n### b\n###### c", "a\n\n\nb", "**a *b* c** ~~d~~", "- a\n\nb\n\n> c\n\nd"])
             check("same", s, plainOf(s), s, () => {})
 
         // Anything at all comes back as it was.
@@ -169,7 +191,7 @@ Window {
                 if (random(2))
                     editor.style(styles[random(4)])
                 else
-                    editor.line(kinds[random(kinds.length)] || "list")
+                    editor.line(kinds[random(kinds.length)], 1 + random(6))
             }
             const md = editor.text, text = plain()
             if (Qt.application.arguments.length > 2)

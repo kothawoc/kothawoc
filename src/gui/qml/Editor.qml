@@ -31,9 +31,9 @@ ColumnLayout {
         Qt.inputMethod.commit()
         rich.toggle(what)
     }
-    function line(kind) {
+    function line(kind, level) {
         Qt.inputMethod.commit()
-        rich.line(kind)
+        rich.line(kind, level || 1)
     }
     function link() {
         Qt.inputMethod.commit()
@@ -43,6 +43,26 @@ ColumnLayout {
         ask.from = area.selectionStart
         ask.to = area.selectionEnd
         ask.open()
+    }
+
+    // The page that this is on follows the cursor, which a phone's keyboard would hide.
+    readonly property Flickable around: {
+        let p = parent
+        while (p && !(p instanceof Flickable))
+            p = p.parent
+        return p
+    }
+    function follow() {
+        if (!around || !area.activeFocus)
+            return
+        const r = area.cursorRectangle, y = area.mapToItem(around.contentItem, 0, r.y).y, room = 16
+        const to = Math.max(Math.min(around.contentY, y - room), y + r.height + room - around.height)
+        if (to !== around.contentY)
+            around.contentY = Math.max(0, Math.min(to, around.contentHeight - around.height))
+    }
+    Connections {
+        target: editor.around
+        function onHeightChanged() { Qt.callLater(editor.follow) }
     }
 
     Rich {
@@ -80,7 +100,24 @@ ColumnLayout {
             Tool { text: "B"; font.bold: true; name: qsTr("Bold"); keys: "Ctrl+B"; on: rich.bold; enabled: area.enabled && rich.kind !== "heading" && rich.kind !== "block"; onClicked: editor.style("bold") }
             Tool { text: "I"; font.italic: true; name: qsTr("Italic"); keys: "Ctrl+I"; on: rich.italic; onClicked: editor.style("italic") }
             Tool { text: "S"; font.strikeout: true; name: qsTr("Crossed out"); on: rich.crossed; onClicked: editor.style("crossed") }
-            Tool { text: "H"; name: qsTr("Heading"); on: rich.kind === "heading"; onClicked: editor.line("heading") }
+            Tool {
+                id: heading
+                text: rich.level ? "H" + rich.level : "H"
+                name: qsTr("Heading")
+                on: rich.level > 0
+                onClicked: { on = Qt.binding(() => rich.level > 0); levels.visible ? levels.close() : levels.open() }
+                Menu {
+                    id: levels
+                    y: heading.height
+                    focus: false // the selection, and the keyboard of a phone, stay
+                    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+                    MenuItem { focusPolicy: Qt.NoFocus; text: qsTr("Normal text"); onTriggered: if (rich.kind !== "") editor.line("") }
+                    Repeater {
+                        model: 3
+                        MenuItem { required property int index; focusPolicy: Qt.NoFocus; text: qsTr("Heading %1").arg(index + 1); font.bold: true; font.pointSize: area.font.pointSize * [1.5, 1.2, 1][index]; onTriggered: if (rich.level !== index + 1) editor.line("heading", index + 1) }
+                    }
+                }
+            }
             Tool { text: "\u2022"; name: qsTr("List"); on: rich.kind === "list"; onClicked: editor.line("list") }
             Tool { text: "1."; name: qsTr("Numbered list"); on: rich.kind === "number"; onClicked: editor.line("number") }
             Tool { text: "\u2713"; name: qsTr("List of tasks"); on: rich.kind === "task"; onClicked: editor.line("task") }
@@ -100,6 +137,7 @@ ColumnLayout {
             background: Rectangle { visible: core.desktop; color: palette.base; border.color: area.activeFocus ? palette.highlight : Qt.alpha(palette.text, 0.25); radius: 3 } // Android has its own
             TextArea {
                 id: area
+                onCursorRectangleChanged: if (activeFocus) Qt.callLater(editor.follow)
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.RichText
                 placeholderText: editor.placeholder
@@ -109,6 +147,10 @@ ColumnLayout {
                     const ctrl = (event.modifiers & ~Qt.KeypadModifier) === Qt.ControlModifier
                     if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && editor.enterSends && core.desktop && !(event.modifiers & Qt.ShiftModifier)) {
                         editor.submit() // on a phone, Enter makes a new line
+                    } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ShiftModifier)) {
+                        rich.paste("\n") // a line like any other, which can be a heading or end a list
+                    } else if (event.key === Qt.Key_Down && !event.modifiers && area.cursorRectangle.y >= area.positionToRectangle(area.length).y && rich.leave()) {
+                        area.cursorPosition = area.length // out of a list and the like
                     } else if (event.matches(StandardKey.Paste)) {
                         rich.paste(core.pasted())
                     } else if (event.key === Qt.Key_Backspace && rich.back()) {

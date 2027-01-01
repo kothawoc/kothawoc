@@ -3,6 +3,8 @@ import QtQuick
 // Fingers on the screen of another device: they move and enlarge its picture, and
 // use what is on it.
 MultiPointTouchArea {
+    LayoutMirroring.enabled: false // left is left
+    LayoutMirroring.childrenInherit: true
     id: area
     property string deviceId
     property bool hands: false // it may be used, not only seen

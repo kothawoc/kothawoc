@@ -42,8 +42,8 @@ It is the whole program, with everything built in. Closing the window hides it i
 syncing. Starting it again, or clicking the icon, brings the window back. Quit is in the icon's menu. If the desktop has no tray,
 closing the window ends it.
 
-The window uses the language of the system: English, German, French or Spanish. `LANGUAGE=fr bin/personalsync-app` tries another one. For a
-new one, run `src/gui/i18n.sh pt`, for example, and translate `src/gui/i18n/personalsync_pt.ts` with Qt Linguist. The phone's own texts
+The window uses the language of the system, or the one chosen in the settings: Arabic, Chinese (simplified), Dutch, English, French, German,
+Italian, Russian or Spanish. For a new one, run `src/gui/i18n.sh pt`, for example, and translate `src/gui/i18n/personalsync_pt.ts` with Qt Linguist. The phone's own texts
 are in `src/gui/android/res/values-*`. The command line is in English.
 
 `bin/personalsync run` does the same without a window, for machines without a screen. Only one of the two can use a profile at a time.

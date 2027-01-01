@@ -172,7 +172,7 @@ type App struct {
 	log    *slog.Logger
 	ctx    context.Context
 	stop   context.CancelFunc
-	wg     sync.WaitGroup
+	wg     tasks
 	node   *link.Node
 	lan    *lan.Service
 	files  *store.Store

@@ -64,14 +64,17 @@ bool inList(const QString &kind) { return kind == u"list" || kind == u"number" |
 
 int depthOf(const QTextBlock &b) { return b.textList() ? qMax(1, b.textList()->format().indent()) : 0; }
 
+// sizeOf is how much larger the text of a heading is, as where others read it.
+int sizeOf(int level) { return qMax(0, 3 - level); }
+
 // dress gives a line its kind, and its text what belongs to that.
-void dress(QTextBlock b, const QString &kind, int depth = 1) {
+void dress(QTextBlock b, const QString &kind, int depth = 1, int level = 1) {
     QTextCursor c(b);
     if (QTextList *l = b.textList())
         l->remove(b);
     QTextBlockFormat f;
     if (kind == u"heading") {
-        f.setHeadingLevel(2);
+        f.setHeadingLevel(level);
     } else if (kind == u"block") {
         f.setProperty(QTextFormat::BlockCodeFence, QStringLiteral("`"));
         f.setNonBreakableLines(true);
@@ -119,7 +122,7 @@ void dress(QTextBlock b, const QString &kind, int depth = 1) {
             flags &= ~Code;
         QTextCharFormat n = formatOf(block ? Code : head ? (flags | Bold) : flags, block ? QString() : old.anchorHref());
         if (head)
-            n.setProperty(QTextFormat::FontSizeAdjustment, 2);
+            n.setProperty(QTextFormat::FontSizeAdjustment, sizeOf(level));
         if (kind == u"quote" && !n.isAnchor())
             n.setForeground(grey);
         parts.append({i.fragment().position(), i.fragment().position() + i.fragment().length(), n});
@@ -131,7 +134,7 @@ void dress(QTextBlock b, const QString &kind, int depth = 1) {
     }
     QTextCharFormat n = formatOf(block ? Code : head ? Bold : 0);
     if (head)
-        n.setProperty(QTextFormat::FontSizeAdjustment, 2);
+        n.setProperty(QTextFormat::FontSizeAdjustment, sizeOf(level));
     if (kind == u"quote")
         n.setForeground(grey);
     c.setPosition(b.position());
@@ -350,6 +353,8 @@ QTextCursor Rich::cursor() const {
 
 QString Rich::kind() const { return doc() ? kindOf(doc()->findBlock(qMin(here(), doc()->characterCount() - 1))) : QString(); }
 
+int Rich::level() const { return doc() ? doc()->findBlock(qMin(here(), doc()->characterCount() - 1)).blockFormat().headingLevel() : 0; }
+
 bool Rich::has(int flag) const {
     if (!doc())
         return false;
@@ -419,7 +424,7 @@ void Rich::toggle(const QString &what) {
     emit looksChanged();
 }
 
-void Rich::line(const QString &kind) {
+void Rich::line(const QString &kind, int level) {
     const QTextCursor c = cursor();
     QList<QTextBlock> l;
     for (QTextBlock b = doc()->findBlock(c.selectionStart()); b.isValid(); b = b.next()) {
@@ -427,15 +432,35 @@ void Rich::line(const QString &kind) {
             break;
         l.append(b);
     }
-    const bool all = std::all_of(l.cbegin(), l.cend(), [&](const QTextBlock &b) { return kindOf(b) == kind; });
+    const bool all = std::all_of(l.cbegin(), l.cend(), [&](const QTextBlock &b) { return kindOf(b) == kind && (kind != u"heading" || b.blockFormat().headingLevel() == level); });
     QTextCursor w(doc());
     w.beginEditBlock();
     m_busy = true;
     for (const QTextBlock &b : std::as_const(l))
-        dress(b, all ? QString() : kind, inList(kindOf(b)) ? depthOf(b) : 1);
+        dress(b, all ? QString() : kind, inList(kindOf(b)) ? depthOf(b) : 1, level);
     m_busy = false;
     w.endEditBlock();
     emit looksChanged();
+}
+
+bool Rich::leave() {
+    const QTextCursor c = cursor();
+    const QTextBlock last = doc()->lastBlock();
+    if (c.hasSelection() || c.block() != last || kindOf(last).isEmpty())
+        return false;
+    QTextCursor w(doc());
+    w.beginEditBlock();
+    m_busy = true;
+    w.movePosition(QTextCursor::End);
+    if (last.length() > 1)
+        w.insertBlock();
+    dress(w.block(), {});
+    m_busy = false;
+    w.endEditBlock();
+    later();
+    emit changed();
+    emit looksChanged();
+    return true;
 }
 
 bool Rich::deeper(int by) {
@@ -531,8 +556,9 @@ int Rich::setLink(const QString &text, const QString &address) {
     }
     QTextCharFormat linked = formatOf(flags, href), plain = formatOf(flags);
     if (head) {
-        linked.setProperty(QTextFormat::FontSizeAdjustment, 2);
-        plain.setProperty(QTextFormat::FontSizeAdjustment, 2);
+        const int size = sizeOf(c.blockFormat().headingLevel());
+        linked.setProperty(QTextFormat::FontSizeAdjustment, size);
+        plain.setProperty(QTextFormat::FontSizeAdjustment, size);
     }
     c.insertText(shown, linked);
     // What is written next does not belong to the link.
@@ -565,6 +591,7 @@ void Rich::paste(const QString &text) {
     QTextCursor c = cursor();
     QString t = text;
     t.replace(QLatin1String("\r\n"), QLatin1String("\n"));
+    t.replace(QChar::LineSeparator, '\n'); // would be a line inside a line, which cannot have a kind of its own
     const QTextCharFormat f = c.hasSelection() ? QTextCharFormat() : c.charFormat();
     c.insertText(t, kindOf(c.block()) == u"block" || f.anchorHref().isEmpty() ? c.charFormat() : formatOf(0));
 }
@@ -614,7 +641,7 @@ void Rich::settle() {
             flags |= Bold;
         QTextCharFormat f = formatOf(flags, href);
         if (k == u"heading")
-            f.setProperty(QTextFormat::FontSizeAdjustment, 2);
+            f.setProperty(QTextFormat::FontSizeAdjustment, sizeOf(doc()->findBlock(from).blockFormat().headingLevel()));
         if (k == u"quote" && !f.isAnchor())
             f.setForeground(grey);
         if (!edit)
@@ -676,7 +703,7 @@ void Rich::afterEnter(int at) {
     if (at < 0)
         return;
     const QTextBlock was = doc()->findBlock(at), now = was.next();
-    if (!now.isValid() || now.length() > 1)
+    if (!now.isValid() || here() != now.position())
         return;
     const QString k = kindOf(was);
     if (k.isEmpty() || kindOf(now) != k) {
@@ -686,7 +713,9 @@ void Rich::afterEnter(int at) {
     if (k == u"heading") {
         w.joinPreviousEditBlock();
         m_busy = true;
-        dress(now, {});
+        dress(was.length() <= 1 && now.length() > 1 ? was : now, {}); // what is above it, or below
+    } else if (now.length() > 1) {
+        return;
     } else if (was.length() <= 1 && (k != u"block" || kindOf(was.previous()) == k)) {
         w.joinPreviousEditBlock();
         m_busy = true;
@@ -784,13 +813,13 @@ void Rich::setMarkdown(const QString &s) {
     QTextCursor c(doc());
     dress(c.block(), {});
     static const QRegularExpression item(QStringLiteral("^((?: {4})*)(?:- \\[([ x])\\] |(- )|(\\d+\\. ))(.*)$"));
-    static const QRegularExpression head(QStringLiteral("^#{1,6} (.*)$")), fence(QStringLiteral("^`{3,}$"));
+    static const QRegularExpression head(QStringLiteral("^(#{1,6}) (.*)$")), fence(QStringLiteral("^`{3,}$"));
     QString in, before; // the fence we are in, and the kind above
     bool first = true;
     const QStringList lines = s.split('\n');
     for (qsizetype i = 0; i < lines.size(); i++) {
         QString l = lines[i], k;
-        int depth = 1;
+        int depth = 1, level = 1;
         bool checked = false;
         if (!in.isEmpty()) {
             if (l == in) {
@@ -809,7 +838,8 @@ void Rich::setMarkdown(const QString &s) {
             l = m.captured(5);
         } else if (const auto m = head.match(l); m.hasMatch()) {
             k = QStringLiteral("heading");
-            l = m.captured(1);
+            level = m.capturedLength(1);
+            l = m.captured(2);
         } else if (l.startsWith(QLatin1String("> "))) {
             k = QStringLiteral("quote");
             l = l.mid(2);
@@ -852,7 +882,7 @@ void Rich::setMarkdown(const QString &s) {
                     c.insertText(f.fragment().text().remove(QChar(0x2060)), formatOf(flagsOf(f.fragment().charFormat()), web(f.fragment().charFormat().anchorHref())));
             c.insertText(QString(right, ' '), {});
         }
-        dress(c.block(), k, depth);
+        dress(c.block(), k, depth, level);
         if (checked) {
             QTextBlockFormat f;
             f.setMarker(QTextBlockFormat::MarkerType::Checked);

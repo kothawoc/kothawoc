@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel">连接</string>
+    <string name="notes">通知</string>
+    <string name="running">正在与你的设备同步</string>
+    <string name="filming">一台电脑正在使用这部手机的摄像头</string>
+    <string name="stop">停止</string>
+    <string name="files">已同步的文件</string>
+    <string name="share_file">发送到</string>
+    <string name="share_text">放到以下设备的剪贴板</string>
+    <string name="share_none">你的设备都未连接。</string>
+    <string name="share_sending">正在发送…</string>
+    <string name="share_done">已发送</string>
+    <string name="share_unreadable">有一个文件无法打开</string>
+    <string name="find">查找这部手机</string>
+    <string name="finding">%s 正在查找这部手机</string>
+    <string name="found">找到了</string>
+    <string name="send_clip">发送剪贴板</string>
+    <string name="clip_large">该图片对剪贴板来说太大。请作为文件发送。</string>
+    <string name="clip_empty">剪贴板上没有文字或图片。</string>
+    <string name="asks">询问</string>
+    <string name="screen_wanted">有设备想查看此屏幕</string>
+    <string name="screen_touch">如果要允许，请点按这里。</string>
+    <string name="sound_refused">没有此权限，Android 不会提供应用的声音。不会使用麦克风。</string>
+    <string name="hands">允许你在 PersonalSync 中选择的设备用其鼠标和键盘操作这部手机。除了你正在输入的字段外，不会读取屏幕上的内容。</string>
+</resources>

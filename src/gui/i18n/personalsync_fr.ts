@@ -2105,6 +2105,14 @@ Installez PersonalSync sur un autre de vos appareils. Affichez le code sur l’u
         <source>Address</source>
         <translation>Adresse</translation>
     </message>
+    <message>
+        <source>Normal text</source>
+        <translation>Texte normal</translation>
+    </message>
+    <message>
+        <source>Heading %1</source>
+        <translation>Titre %1</translation>
+    </message>
 </context>
 <context>
     <name>ElsewherePage</name>
@@ -4236,6 +4244,10 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
     <message>
         <source>Keep</source>
         <translation>Garder</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Langue</translation>
     </message>
 </context>
 <context>

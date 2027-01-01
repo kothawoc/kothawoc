@@ -55,6 +55,7 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - While nothing happens, the core wakes the processor about 20 times a second in short bursts, and sends and receives 15 kB a minute for each device that is
   linked through Tor. After sleep (suspend), links and mail are checked within 20 seconds; that was
   not tried with a real one.
+- Language: below Android 13, the phone's notifications and share pages are in the language of the phone, also if another was chosen in the app.
 - Controlling a phone: typing works in the field that has the cursor. Below Android 13 the whole text of a field is written again, passwords
   cannot be typed, and up and down go by whole paragraphs. When the pointer comes from the edge of a computer's screen, its layout counts. Ctrl and the wheel zoom;
   other gestures with several fingers are not possible.
@@ -115,6 +116,7 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 
 - Linking, conversations and groups over Tor between separate sessions on one laptop and a phone in the emulator (Android 15). Shared calendars,
   direct mail (1.4 MB in 4 to 24 s) and asking through a friend between sessions on the laptop only.
+- Arabic, from right to left: the main pages, settings, a conversation, a thread and the editor, and Android 15 in the emulator.
 - Controlling a phone: Android 15 in the emulator.
 - On Android (emulator): choosing pictures and a video from the phone for a post, playing the video, light and dark, and switching off while it may read
   notifications. Android then starts an empty process for that permission; nothing runs in it.

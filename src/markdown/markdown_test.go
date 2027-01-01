@@ -20,7 +20,7 @@ func TestRender(t *testing.T) {
 		{"a snake_case_name, 2 * 3 * 4 and a < b", "", ""},
 		{"**b** *i* ~~s~~ `x<y`", "<p><b>b</b> <i>i</i> <s>s</s> <code>x&lt;y</code></p>", "b i s x<y"},
 		{"one\n*two*", "<p>one<br/><i>two</i></p>", "one\ntwo"},
-		{"# Big\ntext", "<h3>Big</h3><p>text</p>", "Big\ntext"},
+		{"# Big\ntext", "<h2>Big</h2><p>text</p>", "Big\ntext"},
 		{"- a\n- [x] b", "<ul><li>a</li><li>\u2611 b</li></ul>", "- a\n- \u2611 b"},
 		{"3. c\n4. d", `<ol start="3"><li>c</li><li>d</li></ol>`, "- c\n- d"},
 		{"> said\n\nyes", "<blockquote><p>said</p></blockquote><p>yes</p>", "said\nyes"},

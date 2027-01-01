@@ -4,6 +4,8 @@ import QtQuick.Layouts
 
 // Typing on another device, with the keys that phones do not have.
 ColumnLayout {
+    LayoutMirroring.enabled: false // left is left
+    LayoutMirroring.childrenInherit: true
     id: keys
     property bool touch: false // it is a phone
     signal typed(var event)

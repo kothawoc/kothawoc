@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel">Связь</string>
+    <string name="notes">Уведомления</string>
+    <string name="running">Синхронизация с вашими устройствами</string>
+    <string name="filming">Компьютер использует камеру этого телефона</string>
+    <string name="stop">Остановить</string>
+    <string name="files">Синхронизированные файлы</string>
+    <string name="share_file">Отправить на</string>
+    <string name="share_text">В буфер обмена на</string>
+    <string name="share_none">Ни одно из ваших устройств не на связи.</string>
+    <string name="share_sending">Отправка…</string>
+    <string name="share_done">Отправлено</string>
+    <string name="share_unreadable">Не удалось открыть файл</string>
+    <string name="find">Поиск этого телефона</string>
+    <string name="finding">%s ищет этот телефон</string>
+    <string name="found">Телефон найден</string>
+    <string name="send_clip">Отправить буфер обмена</string>
+    <string name="clip_large">Это изображение слишком большое для буфера обмена. Отправьте его файлом.</string>
+    <string name="clip_empty">В буфере обмена нет ни текста, ни изображения.</string>
+    <string name="asks">Вопросы</string>
+    <string name="screen_wanted">Устройство хочет видеть этот экран</string>
+    <string name="screen_touch">Нажмите здесь, если хотите разрешить.</string>
+    <string name="sound_refused">Без этого разрешения Android не даёт звук приложений. Микрофон не используется.</string>
+    <string name="hands">Позволяет устройствам, выбранным вами в PersonalSync, пользоваться этим телефоном со своей мышью и клавиатурой. Содержимое экрана не считывается, кроме поля, в котором вы печатаете.</string>
+</resources>

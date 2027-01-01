@@ -104,7 +104,7 @@ Page {
             implicitHeight: bubble.height
             Rectangle {
                 id: bubble
-                x: item.modelData.mine ? parent.width - width - 12 : 12
+                x: item.modelData.mine !== language.mirrored ? parent.width - width - 12 : 12
                 width: inner.width + 20
                 height: inner.height + 14
                 radius: 8

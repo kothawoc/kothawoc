@@ -83,6 +83,19 @@ public class MainActivity extends QtActivity {
             SoundActivity.start(a, device, false);
     }
 
+    /** Sets the language of notifications and the like. Empty is that of the system. */
+    public static void setLanguage(Context c, String code) {
+        if (Build.VERSION.SDK_INT >= 33)
+            c.getSystemService(android.app.LocaleManager.class).setApplicationLocales(android.os.LocaleList.forLanguageTags(code));
+    }
+
+    /** The languages of the phone, whatever this app was given. */
+    public static String systemLanguages(Context c) {
+        if (Build.VERSION.SDK_INT >= 33)
+            return c.getSystemService(android.app.LocaleManager.class).getSystemLocales().toLanguageTags();
+        return android.os.LocaleList.getDefault().toLanguageTags();
+    }
+
     /** Lets a device that sees the screen hear it too, once Android allows that. */
     public static void allowSound(Context c, String device) {
         MainActivity a = shown;

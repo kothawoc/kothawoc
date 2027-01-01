@@ -2,18 +2,15 @@
 // work. Closing the window leaves the rest running.
 #include <QCommandLineParser>
 #include <QIcon>
-#include <QLibraryInfo>
-#include <QLocale>
 #include <QPainter>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
-#include <QRegularExpression>
-#include <QTranslator>
 #include <QUrl>
 
 #include "core.h"
+#include "language.h"
 #include "theme.h"
 #ifdef HAVE_SCANNER
 #include "scanner.h"
@@ -58,22 +55,6 @@ static QIcon icon() {
     return out;
 }
 
-// The first language of the user that there is, where the texts themselves are English.
-static void translate(QCoreApplication &app) {
-    for (const QString &l : QLocale().uiLanguages()) {
-        const QString lang = l.section(QRegularExpression("[-_]"), 0, 0);
-        if (lang == "en" || lang == "C")
-            return;
-        auto *own = new QTranslator(&app), *qt = new QTranslator(&app);
-        if (!own->load(":/i18n/personalsync_" + lang + ".qm"))
-            continue;
-        if (qt->load("qtbase_" + lang, QLibraryInfo::path(QLibraryInfo::TranslationsPath))) // its dialogs and menus
-            app.installTranslator(qt);
-        app.installTranslator(own);
-        return;
-    }
-}
-
 int main(int argc, char **argv) {
 #ifndef Q_OS_ANDROID
     // Drivers for video can crash the program, as on computers with AMD's own packages
@@ -87,7 +68,7 @@ int main(int argc, char **argv) {
     app.setApplicationDisplayName("PersonalSync");
     app.setDesktopFileName("personalsync");
     app.setWindowIcon(icon());
-    translate(app);
+    Language language;
 
     QVariantMap options;
     bool hidden = false;
@@ -127,6 +108,8 @@ int main(int argc, char **argv) {
 #endif
     engine.rootContext()->setContextProperty("core", &core);
     engine.rootContext()->setContextProperty("theme", &theme);
+    engine.rootContext()->setContextProperty("language", &language);
+    QObject::connect(&language, &Language::changed, &engine, &QQmlEngine::retranslate);
 #ifdef Q_OS_ANDROID
     engine.rootContext()->setContextProperty("hasTray", true); // SyncService shows notifications
 #else
@@ -149,11 +132,11 @@ int main(int argc, char **argv) {
     QMenu menu;
     QSystemTrayIcon tray(icon());
     const bool hasTray = QSystemTrayIcon::isSystemTrayAvailable();
-    menu.addAction(QObject::tr("Open"), window, show);
+    QAction *open = menu.addAction(QObject::tr("Open"), window, show);
     QAction *before = menu.addSeparator();
     QList<QAction *> clips; // one for each device that is connected
     QStringList clipsFor;
-    menu.addAction(QObject::tr("Quit"), &app, &QCoreApplication::quit);
+    QAction *quit = menu.addAction(QObject::tr("Quit"), &app, &QCoreApplication::quit);
     tray.setContextMenu(&menu);
     tray.setToolTip("PersonalSync");
     tray.show();
@@ -168,7 +151,7 @@ int main(int argc, char **argv) {
         QObject::connect(&core, &Core::note, &tray, [&tray](const QString &from, const QString &title, const QString &text) {
             tray.showMessage(from.isEmpty() ? title : from + ": " + title, text, QSystemTrayIcon::NoIcon);
         });
-    QObject::connect(&core, &Core::stateChanged, &tray, [&] {
+    auto update = [&] {
         int linked = 0;
         QStringList now;
         const auto devices = core.state()["devices"].toList();
@@ -190,6 +173,13 @@ int main(int argc, char **argv) {
             }
         }
         tray.setToolTip(QObject::tr("PersonalSync: %1 of %2 devices connected").arg(linked).arg(devices.size()));
+    };
+    QObject::connect(&core, &Core::stateChanged, &tray, update);
+    QObject::connect(&language, &Language::changed, &tray, [&, open, quit] {
+        open->setText(QObject::tr("Open"));
+        quit->setText(QObject::tr("Quit"));
+        clipsFor = QStringList{QString()}; // makes them anew
+        update();
     });
     if (pipe(stopPipe) == 0) {
         auto *n = new QSocketNotifier(stopPipe[0], QSocketNotifier::Read, &app);

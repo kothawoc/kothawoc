@@ -24,5 +24,5 @@ How things are and will stay for now is in `limits.md`.
 
 ## Before a release
 
-- [ ] Somebody who speaks them should read the German, French and Spanish texts
+- [ ] Somebody who speaks them should read the texts in the other eight languages
 - [ ] Run `make sources`, and publish what it makes beside the Android package

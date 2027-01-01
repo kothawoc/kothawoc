@@ -34,9 +34,15 @@ rm -f "bin/personalsync-$arch.apk" # so that a failure does not leave an old one
 # network interfaces where Android does not let Go do so.
 (cd src && go build -trimpath -buildmode=c-shared -o "$out/libpersonalsync.so" \
     -ldflags '-checklinkname=0 -s -w -extldflags "-Wl,-soname,libpersonalsync.so -Wl,-z,max-page-size=16384"' ./gui/core)
+# Qt's build file would leave out all languages but English.
+rm -rf "$out/package"
+cp -a src/gui/android "$out/package"
+languages=$(cd src/gui/android/res && printf ", '%s'" values-??)
+sed "s/resConfig \"en\"/resConfigs 'en'${languages//values-/}/" "$QT_ROOT/$qt/src/android/templates/build.gradle" >"$out/package/build.gradle"
+grep -q resConfigs "$out/package/build.gradle"
 "$QT_ROOT/$qt/bin/qt-cmake" -S src/gui -B "$out/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DQT_HOST_PATH="$QT_ROOT/gcc_64" \
     -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" -DANDROID_ABI=$abi \
-    -DCORE_DIR="$out" -DZXING_SOURCE="$zxing"
+    -DCORE_DIR="$out" -DPACKAGE_DIR="$out/package" -DZXING_SOURCE="$zxing"
 cmake --build "$out/build" --target apk
 
 # Android only updates an app that has the same signature. Give your own key

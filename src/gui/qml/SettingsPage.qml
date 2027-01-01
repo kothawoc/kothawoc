@@ -60,6 +60,19 @@ ScrollView {
                     onActivated: theme.mode = currentValue
                 }
             }
+            RowLayout {
+                visible: language.all.length > 1
+                Note { text: qsTr("Language") }
+                ComboBox {
+                    Layout.fillWidth: true
+                    Accessible.name: qsTr("Language")
+                    textRole: "text"
+                    valueRole: "value"
+                    model: [{ value: "", text: qsTr("As the system") }].concat(language.all)
+                    currentIndex: Math.max(0, model.findIndex(m => m.value === language.chosen))
+                    onActivated: language.chosen = currentValue
+                }
+            }
             Button {
                 text: qsTr("Open the synced folder")
                 enabled: !page.guard.encrypted || page.service("dav").startsWith("127.")

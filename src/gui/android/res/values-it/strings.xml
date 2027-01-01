@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel">Connessione</string>
+    <string name="notes">Notifiche</string>
+    <string name="running">Sincronizzazione con i tuoi dispositivi</string>
+    <string name="filming">Un computer usa la fotocamera di questo telefono</string>
+    <string name="stop">Ferma</string>
+    <string name="files">File sincronizzati</string>
+    <string name="share_file">Invia a</string>
+    <string name="share_text">Metti negli appunti di</string>
+    <string name="share_none">Nessuno dei tuoi dispositivi è connesso.</string>
+    <string name="share_sending">Invio in corso…</string>
+    <string name="share_done">Inviato</string>
+    <string name="share_unreadable">Non è stato possibile aprire un file</string>
+    <string name="find">Ricerca di questo telefono</string>
+    <string name="finding">%s cerca questo telefono</string>
+    <string name="found">Trovato</string>
+    <string name="send_clip">Invia appunti</string>
+    <string name="clip_large">Questa immagine è troppo grande per gli appunti. Inviala come file.</string>
+    <string name="clip_empty">Negli appunti non c’è né testo né un’immagine.</string>
+    <string name="asks">Domande</string>
+    <string name="screen_wanted">Un dispositivo vuole vedere questo schermo</string>
+    <string name="screen_touch">Tocca qui se vuoi permetterlo.</string>
+    <string name="sound_refused">Senza questa autorizzazione Android non fornisce l’audio delle app. Il microfono non viene usato.</string>
+    <string name="hands">Permette ai dispositivi che scegli in PersonalSync di usare questo telefono con il loro mouse e la loro tastiera. Ciò che è sullo schermo non viene letto, tranne il campo in cui scrivi.</string>
+</resources>

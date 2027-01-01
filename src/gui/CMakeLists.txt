@@ -15,7 +15,7 @@ set_target_properties(core PROPERTIES
     IMPORTED_NO_SONAME TRUE
     INTERFACE_INCLUDE_DIRECTORIES "${CORE_DIR}")
 
-qt_add_executable(personalsync-app main.cpp core.cpp core.h coretexts.cpp coretexts.h screenview.cpp screenview.h rich.cpp rich.h theme.cpp theme.h)
+qt_add_executable(personalsync-app main.cpp core.cpp core.h coretexts.cpp coretexts.h screenview.cpp screenview.h rich.cpp rich.h theme.cpp theme.h language.cpp language.h)
 qt_add_qml_module(personalsync-app URI PersonalSync VERSION 1.0
     QML_FILES
         qml/Main.qml qml/DevicesPage.qml qml/PairPage.qml qml/MailPage.qml
@@ -53,7 +53,7 @@ endif()
 if(ANDROID)
     qt_target_qml_sources(personalsync-app QML_FILES qml/PhonePicker.qml qml/PhoneColours.qml)
     set_target_properties(personalsync-app PROPERTIES
-        QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
+        QT_ANDROID_PACKAGE_SOURCE_DIR "${PACKAGE_DIR}"
         QT_ANDROID_EXTRA_LIBS "${CORE_DIR}/libpersonalsync.so"
         QT_ANDROID_MIN_SDK_VERSION 28
         QT_ANDROID_TARGET_SDK_VERSION 34
