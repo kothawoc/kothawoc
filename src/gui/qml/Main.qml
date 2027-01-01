@@ -72,7 +72,7 @@ ApplicationWindow {
                 required property var modelData
                 Layout.leftMargin: 10
                 Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: (modelData.hands ? modelData.sound ? qsTr("%1 sees this screen, hears it, and can click and type") : qsTr("%1 sees this screen and can click and type") : modelData.sound ? qsTr("%1 sees and hears this screen") : qsTr("%1 sees this screen")).arg(modelData.name) }
-                Button { text: qsTr("Stop"); Accessible.name: qsTr("Stop showing the screen to %1").arg(modelData.name); onClicked: window.ask("screen.stop", { id: modelData.id }) }
+                Button { flat: !core.desktop; text: qsTr("Stop"); Accessible.name: qsTr("Stop showing the screen to %1").arg(modelData.name); onClicked: window.ask("screen.stop", { id: modelData.id }) }
             }
         }
         Repeater {
@@ -81,8 +81,8 @@ ApplicationWindow {
                 required property var modelData
                 Layout.leftMargin: 10
                 Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: qsTr("%1 shows you their screen").arg(modelData.name) }
-                Button { text: qsTr("See it"); onClicked: window.watch(modelData.id, modelData.name) }
-                Button { text: qsTr("No"); Accessible.name: qsTr("Do not look at the screen of %1").arg(modelData.name); onClicked: window.ask("screen.decline", { id: modelData.id }) }
+                Button { flat: !core.desktop; text: qsTr("See it"); onClicked: window.watch(modelData.id, modelData.name) }
+                Button { flat: !core.desktop; text: qsTr("No"); Accessible.name: qsTr("Do not look at the screen of %1").arg(modelData.name); onClicked: window.ask("screen.decline", { id: modelData.id }) }
             }
         }
         RowLayout {
