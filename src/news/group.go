@@ -170,6 +170,12 @@ func (g Group) mayDelete(who person.ID) bool {
 	return g.Member(who) && (g.Settings.Kind == Private || g.Settings.WasOpen || slices.Contains(g.Settings.Former, who))
 }
 
+// MayHavePosted says whether a post by somebody can be right, now or from earlier. Who
+// was a member of a private group is not known.
+func (g Group) MayHavePosted(who person.ID) bool {
+	return g.Settings.Kind == Private || g.mayDelete(who)
+}
+
 // Member says whether somebody may see the group.
 func (g Group) Member(who person.ID) bool {
 	return g.Known && (g.Settings.Kind == Public || who == g.Owner || slices.Contains(g.Settings.Members, who))

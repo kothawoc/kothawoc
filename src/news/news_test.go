@@ -761,3 +761,70 @@ func many(t *testing.T, r *rand.Rand) {
 		}
 	}
 }
+
+// What a thief deletes comes back once the device is known to be lost.
+func TestThiefDeletes(t *testing.T) {
+	w := &world{nodes: map[identity.ID]*node{}}
+	anna, ben := newHuman(t, "Anna"), newHuman(t, "Ben")
+	a, a2, b := w.device(t, anna), w.device(t, anna), w.device(t, ben)
+	g := nameOf(t, anna, "g")
+	a.carry(g)
+	a2.carry(g)
+	set := a.govern(g, "newgroup", Settings{Kind: Public, Title: "G"})
+	old := b.make(post.Post{Group: g, Text: "before", Date: time.Now().Add(-time.Hour)})
+	give := func(n *node, p post.Post) error {
+		_, err := n.st.Accept(WithPath([]string{Short(b.id)}, p.Raw), from(b))
+		return err
+	}
+	ok(t, give(a2, set))
+	ok(t, give(a, old))
+	ok(t, give(a2, old))
+	ok(t, give(a, b.make(post.Post{Group: g, Control: "cancel <" + old.ID + ">"})))
+	if len(a.has(g)) != 0 {
+		t.Fatal("not deleted")
+	}
+	a.st.Removed(person.Sign(ben.key, b.id, true, time.Now().Add(-time.Minute)))
+	defer connect(a2, a)()
+	until(t, "the post is back", func() bool { return fmt.Sprint(a.has(g)) == "[before]" })
+}
+
+// The same when the address book is the first to know of the lost device.
+func TestLostDeviceOfFriend(t *testing.T) {
+	w := &world{nodes: map[identity.ID]*node{}}
+	anna, ben := newHuman(t, "Anna"), newHuman(t, "Ben")
+	a, b := w.device(t, anna), w.device(t, ben)
+	g := nameOf(t, anna, "g")
+	a.carry(g)
+	a.govern(g, "newgroup", Settings{Kind: Public, Title: "G"})
+	for text, at := range map[string]time.Time{"before": time.Now().Add(-time.Hour), "thief": time.Now()} {
+		_, err := a.st.Accept(WithPath([]string{Short(b.id)}, b.make(post.Post{Group: g, Text: text, Date: at}).Raw), from(b))
+		ok(t, err)
+	}
+	stop := person.Sign(ben.key, b.id, true, time.Now().Add(-time.Minute))
+	a.st.o.Gone = func(id person.ID) []person.Statement {
+		if id == ben.id {
+			return []person.Statement{stop}
+		}
+		return nil
+	}
+	a.st.Kick()
+	if s := fmt.Sprint(a.has(g)); s != "[before]" {
+		t.Error(s)
+	}
+}
+
+// Somebody who may only delete cannot fill the space of others with that.
+func TestLargeDeletion(t *testing.T) {
+	w := &world{nodes: map[identity.ID]*node{}}
+	anna, ben := newHuman(t, "Anna"), newHuman(t, "Ben")
+	a, b := w.device(t, anna), w.device(t, ben)
+	g := nameOf(t, anna, "g")
+	a.carry(g)
+	a.govern(g, "newgroup", Settings{Kind: Private, Title: "G", Posting: Owner, Members: []person.ID{ben.id}, Most: 1000})
+	for text, good := range map[string]bool{"": true, strings.Repeat("x", 200_000): false} {
+		p := b.make(post.Post{Group: g, Control: "cancel <x@y>", Text: text})
+		if _, err := a.st.Accept(WithPath([]string{Short(b.id)}, p.Raw), from(b)); (err == nil) != good {
+			t.Error(len(text), err)
+		}
+	}
+}

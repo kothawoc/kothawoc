@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"personalsync/nntp"
+	"personalsync/post"
 )
 
 // photo is w by h, red on its left side, with what a camera writes into it.
@@ -196,4 +197,32 @@ func TestFilesInTalk(t *testing.T) {
 	until(t, "deleted with its files", func() bool {
 		return len(ben.messages(anna.me())) == 1 && len(ben.conversation(anna.me()).follow) == 0
 	})
+}
+
+// Two files with the same content are both there.
+func TestSameFileTwice(t *testing.T) {
+	var follow []follower
+	for _, name := range []string{"a.jpg", "b.jpg"} {
+		for i := range 2 {
+			follow = append(follow, follower{file: post.File{Name: name, Sum: "ab", Part: i + 1, Parts: 2}, load: func() (post.File, error) { return post.File{}, nil }})
+		}
+	}
+	if l := gather("x", nil, nil, follow); len(l) != 2 || l[1].Name != "b.jpg" || l[1].Have != 2 {
+		t.Errorf("%+v", l)
+	}
+}
+
+// A photo that is too large to be made smaller says nothing about the place either.
+func TestForgetCamera(t *testing.T) {
+	b := photo(t, 100, 60, 6)
+	// 20000 points wide and high, as far as the header says.
+	i := bytes.Index(b, []byte{0xff, 0xc0})
+	copy(b[i+5:], []byte{0x4e, 0x20, 0x4e, 0x20})
+	f := attachment("a.jpg", bytes.Clone(b))
+	if bytes.Contains(f.Data, []byte("GPS")) {
+		t.Error("the place is still in it")
+	}
+	if len(f.Data) != len(b) || orientation(f.Data) != 6 || f.Name != "a.jpg" {
+		t.Error("it was spoilt", len(f.Data), orientation(f.Data))
+	}
 }

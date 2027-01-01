@@ -123,6 +123,30 @@ func orientation(b []byte) int {
 	return 1
 }
 
+// forgetCamera blanks what cameras and programs write into a JPEG file, but for which
+// side is up. The file keeps its length, and the picture stays as it is.
+func forgetCamera(b []byte) {
+	if !bytes.HasPrefix(b, []byte{0xff, 0xd8}) {
+		return
+	}
+	up := byte(orientation(b))
+	for i := 2; i+4 <= len(b) && b[i] == 0xff && b[i+1] != 0xda; {
+		n := int(binary.BigEndian.Uint16(b[i+2:]))
+		if n < 2 || i+2+n > len(b) {
+			break
+		}
+		// Exif and XMP, what Photoshop adds, and comments. Colours are in others.
+		if d := b[i+4 : i+2+n]; b[i+1] == 0xe1 || b[i+1] == 0xed || b[i+1] == 0xfe {
+			exif := bytes.HasPrefix(d, []byte("Exif\x00\x00"))
+			clear(d)
+			if small := "Exif\x00\x00MM\x00\x2a\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00"; exif && len(d) >= len(small)+7 {
+				d[copy(d, small)] = up
+			}
+		}
+		i += 2 + n
+	}
+}
+
 func exifOrientation(d []byte) int {
 	if len(d) < 8 {
 		return 1

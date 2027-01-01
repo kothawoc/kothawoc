@@ -28,6 +28,8 @@ import (
 const (
 	most    = 20_000 // bytes; longer texts are shown as they are, as some take long
 	deepest = 12     // lists in lists, and so on
+
+	mostCells = 20_000 // of a table
 )
 
 // Left out are HTML, and headings that are underlined: the "-- " before a
@@ -101,9 +103,21 @@ func Plain(s string) string {
 	return s
 }
 
+// cells is how many a table in the text could have: each row gets as many as the line
+// below the head has, also if little is written in it.
+func cells(s string) int {
+	columns := 0
+	for l := range strings.SplitSeq(s, "\n") {
+		if strings.Trim(l, "-:| \t\r>") == "" {
+			columns = max(columns, strings.Count(l, "|")+1)
+		}
+	}
+	return columns * (strings.Count(s, "\n") + 1)
+}
+
 func prepare(s string) (src []byte, ok bool) {
 	// Nobody writes so many marks, but they would take long.
-	if len(s) > most || strings.ContainsRune(s, 0) || strings.Count(s, "[") > 500 || marks(s) > 2000 || deepQuote.MatchString(s) {
+	if len(s) > most || strings.ContainsRune(s, 0) || strings.Count(s, "[") > 500 || marks(s) > 2000 || cells(s) > mostCells || deepQuote.MatchString(s) {
 		return nil, false
 	}
 	s = strings.ReplaceAll(s, "\r\n", "\n")

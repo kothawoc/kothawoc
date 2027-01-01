@@ -34,8 +34,10 @@ const (
 	// group. It stops a program that goes wild, or is made to.
 	mostDaily = 1000
 	mostHops  = 64
-	mismatch  = ".MISMATCH"
-	posted    = ".POSTED"
+	// mostCancel is the size of the largest deletion, in bytes. Ours have about 2000.
+	mostCancel = 32 << 10
+	mismatch   = ".MISMATCH"
+	posted     = ".POSTED"
 )
 
 // Reasons for not taking a post.
@@ -441,6 +443,9 @@ func (s *Store) Changed() <-chan struct{} {
 func (s *Store) Kick() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if !s.closed {
+		s.dropGone()
+	}
 	s.tell()
 }
 
@@ -821,6 +826,9 @@ func (s *Store) judge(g *group, e *Entry, p post.Post, from *Peer) error {
 	}
 	yes, onlyReplies := g.MayPost(p.Author)
 	if id, ok := p.Cancels(); ok {
+		if len(p.Raw) > mostCancel {
+			return errors.New("that is too large for a deletion")
+		}
 		if g.mayDelete(p.Author) {
 			return nil
 		}
@@ -887,14 +895,58 @@ func (s *Store) Removed(st person.Statement) {
 	}
 	s.gone[st.Device] = st
 	s.write(line{GoneIs: st.String()})
-	for _, g := range s.groups {
+	s.dropGone()
+	s.tell()
+}
+
+// dropGone deletes what removed devices wrote after that. What they deleted is taken
+// from others again.
+func (s *Store) dropGone() {
+	type device struct {
+		who person.ID
+		d   identity.ID
+	}
+	since := map[device]time.Time{} // zero for those that were not removed
+	back := false
+	for name, g := range s.groups {
 		for _, e := range slices.Clone(g.entries) {
-			if e.Device == st.Device && e.Author == st.Person && e != g.control && !e.Date.Before(st.Time) {
-				s.drop(e)
+			k := device{e.Author, e.Device}
+			at, known := since[k]
+			if !known {
+				st, _ := s.removed(k.who, k.d)
+				at = st.Time
+				since[k] = at
+			}
+			if at.IsZero() || e == g.control || e.Date.Before(at) || s.drop(e) != nil {
+				continue
+			}
+			if id, ok := (post.Post{Control: e.Control}).Cancels(); ok {
+				g.uncancel(id)
+				s.forget(name)
+				back = true
 			}
 		}
 	}
-	s.tell()
+	if back {
+		s.startAgain()
+	}
+}
+
+// uncancel finds out again who deleted a post, after one that said so is gone.
+func (g *group) uncancel(id string) {
+	delete(g.cancelled, id)
+	for _, e := range g.entries {
+		if x, ok := (post.Post{Control: e.Control}).Cancels(); ok && x == id {
+			g.cancel(id, e.Author)
+		}
+	}
+}
+
+func (g *group) cancel(id string, who person.ID) {
+	if g.cancelled[id] == nil {
+		g.cancelled[id] = map[person.ID]bool{}
+	}
+	g.cancelled[id][who] = true
 }
 
 // goneIn returns the removed devices of those who wrote in a group.
@@ -954,10 +1006,7 @@ func (s *Store) put(e *Entry) {
 		}
 	case "cancel":
 		if id, ok := (post.Post{Control: e.Control}).Cancels(); ok {
-			if g.cancelled[id] == nil {
-				g.cancelled[id] = map[person.ID]bool{}
-			}
-			g.cancelled[id][e.Author] = true
+			g.cancel(id, e.Author)
 		}
 	}
 }

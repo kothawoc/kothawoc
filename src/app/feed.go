@@ -308,7 +308,9 @@ func (a *App) readPosts(group string, keys []string) error {
 			}
 		}
 		var read []*news.Entry
+		here := map[string]bool{}
 		for _, e := range entries {
+			here[e.Key] = true
 			if e.Date.After(m.Before) && (slices.Contains(keys, e.Key) || slices.Contains(m.Read, e.Key)) {
 				read = append(read, e)
 			}
@@ -318,7 +320,9 @@ func (a *App) readPosts(group string, keys []string) error {
 			m.Before = read[n-1].Date // earlier ones count as read, so that the list stays short
 			read = read[n:]
 		}
-		m.Read = nil
+		// Another device may have more posts than this one.
+		m.Read = slices.DeleteFunc(m.Read, func(k string) bool { return here[k] })
+		m.Read = m.Read[max(0, len(m.Read)+len(read)-mostReadKeys):]
 		for _, e := range read {
 			m.Read = append(m.Read, e.Key)
 		}
