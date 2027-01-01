@@ -18,7 +18,6 @@ How things are and will stay for now is in `limits.md`.
 
 ## Friends and groups
 
-- [ ] XMPP programs for conversations and groups: what works is enough
 
 ## Files and encryption
 

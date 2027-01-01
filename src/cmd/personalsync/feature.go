@@ -15,6 +15,7 @@ var featureText = map[string]string{
 	"ldap":   "programs can look up contacts",
 	"nntp":   "newsreaders can read and write in groups",
 	"matrix": "Matrix programs can read and write in conversations and groups",
+	"xmpp":   "XMPP programs can do the same",
 	"tls":    "these also accept encrypted connections",
 	"fetch":  "this device fetches mail from your accounts",
 	"lan":    "direct links on the local network",

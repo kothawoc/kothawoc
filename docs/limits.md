@@ -97,6 +97,12 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   and calls are not possible there. Chats have no threads, so all posts of a group are in one row, and the subject is on top of the first of a thread.
   Nothing is encrypted between the program and PersonalSync, which are on one device. Programs that only accept `https://` need the certificate (`-tls`).
   Element X needs "sliding sync", which is missing.
+- XMPP programs: tried with Profanity and Dino. The user is `me@localhost`, the port 5222. Without `-tls` (or the switch for encryption) the connection is
+  plain, which Profanity needs told (`tls disable`) and Dino refuses; with it they must trust the certificate. Friends are in the contact list and groups are
+  bookmarks that programs enter by themselves. Writing, answering, deleting, files, and the history (XEP-0313) work. The program's own encryption (OMEMO)
+  has to be off, which Dino wants to be told in each conversation. Messages count as read when the program says so, or once you answer.
+  Gajim and phones have not been tried.
+- Files can be dropped on a device, a conversation or a post on the desktop; folders and addresses from a browser cannot.
 - Newsreaders show the long names of groups; the title is only in the description.
 - Notifications do not say whether one that waited was shown in the end.
 

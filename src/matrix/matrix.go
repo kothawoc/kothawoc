@@ -58,6 +58,7 @@ type Server struct {
 	done <-chan struct{}
 	used func() // starts to look for messages when the first program comes
 
+	saying  sync.RWMutex // held until the ID of what is said is known
 	mu      sync.Mutex
 	kept    map[string]*Kept  // by device
 	keyed   map[string]bool   // devices that have to hear that keys changed
@@ -514,26 +515,10 @@ func (s *Server) joinedMembers(r request) (any, error) {
 
 // Messages
 
-func eventID(key string, what int) string {
-	switch {
-	case what == chat.Gone:
-		return "$gone-" + key
-	case what >= 0:
-		return "$" + key + "-" + strconv.Itoa(what)
-	}
-	return "$" + key
-}
+func eventID(key string, what int) string { return "$" + chat.Name(key, what) }
 
 func keyOf(event string) (key string, what int) {
-	key, n, file := strings.Cut(strings.TrimPrefix(event, "$"), "-")
-	if !file {
-		return key, chat.Text
-	}
-	what, err := strconv.Atoi(n)
-	if err != nil {
-		return "", 0
-	}
-	return key, what
+	return chat.ParseName(strings.TrimPrefix(event, "$"))
 }
 
 func mediaID(ref string) string { return "f" + base64.RawURLEncoding.EncodeToString([]byte(ref)) }
@@ -719,6 +704,8 @@ func (s *Server) sync(r request) (any, error) {
 			}
 		})
 		if len(rooms) > 0 || !known || keyed {
+			s.saying.RLock()
+			s.saying.RUnlock() //lint:ignore SA2001 it only waits
 			join, leave := object{}, object{}
 			for i := range rooms {
 				l, full := &rooms[i], !known
@@ -883,6 +870,8 @@ func (s *Server) send(r request) (any, error) {
 	default:
 		return nil, forbidden("that cannot be sent here")
 	}
+	s.saying.Lock()
+	defer s.saying.Unlock()
 	key, err := s.Stream.House.Say(l.ID, text, answers, files)
 	if err != nil {
 		return nil, forbidden(err.Error())

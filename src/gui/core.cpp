@@ -130,13 +130,27 @@ void Core::sendFiles(const QString &device, const QList<QUrl> &files) {
     m_sending.insert(id);
 }
 
-void Core::giveChosen(const QStringList &paths) {
+QJsonArray Core::described(const QStringList &paths) const {
     QJsonArray out;
     for (const QString &p : paths) {
         const QFileInfo i(p);
         out << QJsonObject{{"path", p}, {"name", i.fileName()}, {"size", i.size()}};
     }
-    const QJSValue r = m_chosen.call({qjsEngine(this)->toScriptValue(out)});
+    return out;
+}
+
+QJsonArray Core::filesOf(const QList<QUrl> &files) {
+    QStringList paths;
+    for (const QUrl &u : files)
+        if (u.isLocalFile() && QFileInfo(u.toLocalFile()).isFile())
+            paths << u.toLocalFile();
+    if (paths.size() < files.size())
+        emit said(tr("Only files on this device can be added, not folders or addresses."));
+    return described(paths);
+}
+
+void Core::giveChosen(const QStringList &paths) {
+    const QJSValue r = m_chosen.call({qjsEngine(this)->toScriptValue(described(paths))});
     if (r.isError())
         qWarning() << "choosing files:" << r.toString();
 }

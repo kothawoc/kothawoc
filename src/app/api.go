@@ -30,6 +30,7 @@ import (
 	"personalsync/phone"
 	"personalsync/remote"
 	"personalsync/sound"
+	"personalsync/xmpp"
 )
 
 // Service is something that programs on this device can connect to.
@@ -493,7 +494,7 @@ func (a *App) Call(r Request) (any, error) {
 	case "programs":
 		pass, err := a.Profile.AppPassword()
 		return map[string]string{
-			"password": pass, "mailUser": moxserver.User, "davUser": dav.User, "ldapUser": ldap.User, "ldapBase": ldap.Base, "newsUser": nntp.User, "chatUser": chat.User,
+			"password": pass, "mailUser": moxserver.User, "davUser": dav.User, "ldapUser": ldap.User, "ldapBase": ldap.Base, "newsUser": nntp.User, "chatUser": chat.User, "xmppUser": chat.User + "@" + xmpp.Domain,
 		}, err
 	case "outbox":
 		return a.outbox(), nil

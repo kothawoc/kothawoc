@@ -327,7 +327,10 @@ out. Numbers count up in each group and are never used twice. What the program s
 joined. Text and files are taken; HTML alone, and posts to several groups, are refused. `newgroup` makes a public group with the user's identity in front of the
 name; a "moderated" one is where only the owner begins and everyone may answer. Tried with Thunderbird 153 and slrn's `slrnpull`.
 
-**Matrix and XMPP** come later, as gateways. Conversations and people are kept apart from how they are shown, so that a gateway needs no change to the rest.
+**Matrix and XMPP** programs log in to a local server, as newsreaders do (`matrix`, `xmpp`). Neither talks to any other server. Both show what `chat` gives them: rooms, which are
+conversations with friends and the groups the user subscribed to, and a `Stream` that puts all that happens since the start into one order, as these programs need a position to go
+on from. Names are made from the person's ID or the name of the group. `app/chats.go` fills that from conversations and posts, so neither protocol knows how those are stored. Matrix programs
+insist on keys for encryption, so the server keeps these, for each program apart. Files go through HTTP, for XMPP on the same port.
 
 ## 11. The app
 

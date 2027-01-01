@@ -7,6 +7,8 @@ import (
 	"io"
 	"maps"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -27,6 +29,7 @@ type Room struct {
 	Direct   bool // with one friend, who is the first of People
 	People   []Person
 	MayWrite bool
+	Online   bool // a device of the friend has a link here
 	Owner    bool // the user may delete what others wrote
 	Unread   int
 	Read     string // the key of the last message that the user has read, or ""
@@ -81,6 +84,30 @@ const (
 	Left    = -5
 )
 
+// Name is one for an event about a message, without spaces.
+func Name(key string, what int) string {
+	switch {
+	case what == Gone:
+		return "gone-" + key
+	case what >= 0:
+		return key + "-" + strconv.Itoa(what)
+	}
+	return key
+}
+
+// ParseName is the reverse; key is "" if that is not one of a message.
+func ParseName(name string) (key string, what int) {
+	key, n, file := strings.Cut(name, "-")
+	if !file {
+		return key, Text
+	}
+	what, err := strconv.Atoi(n)
+	if err != nil || what < 0 {
+		return "", 0
+	}
+	return key, what
+}
+
 // Event is one thing that happened. What is 0 or more for a file of the message.
 type Event struct {
 	Pos  int
@@ -90,6 +117,9 @@ type Event struct {
 
 // mostOld is how many messages of each room there are from before the start.
 const mostOld = 2000
+
+// lookAgain is for what Changed does not tell, such as who is online.
+const lookAgain = 30 * time.Second
 
 // Log is a room with all that happened in it since a program first asked. What was
 // there before comes first.
@@ -143,6 +173,7 @@ func (s *Stream) Run(done <-chan struct{}) {
 			return
 		case <-l[0]:
 		case <-l[1]:
+		case <-time.After(lookAgain):
 		}
 		select { // several changes often come together
 		case <-done:
@@ -239,7 +270,7 @@ func same(a, b Room) bool {
 			return false
 		}
 	}
-	return a.Name == b.Name && a.About == b.About && a.MayWrite == b.MayWrite && a.Owner == b.Owner && a.Read == b.Read && a.Unread == b.Unread
+	return a.Name == b.Name && a.About == b.About && a.MayWrite == b.MayWrite && a.Owner == b.Owner && a.Online == b.Online && a.Read == b.Read && a.Unread == b.Unread
 }
 
 func (s *Stream) add(l *Log, key string, what int) {

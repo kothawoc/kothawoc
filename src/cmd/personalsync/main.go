@@ -32,6 +32,7 @@ import (
 	"personalsync/remote"
 	"personalsync/sound"
 	"personalsync/vault"
+	"personalsync/xmpp"
 )
 
 const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
@@ -140,7 +141,7 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   feature                list what this device does, and what is switched off
   feature NAME... on|off switch features, now and for later starts. For a server
                          that only stores files: feature imap smtp dav ldap nntp
-                         matrix fetch off
+                         matrix xmpp fetch off
   skip                   show the synced folders and what is left out here (*)
   skip add FOLDER...     do not keep these folders on this device. Files that are
                          here are removed once another device has them (*)
@@ -232,6 +233,7 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
                          device only
       -matrix HOST:PORT  where Matrix programs can read and write in conversations
                          and groups, on this device only
+      -xmpp HOST:PORT    the same for XMPP (Jabber) programs
       -ldap HOST:PORT    where programs can look up contacts with LDAP, on this
                          device only (default 127.0.0.1:5389, "" for none)
       -imap HOST:PORT    where mail programs connect, on this device only
@@ -361,13 +363,16 @@ Groups, for newsreaders (NNTP)
 Conversations and groups, for chat programs (Matrix)
   homeserver http://%s
   user       %s
-The addresses may differ if run was given -imap, -smtp, -dav, -ldap, -nntp or
--matrix.
+The same, for XMPP (Jabber) programs
+  address    %s@%s
+  server     %s
+The addresses may differ if run was given -imap, -smtp, -dav, -ldap, -nntp,
+-matrix or -xmpp.
 For programs that insist on encryption, start run with -tls and add 10000 to
 the port. Use SSL/TLS (not STARTTLS), https:// or ldaps://. See personalsync tls.
 
 password     %s
-`, app.DefaultIMAP, app.DefaultSMTP, moxserver.User, app.DefaultDAV, dav.User, app.DefaultLDAP, ldap.Base, ldap.User, app.DefaultNNTP, nntp.User, app.DefaultMatrix, chat.User, pass)
+`, app.DefaultIMAP, app.DefaultSMTP, moxserver.User, app.DefaultDAV, dav.User, app.DefaultLDAP, ldap.Base, ldap.User, app.DefaultNNTP, nntp.User, app.DefaultMatrix, chat.User, chat.User, xmpp.Domain, app.DefaultXMPP, pass)
 	case "tls":
 		return showCertificate(p)
 	case "mail":
@@ -441,6 +446,7 @@ func daemon(p *profile.Profile, args []string) error {
 	fs.StringVar(&o.LDAP, "ldap", o.LDAP, "local address for looking up contacts")
 	fs.StringVar(&o.NNTP, "nntp", o.NNTP, "local address for newsreaders")
 	fs.StringVar(&o.Matrix, "matrix", o.Matrix, "local address for Matrix programs")
+	fs.StringVar(&o.XMPP, "xmpp", o.XMPP, "local address for XMPP programs")
 	fs.StringVar(&o.IMAP, "imap", o.IMAP, "local address for mail programs")
 	fs.StringVar(&o.SMTP, "smtp", o.SMTP, "local address for sending mail")
 	fs.BoolVar(&o.TLS, "tls", false, "also accept encrypted connections from programs")

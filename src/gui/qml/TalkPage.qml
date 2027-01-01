@@ -188,6 +188,7 @@ Page {
         }
     }
 
+    DropFiles { page: page; to: added; enabled: core.desktop && page.person.trusted === true }
     footer: ToolBar {
         ColumnLayout {
             anchors.left: parent.left

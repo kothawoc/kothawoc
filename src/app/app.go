@@ -43,6 +43,7 @@ const (
 	DefaultNNTP = "127.0.0.1:1119"
 	// As other Matrix servers have it. Programs in a browser only reach this address.
 	DefaultMatrix = "127.0.0.1:8008"
+	DefaultXMPP   = "127.0.0.1:5222"
 	DefaultIMAP   = "127.0.0.1:5143"
 	DefaultSMTP   = "127.0.0.1:5587"
 	TLSOffset     = 10000 // from the port without encryption
@@ -52,7 +53,7 @@ const (
 type Options struct {
 	Tor, LAN, TLS, Fetch bool
 	// Addresses for programs on this device. Empty means none.
-	DAV, LDAP, NNTP, Matrix, IMAP, SMTP string
+	DAV, LDAP, NNTP, Matrix, XMPP, IMAP, SMTP string
 	// Must has the services, such as "imap", that must work. Others are left
 	// out with a warning if their address is in use.
 	// Those in it also go before what the user has switched on or off.
@@ -153,7 +154,7 @@ type Options struct {
 
 // Defaults has everything on.
 func Defaults() Options {
-	return Options{Tor: true, LAN: true, Fetch: true, DAV: DefaultDAV, LDAP: DefaultLDAP, NNTP: DefaultNNTP, Matrix: DefaultMatrix, IMAP: DefaultIMAP, SMTP: DefaultSMTP}
+	return Options{Tor: true, LAN: true, Fetch: true, DAV: DefaultDAV, LDAP: DefaultLDAP, NNTP: DefaultNNTP, Matrix: DefaultMatrix, XMPP: DefaultXMPP, IMAP: DefaultIMAP, SMTP: DefaultSMTP}
 }
 
 // App is a running program.

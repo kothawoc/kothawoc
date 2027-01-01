@@ -35,6 +35,7 @@ Page {
     Timer { id: soon; interval: 200; onTriggered: page.load() }
     Connections { target: core; function onChanged() { if (!soon.running) soon.start() } }
 
+    DropFiles { page: page; to: added; enabled: core.desktop && page.about.mayPost === true }
     ScrollView {
         id: scroll
         anchors.fill: parent

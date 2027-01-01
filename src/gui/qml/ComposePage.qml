@@ -28,6 +28,7 @@ ScrollView {
         })
     }
 
+    DropFiles { page: page; to: added }
     ColumnLayout {
         width: page.availableWidth
         spacing: 12

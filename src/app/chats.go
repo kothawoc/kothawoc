@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"io"
@@ -12,11 +13,13 @@ import (
 	"strings"
 
 	"personalsync/chat"
+	"personalsync/localtls"
 	"personalsync/markdown"
 	"personalsync/matrix"
 	"personalsync/news"
 	"personalsync/person"
 	"personalsync/post"
+	"personalsync/xmpp"
 )
 
 // chats shows conversations and groups to programs that speak other protocols.
@@ -48,6 +51,18 @@ func (a *App) serveMatrix(p *part, ln net.Listener) error {
 	}
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		a.log.Warn("Matrix programs may have to log in again", "err", err)
+	}
+	return s.Serve(ln, a.pass, p.ctx.Done())
+}
+
+func (a *App) serveXMPP(p *part, ln net.Listener) error {
+	s := &xmpp.Server{Stream: chat.NewStream(chats{a}), Log: a.log}
+	if a.on("tls") {
+		cert, err := localtls.Load(a.Profile.Dir, a.Profile)
+		if err != nil {
+			return err
+		}
+		s.TLS = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
 	}
 	return s.Serve(ln, a.pass, p.ctx.Done())
 }
@@ -90,12 +105,12 @@ func (c chats) Rooms() []chat.Room {
 	}
 	var out []chat.Room
 	for id, x := range a.contacts() {
-		_, trusted := a.trustedPerson(id)
+		who, trusted := a.trustedPerson(id)
 		t := a.conversation(id)
 		if id == me || a.ignores(id) || !trusted && len(t.list) == 0 {
 			continue
 		}
-		r := chat.Room{ID: withFriend + id.String(), Name: cmp.Or(x.name, id.String()[:8]), Direct: true, People: []chat.Person{c.person(id)}, MayWrite: trusted && a.group.Certified()}
+		r := chat.Room{ID: withFriend + id.String(), Name: cmp.Or(x.name, id.String()[:8]), Direct: true, People: []chat.Person{c.person(id)}, MayWrite: trusted && a.group.Certified(), Online: len(a.friendLinks(who)) > 0}
 		for _, p := range t.list {
 			if p.Author == id && t.until.before(p.Post) {
 				r.Unread++

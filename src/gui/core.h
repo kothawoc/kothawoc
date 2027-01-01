@@ -1,6 +1,7 @@
 // The Go core, for QML.
 #pragma once
 
+#include <QJsonArray>
 #include <QJSValue>
 #include <QObject>
 #include <QUrl>
@@ -79,6 +80,7 @@ public:
     // Lets the user choose files to go with a post. done gets their path, name and size.
     Q_INVOKABLE void chooseFiles(const QJSValue &done);
     Q_INVOKABLE void chosen(const QList<QUrl> &files);
+    Q_INVOKABLE QJsonArray filesOf(const QList<QUrl> &files); // what was dropped, for Chosen
     Q_INVOKABLE QUrl fileUrl(const QString &path) const { return QUrl::fromLocalFile(path); }
     Q_INVOKABLE void sendFiles(const QString &device, const QList<QUrl> &files);
 
@@ -97,6 +99,7 @@ signals:
 
 private:
     QJSValue m_chosen;
+    QJsonArray described(const QStringList &paths) const;
     void giveChosen(const QStringList &paths);
     static void receive(void *self, const char *json);
     void handle(const QByteArray &json);

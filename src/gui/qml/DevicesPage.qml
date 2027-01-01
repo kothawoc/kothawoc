@@ -80,7 +80,7 @@ ScrollView {
                     anchors.fill: parent
                     enabled: core.desktop && card.linked
                     onEntered: drag => drag.accepted = drag.hasUrls
-                    onDropped: drop => { drop.acceptProposedAction(); core.sendFiles(card.modelData.id, drop.urls) }
+                    onDropped: drop => { drop.accept(Qt.CopyAction); core.sendFiles(card.modelData.id, drop.urls) }
                     Rectangle { anchors.fill: parent; visible: parent.containsDrag; color: "transparent"; border.width: 2; border.color: "#2e9e6b" }
                 }
                 RowLayout {

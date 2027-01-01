@@ -410,11 +410,13 @@ ApplicationWindow {
     Popup {
         id: toast
         x: 16
-        y: parent.height - height - 16
+        // Not over the field for writing, and its button.
+        readonly property Item bar: stack.currentItem && stack.currentItem.footer && stack.currentItem.footer.visible ? stack.currentItem.footer : null
+        y: parent.height - height - 16 - (bar ? bar.height : 0)
         width: parent.width - 32
         padding: 14
         closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
-        contentItem: Note { id: message; textFormat: Text.PlainText }
+        contentItem: Note { id: message; textFormat: Text.PlainText; TapHandler { onTapped: toast.close() } }
         onOpened: hide.restart()
         Timer { id: hide; interval: 8000; onTriggered: toast.close() }
     }
