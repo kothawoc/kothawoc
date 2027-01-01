@@ -149,7 +149,19 @@ func (a *App) ClipChanged(text string) {
 		if err != nil {
 			continue
 		}
-		a.wg.Go(func() {
+		a.mu.Lock()
+		a.clipNext[id] = text
+		a.mu.Unlock()
+		// One after the other, or an older text could arrive last.
+		a.soon("send clipboard "+id, func() {
+			a.mu.Lock()
+			text, ok := a.clipNext[id]
+			delete(a.clipNext, id)
+			ok = ok && slices.Contains(a.rules.Clipboard, id)
+			a.mu.Unlock()
+			if !ok {
+				return
+			}
 			if err := a.sendClip(d, []byte(text), clipMessage{Auto: true}); err != nil && !errors.Is(err, errAway) {
 				a.log.Info("clipboard not shared", "device", d.Fingerprint(), "err", err)
 			}
