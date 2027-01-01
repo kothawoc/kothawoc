@@ -4,10 +4,15 @@ There is nothing to download yet. This is what is planned for the first release.
 
 | For | File | Needs |
 |---|---|---|
-| Linux, any recent desktop | AppImage: one file that runs without installing | A system from about 2024 or later, with 64-bit Intel or AMD |
-| Debian 13 | `.deb` package | Takes Qt from Debian, and its security updates |
-| Linux without a screen | The `personalsync` command alone | The same systems. No Qt |
+| Arch, CachyOS, Manjaro | A package for `pacman` | An up-to-date system |
+| Ubuntu 26.04, Kubuntu and its other variants | `.deb` package | |
+| Debian 13 | `.deb` package | |
+| Fedora | `.rpm` package | A release that Fedora still supports |
+| Linux Mint 22, Ubuntu 24.04, SteamOS, Bazzite and others | AppImage: one file that runs without installing | 64-bit Intel or AMD |
+| Linux without a screen | The `personalsync` command alone | Almost any system from 2019 or later, but not Alpine |
 | Android | `.apk` | 64-bit ARM. Tried with Android 11 and 15 |
+
+The packages take Qt from the system, along with its security updates. The AppImage brings its own.
 
 Each file will come with a checksum and a signature, and this page will say how to check them.
 
@@ -20,7 +25,7 @@ Some packages also have libraries by others in them, under their own licences:
 
 | Package | Has in it |
 |---|---|
-| Debian package, and the command alone | Only parts with permissive licences, and a few files under the MPL-2.0. Qt is not in them |
+| Packages for a distribution, and the command alone | Only parts with permissive licences, and a few files under the MPL-2.0. Qt is not in them |
 | AppImage | Also Qt, under the LGPL-3.0, as separate shared libraries |
 | Android | Also Qt (LGPL-3.0) and FFmpeg (LGPL-2.1 or later), as separate shared libraries |
 
