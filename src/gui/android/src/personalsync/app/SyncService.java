@@ -285,8 +285,10 @@ public class SyncService extends Service {
                 t.finishAndRemoveTask();
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
+            boolean running = started;
             new Thread(() -> {
-                stopCore();
+                if (running) // or this process is only here to be told
+                    stopCore();
                 Process.killProcess(Process.myPid());
             }).start();
             return START_NOT_STICKY;
