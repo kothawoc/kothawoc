@@ -80,7 +80,7 @@ ScrollView {
                     readonly property var kinds: ({ cell: qsTr("mobile"), home: qsTr("home"), work: qsTr("work") })
                     Layout.fillWidth: true
                     flat: true
-                    text: modelData.name + "  \u00b7  " + modelData.number + (modelData.kind ? "  \u00b7  " + kinds[modelData.kind] : "")
+                    text: window.plain(modelData.name) + "  \u00b7  " + window.plain(modelData.number) + (modelData.kind ? "  \u00b7  " + kinds[modelData.kind] : "")
                     onClicked: { number.text = modelData.number; number.found = [] }
                 }
             }
@@ -301,7 +301,7 @@ ScrollView {
         anchors.centerIn: parent
         width: Math.min(parent.width - 32, 400)
         modal: true
-        title: qsTr("Remove %1?").arg(page.title)
+        title: qsTr("Remove %1?").arg(window.plain(page.title))
         standardButtons: Dialog.Cancel
         Button { width: parent.width; text: qsTr("Remove"); onClicked: { sure.close(); window.ask("device.remove", { id: page.deviceId }) } }
     }

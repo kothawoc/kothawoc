@@ -94,7 +94,7 @@ ScrollView {
                     required property var modelData
                     CheckBox {
                         Layout.fillWidth: true
-                        text: row.modelData.name
+                        text: window.plain(row.modelData.name)
                         checked: row.modelData.has
                         onToggled: { window.ask("group.carry", { id: page.group.id, key: row.modelData.id, yes: checked, days: 0 }); checked = Qt.binding(() => row.modelData.has) }
                     }

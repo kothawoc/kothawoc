@@ -39,7 +39,7 @@ ScrollView {
                 id: where
                 Layout.fillWidth: true
                 Accessible.name: qsTr("Group")
-                model: page.groups.map(g => g.title)
+                model: page.groups.map(g => window.plain(g.title))
                 Component.onCompleted: currentIndex = Math.max(0, page.groups.findIndex(g => g.id === page.group))
             }
             Note { Layout.fillWidth: true; minor: true; text: page.chosen.kind === "private" ? qsTr("Only the members of this group get it.") : qsTr("This group is public: friends of friends can read it, and see which devices it came through.") }

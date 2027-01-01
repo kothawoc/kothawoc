@@ -62,7 +62,7 @@ ScrollView {
                 Button {
                     required property var modelData
                     Layout.fillWidth: true
-                    text: page.person.devices.length > 1 ? qsTr("Ask to see the screen of %1").arg(modelData.name) : qsTr("Ask to see their screen")
+                    text: page.person.devices.length > 1 ? qsTr("Ask to see the screen of %1").arg(window.plain(modelData.name)) : qsTr("Ask to see their screen")
                     onClicked: window.watch(modelData.id, page.title)
                 }
             }
@@ -71,7 +71,7 @@ ScrollView {
                 Button {
                     required property var modelData
                     Layout.fillWidth: true
-                    text: page.person.devices.length > 1 ? qsTr("Show them this screen, on %1").arg(modelData.name) : qsTr("Show them this screen")
+                    text: page.person.devices.length > 1 ? qsTr("Show them this screen, on %1").arg(window.plain(modelData.name)) : qsTr("Show them this screen")
                     onClicked: window.offerScreen(modelData.id, page.title)
                 }
             }
@@ -112,7 +112,7 @@ ScrollView {
                     CheckBox {
                         Layout.fillWidth: true
                         visible: address.modelData.claimed === true
-                        text: address.modelData.address
+                        text: window.plain(address.modelData.address)
                         checked: address.modelData.confirmed === true
                         onToggled: { window.ask("person.email", { id: page.personId, key: address.modelData.address, yes: checked }); checked = Qt.binding(() => address.modelData.confirmed === true) }
                     }
@@ -165,7 +165,7 @@ ScrollView {
                     required property int index
                     readonly property var modelData: (page.person.gets || [])[index] || ({ name: "", level: "read" })
                     Layout.fillWidth: true
-                    text: modelData.name + " \u2013 " + ({ busy: qsTr("only when they are busy"), read: qsTr("to read"), full: qsTr("to read and change"), ended: qsTr("no longer shared") })[modelData.level]
+                    text: window.plain(modelData.name) + " \u2013 " + ({ busy: qsTr("only when they are busy"), read: qsTr("to read"), full: qsTr("to read and change"), ended: qsTr("no longer shared") })[modelData.level]
                     checked: modelData.shown === true
                     onToggled: { window.ask("person.show", { id: page.personId, key: modelData.id, yes: checked }); checked = Qt.binding(() => got.modelData.shown === true) }
                 }

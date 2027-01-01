@@ -48,7 +48,7 @@ ScrollView {
                 ComboBox {
                     id: who
                     Layout.fillWidth: true
-                    model: page.devices.map(d => d.name).concat([qsTr("all your devices")])
+                    model: page.devices.map(d => window.plain(d.name)).concat([qsTr("all your devices")])
                     currentIndex: -1
                     displayText: currentIndex < 0 ? qsTr("Which device?") : currentText
                 }
@@ -85,7 +85,7 @@ ScrollView {
             ComboBox {
                 id: device
                 Layout.fillWidth: true
-                model: page.devices.map(d => d.name)
+                model: page.devices.map(d => window.plain(d.name))
                 currentIndex: -1
                 displayText: currentIndex < 0 ? qsTr("Which device?") : currentText
             }

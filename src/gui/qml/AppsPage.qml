@@ -19,7 +19,7 @@ ScrollView {
                 required property string modelData
                 Layout.fillWidth: true
                 Layout.leftMargin: 12
-                text: (page.apps[modelData] || {}).name || modelData
+                text: window.plain((page.apps[modelData] || {}).name || modelData)
                 checked: !(page.apps[modelData] || {}).hide
                 onToggled: window.ask("mirror.hide", { name: modelData, yes: !checked })
             }

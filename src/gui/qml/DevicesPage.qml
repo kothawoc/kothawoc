@@ -262,7 +262,7 @@ ScrollView {
                                 model: card.modelData.commands
                                 MenuItem {
                                     required property string modelData
-                                    text: modelData
+                                    text: window.plain(modelData)
                                     onTriggered: window.ask("command.run", { id: card.modelData.id, name: modelData }, () => window.say(qsTr("Done: %1").arg(modelData)))
                                 }
                             }

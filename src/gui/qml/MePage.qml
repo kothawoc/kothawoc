@@ -45,7 +45,7 @@ ScrollView {
                     CheckBox {
                         id: key
                         Layout.fillWidth: true
-                        text: row.modelData.name
+                        text: window.plain(row.modelData.name)
                         checked: row.modelData.hasKey
                         enabled: page.me.hasKey && row.modelData.linked
                         Accessible.name: qsTr("%1 can add and remove my devices").arg(row.modelData.name)

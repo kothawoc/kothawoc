@@ -143,7 +143,7 @@ Page {
         width: Math.min(parent.width - 32, 420)
         height: Math.min(parent.height - 64, 520)
         modal: true
-        title: chosen ? qsTr("Send this contact to %1?").arg(page.title) : qsTr("Send a contact")
+        title: chosen ? qsTr("Send this contact to %1?").arg(window.plain(page.title)) : qsTr("Send a contact")
         onAboutToShow: { chosen = null; search.clear(); look() }
         ColumnLayout {
             anchors.fill: parent

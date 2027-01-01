@@ -254,7 +254,7 @@ ApplicationWindow {
                 Button {
                     required property var modelData
                     Layout.fillWidth: true
-                    text: qsTr("Call with %1").arg(modelData.name)
+                    text: qsTr("Call with %1").arg(window.plain(modelData.name))
                     onClicked: {
                         window.ask("call.do", { id: modelData.id, action: "dial", number: dialDialog.number })
                         dialDialog.close()
@@ -411,6 +411,11 @@ ApplicationWindow {
             ask("pair.show", { kind: friend ? "friend" : "" })
     }
     function back() { stack.goBack() }
+    // For buttons and the like, which cannot be told that a text is plain: a name such as
+    // "<img src=...>" would be taken for a picture on the net, and Qt crashes with that.
+    function plain(text) { return String(text || "").replace(/</g, "<\u200b") }
+    // For answers that come late, when the user may have gone on to another page.
+    function leave(page) { if (stack.currentItem === page) back() }
 
     Popup {
         id: toast

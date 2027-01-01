@@ -52,7 +52,7 @@ ScrollView {
                     Button { text: qsTr("Dismiss"); onClicked: window.ask("mirror.dismiss", { id: page.device.id, key: item.modelData }) }
                     Repeater {
                         model: (item.note.buttons || []).filter(b => b)
-                        Button { required property string modelData; text: modelData; onClicked: window.ask("mirror.press", { id: page.device.id, key: item.modelData, text: modelData }) }
+                        Button { required property string modelData; text: window.plain(modelData); onClicked: window.ask("mirror.press", { id: page.device.id, key: item.modelData, text: modelData }) }
                     }
                 }
             }

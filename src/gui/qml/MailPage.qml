@@ -50,7 +50,7 @@ ScrollView {
                     currentIndex: -1
                     displayText: currentIndex < 0 ? qsTr("Send with\u2026") : currentText
                 }
-                CheckBox { id: always; visible: account.visible; text: qsTr("Always for %1").arg(item.modelData.from) }
+                CheckBox { id: always; visible: account.visible; text: qsTr("Always for %1").arg(window.plain(item.modelData.from)) }
                 RowLayout {
                     Button {
                         visible: account.visible

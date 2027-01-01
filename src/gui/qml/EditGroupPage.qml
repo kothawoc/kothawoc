@@ -63,7 +63,7 @@ ScrollView {
                 CheckBox {
                     required property var modelData
                     Layout.fillWidth: true
-                    text: modelData.name
+                    text: window.plain(modelData.name)
                     checked: page.people.indexOf(modelData.id) >= 0
                     onToggled: {
                         const l = page.people.filter(p => p !== modelData.id)
