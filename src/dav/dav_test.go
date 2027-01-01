@@ -318,3 +318,14 @@ func TestPropfindWithoutBody(t *testing.T) {
 		t.Error(b)
 	}
 }
+
+func TestLongName(t *testing.T) {
+	e := start(t)
+	p := "/me/calendars/personal/" + strings.Repeat("a", 251) + ".ics"
+	e.want(201, "PUT", p, item("VEVENT", "1", "DTSTART:20260101T100000Z"), ics...)
+	e.want(200, "GET", p, "")
+	p = strings.Replace(p, "aaa", "aaaa", 1)
+	for _, m := range []string{"PUT", "GET", "DELETE"} {
+		e.want(414, m, p, item("VEVENT", "2", "DTSTART:20260101T100000Z"), ics...)
+	}
+}

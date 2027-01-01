@@ -69,10 +69,12 @@ func (p *Passer) Serve(peer identity.ID, ch io.ReadWriteCloser) error {
 	}
 	s := p.Store
 	s.mu.Lock()
-	epoch := s.epoch
+	epoch, seq := s.epoch, s.seq
 	s.mu.Unlock()
-	if r.Epoch != epoch {
-		for g := range r.Groups {
+	for g, since := range r.Groups {
+		// A place further than this device ever got can come from before its data was
+		// put back from a copy.
+		if r.Epoch != epoch || since > seq {
 			r.Groups[g] = 0
 		}
 	}

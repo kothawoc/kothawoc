@@ -135,6 +135,9 @@ func toFile(name string) (string, error) {
 			b.WriteByte(c)
 		}
 	}
+	if b.Len() > 255 { // no file can have that name; without an answer that says so, programs try for ever
+		return "", webdav.NewHTTPError(http.StatusRequestURITooLong, errors.New("the name is too long"))
+	}
 	return b.String(), nil
 }
 

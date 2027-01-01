@@ -214,9 +214,13 @@ func (a *App) pullNews(peer identity.ID) {
 				return // the next link starts this again
 			}
 			if err == nil {
+				began := time.Now()
 				if err = a.passer.Pull(a.ctx, peer, ch); err == nil {
 					wait = time.Second
 					continue
+				}
+				if time.Since(began) > time.Minute { // it went well for some time
+					wait = time.Second
 				}
 				a.log.Debug("stopped taking posts", "err", err)
 			}

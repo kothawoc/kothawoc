@@ -486,6 +486,25 @@ func TestRestart(t *testing.T) {
 	}
 }
 
+// A device whose data was put back from a copy has got less far than others remember.
+func TestPlaceAhead(t *testing.T) {
+	w := &world{nodes: map[identity.ID]*node{}}
+	anna := newHuman(t, "Anna")
+	a, b := w.device(t, anna), w.device(t, newHuman(t, "Ben"))
+	g := nameOf(t, anna, "g")
+	a.carry(g)
+	b.carry(g)
+	set := a.govern(g, "newgroup", Settings{Kind: Public, Title: "G"})
+	_, err := b.st.Accept(WithPath([]string{Short(a.id), posted}, set.Raw), from(a))
+	ok(t, err)
+	_, _, again := b.st.cursor(from(a))
+	ok(t, b.st.reached(a.id, a.st.epoch, g, 1000, again))
+	_, err = a.add(post.Post{Group: g, Text: "new"})
+	ok(t, err)
+	defer connect(a, b)()
+	until(t, "there", func() bool { return len(b.has(g)) == 1 })
+}
+
 func TestLimits(t *testing.T) {
 	w := &world{nodes: map[identity.ID]*node{}}
 	a := w.device(t, newHuman(t, "Anna"))
