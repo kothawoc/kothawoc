@@ -178,7 +178,7 @@ func (f *Fetcher) folder(c *imapclient.Client, a account.Account, folder account
 	// "N:*" always includes the last message, even if that is before N.
 	uids := slices.DeleteFunc(found.AllUIDs(), func(u imap.UID) bool { return uint32(u) < pos.Next })
 	slices.Sort(uids)
-	added := 0
+	added, held := 0, false
 	defer func() {
 		if err := f.savePlaces(a, pl); err != nil {
 			log.Warn("cannot remember where mail is", "err", err)
@@ -188,10 +188,13 @@ func (f *Fetcher) folder(c *imapclient.Client, a account.Account, folder account
 		}
 	}()
 	for part := range slices.Chunk(uids, headerBatch) {
-		n, err := f.batch(c, a, folder, part, sel.UIDValidity, pl, log)
+		n, some, err := f.batch(c, a, folder, part, sel.UIDValidity, pl, log)
 		added += n
 		if err != nil {
 			return err
+		}
+		if held = held || some; held {
+			continue // from there again next time. What is here is recognised
 		}
 		pos.Next = uint32(part[len(part)-1]) + 1
 		p.Folders[folder.Remote] = pos
@@ -203,14 +206,15 @@ func (f *Fetcher) folder(c *imapclient.Client, a account.Account, folder account
 }
 
 // batch fetches the messages that are not known yet. It looks at the headers
-// first, as another device may already have fetched them.
-func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.Folder, uids []imap.UID, validity uint32, pl *places, log *slog.Logger) (added int, err error) {
+// first, as another device may already have fetched them. held says that the server
+// did not give some that it has.
+func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.Folder, uids []imap.UID, validity uint32, pl *places, log *slog.Logger) (added int, held bool, err error) {
 	header := &imap.FetchItemBodySection{Specifier: imap.PartSpecifierHeader, Peek: true}
 	list, err := c.Fetch(imap.UIDSetNum(uids...), &imap.FetchOptions{
 		UID: true, Flags: true, InternalDate: true, RFC822Size: true, BodySection: []*imap.FetchItemBodySection{header},
 	}).Collect()
 	if err != nil {
-		return 0, err
+		return 0, false, err
 	}
 	type item struct {
 		key    string
@@ -229,7 +233,7 @@ func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.
 		key := key(a, folder.Remote, h)
 		if f.Files.Known(key) {
 			if err := mail.Mark(f.Files, key, names(m.Flags)); err != nil {
-				return added, err
+				return added, false, err
 			}
 			f.note(pl, key, folder.Remote, validity, m.UID, h)
 			continue
@@ -241,7 +245,7 @@ func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.
 		want = append(want, item{key, h, m})
 	}
 	if len(want) == 0 {
-		return 0, nil
+		return 0, false, nil
 	}
 	byUID := map[imap.UID]item{}
 	var set imap.UIDSet
@@ -250,50 +254,72 @@ func (f *Fetcher) batch(c *imapclient.Client, a account.Account, folder account.
 		set.AddNum(m.UID)
 	}
 	whole := &imap.FetchItemBodySection{Peek: true}
-	bodies := c.Fetch(set, &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{whole}})
-	// Each is kept as soon as it is here, so that a link that breaks often gets on
-	// too, and only one is in memory.
-	for next := bodies.Next(); next != nil; next = bodies.Next() {
-		b, err := next.Collect()
-		if err != nil {
-			return added, errors.Join(err, bodies.Close())
-		}
-		m, ok := byUID[b.UID]
-		content := b.FindBodySection(whole)
-		if !ok || content == nil {
-			continue
-		}
-		delete(byUID, b.UID)
-		twice, tags := f.look(content, folder.Local)
-		if twice {
-			continue
-		}
-		ok, err = mail.Deliver(f.Files, m.key, content, mail.State{Folder: folder.Local, Flags: names(m.Flags), Tags: tags, Received: m.InternalDate})
-		if err != nil {
-			bodies.Close()
-			return added, err
-		}
-		if ok {
-			added++
-		}
-		f.note(pl, m.key, folder.Remote, validity, m.UID, m.header)
-	}
-	if err := bodies.Close(); err != nil {
-		return added, err
-	}
-	if len(byUID) > 0 {
-		// Deleted meanwhile, or the server failed. Look again to find out.
-		left, err := c.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{set}}, nil).Wait()
-		if err != nil {
-			return added, err
-		}
-		for _, u := range left.AllUIDs() {
-			if _, ok := byUID[u]; ok {
-				return added, fmt.Errorf("the server did not send message %d", u)
+	get := func(set imap.UIDSet) error {
+		bodies := c.Fetch(set, &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{whole}})
+		// Each is kept as soon as it is here, so that a link that breaks often gets on
+		// too, and only one is in memory.
+		for next := bodies.Next(); next != nil; next = bodies.Next() {
+			b, err := next.Collect()
+			if err != nil {
+				return errors.Join(err, bodies.Close())
 			}
+			m, ok := byUID[b.UID]
+			content := b.FindBodySection(whole)
+			if !ok || content == nil {
+				continue
+			}
+			delete(byUID, b.UID)
+			twice, tags := f.look(content, folder.Local)
+			if twice {
+				continue
+			}
+			ok, err = mail.Deliver(f.Files, m.key, content, mail.State{Folder: folder.Local, Flags: names(m.Flags), Tags: tags, Received: m.InternalDate})
+			if err != nil {
+				bodies.Close()
+				return err
+			}
+			if ok {
+				added++
+			}
+			f.note(pl, m.key, folder.Remote, validity, m.UID, m.header)
 		}
+		return bodies.Close()
 	}
-	return added, nil
+	var no *imap.Error
+	if err := get(set); err != nil && !errors.As(err, &no) {
+		return added, false, err
+	}
+	if len(byUID) == 0 {
+		return added, false, nil
+	}
+	// Deleted meanwhile, or the server failed. Look again to find out.
+	left, err := c.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{set}}, nil).Wait()
+	if err != nil {
+		return added, false, err
+	}
+	failed := 0
+	for _, u := range left.AllUIDs() {
+		if _, ok := byUID[u]; !ok {
+			continue
+		}
+		// Alone, so that one that cannot be read does not keep the others away.
+		err := get(imap.UIDSetNum(u))
+		if err != nil && !errors.As(err, &no) {
+			return added, held, err
+		}
+		if _, ok := byUID[u]; !ok {
+			continue
+		}
+		if err == nil {
+			err = fmt.Errorf("the server did not send message %d", u)
+		}
+		if failed++; failed > 10 { // it is not about single ones
+			return added, held, err
+		}
+		held = true
+		log.Warn("one message cannot be fetched now", "folder", folder.Remote, "id", u, "err", err)
+	}
+	return added, held, nil
 }
 
 func (f *Fetcher) checkIMAP(ctx context.Context, a account.Account) (out []string, err error) {

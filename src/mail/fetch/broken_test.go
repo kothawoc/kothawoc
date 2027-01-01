@@ -141,3 +141,25 @@ func TestIMAPCheckWithoutGoodbye(t *testing.T) {
 	_, err = Check(t.Context(), acc, nil)
 	ok(t, err)
 }
+
+func TestIMAPOneBroken(t *testing.T) {
+	for _, silent := range []bool{false, true} {
+		p := newProvider(t, false, nil)
+		p.silent.Store(silent)
+		for _, s := range []string{"one", "two", "three"} {
+			p.add("INBOX", s)
+		}
+		p.broken.Store(2)
+		d, f := newDevice(t, 1, p.client)
+		ok(t, f.once(t, p.account()))
+		if n := d.Count("state"); n != 2 {
+			t.Fatal(n, "messages, one broken one keeps the others away")
+		}
+		p.add("INBOX", "four")
+		p.broken.Store(0)
+		ok(t, f.once(t, p.account()))
+		if n := d.Count("state"); n != 4 {
+			t.Fatal(n, "messages when it can be read again")
+		}
+	}
+}

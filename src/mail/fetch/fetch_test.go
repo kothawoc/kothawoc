@@ -58,6 +58,33 @@ type provider struct {
 	user   *imapmemserver.User
 	client *tls.Config
 	logins atomic.Int32
+	broken atomic.Int32 // the number of a message that cannot be fetched
+	silent atomic.Bool  // that is not said
+}
+
+type faulty struct {
+	imapserver.SessionIMAP4rev2
+	p *provider
+}
+
+func (s *faulty) Fetch(w *imapserver.FetchWriter, set imap.NumSet, o *imap.FetchOptions) error {
+	uid := imap.UID(s.p.broken.Load())
+	if uids, ok := set.(imap.UIDSet); ok && uid != 0 && uids.Contains(uid) && o.BodySection[0].Specifier == imap.PartSpecifierNone {
+		if !s.p.silent.Load() {
+			return &imap.Error{Type: imap.StatusResponseTypeNo, Text: "cannot open message"}
+		}
+		l, _ := uids.Nums()
+		var rest imap.UIDSet
+		for _, u := range l {
+			if u != uid {
+				rest.AddNum(u)
+			}
+		}
+		if set = rest; len(rest) == 0 {
+			return nil
+		}
+	}
+	return s.SessionIMAP4rev2.Fetch(w, set, o)
 }
 
 func newProvider(t *testing.T, starttls bool, caps imap.CapSet) *provider {
@@ -73,7 +100,7 @@ func newProvider(t *testing.T, starttls bool, caps imap.CapSet) *provider {
 	p.client = client
 	o := &imapserver.Options{Caps: caps, NewSession: func(*imapserver.Conn) (imapserver.Session, *imapserver.GreetingData, error) {
 		p.logins.Add(1)
-		return mem.NewSession(), nil, nil
+		return &faulty{mem.NewSession().(imapserver.SessionIMAP4rev2), p}, nil, nil
 	}}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
