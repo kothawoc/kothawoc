@@ -34,8 +34,10 @@ const (
 	// group. It stops a program that goes wild, or is made to.
 	mostDaily = 1000
 	mostHops  = 64
-	mismatch  = ".MISMATCH"
-	posted    = ".POSTED"
+	// mostCancel is the size of the largest deletion, in bytes. Ours have about 2000.
+	mostCancel = 32 << 10
+	mismatch   = ".MISMATCH"
+	posted     = ".POSTED"
 )
 
 // Reasons for not taking a post.
@@ -824,6 +826,9 @@ func (s *Store) judge(g *group, e *Entry, p post.Post, from *Peer) error {
 	}
 	yes, onlyReplies := g.MayPost(p.Author)
 	if id, ok := p.Cancels(); ok {
+		if len(p.Raw) > mostCancel {
+			return errors.New("that is too large for a deletion")
+		}
 		if g.mayDelete(p.Author) {
 			return nil
 		}

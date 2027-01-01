@@ -812,3 +812,19 @@ func TestLostDeviceOfFriend(t *testing.T) {
 		t.Error(s)
 	}
 }
+
+// Somebody who may only delete cannot fill the space of others with that.
+func TestLargeDeletion(t *testing.T) {
+	w := &world{nodes: map[identity.ID]*node{}}
+	anna, ben := newHuman(t, "Anna"), newHuman(t, "Ben")
+	a, b := w.device(t, anna), w.device(t, ben)
+	g := nameOf(t, anna, "g")
+	a.carry(g)
+	a.govern(g, "newgroup", Settings{Kind: Private, Title: "G", Posting: Owner, Members: []person.ID{ben.id}, Most: 1000})
+	for text, good := range map[string]bool{"": true, strings.Repeat("x", 200_000): false} {
+		p := b.make(post.Post{Group: g, Control: "cancel <x@y>", Text: text})
+		if _, err := a.st.Accept(WithPath([]string{Short(b.id)}, p.Raw), from(b)); (err == nil) != good {
+			t.Error(len(text), err)
+		}
+	}
+}
