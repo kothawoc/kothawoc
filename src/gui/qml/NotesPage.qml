@@ -40,7 +40,7 @@ ScrollView {
                     TextField {
                         id: answer
                         Layout.fillWidth: true
-                        placeholderText: qsTr("Answer")
+                        placeholderText: qsTr("Reply")
                         Accessible.name: placeholderText
                         onAccepted: if (text !== "") window.ask("mirror.reply", { id: page.device.id, key: item.modelData, text: text }, () => { text = ""; window.say(qsTr("Sent")) })
                     }

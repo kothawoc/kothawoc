@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="language">en</string>
     <string name="app_name" translatable="false">PersonalSync</string>
     <string name="channel">Connection</string>
     <string name="notes">Notifications</string>

@@ -99,7 +99,7 @@ func TestDesktopNotes(t *testing.T) {
 		t.Fatal(err)
 	}
 	<-s.got
-	if got := fmt.Sprint(<-s.got); got != "[[inline-reply Answer] <nil> -1]" {
+	if got := fmt.Sprint(<-s.got); got != "[[inline-reply Reply] <nil> -1]" {
 		t.Error(got)
 	}
 	c.Emit("/org/freedesktop/Notifications", "org.freedesktop.Notifications.NotificationReplied", uint32(7), "Yes, please")

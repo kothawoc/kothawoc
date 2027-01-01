@@ -61,6 +61,7 @@ public class SyncService extends Service {
 
     // In gui/core/jni_android.c.
     private static native String startCore(String options);
+    private static native void setLanguage(String code);
     private static native void stopCore();
     private static native void setNetworks(String json);
 
@@ -142,6 +143,7 @@ public class SyncService extends Service {
         c.registerReceiver(new Unplugged(), new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
         Finder.loudness(c, false);
         // Opening the files can take a while. The window waits for it in sg_connect.
+        setLanguage(c.getString(R.string.language));
         new Thread(() -> {
             String error = startCore(ascii(options));
             if (error != null)
@@ -365,6 +367,7 @@ public class SyncService extends Service {
     @Override
     public void onConfigurationChanged(android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
+        setLanguage(getString(R.string.language));
         if (!off(this))
             show();
     }

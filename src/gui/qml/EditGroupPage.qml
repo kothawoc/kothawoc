@@ -43,7 +43,7 @@ ScrollView {
                 Note { Layout.fillWidth: true; minor: true; text: qsTr("This cannot be changed later.") }
             }
             Note { text: qsTr("Who can post") }
-            ComboBox { id: posting; Layout.fillWidth: true; Accessible.name: qsTr("Who can post"); model: [qsTr("Everyone"), qsTr("Everyone can answer, chosen people can begin"), qsTr("Only chosen people"), qsTr("Only me")]; currentIndex: page.group ? page.rules.indexOf(page.group.posting) : 0 }
+            ComboBox { id: posting; Layout.fillWidth: true; Accessible.name: qsTr("Who can post"); model: [qsTr("Everyone"), qsTr("Everyone can reply, chosen people can begin"), qsTr("Only chosen people"), qsTr("Only me")]; currentIndex: page.group ? page.rules.indexOf(page.group.posting) : 0 }
             Note { Layout.fillWidth: true; minor: true; visible: page.secret && (posting.currentIndex === 1 || posting.currentIndex === 2); text: qsTr("In a private group, that is only you for now.") }
             Note { text: qsTr("Posts are kept") }
             ComboBox { id: keep; Layout.fillWidth: true; Accessible.name: qsTr("Posts are kept"); model: [qsTr("A month"), qsTr("A year"), qsTr("Ten years"), qsTr("For good")]; currentIndex: page.group ? Math.max(0, page.days.indexOf(page.group.days)) : 1 }

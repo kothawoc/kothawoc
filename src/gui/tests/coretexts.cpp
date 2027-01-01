@@ -47,10 +47,6 @@ int main(int argc, char **argv) {
     check(coreText("photo.jpg: that file is gone\nb: too large"), "photo.jpg: [that file is gone]\nb: [too large]");
     check(coreText("Waiting for Tor to start (35%)"), "[Waiting for Tor to start (35%)]");
     check(coreText("locked: the system's key store is needed, or the recovery code (why)"), "[locked: the system's key store is needed, or the recovery code (why)]");
-    check(coreNote("Ann wants to connect"), "[Ann wants to connect]");
-    check(coreNote("a.txt\nIt is with your downloads."), "[a.txt\nIt is with your downloads.]");
-    check(coreNote("too large"), "too large"); // somebody may have written that
-    check(coreNote("9 % left."), "[9 % left.]");
     const auto state = QJsonDocument::fromJson(R"({"name":"too large","pair":{"phase":"join","text":"Connecting"},"ports":{"a":{"problem":"no answer"}},"list":[{"text":"no answer","problem":"too large"},"no answer"]})").object();
     const auto want = QJsonDocument::fromJson(R"({"name":"too large","pair":{"phase":"join","text":"[Connecting]"},"ports":{"a":{"problem":"[no answer]"}},"list":[{"text":"no answer","problem":"[too large]"},"no answer"]})").object();
     check(QJsonDocument(coreProblems(state).toObject()).toJson(), QJsonDocument(want).toJson());

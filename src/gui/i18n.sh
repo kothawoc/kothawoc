@@ -3,4 +3,4 @@
 # still "unfinished" there appear in English. For a new language: i18n.sh pt
 cd "$(dirname "$0")" || exit
 [ -n "$1" ] && set -- "i18n/personalsync_$1.ts"
-PATH=$PATH:/usr/lib/qt6/bin lupdate -locations none -no-obsolete qml *.cpp -ts i18n/*.ts "$@"
+PATH=/usr/lib/qt6/bin:$PATH lupdate -locations none -no-obsolete qml *.cpp -ts i18n/*.ts "$@"

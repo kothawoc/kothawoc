@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="language">nl</string>
     <string name="channel">Verbinding</string>
     <string name="notes">Meldingen</string>
     <string name="running">Synchroniseert met je apparaten</string>

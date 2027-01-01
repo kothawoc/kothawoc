@@ -283,7 +283,7 @@ func (a *App) talksChanged() {
 			title = fmt.Sprintf("%s (%d)", title, n.n)
 		}
 		a.o.Notify(Note{
-			ID: "talk " + n.id.String(), Title: title, Text: clean(brief(n.p.Post), 300, true),
+			ID: "talk " + n.id.String(), Quote: true, Title: title, Text: clean(brief(n.p.Post), 300, true),
 			Reply: a.answers(a.personName(n.id), func(text string) error { return errors.Join(a.say(n.id, text, "", nil), a.haveRead(n.id)) }),
 		})
 	}

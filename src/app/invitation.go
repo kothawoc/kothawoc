@@ -27,13 +27,13 @@ func (a *App) answered(x phone.Answer) {
 	a.mu.Lock()
 	yes := a.rules.Answers
 	a.mu.Unlock()
-	n := Note{ID: "answer " + x.To + x.Title, Title: "Your answer was sent to " + to, Text: clean(x.Title, maxTitle, false)}
+	n := Note{ID: "answer " + x.To + x.Title, Title: "Your reply was sent to " + to, Text: clean(x.Title, maxTitle, false)}
 	if !yes {
-		n.Title = to + " does not know your answer"
-		n.Text += "\nIn PersonalSync you can have answers sent by mail: Settings, Calendars and address books."
+		n.Title = to + " does not know your reply"
+		n.Text += "\nIn PersonalSync you can have replies sent by mail: Settings, Calendars and address books."
 	} else if err := a.sendAnswer(x); err != nil {
 		a.log.Warn("answer to an invitation not sent", "err", err)
-		n.Title = "Your answer was not sent to " + to
+		n.Title = "Your reply was not sent to " + to
 		n.Text += "\n" + clean(err.Error(), 200, false)
 	}
 	if a.o.Notify != nil {

@@ -240,7 +240,7 @@ public class NoteListener extends NotificationListenerService {
         }
         Notification.Action a = answer(found[0]);
         if (a == null)
-            throw new Exception("that notification cannot be answered");
+            throw new Exception("that notification cannot be replied to");
         Bundle b = new Bundle();
         for (RemoteInput i : a.getRemoteInputs())
             if (i.getAllowFreeFormInput())
@@ -250,7 +250,7 @@ public class NoteListener extends NotificationListenerService {
         try {
             a.actionIntent.send(l, 0, fill);
         } catch (PendingIntent.CanceledException e) {
-            throw new Exception("that notification cannot be answered any more");
+            throw new Exception("that notification cannot be replied to any more");
         }
     }
 }

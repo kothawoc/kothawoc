@@ -220,11 +220,11 @@
         <translation>سماح</translation>
     </message>
     <message>
-        <source>Send my answers to invitations by mail</source>
+        <source>Send my replies to invitations by mail</source>
         <translation>إرسال ردودي على الدعوات بالبريد</translation>
     </message>
     <message>
-        <source>When you answer one in the calendar app, whoever invited you gets a mail. This needs a mail account with the address that was invited.</source>
+        <source>When you reply to one in the calendar app, whoever invited you gets a mail. This needs a mail account with the address that was invited.</source>
         <translation>عندما ترد على دعوة في تطبيق التقويم، يصل بريد إلى صاحب الدعوة. يلزم لذلك حساب بريد بالعنوان الذي وُجهت إليه الدعوة.</translation>
     </message>
     <message>
@@ -408,6 +408,216 @@
     <message>
         <source>Send files</source>
         <translation>إرسال ملفات</translation>
+    </message>
+</context>
+<context>
+    <name>CoreButtons</name>
+    <message>
+        <source>Answer</source>
+        <translation>رد</translation>
+    </message>
+    <message>
+        <source>Reject</source>
+        <translation>رفض</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>كتم الصوت</translation>
+    </message>
+    <message>
+        <source>Hang up</source>
+        <translation>إنهاء المكالمة</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>إغلاق</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>نعم</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>لا</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>رد</translation>
+    </message>
+</context>
+<context>
+    <name>CoreNotes</name>
+    <message>
+        <source>Your reply was not sent</source>
+        <translation>لم يُرسل ردك</translation>
+    </message>
+    <message>
+        <source>Your reply was sent to %1</source>
+        <translation>أُرسل ردك إلى %1</translation>
+    </message>
+    <message>
+        <source>Your reply was not sent to %1</source>
+        <translation>لم يُرسل ردك إلى %1</translation>
+    </message>
+    <message>
+        <source>%1 does not know your reply</source>
+        <translation>لا يعرف %1 بردك</translation>
+    </message>
+    <message>
+        <source>%1 wants to connect</source>
+        <translation>%1: طلب اتصال</translation>
+    </message>
+    <message>
+        <source>Storage is nearly full</source>
+        <translation>التخزين على وشك الامتلاء</translation>
+    </message>
+    <message>
+        <source>Large files are not fetched until there is more space.</source>
+        <translation>لا تُجلب الملفات الكبيرة حتى تتوفر مساحة أكبر.</translation>
+    </message>
+    <message>
+        <source>Battery is low</source>
+        <translation>البطارية منخفضة</translation>
+    </message>
+    <message>
+        <source>%1 % left.</source>
+        <translation>بقي %1 %.</translation>
+    </message>
+    <message>
+        <source>Sent you a file</source>
+        <translation>وصلك ملف</translation>
+    </message>
+    <message>
+        <source>%1
+It is with your downloads.</source>
+        <translation>%1
+هو ضمن تنزيلاتك.</translation>
+    </message>
+    <message>
+        <source>Sent you its clipboard</source>
+        <translation>وصلك محتوى الحافظة</translation>
+    </message>
+    <message>
+        <source>Share the clipboard automatically?</source>
+        <translation>مشاركة الحافظة تلقائيًا؟</translation>
+    </message>
+    <message>
+        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.</source>
+        <translation>عندئذ ينتقل النص الذي تنسخه على أحد الجهازين إلى الآخر فورًا. يمكنك الإجابة في PersonalSync.</translation>
+    </message>
+    <message>
+        <source>Mail is waiting for you</source>
+        <translation>بريد في انتظارك</translation>
+    </message>
+    <message>
+        <source>Choose the account to send it with.</source>
+        <translation>اختر الحساب الذي تريد الإرسال به.</translation>
+    </message>
+    <message>
+        <source>Open PersonalSync to answer.</source>
+        <translation>افتح PersonalSync للإجابة.</translation>
+    </message>
+    <message>
+        <source>Shows you their screen</source>
+        <translation>يعرض لك شاشته</translation>
+    </message>
+    <message>
+        <source>Open PersonalSync to see it.</source>
+        <translation>افتح PersonalSync لرؤيتها.</translation>
+    </message>
+    <message>
+        <source>Sees this screen now</source>
+        <translation>يرى هذه الشاشة الآن</translation>
+    </message>
+    <message>
+        <source>Controls this computer</source>
+        <translation>يتحكم في هذا الحاسوب</translation>
+    </message>
+    <message>
+        <source>The PersonalSync window has a button to stop it.</source>
+        <translation>في نافذة PersonalSync زر لإيقاف ذلك.</translation>
+    </message>
+    <message>
+        <source>Your desktop will ask each time</source>
+        <translation>سيسألك سطح المكتب في كل مرة</translation>
+    </message>
+    <message>
+        <source>Nobody can use that while you are away. To change it, switch the permission off and on again, and let the desktop remember your answer.</source>
+        <translation>لا يمكن لأحد استخدام ذلك في غيابك. لتغيير هذا، أوقف الإذن ثم فعّله مجددًا، ودع سطح المكتب يتذكر إجابتك.</translation>
+    </message>
+    <message>
+        <source>The mouse cannot go there</source>
+        <translation>لا يمكن للفأرة الانتقال إلى هناك</translation>
+    </message>
+    <message>
+        <source>It cannot be controlled, so this was switched off.</source>
+        <translation>لا يمكن التحكم فيه، لذلك أُوقف هذا.</translation>
+    </message>
+    <message>
+        <source>The phone did not do that</source>
+        <translation>لم ينفذ الهاتف ذلك</translation>
+    </message>
+    <message>
+        <source>Unknown number</source>
+        <translation>رقم غير معروف</translation>
+    </message>
+    <message>
+        <source>%1 missed calls</source>
+        <translation>المكالمات الفائتة: %1</translation>
+    </message>
+    <message>
+        <source>Is calling.</source>
+        <translation>يتصل الآن.</translation>
+    </message>
+    <message>
+        <source>Is calling. %1</source>
+        <translation>يتصل الآن. %1</translation>
+    </message>
+    <message>
+        <source>On the phone. You speak there.</source>
+        <translation>مكالمة جارية. تتحدث من الهاتف.</translation>
+    </message>
+    <message>
+        <source>On the phone. You speak there. %1</source>
+        <translation>مكالمة جارية. تتحدث من الهاتف. %1</translation>
+    </message>
+    <message>
+        <source>Called, and was not answered.</source>
+        <translation>اتصل ولم يُرد عليه.</translation>
+    </message>
+    <message>
+        <source>Called, and was not answered. %1</source>
+        <translation>اتصل ولم يُرد عليه. %1</translation>
+    </message>
+    <message>
+        <source>Called at %1, and was not answered.</source>
+        <translation>اتصل (%1) ولم يُرد عليه.</translation>
+    </message>
+    <message>
+        <source>Called at %1, and was not answered. %2</source>
+        <translation>اتصل (%1) ولم يُرد عليه. %2</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>لم ينجح ذلك</translation>
+    </message>
+    <message>
+        <source>Wants to see this screen</source>
+        <translation>يريد رؤية هذه الشاشة</translation>
+    </message>
+    <message>
+        <source>Wants to use the mouse and keyboard here</source>
+        <translation>يريد استخدام الفأرة ولوحة المفاتيح هنا</translation>
+    </message>
+    <message>
+        <source>Wants to hear what plays here</source>
+        <translation>يريد سماع ما يعمل هنا</translation>
+    </message>
+    <message>
+        <source>%1
+In PersonalSync you can have replies sent by mail: Settings, Calendars and address books.</source>
+        <translation>%1
+يمكن لـ PersonalSync إرسال الردود بالبريد: الإعدادات، التقاويم ودفاتر العناوين.</translation>
     </message>
 </context>
 <context>
@@ -1128,124 +1338,6 @@
         <source>%1 can be reached by other devices, use 127.0.0.1</source>
         <translation>يمكن للأجهزة الأخرى الوصول إلى %1، استخدم 127.0.0.1</translation>
     </message>
-    <message>
-        <source>Your answer was not sent</source>
-        <translation>لم يُرسل ردك</translation>
-    </message>
-    <message>
-        <source>Your answer was sent to %1</source>
-        <translation>أُرسل ردك إلى %1</translation>
-    </message>
-    <message>
-        <source>Your answer was not sent to %1</source>
-        <translation>لم يُرسل ردك إلى %1</translation>
-    </message>
-    <message>
-        <source>%1 does not know your answer</source>
-        <translation>لا يعرف %1 بردك</translation>
-    </message>
-    <message>
-        <source>%1 wants to connect</source>
-        <translation>%1: طلب اتصال</translation>
-    </message>
-    <message>
-        <source>Storage is nearly full</source>
-        <translation>التخزين على وشك الامتلاء</translation>
-    </message>
-    <message>
-        <source>Large files are not fetched until there is more space.</source>
-        <translation>لا تُجلب الملفات الكبيرة حتى تتوفر مساحة أكبر.</translation>
-    </message>
-    <message>
-        <source>Battery is low</source>
-        <translation>البطارية منخفضة</translation>
-    </message>
-    <message>
-        <source>%1 % left.</source>
-        <translation>بقي %1 %.</translation>
-    </message>
-    <message>
-        <source>Sent you a file</source>
-        <translation>وصلك ملف</translation>
-    </message>
-    <message>
-        <source>%1
-It is with your downloads.</source>
-        <translation>%1
-هو ضمن تنزيلاتك.</translation>
-    </message>
-    <message>
-        <source>Sent you its clipboard</source>
-        <translation>وصلك محتوى الحافظة</translation>
-    </message>
-    <message>
-        <source>Share the clipboard automatically?</source>
-        <translation>مشاركة الحافظة تلقائيًا؟</translation>
-    </message>
-    <message>
-        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.</source>
-        <translation>عندئذ ينتقل النص الذي تنسخه على أحد الجهازين إلى الآخر فورًا. يمكنك الإجابة في PersonalSync.</translation>
-    </message>
-    <message>
-        <source>Mail is waiting for you</source>
-        <translation>بريد في انتظارك</translation>
-    </message>
-    <message>
-        <source>Choose the account to send it with.</source>
-        <translation>اختر الحساب الذي تريد الإرسال به.</translation>
-    </message>
-    <message>
-        <source>Open PersonalSync to answer.</source>
-        <translation>افتح PersonalSync للإجابة.</translation>
-    </message>
-    <message>
-        <source>Shows you their screen</source>
-        <translation>يعرض لك شاشته</translation>
-    </message>
-    <message>
-        <source>Open PersonalSync to see it.</source>
-        <translation>افتح PersonalSync لرؤيتها.</translation>
-    </message>
-    <message>
-        <source>Sees this screen now</source>
-        <translation>يرى هذه الشاشة الآن</translation>
-    </message>
-    <message>
-        <source>Controls this computer</source>
-        <translation>يتحكم في هذا الحاسوب</translation>
-    </message>
-    <message>
-        <source>The PersonalSync window has a button to stop it.</source>
-        <translation>في نافذة PersonalSync زر لإيقاف ذلك.</translation>
-    </message>
-    <message>
-        <source>Your desktop will ask each time</source>
-        <translation>سيسألك سطح المكتب في كل مرة</translation>
-    </message>
-    <message>
-        <source>Nobody can use that while you are away. To change it, switch the permission off and on again, and let the desktop remember your answer.</source>
-        <translation>لا يمكن لأحد استخدام ذلك في غيابك. لتغيير هذا، أوقف الإذن ثم فعّله مجددًا، ودع سطح المكتب يتذكر إجابتك.</translation>
-    </message>
-    <message>
-        <source>The mouse cannot go there</source>
-        <translation>لا يمكن للفأرة الانتقال إلى هناك</translation>
-    </message>
-    <message>
-        <source>It cannot be controlled, so this was switched off.</source>
-        <translation>لا يمكن التحكم فيه، لذلك أُوقف هذا.</translation>
-    </message>
-    <message>
-        <source>The phone did not do that</source>
-        <translation>لم ينفذ الهاتف ذلك</translation>
-    </message>
-    <message>
-        <source>Unknown number</source>
-        <translation>رقم غير معروف</translation>
-    </message>
-    <message>
-        <source>%1 missed calls</source>
-        <translation>المكالمات الفائتة: %1</translation>
-    </message>
 </context>
 <context>
     <name>DeletedPage</name>
@@ -1405,7 +1497,7 @@ It is with your downloads.</source>
         <translation>رؤية إشعاراته</translation>
     </message>
     <message>
-        <source>Those of all apps, with their text. It can also dismiss and answer them. Android asks you to switch this on in its settings.</source>
+        <source>Those of all apps, with their text. It can also dismiss and reply to them. Android asks you to switch this on in its settings.</source>
         <translation>إشعارات كل التطبيقات، مع نصها. ويمكنه أيضًا إغلاقها والرد عليها. يطلب منك Android تفعيل ذلك في إعداداته.</translation>
     </message>
     <message>
@@ -1947,7 +2039,7 @@ Install PersonalSync on another device of yours. Show the code on one of them an
         <translation>الجميع</translation>
     </message>
     <message>
-        <source>Everyone can answer, chosen people can begin</source>
+        <source>Everyone can reply, chosen people can begin</source>
         <translation>يمكن للجميع الرد، وللأشخاص المختارين البدء</translation>
     </message>
     <message>
@@ -2066,6 +2158,14 @@ Install PersonalSync on another device of yours. Show the code on one of them an
         <translation>عنوان</translation>
     </message>
     <message>
+        <source>Normal text</source>
+        <translation>نص عادي</translation>
+    </message>
+    <message>
+        <source>Heading %1</source>
+        <translation>عنوان %1</translation>
+    </message>
+    <message>
         <source>List</source>
         <translation>قائمة</translation>
     </message>
@@ -2104,14 +2204,6 @@ Install PersonalSync on another device of yours. Show the code on one of them an
     <message>
         <source>Address</source>
         <translation>العنوان</translation>
-    </message>
-    <message>
-        <source>Normal text</source>
-        <translation>نص عادي</translation>
-    </message>
-    <message>
-        <source>Heading %1</source>
-        <translation>عنوان %1</translation>
     </message>
 </context>
 <context>
@@ -3035,7 +3127,7 @@ Nothing is deleted. Files that are not encrypted stay in place. The rest is move
         <translation>الصورة</translation>
     </message>
     <message>
-        <source>Answer</source>
+        <source>Reply</source>
         <translation>رد</translation>
     </message>
     <message>
@@ -3602,11 +3694,11 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>فتح</translation>
     </message>
     <message>
-        <source>%1 answers, %2 unread</source>
+        <source>%1 replies, %2 unread</source>
         <translation>الردود: %1، غير المقروءة: %2</translation>
     </message>
     <message>
-        <source>%1 answers</source>
+        <source>%1 replies</source>
         <translation>الردود: %1</translation>
     </message>
     <message>
@@ -3614,7 +3706,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>فتح: %1</translation>
     </message>
     <message>
-        <source>Answer</source>
+        <source>Reply</source>
         <translation>رد</translation>
     </message>
 </context>
@@ -3796,6 +3888,10 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
     <message>
         <source>Dark</source>
         <translation>داكنة</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>اللغة</translation>
     </message>
     <message>
         <source>Open the synced folder</source>
@@ -4245,10 +4341,6 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <source>Keep</source>
         <translation>إبقاء</translation>
     </message>
-    <message>
-        <source>Language</source>
-        <translation>اللغة</translation>
-    </message>
 </context>
 <context>
     <name>ShareRow</name>
@@ -4316,7 +4408,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>تنتظر</translation>
     </message>
     <message>
-        <source>Answer</source>
+        <source>Reply</source>
         <translation>رد</translation>
     </message>
     <message>
@@ -4360,7 +4452,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>إرسال</translation>
     </message>
     <message>
-        <source>Do not answer this one</source>
+        <source>Do not reply to this one</source>
         <translation>عدم الرد على هذه</translation>
     </message>
     <message>
@@ -4446,7 +4538,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>إلى %1: %2</translation>
     </message>
     <message>
-        <source>Answer the first post instead</source>
+        <source>Reply to the first post instead</source>
         <translation>الرد على المشاركة الأولى بدلًا من ذلك</translation>
     </message>
     <message>
@@ -4454,7 +4546,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>إضافة صور أو ملفات</translation>
     </message>
     <message>
-        <source>Answer</source>
+        <source>Reply</source>
         <translation>رد</translation>
     </message>
     <message>

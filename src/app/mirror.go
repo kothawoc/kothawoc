@@ -301,8 +301,8 @@ func (a *App) receiveMirror(from identity.ID, m mirrorMessage) error {
 		}
 	}
 	note := Note{
-		Reply: reply,
-		ID:    noteID(n.Key), From: n.App + " (" + name + ")", Title: cmp.Or(n.Title, n.App), Text: n.Text,
+		Reply: reply, Quote: true,
+		ID: noteID(n.Key), From: n.App + " (" + name + ")", Title: cmp.Or(n.Title, n.App), Text: n.Text,
 		Buttons: buttons,
 		Act: func(key string) {
 			var err error

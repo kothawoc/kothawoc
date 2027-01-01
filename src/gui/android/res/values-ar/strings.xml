@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="language">ar</string>
     <string name="channel">الاتصال</string>
     <string name="notes">الإشعارات</string>
     <string name="running">المزامنة مع أجهزتك</string>

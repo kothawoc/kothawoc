@@ -220,11 +220,11 @@
         <translation>Erlauben</translation>
     </message>
     <message>
-        <source>Send my answers to invitations by mail</source>
+        <source>Send my replies to invitations by mail</source>
         <translation>Meine Antworten auf Einladungen per Mail senden</translation>
     </message>
     <message>
-        <source>When you answer one in the calendar app, whoever invited you gets a mail. This needs a mail account with the address that was invited.</source>
+        <source>When you reply to one in the calendar app, whoever invited you gets a mail. This needs a mail account with the address that was invited.</source>
         <translation>Wenn du in der Kalender-App antwortest, bekommt die einladende Person eine Mail. Dafür braucht es ein Mailkonto mit der Adresse, die eingeladen wurde.</translation>
     </message>
     <message>
@@ -408,6 +408,216 @@
     <message>
         <source>Send files</source>
         <translation>Dateien senden</translation>
+    </message>
+</context>
+<context>
+    <name>CoreButtons</name>
+    <message>
+        <source>Answer</source>
+        <translation>Annehmen</translation>
+    </message>
+    <message>
+        <source>Reject</source>
+        <translation>Ablehnen</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Stumm</translation>
+    </message>
+    <message>
+        <source>Hang up</source>
+        <translation>Auflegen</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Ja</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Nein</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>Antworten</translation>
+    </message>
+</context>
+<context>
+    <name>CoreNotes</name>
+    <message>
+        <source>Your reply was not sent</source>
+        <translation>Deine Antwort wurde nicht gesendet</translation>
+    </message>
+    <message>
+        <source>Your reply was sent to %1</source>
+        <translation>Deine Antwort wurde an %1 gesendet</translation>
+    </message>
+    <message>
+        <source>Your reply was not sent to %1</source>
+        <translation>Deine Antwort wurde nicht an %1 gesendet</translation>
+    </message>
+    <message>
+        <source>%1 does not know your reply</source>
+        <translation>%1 weiß nichts von deiner Antwort</translation>
+    </message>
+    <message>
+        <source>%1 wants to connect</source>
+        <translation>%1 möchte sich verbinden</translation>
+    </message>
+    <message>
+        <source>Storage is nearly full</source>
+        <translation>Der Speicher ist fast voll</translation>
+    </message>
+    <message>
+        <source>Large files are not fetched until there is more space.</source>
+        <translation>Große Dateien werden erst geholt, wenn wieder mehr Platz ist.</translation>
+    </message>
+    <message>
+        <source>Battery is low</source>
+        <translation>Der Akku ist schwach</translation>
+    </message>
+    <message>
+        <source>%1 % left.</source>
+        <translation>Noch %1 %.</translation>
+    </message>
+    <message>
+        <source>Sent you a file</source>
+        <translation>Hat dir eine Datei gesendet</translation>
+    </message>
+    <message>
+        <source>%1
+It is with your downloads.</source>
+        <translation>%1
+Sie liegt bei deinen Downloads.</translation>
+    </message>
+    <message>
+        <source>Sent you its clipboard</source>
+        <translation>Hat dir die Zwischenablage gesendet</translation>
+    </message>
+    <message>
+        <source>Share the clipboard automatically?</source>
+        <translation>Zwischenablage automatisch teilen?</translation>
+    </message>
+    <message>
+        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.</source>
+        <translation>Text, den du auf einem der beiden Geräte kopierst, geht dann sofort an das andere. Antworten kannst du in PersonalSync.</translation>
+    </message>
+    <message>
+        <source>Mail is waiting for you</source>
+        <translation>Mail wartet auf dich</translation>
+    </message>
+    <message>
+        <source>Choose the account to send it with.</source>
+        <translation>Wähle das Konto, mit dem sie gesendet wird.</translation>
+    </message>
+    <message>
+        <source>Open PersonalSync to answer.</source>
+        <translation>Öffne PersonalSync, um zu antworten.</translation>
+    </message>
+    <message>
+        <source>Shows you their screen</source>
+        <translation>Zeigt dir den Bildschirm</translation>
+    </message>
+    <message>
+        <source>Open PersonalSync to see it.</source>
+        <translation>Öffne PersonalSync, um ihn zu sehen.</translation>
+    </message>
+    <message>
+        <source>Sees this screen now</source>
+        <translation>Sieht jetzt diesen Bildschirm</translation>
+    </message>
+    <message>
+        <source>Controls this computer</source>
+        <translation>Steuert diesen Computer</translation>
+    </message>
+    <message>
+        <source>The PersonalSync window has a button to stop it.</source>
+        <translation>Im Fenster von PersonalSync ist eine Schaltfläche zum Beenden.</translation>
+    </message>
+    <message>
+        <source>Your desktop will ask each time</source>
+        <translation>Dein Desktop wird jedes Mal fragen</translation>
+    </message>
+    <message>
+        <source>Nobody can use that while you are away. To change it, switch the permission off and on again, and let the desktop remember your answer.</source>
+        <translation>Niemand kann das nutzen, während du weg bist. Um das zu ändern, schalte die Erlaubnis aus und wieder ein und lass den Desktop deine Antwort merken.</translation>
+    </message>
+    <message>
+        <source>The mouse cannot go there</source>
+        <translation>Die Maus kann nicht dorthin</translation>
+    </message>
+    <message>
+        <source>It cannot be controlled, so this was switched off.</source>
+        <translation>Es lässt sich nicht steuern, deshalb wurde das ausgeschaltet.</translation>
+    </message>
+    <message>
+        <source>The phone did not do that</source>
+        <translation>Das Telefon hat das nicht getan</translation>
+    </message>
+    <message>
+        <source>Unknown number</source>
+        <translation>Unbekannte Nummer</translation>
+    </message>
+    <message>
+        <source>%1 missed calls</source>
+        <translation>%1 verpasste Anrufe</translation>
+    </message>
+    <message>
+        <source>Is calling.</source>
+        <translation>Ruft an.</translation>
+    </message>
+    <message>
+        <source>Is calling. %1</source>
+        <translation>Ruft an. %1</translation>
+    </message>
+    <message>
+        <source>On the phone. You speak there.</source>
+        <translation>Am Telefon. Du sprichst dort.</translation>
+    </message>
+    <message>
+        <source>On the phone. You speak there. %1</source>
+        <translation>Am Telefon. Du sprichst dort. %1</translation>
+    </message>
+    <message>
+        <source>Called, and was not answered.</source>
+        <translation>Hat angerufen, niemand ging ran.</translation>
+    </message>
+    <message>
+        <source>Called, and was not answered. %1</source>
+        <translation>Hat angerufen, niemand ging ran. %1</translation>
+    </message>
+    <message>
+        <source>Called at %1, and was not answered.</source>
+        <translation>Hat um %1 angerufen, niemand ging ran.</translation>
+    </message>
+    <message>
+        <source>Called at %1, and was not answered. %2</source>
+        <translation>Hat um %1 angerufen, niemand ging ran. %2</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Das hat nicht geklappt</translation>
+    </message>
+    <message>
+        <source>Wants to see this screen</source>
+        <translation>Möchte diesen Bildschirm sehen</translation>
+    </message>
+    <message>
+        <source>Wants to use the mouse and keyboard here</source>
+        <translation>Möchte hier Maus und Tastatur benutzen</translation>
+    </message>
+    <message>
+        <source>Wants to hear what plays here</source>
+        <translation>Möchte hören, was hier läuft</translation>
+    </message>
+    <message>
+        <source>%1
+In PersonalSync you can have replies sent by mail: Settings, Calendars and address books.</source>
+        <translation>%1
+In PersonalSync kannst du Antworten per Mail senden lassen: Einstellungen, Kalender und Adressbücher.</translation>
     </message>
 </context>
 <context>
@@ -1128,124 +1338,6 @@
         <source>%1 can be reached by other devices, use 127.0.0.1</source>
         <translation>%1 ist für andere Geräte erreichbar, nimm 127.0.0.1</translation>
     </message>
-    <message>
-        <source>Your answer was not sent</source>
-        <translation>Deine Antwort wurde nicht gesendet</translation>
-    </message>
-    <message>
-        <source>Your answer was sent to %1</source>
-        <translation>Deine Antwort wurde an %1 gesendet</translation>
-    </message>
-    <message>
-        <source>Your answer was not sent to %1</source>
-        <translation>Deine Antwort wurde nicht an %1 gesendet</translation>
-    </message>
-    <message>
-        <source>%1 does not know your answer</source>
-        <translation>%1 weiß nichts von deiner Antwort</translation>
-    </message>
-    <message>
-        <source>%1 wants to connect</source>
-        <translation>%1 möchte sich verbinden</translation>
-    </message>
-    <message>
-        <source>Storage is nearly full</source>
-        <translation>Der Speicher ist fast voll</translation>
-    </message>
-    <message>
-        <source>Large files are not fetched until there is more space.</source>
-        <translation>Große Dateien werden erst geholt, wenn wieder mehr Platz ist.</translation>
-    </message>
-    <message>
-        <source>Battery is low</source>
-        <translation>Der Akku ist schwach</translation>
-    </message>
-    <message>
-        <source>%1 % left.</source>
-        <translation>Noch %1 %.</translation>
-    </message>
-    <message>
-        <source>Sent you a file</source>
-        <translation>Hat dir eine Datei gesendet</translation>
-    </message>
-    <message>
-        <source>%1
-It is with your downloads.</source>
-        <translation>%1
-Sie liegt bei deinen Downloads.</translation>
-    </message>
-    <message>
-        <source>Sent you its clipboard</source>
-        <translation>Hat dir die Zwischenablage gesendet</translation>
-    </message>
-    <message>
-        <source>Share the clipboard automatically?</source>
-        <translation>Zwischenablage automatisch teilen?</translation>
-    </message>
-    <message>
-        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.</source>
-        <translation>Text, den du auf einem der beiden Geräte kopierst, geht dann sofort an das andere. Antworten kannst du in PersonalSync.</translation>
-    </message>
-    <message>
-        <source>Mail is waiting for you</source>
-        <translation>Mail wartet auf dich</translation>
-    </message>
-    <message>
-        <source>Choose the account to send it with.</source>
-        <translation>Wähle das Konto, mit dem sie gesendet wird.</translation>
-    </message>
-    <message>
-        <source>Open PersonalSync to answer.</source>
-        <translation>Öffne PersonalSync, um zu antworten.</translation>
-    </message>
-    <message>
-        <source>Shows you their screen</source>
-        <translation>Zeigt dir den Bildschirm</translation>
-    </message>
-    <message>
-        <source>Open PersonalSync to see it.</source>
-        <translation>Öffne PersonalSync, um ihn zu sehen.</translation>
-    </message>
-    <message>
-        <source>Sees this screen now</source>
-        <translation>Sieht jetzt diesen Bildschirm</translation>
-    </message>
-    <message>
-        <source>Controls this computer</source>
-        <translation>Steuert diesen Computer</translation>
-    </message>
-    <message>
-        <source>The PersonalSync window has a button to stop it.</source>
-        <translation>Im Fenster von PersonalSync ist eine Schaltfläche zum Beenden.</translation>
-    </message>
-    <message>
-        <source>Your desktop will ask each time</source>
-        <translation>Dein Desktop wird jedes Mal fragen</translation>
-    </message>
-    <message>
-        <source>Nobody can use that while you are away. To change it, switch the permission off and on again, and let the desktop remember your answer.</source>
-        <translation>Niemand kann das nutzen, während du weg bist. Um das zu ändern, schalte die Erlaubnis aus und wieder ein und lass den Desktop deine Antwort merken.</translation>
-    </message>
-    <message>
-        <source>The mouse cannot go there</source>
-        <translation>Die Maus kann nicht dorthin</translation>
-    </message>
-    <message>
-        <source>It cannot be controlled, so this was switched off.</source>
-        <translation>Es lässt sich nicht steuern, deshalb wurde das ausgeschaltet.</translation>
-    </message>
-    <message>
-        <source>The phone did not do that</source>
-        <translation>Das Telefon hat das nicht getan</translation>
-    </message>
-    <message>
-        <source>Unknown number</source>
-        <translation>Unbekannte Nummer</translation>
-    </message>
-    <message>
-        <source>%1 missed calls</source>
-        <translation>%1 verpasste Anrufe</translation>
-    </message>
 </context>
 <context>
     <name>DeletedPage</name>
@@ -1405,7 +1497,7 @@ Sie liegt bei deinen Downloads.</translation>
         <translation>Seine Benachrichtigungen sehen</translation>
     </message>
     <message>
-        <source>Those of all apps, with their text. It can also dismiss and answer them. Android asks you to switch this on in its settings.</source>
+        <source>Those of all apps, with their text. It can also dismiss and reply to them. Android asks you to switch this on in its settings.</source>
         <translation>Die aller Apps, mit ihrem Text. Es kann sie auch schließen und beantworten. Android verlangt, dass du das in seinen Einstellungen einschaltest.</translation>
     </message>
     <message>
@@ -1947,7 +2039,7 @@ Installiere PersonalSync auf einem weiteren Gerät. Zeige auf einem den Code und
         <translation>Alle</translation>
     </message>
     <message>
-        <source>Everyone can answer, chosen people can begin</source>
+        <source>Everyone can reply, chosen people can begin</source>
         <translation>Alle dürfen antworten, ausgewählte Personen beginnen</translation>
     </message>
     <message>
@@ -2066,6 +2158,14 @@ Installiere PersonalSync auf einem weiteren Gerät. Zeige auf einem den Code und
         <translation>Überschrift</translation>
     </message>
     <message>
+        <source>Normal text</source>
+        <translation>Normaler Text</translation>
+    </message>
+    <message>
+        <source>Heading %1</source>
+        <translation>Überschrift %1</translation>
+    </message>
+    <message>
         <source>List</source>
         <translation>Liste</translation>
     </message>
@@ -2104,14 +2204,6 @@ Installiere PersonalSync auf einem weiteren Gerät. Zeige auf einem den Code und
     <message>
         <source>Address</source>
         <translation>Adresse</translation>
-    </message>
-    <message>
-        <source>Normal text</source>
-        <translation>Normaler Text</translation>
-    </message>
-    <message>
-        <source>Heading %1</source>
-        <translation>Überschrift %1</translation>
     </message>
 </context>
 <context>
@@ -3035,8 +3127,8 @@ Nichts wird gelöscht. Unverschlüsselte Dateien bleiben, wo sie sind. Der Rest 
         <translation>Bild</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>Annehmen</translation>
+        <source>Reply</source>
+        <translation>Antworten</translation>
     </message>
     <message>
         <source>Sent</source>
@@ -3602,11 +3694,11 @@ Zeige deinen Code jemandem mit dieser App, oder lies den der anderen Person ein.
         <translation>Öffnen</translation>
     </message>
     <message>
-        <source>%1 answers, %2 unread</source>
+        <source>%1 replies, %2 unread</source>
         <translation>%1 Antworten, %2 ungelesen</translation>
     </message>
     <message>
-        <source>%1 answers</source>
+        <source>%1 replies</source>
         <translation>%1 Antworten</translation>
     </message>
     <message>
@@ -3614,8 +3706,8 @@ Zeige deinen Code jemandem mit dieser App, oder lies den der anderen Person ein.
         <translation>Öffnen: %1</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>Annehmen</translation>
+        <source>Reply</source>
+        <translation>Antworten</translation>
     </message>
 </context>
 <context>
@@ -3796,6 +3888,10 @@ Zeige deinen Code jemandem mit dieser App, oder lies den der anderen Person ein.
     <message>
         <source>Dark</source>
         <translation>Dunkel</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Sprache</translation>
     </message>
     <message>
         <source>Open the synced folder</source>
@@ -4245,10 +4341,6 @@ Zeige deinen Code jemandem mit dieser App, oder lies den der anderen Person ein.
         <source>Keep</source>
         <translation>Behalten</translation>
     </message>
-    <message>
-        <source>Language</source>
-        <translation>Sprache</translation>
-    </message>
 </context>
 <context>
     <name>ShareRow</name>
@@ -4316,8 +4408,8 @@ Zeige deinen Code jemandem mit dieser App, oder lies den der anderen Person ein.
         <translation>wartet</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>Annehmen</translation>
+        <source>Reply</source>
+        <translation>Antworten</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -4360,7 +4452,7 @@ Zeige deinen Code jemandem mit dieser App, oder lies den der anderen Person ein.
         <translation>Senden</translation>
     </message>
     <message>
-        <source>Do not answer this one</source>
+        <source>Do not reply to this one</source>
         <translation>Nicht darauf antworten</translation>
     </message>
     <message>
@@ -4446,7 +4538,7 @@ Zeige deinen Code jemandem mit dieser App, oder lies den der anderen Person ein.
         <translation>An %1: %2</translation>
     </message>
     <message>
-        <source>Answer the first post instead</source>
+        <source>Reply to the first post instead</source>
         <translation>Stattdessen auf den ersten Beitrag antworten</translation>
     </message>
     <message>
@@ -4454,8 +4546,8 @@ Zeige deinen Code jemandem mit dieser App, oder lies den der anderen Person ein.
         <translation>Bilder oder Dateien hinzufügen</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>Annehmen</translation>
+        <source>Reply</source>
+        <translation>Antworten</translation>
     </message>
     <message>
         <source>Post</source>

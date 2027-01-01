@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="language">zh</string>
     <string name="channel">连接</string>
     <string name="notes">通知</string>
     <string name="running">正在与你的设备同步</string>

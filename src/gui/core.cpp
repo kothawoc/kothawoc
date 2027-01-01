@@ -259,7 +259,7 @@ void Core::handle(const QByteArray &json) {
         return;
     }
     if (event == "notify") {
-        emit note(o["from"].toString(), coreNote(o["title"].toString()), coreNote(o["text"].toString()));
+        emit note(o["from"].toString(), o["title"].toString(), o["text"].toString());
         return;
     }
     if (event == "clipboard") {

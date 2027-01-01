@@ -119,6 +119,14 @@ JNIEXPORT jstring JNICALL Java_personalsync_app_SyncService_startCore(JNIEnv *en
 
 JNIEXPORT void JNICALL Java_personalsync_app_SyncService_stopCore(JNIEnv *env, jclass c) { sg_stop(); }
 
+JNIEXPORT void JNICALL Java_personalsync_app_SyncService_setLanguage(JNIEnv *env, jclass c, jstring code) {
+    const char *s = (*env)->GetStringUTFChars(env, code, NULL);
+    if (s) {
+        sg_language((char *)s);
+        (*env)->ReleaseStringUTFChars(env, code, s);
+    }
+}
+
 JNIEXPORT void JNICALL Java_personalsync_app_SyncService_setNetworks(JNIEnv *env, jclass c, jstring json) {
     const char *s = (*env)->GetStringUTFChars(env, json, NULL);
     if (s) {

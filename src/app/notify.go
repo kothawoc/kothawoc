@@ -44,6 +44,10 @@ type Note struct {
 	// Reply, if set, takes an answer that is written in the note itself, where the
 	// desktop can do that. If it fails, the user gets the text back.
 	Reply func(text string) error `json:"-"`
+	// ReplyLabel is what the button for that says, if not "Reply".
+	ReplyLabel string `json:"-"`
+	// Quote means that somebody else wrote the title or text, so it is not to be translated.
+	Quote bool `json:"-"`
 }
 
 // answers makes a note of a Reply. What was typed must not get lost, as the note is
@@ -53,7 +57,7 @@ func (a *App) answers(to string, send func(text string) error) func(string) erro
 		err := send(text)
 		if err != nil {
 			a.log.Info("answer not sent", "err", err)
-			a.o.Notify(Note{From: to, Title: "Your answer was not sent", Text: clean(err.Error(), 200, false) + "\n" + text})
+			a.o.Notify(Note{From: to, Title: "Your reply was not sent", Text: clean(err.Error(), 200, false) + "\n" + text})
 		}
 		return err
 	}
@@ -228,7 +232,7 @@ func (a *App) receiveNote(l *link.Link, ch link.Channel, extra []byte) {
 		fmt.Fprint(ch, "not a notification")
 	default:
 		n.Title, n.Text = clean(n.Title, maxTitle, false), clean(n.Text, maxText, true)
-		n = Note{From: DeviceName(a.Profile, l.Peer), Title: n.Title, Text: n.Text} // the rest is not for the sender to say
+		n = Note{From: DeviceName(a.Profile, l.Peer), Title: n.Title, Text: n.Text, Quote: true} // the rest is not for the sender to say
 		if err := a.o.Notify(n); err != nil {
 			a.log.Warn("cannot show a notification", "err", err)
 			fmt.Fprint(ch, "that device cannot show it now")

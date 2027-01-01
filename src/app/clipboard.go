@@ -290,7 +290,7 @@ func (a *App) receiveClip(l *link.Link, ch link.Channel, extra []byte) {
 // tellClip says that something is on the clipboard, or it would be a surprise.
 func (a *App) tellClip(from identity.ID, text string) {
 	if a.o.Notify != nil && !a.muted(from) {
-		a.o.Notify(Note{ID: "clip " + from.Onion(), From: DeviceName(a.Profile, from), Title: "Sent you its clipboard", Text: text})
+		a.o.Notify(Note{ID: "clip " + from.Onion(), From: DeviceName(a.Profile, from), Title: "Sent you its clipboard", Text: text, Quote: true})
 	}
 }
 

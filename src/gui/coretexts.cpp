@@ -202,38 +202,6 @@ static const char *const errors[] = {
     QT_TRANSLATE_NOOP("CoreTexts", "%1 can be reached by other devices, use 127.0.0.1"),
 };
 
-static const char *const notes[] = {
-    QT_TRANSLATE_NOOP("CoreTexts", "Your answer was not sent"),
-    QT_TRANSLATE_NOOP("CoreTexts", "Your answer was sent to %1"),
-    QT_TRANSLATE_NOOP("CoreTexts", "Your answer was not sent to %1"),
-    QT_TRANSLATE_NOOP("CoreTexts", "%1 does not know your answer"),
-    QT_TRANSLATE_NOOP("CoreTexts", "%1 wants to connect"),
-    QT_TRANSLATE_NOOP("CoreTexts", "Storage is nearly full"),
-    QT_TRANSLATE_NOOP("CoreTexts", "Large files are not fetched until there is more space."),
-    QT_TRANSLATE_NOOP("CoreTexts", "Battery is low"),
-    QT_TRANSLATE_NOOP("CoreTexts", "%1 % left."),
-    QT_TRANSLATE_NOOP("CoreTexts", "Sent you a file"),
-    QT_TRANSLATE_NOOP("CoreTexts", "%1\nIt is with your downloads."),
-    QT_TRANSLATE_NOOP("CoreTexts", "Sent you its clipboard"),
-    QT_TRANSLATE_NOOP("CoreTexts", "Share the clipboard automatically?"),
-    QT_TRANSLATE_NOOP("CoreTexts", "Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync."),
-    QT_TRANSLATE_NOOP("CoreTexts", "Mail is waiting for you"),
-    QT_TRANSLATE_NOOP("CoreTexts", "Choose the account to send it with."),
-    QT_TRANSLATE_NOOP("CoreTexts", "Open PersonalSync to answer."),
-    QT_TRANSLATE_NOOP("CoreTexts", "Shows you their screen"),
-    QT_TRANSLATE_NOOP("CoreTexts", "Open PersonalSync to see it."),
-    QT_TRANSLATE_NOOP("CoreTexts", "Sees this screen now"),
-    QT_TRANSLATE_NOOP("CoreTexts", "Controls this computer"),
-    QT_TRANSLATE_NOOP("CoreTexts", "The PersonalSync window has a button to stop it."),
-    QT_TRANSLATE_NOOP("CoreTexts", "Your desktop will ask each time"),
-    QT_TRANSLATE_NOOP("CoreTexts", "Nobody can use that while you are away. To change it, switch the permission off and on again, and let the desktop remember your answer."),
-    QT_TRANSLATE_NOOP("CoreTexts", "The mouse cannot go there"),
-    QT_TRANSLATE_NOOP("CoreTexts", "It cannot be controlled, so this was switched off."),
-    QT_TRANSLATE_NOOP("CoreTexts", "The phone did not do that"),
-    QT_TRANSLATE_NOOP("CoreTexts", "Unknown number"),
-    QT_TRANSLATE_NOOP("CoreTexts", "%1 missed calls"),
-};
-
 struct Pattern {
     const char *text;
     QRegularExpression match;
@@ -282,12 +250,6 @@ QString coreText(const QString &text) {
     if (const auto i = text.indexOf(": "); i >= 0)
         return text.left(i + 2) + coreText(text.mid(i + 2));
     return text;
-}
-
-QString coreNote(const QString &text) {
-    static const QList<Pattern> list = patterns(notes);
-    const QString t = find(list, text);
-    return t.isEmpty() ? text : t;
 }
 
 QJsonValue coreProblems(const QJsonValue &v) {

@@ -24,6 +24,7 @@ import (
 
 	"personalsync/app"
 	"personalsync/gui/far"
+	"personalsync/gui/i18n"
 	"personalsync/profile"
 	"personalsync/remote"
 	"personalsync/vault"
@@ -356,6 +357,8 @@ func start(s settings, code string) error {
 		b, _ := json.Marshal(map[string]string{"event": "show", "number": number})
 		deliver(b)
 	}
+	show := o.Notify
+	o.Notify = func(n app.Note) error { return show(i18n.Note(n)) }
 	a, err := app.Start(p, o)
 	if err != nil {
 		return err
@@ -409,6 +412,15 @@ func setNetworks(list []string) {
 	outMu.Lock()
 	networks = l
 	outMu.Unlock()
+}
+
+// sg_language sets the language of notifications, such as "de".
+//
+//export sg_language
+func sg_language(code *C.char) {
+	if err := i18n.Use(C.GoString(code)); err != nil {
+		slog.Error("notifications stay in English", "err", err)
+	}
 }
 
 // sg_networks tells that this device's addresses have changed.

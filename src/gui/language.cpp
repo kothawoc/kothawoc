@@ -9,6 +9,8 @@
 
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
+#else
+#include "libpersonalsync.h"
 #endif
 
 static QString file(const QString &code) { return ":/i18n/personalsync_" + code + ".qm"; }
@@ -91,5 +93,8 @@ void Language::apply() {
         if (m_own.load(file(code)))
             qGuiApp->installTranslator(&m_own);
     }
+#ifndef Q_OS_ANDROID // where the core is in another process, and SyncService says it
+    sg_language(code.toUtf8().data());
+#endif
     qGuiApp->setLayoutDirection(own.textDirection());
 }

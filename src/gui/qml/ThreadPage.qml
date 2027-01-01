@@ -76,13 +76,13 @@ Page {
                 visible: page.answering !== null
                 Layout.leftMargin: 8
                 Note { Layout.fillWidth: true; minor: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: page.answering ? qsTr("To %1: %2").arg(page.answering.authorName).arg(page.answering.text.split("\n")[0]) : "" }
-                ToolButton { text: "\u00d7"; Accessible.name: qsTr("Answer the first post instead"); onClicked: page.answering = null }
+                ToolButton { text: "\u00d7"; Accessible.name: qsTr("Reply to the first post instead"); onClicked: page.answering = null }
             }
             Chosen { id: added; Layout.fillWidth: true; Layout.margins: 6 }
             RowLayout {
                 Layout.margins: 6
                 ToolButton { Layout.alignment: Qt.AlignBottom; text: "+"; Accessible.name: qsTr("Add pictures or files"); ToolTip.visible: hovered; ToolTip.text: Accessible.name; onClicked: added.choose() }
-                Editor { id: text; Layout.fillWidth: true; small: true; most: 140; placeholder: qsTr("Answer") }
+                Editor { id: text; Layout.fillWidth: true; small: true; most: 140; placeholder: qsTr("Reply") }
                 Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Post"); highlighted: true; enabled: !page.sending && (!text.empty || added.files.length > 0); onClicked: page.send() }
             }
         }

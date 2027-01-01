@@ -23,12 +23,12 @@ func TestInvitationAnswer(t *testing.T) {
 	}
 	a := phone.Answer{To: "olga@example.net", ToName: "Olga", From: "anna@example.org", Name: "Anna", Status: "DECLINED", Title: "T\u00e9a\r\nBcc: x@example.net", Start: time.Now(), Calendar: []byte("BEGIN:VCALENDAR\r\nMETHOD:REPLY\r\nEND:VCALENDAR\r\n")}
 	d.answered(a)
-	if n := <-d.notes; n.Title != "Olga does not know your answer" || len(send.List(d.files)) > 0 {
+	if n := <-d.notes; n.Title != "Olga does not know your reply" || len(send.List(d.files)) > 0 {
 		t.Error(n)
 	}
 	d.call(Request{Do: "phone.answers", Yes: true})
 	d.answered(a)
-	if n := <-d.notes; n.Title != "Your answer was sent to Olga" {
+	if n := <-d.notes; n.Title != "Your reply was sent to Olga" {
 		t.Error(n)
 	}
 	m, err := answerMail(a)

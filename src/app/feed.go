@@ -348,7 +348,7 @@ func (a *App) tellNews() {
 		}
 		g, _ := a.news.Group(e.Group)
 		title := fmt.Sprintf("%s in %s", a.authorName(e.Author, e.Name), clean(g.Settings.Title, 60, false))
-		a.o.Notify(Note{ID: "post " + e.Group, Title: title, Text: clean(brief(new(a.lightPost(e.Key))), 300, true)})
+		a.o.Notify(Note{ID: "post " + e.Group, Quote: true, Title: title, Text: clean(brief(new(a.lightPost(e.Key))), 300, true)})
 	}
 }
 

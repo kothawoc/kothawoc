@@ -220,11 +220,11 @@
         <translation>允许</translation>
     </message>
     <message>
-        <source>Send my answers to invitations by mail</source>
+        <source>Send my replies to invitations by mail</source>
         <translation>通过邮件发送我对邀请的答复</translation>
     </message>
     <message>
-        <source>When you answer one in the calendar app, whoever invited you gets a mail. This needs a mail account with the address that was invited.</source>
+        <source>When you reply to one in the calendar app, whoever invited you gets a mail. This needs a mail account with the address that was invited.</source>
         <translation>你在日历应用中答复后，邀请你的人会收到邮件。这需要有使用受邀地址的邮件账户。</translation>
     </message>
     <message>
@@ -408,6 +408,216 @@
     <message>
         <source>Send files</source>
         <translation>发送文件</translation>
+    </message>
+</context>
+<context>
+    <name>CoreButtons</name>
+    <message>
+        <source>Answer</source>
+        <translation>接听</translation>
+    </message>
+    <message>
+        <source>Reject</source>
+        <translation>拒接</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>静音</translation>
+    </message>
+    <message>
+        <source>Hang up</source>
+        <translation>挂断</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>清除</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>是</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>否</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>回复</translation>
+    </message>
+</context>
+<context>
+    <name>CoreNotes</name>
+    <message>
+        <source>Your reply was not sent</source>
+        <translation>你的答复没有发送</translation>
+    </message>
+    <message>
+        <source>Your reply was sent to %1</source>
+        <translation>你的答复已发送给 %1</translation>
+    </message>
+    <message>
+        <source>Your reply was not sent to %1</source>
+        <translation>你的答复没有发送给 %1</translation>
+    </message>
+    <message>
+        <source>%1 does not know your reply</source>
+        <translation>%1 不知道你的答复</translation>
+    </message>
+    <message>
+        <source>%1 wants to connect</source>
+        <translation>%1 想要连接</translation>
+    </message>
+    <message>
+        <source>Storage is nearly full</source>
+        <translation>存储空间快满了</translation>
+    </message>
+    <message>
+        <source>Large files are not fetched until there is more space.</source>
+        <translation>空间增加之前不会获取大文件。</translation>
+    </message>
+    <message>
+        <source>Battery is low</source>
+        <translation>电池电量低</translation>
+    </message>
+    <message>
+        <source>%1 % left.</source>
+        <translation>剩余 %1 %。</translation>
+    </message>
+    <message>
+        <source>Sent you a file</source>
+        <translation>给你发来一个文件</translation>
+    </message>
+    <message>
+        <source>%1
+It is with your downloads.</source>
+        <translation>%1
+它在你的下载文件夹中。</translation>
+    </message>
+    <message>
+        <source>Sent you its clipboard</source>
+        <translation>给你发来剪贴板内容</translation>
+    </message>
+    <message>
+        <source>Share the clipboard automatically?</source>
+        <translation>自动共享剪贴板？</translation>
+    </message>
+    <message>
+        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.</source>
+        <translation>这样，在两台设备中任意一台上复制的文字会立即传到另一台。你可以在 PersonalSync 中回答。</translation>
+    </message>
+    <message>
+        <source>Mail is waiting for you</source>
+        <translation>有邮件在等你处理</translation>
+    </message>
+    <message>
+        <source>Choose the account to send it with.</source>
+        <translation>请选择用来发送的账户。</translation>
+    </message>
+    <message>
+        <source>Open PersonalSync to answer.</source>
+        <translation>打开 PersonalSync 来回答。</translation>
+    </message>
+    <message>
+        <source>Shows you their screen</source>
+        <translation>正在向你展示屏幕</translation>
+    </message>
+    <message>
+        <source>Open PersonalSync to see it.</source>
+        <translation>打开 PersonalSync 来观看。</translation>
+    </message>
+    <message>
+        <source>Sees this screen now</source>
+        <translation>正在看此屏幕</translation>
+    </message>
+    <message>
+        <source>Controls this computer</source>
+        <translation>正在控制这台电脑</translation>
+    </message>
+    <message>
+        <source>The PersonalSync window has a button to stop it.</source>
+        <translation>PersonalSync 窗口中有停止按钮。</translation>
+    </message>
+    <message>
+        <source>Your desktop will ask each time</source>
+        <translation>你的桌面环境每次都会询问</translation>
+    </message>
+    <message>
+        <source>Nobody can use that while you are away. To change it, switch the permission off and on again, and let the desktop remember your answer.</source>
+        <translation>你不在时，没有人能使用它。要改变这一点，请关闭再重新开启该权限，并让桌面环境记住你的回答。</translation>
+    </message>
+    <message>
+        <source>The mouse cannot go there</source>
+        <translation>鼠标无法移到那里</translation>
+    </message>
+    <message>
+        <source>It cannot be controlled, so this was switched off.</source>
+        <translation>它无法被控制，因此已关闭此功能。</translation>
+    </message>
+    <message>
+        <source>The phone did not do that</source>
+        <translation>手机没有执行该操作</translation>
+    </message>
+    <message>
+        <source>Unknown number</source>
+        <translation>未知号码</translation>
+    </message>
+    <message>
+        <source>%1 missed calls</source>
+        <translation>%1 个未接来电</translation>
+    </message>
+    <message>
+        <source>Is calling.</source>
+        <translation>正在来电。</translation>
+    </message>
+    <message>
+        <source>Is calling. %1</source>
+        <translation>正在来电。%1</translation>
+    </message>
+    <message>
+        <source>On the phone. You speak there.</source>
+        <translation>正在通话。请用手机说话。</translation>
+    </message>
+    <message>
+        <source>On the phone. You speak there. %1</source>
+        <translation>正在通话。请用手机说话。%1</translation>
+    </message>
+    <message>
+        <source>Called, and was not answered.</source>
+        <translation>来电未接听。</translation>
+    </message>
+    <message>
+        <source>Called, and was not answered. %1</source>
+        <translation>来电未接听。%1</translation>
+    </message>
+    <message>
+        <source>Called at %1, and was not answered.</source>
+        <translation>%1 来电，未接听。</translation>
+    </message>
+    <message>
+        <source>Called at %1, and was not answered. %2</source>
+        <translation>%1 来电，未接听。%2</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>操作没有成功</translation>
+    </message>
+    <message>
+        <source>Wants to see this screen</source>
+        <translation>想查看此屏幕</translation>
+    </message>
+    <message>
+        <source>Wants to use the mouse and keyboard here</source>
+        <translation>想使用这里的鼠标和键盘</translation>
+    </message>
+    <message>
+        <source>Wants to hear what plays here</source>
+        <translation>想听这里播放的声音</translation>
+    </message>
+    <message>
+        <source>%1
+In PersonalSync you can have replies sent by mail: Settings, Calendars and address books.</source>
+        <translation>%1
+PersonalSync 可以通过邮件发送答复：设置 → 日历和通讯录。</translation>
     </message>
 </context>
 <context>
@@ -1128,124 +1338,6 @@
         <source>%1 can be reached by other devices, use 127.0.0.1</source>
         <translation>%1 可被其他设备访问，请使用 127.0.0.1</translation>
     </message>
-    <message>
-        <source>Your answer was not sent</source>
-        <translation>你的答复没有发送</translation>
-    </message>
-    <message>
-        <source>Your answer was sent to %1</source>
-        <translation>你的答复已发送给 %1</translation>
-    </message>
-    <message>
-        <source>Your answer was not sent to %1</source>
-        <translation>你的答复没有发送给 %1</translation>
-    </message>
-    <message>
-        <source>%1 does not know your answer</source>
-        <translation>%1 不知道你的答复</translation>
-    </message>
-    <message>
-        <source>%1 wants to connect</source>
-        <translation>%1 想要连接</translation>
-    </message>
-    <message>
-        <source>Storage is nearly full</source>
-        <translation>存储空间快满了</translation>
-    </message>
-    <message>
-        <source>Large files are not fetched until there is more space.</source>
-        <translation>空间增加之前不会获取大文件。</translation>
-    </message>
-    <message>
-        <source>Battery is low</source>
-        <translation>电池电量低</translation>
-    </message>
-    <message>
-        <source>%1 % left.</source>
-        <translation>剩余 %1 %。</translation>
-    </message>
-    <message>
-        <source>Sent you a file</source>
-        <translation>给你发来一个文件</translation>
-    </message>
-    <message>
-        <source>%1
-It is with your downloads.</source>
-        <translation>%1
-它在你的下载文件夹中。</translation>
-    </message>
-    <message>
-        <source>Sent you its clipboard</source>
-        <translation>给你发来剪贴板内容</translation>
-    </message>
-    <message>
-        <source>Share the clipboard automatically?</source>
-        <translation>自动共享剪贴板？</translation>
-    </message>
-    <message>
-        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.</source>
-        <translation>这样，在两台设备中任意一台上复制的文字会立即传到另一台。你可以在 PersonalSync 中回答。</translation>
-    </message>
-    <message>
-        <source>Mail is waiting for you</source>
-        <translation>有邮件在等你处理</translation>
-    </message>
-    <message>
-        <source>Choose the account to send it with.</source>
-        <translation>请选择用来发送的账户。</translation>
-    </message>
-    <message>
-        <source>Open PersonalSync to answer.</source>
-        <translation>打开 PersonalSync 来回答。</translation>
-    </message>
-    <message>
-        <source>Shows you their screen</source>
-        <translation>正在向你展示屏幕</translation>
-    </message>
-    <message>
-        <source>Open PersonalSync to see it.</source>
-        <translation>打开 PersonalSync 来观看。</translation>
-    </message>
-    <message>
-        <source>Sees this screen now</source>
-        <translation>正在看此屏幕</translation>
-    </message>
-    <message>
-        <source>Controls this computer</source>
-        <translation>正在控制这台电脑</translation>
-    </message>
-    <message>
-        <source>The PersonalSync window has a button to stop it.</source>
-        <translation>PersonalSync 窗口中有停止按钮。</translation>
-    </message>
-    <message>
-        <source>Your desktop will ask each time</source>
-        <translation>你的桌面环境每次都会询问</translation>
-    </message>
-    <message>
-        <source>Nobody can use that while you are away. To change it, switch the permission off and on again, and let the desktop remember your answer.</source>
-        <translation>你不在时，没有人能使用它。要改变这一点，请关闭再重新开启该权限，并让桌面环境记住你的回答。</translation>
-    </message>
-    <message>
-        <source>The mouse cannot go there</source>
-        <translation>鼠标无法移到那里</translation>
-    </message>
-    <message>
-        <source>It cannot be controlled, so this was switched off.</source>
-        <translation>它无法被控制，因此已关闭此功能。</translation>
-    </message>
-    <message>
-        <source>The phone did not do that</source>
-        <translation>手机没有执行该操作</translation>
-    </message>
-    <message>
-        <source>Unknown number</source>
-        <translation>未知号码</translation>
-    </message>
-    <message>
-        <source>%1 missed calls</source>
-        <translation>%1 个未接来电</translation>
-    </message>
 </context>
 <context>
     <name>DeletedPage</name>
@@ -1405,7 +1497,7 @@ It is with your downloads.</source>
         <translation>查看它的通知</translation>
     </message>
     <message>
-        <source>Those of all apps, with their text. It can also dismiss and answer them. Android asks you to switch this on in its settings.</source>
+        <source>Those of all apps, with their text. It can also dismiss and reply to them. Android asks you to switch this on in its settings.</source>
         <translation>所有应用的通知及其文字。它也可以清除和回复通知。Android 会要求你在其设置中开启。</translation>
     </message>
     <message>
@@ -1947,7 +2039,7 @@ Install PersonalSync on another device of yours. Show the code on one of them an
         <translation>所有人</translation>
     </message>
     <message>
-        <source>Everyone can answer, chosen people can begin</source>
+        <source>Everyone can reply, chosen people can begin</source>
         <translation>所有人可以回复，选定的人可以发起</translation>
     </message>
     <message>
@@ -2066,6 +2158,14 @@ Install PersonalSync on another device of yours. Show the code on one of them an
         <translation>标题</translation>
     </message>
     <message>
+        <source>Normal text</source>
+        <translation>普通文本</translation>
+    </message>
+    <message>
+        <source>Heading %1</source>
+        <translation>标题 %1</translation>
+    </message>
+    <message>
         <source>List</source>
         <translation>列表</translation>
     </message>
@@ -2104,14 +2204,6 @@ Install PersonalSync on another device of yours. Show the code on one of them an
     <message>
         <source>Address</source>
         <translation>地址</translation>
-    </message>
-    <message>
-        <source>Normal text</source>
-        <translation>普通文本</translation>
-    </message>
-    <message>
-        <source>Heading %1</source>
-        <translation>标题 %1</translation>
     </message>
 </context>
 <context>
@@ -3035,8 +3127,8 @@ Nothing is deleted. Files that are not encrypted stay in place. The rest is move
         <translation>图片</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>接听</translation>
+        <source>Reply</source>
+        <translation>回复</translation>
     </message>
     <message>
         <source>Sent</source>
@@ -3602,11 +3694,11 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>打开</translation>
     </message>
     <message>
-        <source>%1 answers, %2 unread</source>
+        <source>%1 replies, %2 unread</source>
         <translation>%1 条回复，%2 条未读</translation>
     </message>
     <message>
-        <source>%1 answers</source>
+        <source>%1 replies</source>
         <translation>%1 条回复</translation>
     </message>
     <message>
@@ -3614,8 +3706,8 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>打开：%1</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>接听</translation>
+        <source>Reply</source>
+        <translation>回复</translation>
     </message>
 </context>
 <context>
@@ -3796,6 +3888,10 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
     <message>
         <source>Dark</source>
         <translation>深色</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>语言</translation>
     </message>
     <message>
         <source>Open the synced folder</source>
@@ -4245,10 +4341,6 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <source>Keep</source>
         <translation>保留</translation>
     </message>
-    <message>
-        <source>Language</source>
-        <translation>语言</translation>
-    </message>
 </context>
 <context>
     <name>ShareRow</name>
@@ -4316,8 +4408,8 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>等待中</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>接听</translation>
+        <source>Reply</source>
+        <translation>回复</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -4360,7 +4452,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>发送</translation>
     </message>
     <message>
-        <source>Do not answer this one</source>
+        <source>Do not reply to this one</source>
         <translation>不回复这一条</translation>
     </message>
     <message>
@@ -4446,7 +4538,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>致 %1：%2</translation>
     </message>
     <message>
-        <source>Answer the first post instead</source>
+        <source>Reply to the first post instead</source>
         <translation>改为回复第一个帖子</translation>
     </message>
     <message>
@@ -4454,8 +4546,8 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>添加图片或文件</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>接听</translation>
+        <source>Reply</source>
+        <translation>回复</translation>
     </message>
     <message>
         <source>Post</source>

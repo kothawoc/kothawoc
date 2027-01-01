@@ -850,7 +850,7 @@ func (s *Store) judge(g *group, e *Entry, p post.Post, from *Peer) error {
 	case g.cancels(e):
 		return ErrDeleted
 	case onlyReplies && len(p.References) == 0:
-		return errors.New("only answers are allowed in this group")
+		return errors.New("only replies are allowed in this group")
 	}
 	return nil
 }

@@ -87,7 +87,7 @@ func (d *desktop) show(n app.Note) error {
 		}
 	}
 	if n.Reply != nil && slices.Contains(can, "inline-reply") {
-		buttons = append(buttons, "inline-reply", "Answer")
+		buttons = append(buttons, "inline-reply", cmp.Or(n.ReplyLabel, "Reply"))
 	}
 	hints, stay := map[string]dbus.Variant{"desktop-entry": dbus.MakeVariant("personalsync")}, int32(-1)
 	if n.Urgent {

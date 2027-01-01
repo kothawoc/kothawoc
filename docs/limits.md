@@ -82,7 +82,7 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - Pictures on the clipboard are only sent by hand, up to 10 MB.
 - Which loudspeaker plays the sound of another device is chosen in the desktop's volume control, where PersonalSync is listed while it plays.
 - Of text messages with pictures or for several people (MMS), a computer shows text and pictures, but only the names of videos and other files. It
-  cannot write such messages, nor answer a group: Android only lets the phone's own app for messages do that. Nor does it show those that the phone has not fetched yet. A list has the threads of the last
+  cannot write such messages, nor reply to a group: Android only lets the phone's own app for messages do that. Nor does it show those that the phone has not fetched yet. A list has the threads of the last
   5,000 messages.
 - A phone remembers up to 20 missed calls for a computer that is away, until PersonalSync is restarted there.
 - Phone as webcam: programs that ask PipeWire or the camera portal see it. Those that only know V4L2 (`/dev/video…`) do not; some of them work
@@ -98,15 +98,15 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   subscribing sees only the names of files.
 - Videos in posts are played without the help of the graphics card, as some drivers crash there. Newsreaders do not put the parts of a large file
   together unless they are made for binaries.
-- Matrix programs: tried with Element on the desktop. The address is `http://127.0.0.1:8008`, for programs on the same device. They can read, write, answer,
+- Matrix programs: tried with Element on the desktop. The address is `http://127.0.0.1:8008`, for programs on the same device. They can read, write, reply,
   delete, send and save files, and see up to 2000 older messages of each room. Making or leaving groups, adding people, changing a message, reactions
   and calls are not possible there. Chats have no threads, so all posts of a group are in one row, and the subject is on top of the first of a thread.
   Nothing is encrypted between the program and PersonalSync, which are on one device. Programs that only accept `https://` need the certificate (`-tls`).
   Element X needs "sliding sync", which is missing.
 - XMPP programs: tried with Profanity and Dino. The user is `me@localhost`, the port 5222. Without `-tls` (or the switch for encryption) the connection is
   plain, which Profanity needs told (`tls disable`) and Dino refuses; with it they must trust the certificate. Friends are in the contact list and groups are
-  bookmarks that programs enter by themselves. Writing, answering, deleting, files, and the history (XEP-0313) work. The program's own encryption (OMEMO)
-  has to be off, which Dino wants to be told in each conversation. Messages count as read when the program says so, or once you answer.
+  bookmarks that programs enter by themselves. Writing, replying, deleting, files, and the history (XEP-0313) work. The program's own encryption (OMEMO)
+  has to be off, which Dino wants to be told in each conversation. Messages count as read when the program says so, or once you reply.
   Gajim and phones have not been tried.
 - Files can be dropped on a device, a conversation or a post on the desktop; folders and addresses from a browser cannot.
 - Newsreaders show the long names of groups; the title is only in the description.

@@ -94,7 +94,7 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
                          posts: 0 as the owner says, -1 for good (*)
   group space [MB]       how much all groups may take on this device (*)
   group post GROUP TEXT  write in it; "-" as TEXT reads the standard input (*)
-  group answer GROUP POST TEXT
+  group reply GROUP POST TEXT
   group delete GROUP POST
                          POST is what "group show" writes before it (*)
   group show [GROUP]     show the newest posts, of all subscribed groups without GROUP (*)

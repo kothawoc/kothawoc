@@ -47,7 +47,7 @@ func TestNotify(t *testing.T) {
 	if len(s) != 1 || s[0] != (Sent{Device: "b"}) {
 		t.Fatal(s)
 	}
-	if n := <-b.notes; !reflect.DeepEqual(n, Note{From: "a", Title: "Tea is ready", Text: "two\nlines[31m"}) {
+	if n := <-b.notes; !reflect.DeepEqual(n, Note{From: "a", Title: "Tea is ready", Text: "two\nlines[31m", Quote: true}) {
 		t.Errorf("%+v", n)
 	}
 	ok(t, b.mute(a.id(), true))

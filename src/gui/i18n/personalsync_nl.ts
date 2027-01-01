@@ -220,11 +220,11 @@
         <translation>Toestaan</translation>
     </message>
     <message>
-        <source>Send my answers to invitations by mail</source>
+        <source>Send my replies to invitations by mail</source>
         <translation>Mijn antwoorden op uitnodigingen per mail versturen</translation>
     </message>
     <message>
-        <source>When you answer one in the calendar app, whoever invited you gets a mail. This needs a mail account with the address that was invited.</source>
+        <source>When you reply to one in the calendar app, whoever invited you gets a mail. This needs a mail account with the address that was invited.</source>
         <translation>Als je er in de agenda-app een beantwoordt, krijgt wie je uitnodigde een mail. Daarvoor is een mailaccount nodig met het adres dat werd uitgenodigd.</translation>
     </message>
     <message>
@@ -408,6 +408,216 @@
     <message>
         <source>Send files</source>
         <translation>Bestanden versturen</translation>
+    </message>
+</context>
+<context>
+    <name>CoreButtons</name>
+    <message>
+        <source>Answer</source>
+        <translation>Opnemen</translation>
+    </message>
+    <message>
+        <source>Reject</source>
+        <translation>Weigeren</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Dempen</translation>
+    </message>
+    <message>
+        <source>Hang up</source>
+        <translation>Ophangen</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Ja</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Nee</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>Antwoorden</translation>
+    </message>
+</context>
+<context>
+    <name>CoreNotes</name>
+    <message>
+        <source>Your reply was not sent</source>
+        <translation>Je antwoord is niet verstuurd</translation>
+    </message>
+    <message>
+        <source>Your reply was sent to %1</source>
+        <translation>Je antwoord is naar %1 verstuurd</translation>
+    </message>
+    <message>
+        <source>Your reply was not sent to %1</source>
+        <translation>Je antwoord is niet naar %1 verstuurd</translation>
+    </message>
+    <message>
+        <source>%1 does not know your reply</source>
+        <translation>%1 weet niets van je antwoord</translation>
+    </message>
+    <message>
+        <source>%1 wants to connect</source>
+        <translation>%1 wil verbinden</translation>
+    </message>
+    <message>
+        <source>Storage is nearly full</source>
+        <translation>De opslag is bijna vol</translation>
+    </message>
+    <message>
+        <source>Large files are not fetched until there is more space.</source>
+        <translation>Grote bestanden worden pas opgehaald als er meer ruimte is.</translation>
+    </message>
+    <message>
+        <source>Battery is low</source>
+        <translation>De batterij is bijna leeg</translation>
+    </message>
+    <message>
+        <source>%1 % left.</source>
+        <translation>Nog %1 %.</translation>
+    </message>
+    <message>
+        <source>Sent you a file</source>
+        <translation>Heeft je een bestand gestuurd</translation>
+    </message>
+    <message>
+        <source>%1
+It is with your downloads.</source>
+        <translation>%1
+Het staat bij je downloads.</translation>
+    </message>
+    <message>
+        <source>Sent you its clipboard</source>
+        <translation>Heeft je het klembord gestuurd</translation>
+    </message>
+    <message>
+        <source>Share the clipboard automatically?</source>
+        <translation>Klembord automatisch delen?</translation>
+    </message>
+    <message>
+        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.</source>
+        <translation>Tekst die je op een van de twee apparaten kopieert, gaat dan meteen naar het andere. Je kunt in PersonalSync antwoorden.</translation>
+    </message>
+    <message>
+        <source>Mail is waiting for you</source>
+        <translation>Er wacht mail op je</translation>
+    </message>
+    <message>
+        <source>Choose the account to send it with.</source>
+        <translation>Kies het account om het mee te versturen.</translation>
+    </message>
+    <message>
+        <source>Open PersonalSync to answer.</source>
+        <translation>Open PersonalSync om te antwoorden.</translation>
+    </message>
+    <message>
+        <source>Shows you their screen</source>
+        <translation>Toont je het scherm</translation>
+    </message>
+    <message>
+        <source>Open PersonalSync to see it.</source>
+        <translation>Open PersonalSync om het te zien.</translation>
+    </message>
+    <message>
+        <source>Sees this screen now</source>
+        <translation>Ziet nu dit scherm</translation>
+    </message>
+    <message>
+        <source>Controls this computer</source>
+        <translation>Bedient deze computer</translation>
+    </message>
+    <message>
+        <source>The PersonalSync window has a button to stop it.</source>
+        <translation>Het venster van PersonalSync heeft een knop om het te stoppen.</translation>
+    </message>
+    <message>
+        <source>Your desktop will ask each time</source>
+        <translation>Je bureaublad zal het elke keer vragen</translation>
+    </message>
+    <message>
+        <source>Nobody can use that while you are away. To change it, switch the permission off and on again, and let the desktop remember your answer.</source>
+        <translation>Niemand kan dat gebruiken als je weg bent. Om dat te veranderen zet je de toestemming uit en weer aan, en laat je het bureaublad je antwoord onthouden.</translation>
+    </message>
+    <message>
+        <source>The mouse cannot go there</source>
+        <translation>De muis kan daar niet heen</translation>
+    </message>
+    <message>
+        <source>It cannot be controlled, so this was switched off.</source>
+        <translation>Het kan niet worden bediend, dus dit is uitgezet.</translation>
+    </message>
+    <message>
+        <source>The phone did not do that</source>
+        <translation>De telefoon heeft dat niet gedaan</translation>
+    </message>
+    <message>
+        <source>Unknown number</source>
+        <translation>Onbekend nummer</translation>
+    </message>
+    <message>
+        <source>%1 missed calls</source>
+        <translation>%1 gemiste oproepen</translation>
+    </message>
+    <message>
+        <source>Is calling.</source>
+        <translation>Belt.</translation>
+    </message>
+    <message>
+        <source>Is calling. %1</source>
+        <translation>Belt. %1</translation>
+    </message>
+    <message>
+        <source>On the phone. You speak there.</source>
+        <translation>In gesprek. Je praat via de telefoon.</translation>
+    </message>
+    <message>
+        <source>On the phone. You speak there. %1</source>
+        <translation>In gesprek. Je praat via de telefoon. %1</translation>
+    </message>
+    <message>
+        <source>Called, and was not answered.</source>
+        <translation>Heeft gebeld, niemand nam op.</translation>
+    </message>
+    <message>
+        <source>Called, and was not answered. %1</source>
+        <translation>Heeft gebeld, niemand nam op. %1</translation>
+    </message>
+    <message>
+        <source>Called at %1, and was not answered.</source>
+        <translation>Heeft gebeld (%1), niemand nam op.</translation>
+    </message>
+    <message>
+        <source>Called at %1, and was not answered. %2</source>
+        <translation>Heeft gebeld (%1), niemand nam op. %2</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Dat is niet gelukt</translation>
+    </message>
+    <message>
+        <source>Wants to see this screen</source>
+        <translation>Wil dit scherm zien</translation>
+    </message>
+    <message>
+        <source>Wants to use the mouse and keyboard here</source>
+        <translation>Wil hier muis en toetsenbord gebruiken</translation>
+    </message>
+    <message>
+        <source>Wants to hear what plays here</source>
+        <translation>Wil horen wat hier speelt</translation>
+    </message>
+    <message>
+        <source>%1
+In PersonalSync you can have replies sent by mail: Settings, Calendars and address books.</source>
+        <translation>%1
+PersonalSync kan antwoorden per mail versturen: Instellingen, Agenda’s en adresboeken.</translation>
     </message>
 </context>
 <context>
@@ -1128,124 +1338,6 @@
         <source>%1 can be reached by other devices, use 127.0.0.1</source>
         <translation>%1 is bereikbaar voor andere apparaten, gebruik 127.0.0.1</translation>
     </message>
-    <message>
-        <source>Your answer was not sent</source>
-        <translation>Je antwoord is niet verstuurd</translation>
-    </message>
-    <message>
-        <source>Your answer was sent to %1</source>
-        <translation>Je antwoord is naar %1 verstuurd</translation>
-    </message>
-    <message>
-        <source>Your answer was not sent to %1</source>
-        <translation>Je antwoord is niet naar %1 verstuurd</translation>
-    </message>
-    <message>
-        <source>%1 does not know your answer</source>
-        <translation>%1 weet niets van je antwoord</translation>
-    </message>
-    <message>
-        <source>%1 wants to connect</source>
-        <translation>%1 wil verbinden</translation>
-    </message>
-    <message>
-        <source>Storage is nearly full</source>
-        <translation>De opslag is bijna vol</translation>
-    </message>
-    <message>
-        <source>Large files are not fetched until there is more space.</source>
-        <translation>Grote bestanden worden pas opgehaald als er meer ruimte is.</translation>
-    </message>
-    <message>
-        <source>Battery is low</source>
-        <translation>De batterij is bijna leeg</translation>
-    </message>
-    <message>
-        <source>%1 % left.</source>
-        <translation>Nog %1 %.</translation>
-    </message>
-    <message>
-        <source>Sent you a file</source>
-        <translation>Heeft je een bestand gestuurd</translation>
-    </message>
-    <message>
-        <source>%1
-It is with your downloads.</source>
-        <translation>%1
-Het staat bij je downloads.</translation>
-    </message>
-    <message>
-        <source>Sent you its clipboard</source>
-        <translation>Heeft je het klembord gestuurd</translation>
-    </message>
-    <message>
-        <source>Share the clipboard automatically?</source>
-        <translation>Klembord automatisch delen?</translation>
-    </message>
-    <message>
-        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.</source>
-        <translation>Tekst die je op een van de twee apparaten kopieert, gaat dan meteen naar het andere. Je kunt in PersonalSync antwoorden.</translation>
-    </message>
-    <message>
-        <source>Mail is waiting for you</source>
-        <translation>Er wacht mail op je</translation>
-    </message>
-    <message>
-        <source>Choose the account to send it with.</source>
-        <translation>Kies het account om het mee te versturen.</translation>
-    </message>
-    <message>
-        <source>Open PersonalSync to answer.</source>
-        <translation>Open PersonalSync om te antwoorden.</translation>
-    </message>
-    <message>
-        <source>Shows you their screen</source>
-        <translation>Toont je het scherm</translation>
-    </message>
-    <message>
-        <source>Open PersonalSync to see it.</source>
-        <translation>Open PersonalSync om het te zien.</translation>
-    </message>
-    <message>
-        <source>Sees this screen now</source>
-        <translation>Ziet nu dit scherm</translation>
-    </message>
-    <message>
-        <source>Controls this computer</source>
-        <translation>Bedient deze computer</translation>
-    </message>
-    <message>
-        <source>The PersonalSync window has a button to stop it.</source>
-        <translation>Het venster van PersonalSync heeft een knop om het te stoppen.</translation>
-    </message>
-    <message>
-        <source>Your desktop will ask each time</source>
-        <translation>Je bureaublad zal het elke keer vragen</translation>
-    </message>
-    <message>
-        <source>Nobody can use that while you are away. To change it, switch the permission off and on again, and let the desktop remember your answer.</source>
-        <translation>Niemand kan dat gebruiken als je weg bent. Om dat te veranderen zet je de toestemming uit en weer aan, en laat je het bureaublad je antwoord onthouden.</translation>
-    </message>
-    <message>
-        <source>The mouse cannot go there</source>
-        <translation>De muis kan daar niet heen</translation>
-    </message>
-    <message>
-        <source>It cannot be controlled, so this was switched off.</source>
-        <translation>Het kan niet worden bediend, dus dit is uitgezet.</translation>
-    </message>
-    <message>
-        <source>The phone did not do that</source>
-        <translation>De telefoon heeft dat niet gedaan</translation>
-    </message>
-    <message>
-        <source>Unknown number</source>
-        <translation>Onbekend nummer</translation>
-    </message>
-    <message>
-        <source>%1 missed calls</source>
-        <translation>%1 gemiste oproepen</translation>
-    </message>
 </context>
 <context>
     <name>DeletedPage</name>
@@ -1405,7 +1497,7 @@ Het staat bij je downloads.</translation>
         <translation>De meldingen zien</translation>
     </message>
     <message>
-        <source>Those of all apps, with their text. It can also dismiss and answer them. Android asks you to switch this on in its settings.</source>
+        <source>Those of all apps, with their text. It can also dismiss and reply to them. Android asks you to switch this on in its settings.</source>
         <translation>Die van alle apps, met hun tekst. Het kan ze ook sluiten en beantwoorden. Android vraagt je dit in zijn instellingen aan te zetten.</translation>
     </message>
     <message>
@@ -1947,7 +2039,7 @@ Installeer PersonalSync op een ander apparaat van je. Toon op het ene de code en
         <translation>Iedereen</translation>
     </message>
     <message>
-        <source>Everyone can answer, chosen people can begin</source>
+        <source>Everyone can reply, chosen people can begin</source>
         <translation>Iedereen kan antwoorden, gekozen mensen kunnen beginnen</translation>
     </message>
     <message>
@@ -2066,6 +2158,14 @@ Installeer PersonalSync op een ander apparaat van je. Toon op het ene de code en
         <translation>Kop</translation>
     </message>
     <message>
+        <source>Normal text</source>
+        <translation>Normale tekst</translation>
+    </message>
+    <message>
+        <source>Heading %1</source>
+        <translation>Kop %1</translation>
+    </message>
+    <message>
         <source>List</source>
         <translation>Lijst</translation>
     </message>
@@ -2104,14 +2204,6 @@ Installeer PersonalSync op een ander apparaat van je. Toon op het ene de code en
     <message>
         <source>Address</source>
         <translation>Adres</translation>
-    </message>
-    <message>
-        <source>Normal text</source>
-        <translation>Normale tekst</translation>
-    </message>
-    <message>
-        <source>Heading %1</source>
-        <translation>Kop %1</translation>
     </message>
 </context>
 <context>
@@ -3035,8 +3127,8 @@ Er wordt niets verwijderd. Onversleutelde bestanden blijven waar ze zijn. De res
         <translation>Foto</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>Opnemen</translation>
+        <source>Reply</source>
+        <translation>Antwoorden</translation>
     </message>
     <message>
         <source>Sent</source>
@@ -3602,11 +3694,11 @@ Toon je code aan een vriend die deze app heeft, of lees die van je vriend. Het w
         <translation>Openen</translation>
     </message>
     <message>
-        <source>%1 answers, %2 unread</source>
+        <source>%1 replies, %2 unread</source>
         <translation>%1 antwoorden, %2 ongelezen</translation>
     </message>
     <message>
-        <source>%1 answers</source>
+        <source>%1 replies</source>
         <translation>%1 antwoorden</translation>
     </message>
     <message>
@@ -3614,8 +3706,8 @@ Toon je code aan een vriend die deze app heeft, of lees die van je vriend. Het w
         <translation>Openen: %1</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>Opnemen</translation>
+        <source>Reply</source>
+        <translation>Antwoorden</translation>
     </message>
 </context>
 <context>
@@ -3796,6 +3888,10 @@ Toon je code aan een vriend die deze app heeft, of lees die van je vriend. Het w
     <message>
         <source>Dark</source>
         <translation>Donker</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Taal</translation>
     </message>
     <message>
         <source>Open the synced folder</source>
@@ -4245,10 +4341,6 @@ Toon je code aan een vriend die deze app heeft, of lees die van je vriend. Het w
         <source>Keep</source>
         <translation>Houden</translation>
     </message>
-    <message>
-        <source>Language</source>
-        <translation>Taal</translation>
-    </message>
 </context>
 <context>
     <name>ShareRow</name>
@@ -4316,8 +4408,8 @@ Toon je code aan een vriend die deze app heeft, of lees die van je vriend. Het w
         <translation>wacht</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>Opnemen</translation>
+        <source>Reply</source>
+        <translation>Antwoorden</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -4360,7 +4452,7 @@ Toon je code aan een vriend die deze app heeft, of lees die van je vriend. Het w
         <translation>Versturen</translation>
     </message>
     <message>
-        <source>Do not answer this one</source>
+        <source>Do not reply to this one</source>
         <translation>Hier niet op antwoorden</translation>
     </message>
     <message>
@@ -4446,7 +4538,7 @@ Toon je code aan een vriend die deze app heeft, of lees die van je vriend. Het w
         <translation>Aan %1: %2</translation>
     </message>
     <message>
-        <source>Answer the first post instead</source>
+        <source>Reply to the first post instead</source>
         <translation>In plaats daarvan het eerste bericht beantwoorden</translation>
     </message>
     <message>
@@ -4454,8 +4546,8 @@ Toon je code aan een vriend die deze app heeft, of lees die van je vriend. Het w
         <translation>Foto’s of bestanden toevoegen</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>Opnemen</translation>
+        <source>Reply</source>
+        <translation>Antwoorden</translation>
     </message>
     <message>
         <source>Post</source>

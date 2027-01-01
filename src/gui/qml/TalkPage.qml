@@ -130,7 +130,7 @@ Page {
                     TapHandler { onLongPressed: menu.popup() }
                     Menu {
                         id: menu
-                        MenuItem { text: qsTr("Answer"); onTriggered: { page.answering = item.modelData; text.area.forceActiveFocus() } }
+                        MenuItem { text: qsTr("Reply"); onTriggered: { page.answering = item.modelData; text.area.forceActiveFocus() } }
                         MenuItem { text: qsTr("Copy"); onTriggered: core.copy(item.modelData.text) }
                         MenuItem { text: qsTr("Delete on both sides"); enabled: item.modelData.mine; onTriggered: window.ask("talk.delete", { id: page.personId, key: item.modelData.key }) }
                     }
@@ -212,7 +212,7 @@ Page {
                 visible: page.answering !== null
                 Layout.leftMargin: 8
                 Note { Layout.fillWidth: true; minor: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: page.answering ? page.quote(page.answering) : "" }
-                ToolButton { text: "\u00d7"; Accessible.name: qsTr("Do not answer this one"); onClicked: page.answering = null }
+                ToolButton { text: "\u00d7"; Accessible.name: qsTr("Do not reply to this one"); onClicked: page.answering = null }
             }
             Chosen { id: added; Layout.fillWidth: true; Layout.margins: 6 }
             RowLayout {

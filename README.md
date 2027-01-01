@@ -10,6 +10,8 @@ share one, and keep a folder of files the same on each. Ordinary programs can us
 contacts and mail in it. Mail can be fetched from and sent through other accounts, but has not been tried with a real provider yet. Keep backups: this is new code.
 See `docs/phase-1-design.md` for the plan, `docs/TODO.md` for what is left to do, `docs/limits.md` for known limits and `docs/CREDITS.md` for the projects this builds on.
 
+For step-by-step help with pairing, mail, calendars, other programs, remote control and more, see the [guides](docs/guides/README.md).
+
 ## Build
 
 Needs Go, a C compiler and Rust. The first build compiles Tor and takes several minutes.
@@ -44,7 +46,7 @@ closing the window ends it.
 
 The window uses the language of the system, or the one chosen in the settings: Arabic, Chinese (simplified), Dutch, English, French, German,
 Italian, Russian or Spanish. For a new one, run `src/gui/i18n.sh pt`, for example, and translate `src/gui/i18n/personalsync_pt.ts` with Qt Linguist. The phone's own texts
-are in `src/gui/android/res/values-*`. The command line is in English.
+are in `src/gui/android/res/values-*`; `language` there is the code of the language, for notifications. The command line is in English.
 
 `bin/personalsync run` does the same without a window, for machines without a screen. Only one of the two can use a profile at a time.
 The commands below work with either.
@@ -168,9 +170,9 @@ Any of your own devices may do so, as it cannot be allowed once a phone is lost.
 To see the notifications of a phone's apps on another device, open that device
 under ⋮ on the phone, tick "See its notifications", and switch PersonalSync on
 in the settings that Android opens. The other device can then also dismiss them
-and answer messages. Those that apps mark as secret are left out, and so are
+and reply to messages. Those that apps mark as secret are left out, and so are
 lasting ones such as music players. "Choose apps" leaves out others, such as
-that of your bank. Nothing of them is stored, except the names of the apps. On KDE, you can answer a message in the notification
+that of your bank. Nothing of them is stored, except the names of the apps. On KDE, you can reply to a message in the notification
 itself, also one from a friend.
 
     personalsync find phone [stop]
@@ -258,7 +260,7 @@ for the number, and contacts are for the name. A notification with buttons appea
 make a call, open the menu on that card, or use `call DEVICE NUMBER`. You speak on the phone itself: Android gives apps no sound of calls. Once installed,
 PersonalSync can also be chosen for telephone links (`tel:`) on the desktop. It asks before it calls.
 
-There you can also send text messages, and find numbers by name in your address books. Answers show up with the phone's
+There you can also send text messages, and find numbers by name in your address books. Replies show up with the phone's
 notifications. What plays on the computer pauses during a call, unless you switch that off.
 
 The messages that are on the phone can be read there too, once "Read text messages" is ticked on the phone. That is a question of its own,

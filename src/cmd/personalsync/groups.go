@@ -212,9 +212,9 @@ func groups(p *profile.Profile, args []string) error {
 			return err
 		}
 		return do(app.Request{Do: "group.post", ID: g.ID, Text: text})
-	case "answer":
+	case "reply":
 		if len(args) < 2 {
-			return errors.New("usage: group answer GROUP POST TEXT")
+			return errors.New("usage: group reply GROUP POST TEXT")
 		}
 		text, err := textArg(args[1:])
 		if err != nil {

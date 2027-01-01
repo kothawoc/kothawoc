@@ -220,11 +220,11 @@
         <translation>Разрешить</translation>
     </message>
     <message>
-        <source>Send my answers to invitations by mail</source>
+        <source>Send my replies to invitations by mail</source>
         <translation>Отправлять мои ответы на приглашения по почте</translation>
     </message>
     <message>
-        <source>When you answer one in the calendar app, whoever invited you gets a mail. This needs a mail account with the address that was invited.</source>
+        <source>When you reply to one in the calendar app, whoever invited you gets a mail. This needs a mail account with the address that was invited.</source>
         <translation>Когда вы отвечаете в приложении календаря, пригласивший получает письмо. Для этого нужен почтовый ящик с адресом, на который пришло приглашение.</translation>
     </message>
     <message>
@@ -408,6 +408,216 @@
     <message>
         <source>Send files</source>
         <translation>Отправить файлы</translation>
+    </message>
+</context>
+<context>
+    <name>CoreButtons</name>
+    <message>
+        <source>Answer</source>
+        <translation>Ответить</translation>
+    </message>
+    <message>
+        <source>Reject</source>
+        <translation>Отклонить</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Выключить звук</translation>
+    </message>
+    <message>
+        <source>Hang up</source>
+        <translation>Завершить звонок</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Да</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Нет</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>Ответить</translation>
+    </message>
+</context>
+<context>
+    <name>CoreNotes</name>
+    <message>
+        <source>Your reply was not sent</source>
+        <translation>Ваш ответ не отправлен</translation>
+    </message>
+    <message>
+        <source>Your reply was sent to %1</source>
+        <translation>Ваш ответ отправлен на %1</translation>
+    </message>
+    <message>
+        <source>Your reply was not sent to %1</source>
+        <translation>Ваш ответ не отправлен на %1</translation>
+    </message>
+    <message>
+        <source>%1 does not know your reply</source>
+        <translation>%1 не знает о вашем ответе</translation>
+    </message>
+    <message>
+        <source>%1 wants to connect</source>
+        <translation>%1 хочет связаться с вами</translation>
+    </message>
+    <message>
+        <source>Storage is nearly full</source>
+        <translation>Место почти закончилось</translation>
+    </message>
+    <message>
+        <source>Large files are not fetched until there is more space.</source>
+        <translation>Большие файлы не загружаются, пока не освободится место.</translation>
+    </message>
+    <message>
+        <source>Battery is low</source>
+        <translation>Батарея разряжена</translation>
+    </message>
+    <message>
+        <source>%1 % left.</source>
+        <translation>Осталось %1 %.</translation>
+    </message>
+    <message>
+        <source>Sent you a file</source>
+        <translation>Вам прислан файл</translation>
+    </message>
+    <message>
+        <source>%1
+It is with your downloads.</source>
+        <translation>%1
+Он в ваших загрузках.</translation>
+    </message>
+    <message>
+        <source>Sent you its clipboard</source>
+        <translation>Вам прислан буфер обмена</translation>
+    </message>
+    <message>
+        <source>Share the clipboard automatically?</source>
+        <translation>Делиться буфером обмена автоматически?</translation>
+    </message>
+    <message>
+        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.</source>
+        <translation>Тогда текст, скопированный на одном из двух устройств, сразу попадает на другое. Ответить можно в PersonalSync.</translation>
+    </message>
+    <message>
+        <source>Mail is waiting for you</source>
+        <translation>Почта ждёт вас</translation>
+    </message>
+    <message>
+        <source>Choose the account to send it with.</source>
+        <translation>Выберите ящик, с которого её отправить.</translation>
+    </message>
+    <message>
+        <source>Open PersonalSync to answer.</source>
+        <translation>Откройте PersonalSync, чтобы ответить.</translation>
+    </message>
+    <message>
+        <source>Shows you their screen</source>
+        <translation>Показывает вам свой экран</translation>
+    </message>
+    <message>
+        <source>Open PersonalSync to see it.</source>
+        <translation>Откройте PersonalSync, чтобы посмотреть.</translation>
+    </message>
+    <message>
+        <source>Sees this screen now</source>
+        <translation>Сейчас видит этот экран</translation>
+    </message>
+    <message>
+        <source>Controls this computer</source>
+        <translation>Управляет этим компьютером</translation>
+    </message>
+    <message>
+        <source>The PersonalSync window has a button to stop it.</source>
+        <translation>В окне PersonalSync есть кнопка, чтобы это остановить.</translation>
+    </message>
+    <message>
+        <source>Your desktop will ask each time</source>
+        <translation>Рабочий стол будет спрашивать каждый раз</translation>
+    </message>
+    <message>
+        <source>Nobody can use that while you are away. To change it, switch the permission off and on again, and let the desktop remember your answer.</source>
+        <translation>Пока вас нет, этим никто не сможет воспользоваться. Чтобы это изменить, выключите и снова включите разрешение, и пусть рабочий стол запомнит ваш ответ.</translation>
+    </message>
+    <message>
+        <source>The mouse cannot go there</source>
+        <translation>Мышь не может туда перейти</translation>
+    </message>
+    <message>
+        <source>It cannot be controlled, so this was switched off.</source>
+        <translation>Там нельзя управлять, поэтому это выключено.</translation>
+    </message>
+    <message>
+        <source>The phone did not do that</source>
+        <translation>Телефон этого не сделал</translation>
+    </message>
+    <message>
+        <source>Unknown number</source>
+        <translation>Неизвестный номер</translation>
+    </message>
+    <message>
+        <source>%1 missed calls</source>
+        <translation>Пропущенных звонков: %1</translation>
+    </message>
+    <message>
+        <source>Is calling.</source>
+        <translation>Звонит.</translation>
+    </message>
+    <message>
+        <source>Is calling. %1</source>
+        <translation>Звонит. %1</translation>
+    </message>
+    <message>
+        <source>On the phone. You speak there.</source>
+        <translation>Идёт разговор. Говорите вы по телефону.</translation>
+    </message>
+    <message>
+        <source>On the phone. You speak there. %1</source>
+        <translation>Идёт разговор. Говорите вы по телефону. %1</translation>
+    </message>
+    <message>
+        <source>Called, and was not answered.</source>
+        <translation>Звонок остался без ответа.</translation>
+    </message>
+    <message>
+        <source>Called, and was not answered. %1</source>
+        <translation>Звонок остался без ответа. %1</translation>
+    </message>
+    <message>
+        <source>Called at %1, and was not answered.</source>
+        <translation>Звонок остался без ответа (%1).</translation>
+    </message>
+    <message>
+        <source>Called at %1, and was not answered. %2</source>
+        <translation>Звонок остался без ответа (%1). %2</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Не получилось</translation>
+    </message>
+    <message>
+        <source>Wants to see this screen</source>
+        <translation>Хочет видеть этот экран</translation>
+    </message>
+    <message>
+        <source>Wants to use the mouse and keyboard here</source>
+        <translation>Хочет управлять здесь мышью и клавиатурой</translation>
+    </message>
+    <message>
+        <source>Wants to hear what plays here</source>
+        <translation>Хочет слышать, что здесь играет</translation>
+    </message>
+    <message>
+        <source>%1
+In PersonalSync you can have replies sent by mail: Settings, Calendars and address books.</source>
+        <translation>%1
+PersonalSync может отправлять ответы по почте: Настройки, Календари и адресные книги.</translation>
     </message>
 </context>
 <context>
@@ -1128,124 +1338,6 @@
         <source>%1 can be reached by other devices, use 127.0.0.1</source>
         <translation>%1: доступно другим устройствам, используйте 127.0.0.1</translation>
     </message>
-    <message>
-        <source>Your answer was not sent</source>
-        <translation>Ваш ответ не отправлен</translation>
-    </message>
-    <message>
-        <source>Your answer was sent to %1</source>
-        <translation>Ваш ответ отправлен на %1</translation>
-    </message>
-    <message>
-        <source>Your answer was not sent to %1</source>
-        <translation>Ваш ответ не отправлен на %1</translation>
-    </message>
-    <message>
-        <source>%1 does not know your answer</source>
-        <translation>%1 не знает о вашем ответе</translation>
-    </message>
-    <message>
-        <source>%1 wants to connect</source>
-        <translation>%1 хочет связаться с вами</translation>
-    </message>
-    <message>
-        <source>Storage is nearly full</source>
-        <translation>Место почти закончилось</translation>
-    </message>
-    <message>
-        <source>Large files are not fetched until there is more space.</source>
-        <translation>Большие файлы не загружаются, пока не освободится место.</translation>
-    </message>
-    <message>
-        <source>Battery is low</source>
-        <translation>Батарея разряжена</translation>
-    </message>
-    <message>
-        <source>%1 % left.</source>
-        <translation>Осталось %1 %.</translation>
-    </message>
-    <message>
-        <source>Sent you a file</source>
-        <translation>Вам прислан файл</translation>
-    </message>
-    <message>
-        <source>%1
-It is with your downloads.</source>
-        <translation>%1
-Он в ваших загрузках.</translation>
-    </message>
-    <message>
-        <source>Sent you its clipboard</source>
-        <translation>Вам прислан буфер обмена</translation>
-    </message>
-    <message>
-        <source>Share the clipboard automatically?</source>
-        <translation>Делиться буфером обмена автоматически?</translation>
-    </message>
-    <message>
-        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.</source>
-        <translation>Тогда текст, скопированный на одном из двух устройств, сразу попадает на другое. Ответить можно в PersonalSync.</translation>
-    </message>
-    <message>
-        <source>Mail is waiting for you</source>
-        <translation>Почта ждёт вас</translation>
-    </message>
-    <message>
-        <source>Choose the account to send it with.</source>
-        <translation>Выберите ящик, с которого её отправить.</translation>
-    </message>
-    <message>
-        <source>Open PersonalSync to answer.</source>
-        <translation>Откройте PersonalSync, чтобы ответить.</translation>
-    </message>
-    <message>
-        <source>Shows you their screen</source>
-        <translation>Показывает вам свой экран</translation>
-    </message>
-    <message>
-        <source>Open PersonalSync to see it.</source>
-        <translation>Откройте PersonalSync, чтобы посмотреть.</translation>
-    </message>
-    <message>
-        <source>Sees this screen now</source>
-        <translation>Сейчас видит этот экран</translation>
-    </message>
-    <message>
-        <source>Controls this computer</source>
-        <translation>Управляет этим компьютером</translation>
-    </message>
-    <message>
-        <source>The PersonalSync window has a button to stop it.</source>
-        <translation>В окне PersonalSync есть кнопка, чтобы это остановить.</translation>
-    </message>
-    <message>
-        <source>Your desktop will ask each time</source>
-        <translation>Рабочий стол будет спрашивать каждый раз</translation>
-    </message>
-    <message>
-        <source>Nobody can use that while you are away. To change it, switch the permission off and on again, and let the desktop remember your answer.</source>
-        <translation>Пока вас нет, этим никто не сможет воспользоваться. Чтобы это изменить, выключите и снова включите разрешение, и пусть рабочий стол запомнит ваш ответ.</translation>
-    </message>
-    <message>
-        <source>The mouse cannot go there</source>
-        <translation>Мышь не может туда перейти</translation>
-    </message>
-    <message>
-        <source>It cannot be controlled, so this was switched off.</source>
-        <translation>Там нельзя управлять, поэтому это выключено.</translation>
-    </message>
-    <message>
-        <source>The phone did not do that</source>
-        <translation>Телефон этого не сделал</translation>
-    </message>
-    <message>
-        <source>Unknown number</source>
-        <translation>Неизвестный номер</translation>
-    </message>
-    <message>
-        <source>%1 missed calls</source>
-        <translation>Пропущенных звонков: %1</translation>
-    </message>
 </context>
 <context>
     <name>DeletedPage</name>
@@ -1405,7 +1497,7 @@ It is with your downloads.</source>
         <translation>Видеть его уведомления</translation>
     </message>
     <message>
-        <source>Those of all apps, with their text. It can also dismiss and answer them. Android asks you to switch this on in its settings.</source>
+        <source>Those of all apps, with their text. It can also dismiss and reply to them. Android asks you to switch this on in its settings.</source>
         <translation>Уведомления всех приложений вместе с текстом. Их можно также закрывать и отвечать на них. Android попросит включить это в его настройках.</translation>
     </message>
     <message>
@@ -1947,7 +2039,7 @@ Install PersonalSync on another device of yours. Show the code on one of them an
         <translation>Все</translation>
     </message>
     <message>
-        <source>Everyone can answer, chosen people can begin</source>
+        <source>Everyone can reply, chosen people can begin</source>
         <translation>Отвечать могут все, начинать — выбранные люди</translation>
     </message>
     <message>
@@ -2066,6 +2158,14 @@ Install PersonalSync on another device of yours. Show the code on one of them an
         <translation>Заголовок</translation>
     </message>
     <message>
+        <source>Normal text</source>
+        <translation>Обычный текст</translation>
+    </message>
+    <message>
+        <source>Heading %1</source>
+        <translation>Заголовок %1</translation>
+    </message>
+    <message>
         <source>List</source>
         <translation>Список</translation>
     </message>
@@ -2104,14 +2204,6 @@ Install PersonalSync on another device of yours. Show the code on one of them an
     <message>
         <source>Address</source>
         <translation>Адрес</translation>
-    </message>
-    <message>
-        <source>Normal text</source>
-        <translation>Обычный текст</translation>
-    </message>
-    <message>
-        <source>Heading %1</source>
-        <translation>Заголовок %1</translation>
     </message>
 </context>
 <context>
@@ -3035,7 +3127,7 @@ Nothing is deleted. Files that are not encrypted stay in place. The rest is move
         <translation>Изображение</translation>
     </message>
     <message>
-        <source>Answer</source>
+        <source>Reply</source>
         <translation>Ответить</translation>
     </message>
     <message>
@@ -3602,11 +3694,11 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>Открыть</translation>
     </message>
     <message>
-        <source>%1 answers, %2 unread</source>
+        <source>%1 replies, %2 unread</source>
         <translation>Ответов: %1, непрочитанных: %2</translation>
     </message>
     <message>
-        <source>%1 answers</source>
+        <source>%1 replies</source>
         <translation>Ответов: %1</translation>
     </message>
     <message>
@@ -3614,7 +3706,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>Открыть: %1</translation>
     </message>
     <message>
-        <source>Answer</source>
+        <source>Reply</source>
         <translation>Ответить</translation>
     </message>
 </context>
@@ -3796,6 +3888,10 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
     <message>
         <source>Dark</source>
         <translation>Тёмные</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Язык</translation>
     </message>
     <message>
         <source>Open the synced folder</source>
@@ -4245,10 +4341,6 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <source>Keep</source>
         <translation>Оставить</translation>
     </message>
-    <message>
-        <source>Language</source>
-        <translation>Язык</translation>
-    </message>
 </context>
 <context>
     <name>ShareRow</name>
@@ -4316,7 +4408,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>ожидает</translation>
     </message>
     <message>
-        <source>Answer</source>
+        <source>Reply</source>
         <translation>Ответить</translation>
     </message>
     <message>
@@ -4360,7 +4452,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>Отправить</translation>
     </message>
     <message>
-        <source>Do not answer this one</source>
+        <source>Do not reply to this one</source>
         <translation>Не отвечать на это</translation>
     </message>
     <message>
@@ -4446,7 +4538,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>Кому: %1: %2</translation>
     </message>
     <message>
-        <source>Answer the first post instead</source>
+        <source>Reply to the first post instead</source>
         <translation>Ответить вместо этого на первое сообщение</translation>
     </message>
     <message>
@@ -4454,7 +4546,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>Добавить изображения или файлы</translation>
     </message>
     <message>
-        <source>Answer</source>
+        <source>Reply</source>
         <translation>Ответить</translation>
     </message>
     <message>

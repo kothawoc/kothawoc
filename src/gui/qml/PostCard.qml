@@ -68,10 +68,10 @@ Card {
         Button {
             visible: card.opens && card.post.here !== false
             flat: true
-            text: !card.post.answers ? qsTr("Open") : card.post.unread > 0 ? qsTr("%1 answers, %2 unread").arg(card.post.answers).arg(card.post.unread) : qsTr("%1 answers").arg(card.post.answers)
+            text: !card.post.answers ? qsTr("Open") : card.post.unread > 0 ? qsTr("%1 replies, %2 unread").arg(card.post.answers).arg(card.post.unread) : qsTr("%1 replies").arg(card.post.answers)
             Accessible.name: qsTr("Open: %1").arg(card.post.subject)
             onClicked: window.thread(card.post)
         }
-        Button { visible: !card.opens; flat: true; text: qsTr("Answer"); onClicked: card.answer() }
+        Button { visible: !card.opens; flat: true; text: qsTr("Reply"); onClicked: card.answer() }
     }
 }

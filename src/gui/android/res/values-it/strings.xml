@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="language">it</string>
     <string name="channel">Connessione</string>
     <string name="notes">Notifiche</string>
     <string name="running">Sincronizzazione con i tuoi dispositivi</string>
