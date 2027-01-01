@@ -601,8 +601,8 @@ Servidor
 `127.0.0.1`, port 5222
 `127.0.0.1`, puerto 5222
 
-Dino insists on encryption: switch on **Encryption for programs that insist on it**, and let the system trust the certificate that `kothawoc tls` shows. Then switch off OMEMO in each conversation.
-Dino exige cifrado: activa **Encryption for programs that insist on it** y haz que el sistema confíe en el certificado que muestra `kothawoc tls`. Después desactiva OMEMO en cada conversación.
+Dino insists on encryption: switch on **Encryption for programs that insist on it**, and let the system trust the certificate that `kothawoc tls` shows. Then click the padlock beside the text in each conversation, and choose Unencrypted.
+Dino exige cifrado: activa **Encryption for programs that insist on it** y haz que el sistema confíe en el certificado que muestra `kothawoc tls`. Después haz clic en el candado junto al texto en cada conversación y elige «Sin cifrar».
 
 Profanity connects without it, once told so:
 Profanity se conecta sin él, si se lo dices:
@@ -1089,3 +1089,21 @@ Android no busca por sí solo actualizaciones de Kothawoc. [Obtainium](1), una a
 
 It warns you if an update is not signed with the same key as what you have.
 Te avisa si una actualización no está firmada con la misma clave que lo que tienes.
+
+Matrix, with Thunderbird
+Matrix, con Thunderbird
+
+Open Chat in the bar on the left, and choose Get started. Later, that is Show Accounts and then Add Account.
+Abre el chat en la barra de la izquierda e inicia la configuración. Más tarde se llega por las cuentas de chat, añadiendo una cuenta.
+
+Choose Matrix. Enter the user name, and `http://127.0.0.1:8008` as the server.
+Elige Matrix. Escribe el nombre de usuario y, como servidor, `http://127.0.0.1:8008`.
+
+Enter the password, and go on to the end.
+Escribe la contraseña y sigue hasta el final.
+
+Friends and groups then appear by themselves. What was written before is not shown there.
+Los amigos y los grupos aparecen entonces solos. Lo escrito antes no se muestra allí.
+
+Thunderbird also knows XMPP, but does not find the groups that way.
+Thunderbird también conoce XMPP, pero así no encuentra los grupos.

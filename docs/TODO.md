@@ -28,5 +28,5 @@ How things are and will stay for now is in `limits.md`.
 ## Before a release
 
 - [ ] Website: pictures of a real phone, and of Thunderbird in the other eight languages
-- [ ] Guides: try chat programs (also Thunderbird, for XMPP and Matrix), remote control, screen sharing and tunnels step by step
+- [ ] Guides: try remote control, screen sharing and tunnels step by step
 - [ ] Somebody who speaks them should read the texts in the other eight languages

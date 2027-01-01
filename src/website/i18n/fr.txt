@@ -601,8 +601,8 @@ Serveur
 `127.0.0.1`, port 5222
 `127.0.0.1`, port 5222
 
-Dino insists on encryption: switch on **Encryption for programs that insist on it**, and let the system trust the certificate that `kothawoc tls` shows. Then switch off OMEMO in each conversation.
-Dino exige un chiffrement : activez **Encryption for programs that insist on it**, et faites accepter au système le certificat qu’affiche `kothawoc tls`. Désactivez ensuite OMEMO dans chaque conversation.
+Dino insists on encryption: switch on **Encryption for programs that insist on it**, and let the system trust the certificate that `kothawoc tls` shows. Then click the padlock beside the text in each conversation, and choose Unencrypted.
+Dino exige un chiffrement : activez **Encryption for programs that insist on it**, et faites accepter au système le certificat qu’affiche `kothawoc tls`. Cliquez ensuite, dans chaque conversation, sur le cadenas à côté du texte et choisissez « Non chiffré ».
 
 Profanity connects without it, once told so:
 Profanity se connecte sans, si on le lui dit :
@@ -1089,3 +1089,21 @@ Android ne cherche pas de lui-même les mises à jour de Kothawoc. [Obtainium](1
 
 It warns you if an update is not signed with the same key as what you have.
 Elle vous avertit si une mise à jour n’est pas signée avec la même clé que ce que vous avez.
+
+Matrix, with Thunderbird
+Matrix, avec Thunderbird
+
+Open Chat in the bar on the left, and choose Get started. Later, that is Show Accounts and then Add Account.
+Ouvrez la messagerie instantanée dans la barre de gauche et lancez la configuration. Plus tard, passez par les comptes de messagerie instantanée, puis ajoutez un compte.
+
+Choose Matrix. Enter the user name, and `http://127.0.0.1:8008` as the server.
+Choisissez Matrix. Saisissez le nom d’utilisateur et, comme serveur, `http://127.0.0.1:8008`.
+
+Enter the password, and go on to the end.
+Saisissez le mot de passe et continuez jusqu’à la fin.
+
+Friends and groups then appear by themselves. What was written before is not shown there.
+Les amis et les groupes apparaissent alors d’eux-mêmes. Ce qui a été écrit avant n’y est pas affiché.
+
+Thunderbird also knows XMPP, but does not find the groups that way.
+Thunderbird connaît aussi XMPP, mais ne trouve pas les groupes de cette façon.

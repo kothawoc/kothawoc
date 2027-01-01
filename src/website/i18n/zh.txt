@@ -601,8 +601,8 @@ Server
 `127.0.0.1`, port 5222
 `127.0.0.1`，端口 5222
 
-Dino insists on encryption: switch on **Encryption for programs that insist on it**, and let the system trust the certificate that `kothawoc tls` shows. Then switch off OMEMO in each conversation.
-Dino 坚持要加密：打开 **Encryption for programs that insist on it**，并让系统信任 `kothawoc tls` 显示的证书。然后在每个对话中关闭 OMEMO。
+Dino insists on encryption: switch on **Encryption for programs that insist on it**, and let the system trust the certificate that `kothawoc tls` shows. Then click the padlock beside the text in each conversation, and choose Unencrypted.
+Dino 坚持要加密：打开 **Encryption for programs that insist on it**，并让系统信任 `kothawoc tls` 显示的证书。然后在每个对话中点击文字旁边的锁，并选择“不加密”。
 
 Profanity connects without it, once told so:
 只要告诉 Profanity，它就可以不加密连接：
@@ -1089,3 +1089,21 @@ Android 不会自动检查 Kothawoc 的更新。[Obtainium](1) 是他人开发�
 
 It warns you if an update is not signed with the same key as what you have.
 如果更新的签名密钥与你已安装的版本不同，它会提醒你。
+
+Matrix, with Thunderbird
+Matrix：使用 Thunderbird
+
+Open Chat in the bar on the left, and choose Get started. Later, that is Show Accounts and then Add Account.
+打开左侧栏中的聊天，然后开始设置。以后可以在聊天账户中添加账户。
+
+Choose Matrix. Enter the user name, and `http://127.0.0.1:8008` as the server.
+选择 Matrix。输入用户名，服务器填写 `http://127.0.0.1:8008`。
+
+Enter the password, and go on to the end.
+输入密码，然后一直继续到最后。
+
+Friends and groups then appear by themselves. What was written before is not shown there.
+好友和群组随后会自动出现。之前写的内容不会显示在那里。
+
+Thunderbird also knows XMPP, but does not find the groups that way.
+Thunderbird 也支持 XMPP，但那样找不到群组。

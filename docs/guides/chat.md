@@ -17,6 +17,18 @@ Element X does not work.
 
 The rooms are not encrypted by Element. They do not have to be, as Element and Kothawoc are on one device. Between devices everything is encrypted.
 
+## Matrix, with Thunderbird
+
+1. Open Chat in the bar on the left, and choose Get started. Later, that is Show Accounts and then Add Account.
+2. Choose Matrix. Enter the user name, and `http://127.0.0.1:8008` as the server.
+3. Enter the password, and go on to the end.
+
+<img src="pictures/thunderbird-chat.png" width="400" alt="">
+
+Friends and groups then appear by themselves. What was written before is not shown there.
+
+Thunderbird also knows XMPP, but does not find the groups that way.
+
 ## XMPP, with Dino or Profanity
 
 | Field | Value |
@@ -25,8 +37,8 @@ The rooms are not encrypted by Element. They do not have to be, as Element and K
 | Password | with **Show password** |
 | Server | `127.0.0.1`, port 5222 |
 
-- Dino insists on encryption: switch on **Encryption for programs that insist on it**, and let the system trust the certificate that `kothawoc tls` shows. Then switch off OMEMO in each
-  conversation.
+- Dino insists on encryption: switch on **Encryption for programs that insist on it**, and let the system trust the certificate that `kothawoc tls` shows. Then click the padlock beside the
+  text in each conversation, and choose Unencrypted.
 - Profanity connects without it, once told so:
 
       /connect me@localhost server 127.0.0.1 port 5222 tls disable

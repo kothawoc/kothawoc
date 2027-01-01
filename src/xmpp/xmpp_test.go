@@ -101,7 +101,7 @@ func TestPrivateInRoom(t *testing.T) {
 	c.until("type='error' from='" + gardenJID + "/Ben'[^>]*id='1'")
 	c.send("<message to='%s' type='chat' id='2'><body>secret</body></message>", gardenJID)
 	c.until("type='error'[^>]*id='2'")
-	c.send("<message to='%s' type='groupchat' id='3'><body>for all</body><origin-id xmlns='urn:xmpp:sid:0' id='o3'/></message>", gardenJID)
+	c.send("<message to='%s' type='groupchat' id='3'><body>for all \t  \t\t\t\t</body><origin-id xmlns='urn:xmpp:sid:0' id='o3'/></message>", gardenJID)
 	c.until("id='3'><body>for all</body>.*<origin-id xmlns='urn:xmpp:sid:0' id='o3'/>") // XEP-0359: it has to be kept
 	if l := h.Said(garden.ID); len(l) != 1 || l[0].Text != "for all" {
 		t.Error(l)

@@ -777,7 +777,7 @@ func (x *session) message(n *node) error {
 	house := x.s.Stream.House
 	body := ""
 	if b := n.child("jabber:client", "body"); b != nil {
-		body = b.Text
+		body = strings.TrimRight(b.Text, " \t") // Thunderbird offers OTR encryption with blanks after the text
 	}
 	if !ok {
 		if body == "" {
