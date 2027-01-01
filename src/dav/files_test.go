@@ -89,6 +89,13 @@ func testFiles(t *testing.T, open disk.Opener) {
 			t.Errorf("%s: %d %q", p, code, b)
 		}
 	}
+	// What is there is not deleted for something that cannot take its place.
+	want(404, "MOVE", "/files/no-such", "", "Destination", "URL/files/copy", "Overwrite", "T")
+	want(403, "MOVE", "/files/copy", "", "Destination", "URL/files/copy/", "Overwrite", "T")
+	want(200, "GET", "/files/copy", "")
+	want(403, "MOVE", "/files/other/big", "", "Destination", "URL/files/other", "Overwrite", "T")
+	want(403, "COPY", "/files/other", "", "Destination", "URL/files/other/big")
+	want(200, "GET", "/files/other/big", "")
 	want(204, "DELETE", "/files/other", "")
 	want(404, "GET", "/files/other/big", "")
 	if code, _, _ := do("DELETE", "/files/", ""); code < 400 {

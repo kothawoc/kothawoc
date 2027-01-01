@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"strings"
@@ -26,11 +27,38 @@ var hidden = []string{".sync", "secrets"}
 func filesHandler(d disk.FS) http.Handler {
 	h := &webdav.Handler{Prefix: strings.TrimSuffix(Files, "/"), FileSystem: folder{d}, LockSystem: webdav.NewMemLS()}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "MOVE" || r.Method == "COPY" {
+			if code := movable(d, r); code != 0 {
+				http.Error(w, http.StatusText(code), code)
+				return
+			}
+		}
 		b := &body{ReadCloser: r.Body}
 		r = r.WithContext(context.WithValue(r.Context(), bodyKey{}, b))
 		r.Body = b
 		h.ServeHTTP(w, r)
 	})
+}
+
+// movable returns 0, or why a file or folder cannot be moved or copied. The library
+// would first delete what is at the destination, and only then find out.
+func movable(d disk.FS, r *http.Request) int {
+	to, err := url.Parse(r.Header.Get("Destination"))
+	if err != nil {
+		return http.StatusBadRequest
+	}
+	a, b := path.Clean(r.URL.Path), path.Clean(to.Path)
+	if a == b || strings.HasPrefix(a, b+"/") || strings.HasPrefix(b, a+"/") {
+		return http.StatusForbidden
+	}
+	name, err := folder{d}.name(strings.TrimPrefix(a+"/", Files))
+	if err == nil {
+		_, err = d.Lstat(name)
+	}
+	if err != nil {
+		return http.StatusNotFound
+	}
+	return 0
 }
 
 // body remembers whether an upload was cut off.
