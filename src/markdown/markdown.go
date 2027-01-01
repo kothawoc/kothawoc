@@ -314,7 +314,9 @@ func (w *writer) node(n ast.Node, depth int) {
 	case *east.TaskCheckBox:
 		w.formatted = true
 		if n.IsChecked {
-			w.text("\u2611 ")
+			// U+FE0E asks for the plain sign, as Qt has nothing to show for the emoji.
+			w.rich.WriteString("\u2611\ufe0e ")
+			w.plain.WriteString("\u2611 ")
 		} else {
 			w.text("\u2610 ")
 		}

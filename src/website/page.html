@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Title}}{{.Title}} – {{end}}{{.Name}}</title>
+<meta name="description" content="Mail, calendars, contacts, chat and remote control between your own devices and your friends, without a server in between.">
+<link rel="stylesheet" href="{{.Up}}style.css">
+</head>
+<body>
+<header>
+<nav>
+<a class="name" href="{{.Up}}index.html">{{.Name}}</a>
+<a href="{{.Up}}index.html#features">Features</a>
+<a href="{{.Up}}guides/index.html">Guides</a>
+<a href="{{.Up}}technical.html">How it works</a>
+</nav>
+</header>
+<main>
+{{if .Guide}}<p class="text up"><a href="index.html">All guides</a></p>{{end}}
+{{.Body}}
+</main>
+<footer><p>{{.Name}} is free software under the MIT licence. This site has no cookies, no scripts and no trackers.</p></footer>
+</body>
+</html>

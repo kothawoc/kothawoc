@@ -21,7 +21,7 @@ func TestRender(t *testing.T) {
 		{"**b** *i* ~~s~~ `x<y`", "<p><b>b</b> <i>i</i> <s>s</s> <code>x&lt;y</code></p>", "b i s x<y"},
 		{"one\n*two*", "<p>one<br/><i>two</i></p>", "one\ntwo"},
 		{"# Big\ntext", "<h2>Big</h2><p>text</p>", "Big\ntext"},
-		{"- a\n- [x] b", "<ul><li>a</li><li>\u2611 b</li></ul>", "- a\n- \u2611 b"},
+		{"- a\n- [x] b", "<ul><li>a</li><li>\u2611\ufe0e b</li></ul>", "- a\n- \u2611 b"},
 		{"3. c\n4. d", `<ol start="3"><li>c</li><li>d</li></ol>`, "- c\n- d"},
 		{"> said\n\nyes", "<blockquote><p>said</p></blockquote><p>yes</p>", "said\nyes"},
 		{"```sh\nls <a>\n  x\n```", `<pre style="white-space: pre-wrap">ls &lt;a&gt;` + "\n  x</pre>", "ls <a>\n  x"},

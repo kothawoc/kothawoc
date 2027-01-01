@@ -25,7 +25,7 @@ How things are and will stay for now is in `limits.md`.
 ## Before a release
 
 - [ ] Decide on the name (perhaps Kothawoc), then change the executable and what the app calls itself; the rest of the code can keep the old one
-- [ ] Website on GitHub Pages, in a repository of its own: features with screenshots (made-up data, taken by a script), and a technical page
-- [ ] Put the guides (`docs/guides`) on it, with pictures, and try the steps in each program once more
+- [ ] Website: read the draft (`make website`), add pictures of a real phone, then a repository of its own for GitHub Pages
+- [ ] Guides: try the steps in each program once more, and add pictures
 - [ ] Somebody who speaks them should read the texts in the other eight languages
 - [ ] Run `make sources`, and publish what it makes beside the Android package

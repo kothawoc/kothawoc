@@ -7,6 +7,7 @@
 # make install copy what was built to PREFIX, by default ~/.local, with a menu entry
 #              and a systemd service that is not started. "make uninstall" undoes it
 # make deb     make a Debian package of what was built
+# make website  make the draft of the website, with pictures, in bin/website
 # make mirror  copy or update every repository that this uses, into mirrors/
 
 ARTI := third_party/go-arti
@@ -86,3 +87,10 @@ licenses:
 	done
 	@cat "$$(go env GOROOT)/LICENSE" > LICENSES/go.txt
 	@python3 scripts/rustlicenses.py $(ARTI)/rust/arti-ffi LICENSES/rust.txt | cut -d, -f1
+
+# The draft of the website, in bin/website. NAME is what it calls the application.
+.PHONY: website
+website: app
+	rm -rf bin/website bin/shots
+	sh src/website/shots/screenshots.sh bin/shots
+	cd src && go run ./website -name "$(or $(NAME),PersonalSync)" -guides ../docs/guides -shots ../bin/shots ../bin/website
