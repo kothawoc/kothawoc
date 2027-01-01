@@ -31,7 +31,7 @@ ScrollView {
                 readonly property string name: modelData[0]
                 readonly property var now: (page.s.ports || {})[name] || ({ port: 0, tls: 0 })
                 readonly property var service: (page.s.services || []).find(x => x.name === name) || ({})
-                readonly property bool changed: plain.text !== String(now.port) || page.tls && secure.text !== String(now.tls)
+                readonly property bool changed: was !== "" && (plain.text !== String(now.port) || page.tls && secure.text !== String(now.tls))
                 property bool busy: false
                 function show() { plain.text = now.port; secure.text = now.tls }
                 function ask(port) {
@@ -47,7 +47,6 @@ ScrollView {
                 // Not while something is typed.
                 property string was: ""
                 onNowChanged: { const k = now.port + " " + now.tls; if (k !== was) { was = k; show() } }
-                Component.onCompleted: show()
                 Layout.leftMargin: 12
                 Layout.rightMargin: 12
 
