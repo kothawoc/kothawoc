@@ -479,7 +479,9 @@ func Check(ctx context.Context, a account.Account, tor account.Dialer) error {
 	if err != nil {
 		return err
 	}
-	return c.Quit()
+	defer c.Close()
+	c.Quit() // some servers do not answer
+	return nil
 }
 
 func (s *Sender) ask(e Entry, p Plan) {

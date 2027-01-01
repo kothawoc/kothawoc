@@ -1,6 +1,7 @@
 package send
 
 import (
+	"bufio"
 	"context"
 	"crypto/ecdsa"
 	"crypto/ed25519"
@@ -625,4 +626,31 @@ func TestHiddenRecipients(t *testing.T) {
 	if strings.Contains(string(b), "secret") {
 		t.Errorf("%s", b)
 	}
+}
+
+// Some servers close the connection without an answer to QUIT.
+func TestCheckWithoutGoodbye(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ok(t, err)
+	defer ln.Close()
+	go func() {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		io.WriteString(c, "220 hello\r\n")
+		for in := bufio.NewScanner(c); in.Scan(); {
+			switch cmd, _, _ := strings.Cut(in.Text(), " "); cmd {
+			case "EHLO":
+				io.WriteString(c, "250-hello\r\n250 AUTH PLAIN\r\n")
+			case "AUTH":
+				io.WriteString(c, "235 ok\r\n")
+			default:
+				return
+			}
+		}
+	}()
+	a := account.Account{Name: "x", User: "me", Password: "secret", Send: account.Send{Server: ln.Addr().String(), Security: "none"}}
+	ok(t, Check(t.Context(), a, nil))
 }

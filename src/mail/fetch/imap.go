@@ -117,7 +117,8 @@ func (f *Fetcher) imap(ctx context.Context, a account.Account, p *progress, log 
 			continue // new mail is only told about while the first folder is selected
 		}
 		if !c.Caps().Has(imap.CapIdle) && !c.Caps().Has(imap.CapIMAP4rev2) {
-			return c.Logout().Wait() // keep comes back later
+			c.Logout().Wait() // some servers do not answer
+			return nil        // keep comes back later
 		}
 		idle, err := c.Idle()
 		if err != nil {
@@ -317,7 +318,8 @@ func (f *Fetcher) checkIMAP(ctx context.Context, a account.Account) (out []strin
 		}
 		out = append(out, fmt.Sprintf("%s (%d messages)", l.Mailbox, *s.NumMessages))
 	}
-	return out, c.Logout().Wait()
+	c.Logout().Wait() // some servers do not answer
+	return out, nil
 }
 
 func names(flags []imap.Flag) (l []string) {

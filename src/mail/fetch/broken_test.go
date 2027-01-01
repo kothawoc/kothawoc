@@ -1,6 +1,7 @@
 package fetch
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"io"
@@ -114,4 +115,29 @@ func TestIMAPStops(t *testing.T) {
 			t.Errorf("still waits after %q", hello)
 		}
 	}
+}
+
+// Some servers close the connection without an answer to LOGOUT.
+func TestIMAPCheckWithoutGoodbye(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ok(t, err)
+	defer ln.Close()
+	go func() {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		io.WriteString(c, "* OK [CAPABILITY IMAP4rev1] hello\r\n")
+		for in := bufio.NewScanner(c); in.Scan(); {
+			f := strings.Fields(in.Text())
+			if f[1] == "LOGOUT" {
+				return
+			}
+			io.WriteString(c, f[0]+" OK done\r\n")
+		}
+	}()
+	acc := account.Account{Name: "x", Protocol: "imap", Server: ln.Addr().String(), Security: "none", User: "ann", Password: "secret"}
+	_, err = Check(t.Context(), acc, nil)
+	ok(t, err)
 }
