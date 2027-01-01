@@ -28,7 +28,7 @@ Page {
             core.call("talk.read", { id: personId })
     }
     function send() {
-        if (text.text.trim() === "")
+        if (text.finished().trim() === "")
             return
         window.ask("talk.say", { id: personId, text: text.text, key: answering ? answering.key : "" }, () => {
             text.clear()
@@ -209,7 +209,7 @@ Page {
                     placeholder: area.enabled ? qsTr("Message") : qsTr("Not connected directly")
                     onSubmit: page.send()
                 }
-                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Send"); highlighted: true; enabled: text.text.trim() !== ""; onClicked: page.send() }
+                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Send"); highlighted: true; enabled: !text.empty; onClicked: page.send() }
             }
         }
     }

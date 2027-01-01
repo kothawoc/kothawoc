@@ -7,6 +7,7 @@
 package markdown
 
 import (
+	"bytes"
 	"fmt"
 	"html"
 	"net/url"
@@ -82,12 +83,6 @@ func Render(s string) (rich, plain string) {
 	return rich, plain
 }
 
-// Preview is the text with tags while it is being written. Unlike with Render, it is not kept.
-func Preview(s string) string {
-	rich, _ := render(s)
-	return rich
-}
-
 func marks(s string) (n int) {
 	for i := range len(s) {
 		switch s[i] {
@@ -146,7 +141,7 @@ func (w *writer) tag(s string) { w.rich.WriteString(s) }
 
 func printable(s string) string {
 	return strings.Map(func(r rune) rune {
-		if r != '\n' && r != '\t' && unicode.IsControl(r) {
+		if r != '\n' && r != '\t' && unicode.IsControl(r) || r == '\u2060' { // the editor puts that next to signs
 			return -1
 		}
 		return r
@@ -239,7 +234,11 @@ func (w *writer) node(n ast.Node, depth int) {
 		w.in("<li>", "</li>", n, depth)
 		w.line()
 	case *ast.Text:
-		w.text(string(unescape(n.Segment.Value(w.src))))
+		was := n.Segment.Value(w.src)
+		now := unescape(was)
+		// Without the signs that are only there so that others are no signs.
+		w.formatted = w.formatted || !bytes.Equal(was, now) && !bytes.HasPrefix(was, []byte(`\-`)) && !bytes.HasPrefix(was, []byte(`\:`))
+		w.text(string(now))
 		if n.SoftLineBreak() || n.HardLineBreak() {
 			w.tag("<br/>") // as people write it
 			w.plain.WriteString("\n")

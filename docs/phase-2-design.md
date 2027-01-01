@@ -213,7 +213,7 @@ nobody can block or replace another's post by using its ID.
 
 **First plain text.** Then Markdown, shown with formatting in the app and as it is in other programs. Remote pictures are not loaded, as that would
 tell others who reads. An editor with buttons later.
-Writing has buttons for the signs (`gui/qml/Editor.qml`), and shows at once what others will see, with the same code. As built, `markdown/` turns the text into a few harmless tags for Qt. HTML in a post stays text, a picture becomes a link, and before any link is opened the app shows
+Writing is graphical (`gui/qml/Editor.qml`): people see the formatted text, and never the signs. `gui/rich.cpp` changes the formats and gives the text as Markdown, with signs that people typed themselves marked as text. A test compares the look of each letter in random texts with what `markdown/` makes of them. As built, `markdown/` turns the text into a few harmless tags for Qt. HTML in a post stays text, a picture becomes a link, and before any link is opened the app shows
 the real address. Posts stay `text/plain`, so newsreaders show the marks as written. Conversations do the same. Texts over 20 kB are shown without formatting.
 
 ## 7. Passing on

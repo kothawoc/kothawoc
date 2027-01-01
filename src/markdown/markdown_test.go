@@ -116,7 +116,10 @@ func TestLooseList(t *testing.T) {
 	if _, p := Render("- one\n\n- **two**\n\n  more"); p != "- one\n- two\nmore" {
 		t.Errorf("%q", p)
 	}
-	if Preview("plain") != "" || Preview("*a*") != "<p><i>a</i></p>" {
-		t.Error(Preview("*a*"))
+}
+
+func TestEscaped(t *testing.T) {
+	if r, p := Render(`5 \* 3 \_x\_`); r != "<p>5 * 3 _x_</p>" || p != "5 * 3 _x_" {
+		t.Errorf("%q %q", r, p)
 	}
 }

@@ -25,7 +25,6 @@ import (
 	"personalsync/mail/moxserver"
 	"personalsync/mail/send"
 	"personalsync/mail/sign"
-	"personalsync/markdown"
 	"personalsync/nntp"
 	"personalsync/phone"
 	"personalsync/remote"
@@ -359,8 +358,6 @@ func (a *App) Call(r Request) (any, error) {
 		return a.SendNote(r.ID, r.Title, r.Text)
 	case "mute":
 		return nil, a.mute(r.ID, r.Yes)
-	case "markdown": // how others will see a text
-		return markdown.Preview(r.Text), nil
 	case "file.send":
 		return nil, a.sendPaths(r.ID, r.Files)
 	case "clipboard.share":

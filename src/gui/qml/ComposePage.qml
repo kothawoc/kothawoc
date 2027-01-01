@@ -12,7 +12,7 @@ ScrollView {
     contentWidth: availableWidth
     // What was not posted yet is there again the next time.
     Component.onCompleted: { subject.text = window.draft.subject || ""; text.text = window.draft.text || "" }
-    Component.onDestruction: window.draft = posted ? {} : { subject: subject.text, text: text.text }
+    Component.onDestruction: window.draft = posted ? {} : { subject: subject.text, text: text.finished() }
     readonly property var chosen: groups[where.currentIndex] || ({})
 
     ColumnLayout {
@@ -31,7 +31,7 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; text: page.chosen.kind === "private" ? qsTr("Only the members of this group get it.") : qsTr("This group is public: friends of friends can read it, and see which devices it came through.") }
             TextField { id: subject; Layout.fillWidth: true; maximumLength: 150; placeholderText: qsTr("Subject"); Accessible.name: placeholderText }
             Editor { id: text; Layout.fillWidth: true; least: 180; placeholder: qsTr("Text") }
-            Button { text: qsTr("Post"); highlighted: true; enabled: !!page.chosen.id && text.text.trim() !== ""; onClicked: window.ask("group.post", { id: page.chosen.id, name: subject.text, text: text.text }, () => { page.posted = true; window.back() }) }
+            Button { text: qsTr("Post"); highlighted: true; enabled: !!page.chosen.id && !text.empty; onClicked: window.ask("group.post", { id: page.chosen.id, name: subject.text, text: text.finished() }, () => { page.posted = true; window.back() }) }
         }
     }
 }

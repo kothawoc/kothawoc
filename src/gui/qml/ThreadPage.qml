@@ -27,7 +27,7 @@ Page {
         })
     }
     function send() {
-        if (text.text.trim() === "")
+        if (text.finished().trim() === "")
             return
         window.ask("group.post", { id: group, text: text.text, key: (answering || posts[0]).key }, () => { text.clear(); answering = null })
     }
@@ -64,7 +64,7 @@ Page {
             RowLayout {
                 Layout.margins: 6
                 Editor { id: text; Layout.fillWidth: true; small: true; most: 140; placeholder: qsTr("Answer") }
-                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Post"); highlighted: true; enabled: text.text.trim() !== ""; onClicked: page.send() }
+                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Post"); highlighted: true; enabled: !text.empty; onClicked: page.send() }
             }
         }
     }
