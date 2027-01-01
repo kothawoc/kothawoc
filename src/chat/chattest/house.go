@@ -16,6 +16,8 @@ import (
 // Me is the user.
 var Me = chat.Person{ID: "anna", Name: "Anna"}
 
+var errGone = errors.New("that message is gone")
+
 // House keeps all in memory.
 type House struct {
 	mu    sync.Mutex
@@ -85,6 +87,9 @@ func (h *House) Message(room, key string) (chat.Message, bool) {
 
 func (h *House) Say(room, text, answers string, files []post.File) (string, error) {
 	time.Sleep(h.Slow)
+	if _, ok := h.Message(room, answers); answers != "" && !ok {
+		return "", errGone
+	}
 	m := chat.Message{Author: Me, Text: text, Answers: answers}
 	for _, f := range files {
 		m.Files = append(m.Files, chat.File{Ref: f.Name, Name: f.Name, Kind: f.Kind, Size: int64(len(f.Data))})
@@ -95,7 +100,11 @@ func (h *House) Say(room, text, answers string, files []post.File) (string, erro
 func (h *House) Unsay(room, key string) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.said[room] = slices.DeleteFunc(slices.Clone(h.said[room]), func(m chat.Message) bool { return m.Key == key })
+	i := slices.IndexFunc(h.said[room], func(m chat.Message) bool { return m.Key == key })
+	if i < 0 {
+		return errGone
+	}
+	h.said[room] = slices.Delete(slices.Clone(h.said[room]), i, i+1)
 	return nil
 }
 

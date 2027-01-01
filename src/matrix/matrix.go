@@ -618,7 +618,10 @@ func (s *Server) context(r request) (any, error) {
 	if i < 0 {
 		return nil, unknown("that message is gone")
 	}
-	n, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	n, err := strconv.Atoi(r.URL.Query().Get("limit"))
+	if err != nil {
+		n = 10
+	}
 	n = max(1, min(n, page)) / 2
 	from, to := max(0, i-n), min(len(l.Events), i+1+n)
 	before := s.showAll(&l, l.Events[from:i], r.device)
@@ -919,6 +922,9 @@ func (s *Server) redact(r request) (any, error) {
 		return nil, err
 	}
 	key, what := keyOf(r.PathValue("event"))
+	if _, here := s.Stream.House.Message(l.ID, key); !here && find(&l, r.PathValue("event")) >= 0 {
+		return object{"event_id": goneID(key, what)}, nil // it went with another part of the message, or is asked for again
+	}
 	if err := s.Stream.House.Unsay(l.ID, key); err != nil {
 		return nil, forbidden(err.Error())
 	}

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -202,5 +203,57 @@ func TestSetting(t *testing.T) {
 		if n := c.do("GET", gardenPath+"/state/m.room.name"+p, "", &a); n != 200 || a["name"] != "Garden" {
 			t.Error(p, n, a)
 		}
+	}
+}
+
+// A message with a file is two for programs, which may delete both.
+func TestDeletedTwice(t *testing.T) {
+	h := chattest.New(garden)
+	key := h.Add(garden.ID, chat.Message{Author: chattest.Me, Text: "look", Files: []chat.File{{Ref: "1", Name: "a"}}})
+	c := start(t, h)
+	c.sync()
+	for _, id := range []string{"$" + key, "$" + key + "-0"} {
+		var a any
+		if n := c.do("PUT", gardenPath+"/redact/"+id+"/"+id, "{}", &a); n != 200 {
+			t.Error(n, a)
+		}
+	}
+	var a any
+	if n := c.do("PUT", gardenPath+"/redact/$other/1", "{}", &a); n != 403 {
+		t.Error(n, a)
+	}
+}
+
+func TestContext(t *testing.T) {
+	h := chattest.New(garden)
+	key := ""
+	for range 3 {
+		key = h.Add(garden.ID, chat.Message{Author: ben, Text: "hello"})
+	}
+	c := start(t, h)
+	c.sync()
+	var a struct {
+		Before []event `json:"events_before"`
+	}
+	if c.do("GET", gardenPath+"/context/$"+key, "", &a); len(a.Before) != 2 {
+		t.Error(a)
+	}
+}
+
+// What is stored already can change, even if there is no space for more.
+func TestStoredFull(t *testing.T) {
+	c := start(t, chattest.New(garden))
+	c.s.change("desk", func(k *Kept) {
+		for i := range mostKeptIn {
+			k.Data["\x00"+strconv.Itoa(i)] = json.RawMessage("1")
+		}
+	})
+	var a any
+	c.do("PUT", "/client/v3/user/me/account_data/7", "2", &a)
+	if c.do("GET", "/client/v3/user/me/account_data/7", "", &a); a != 2.0 {
+		t.Error(a)
+	}
+	if n := c.do("PUT", "/client/v3/user/me/account_data/new", "2", &a); n == 200 {
+		t.Error("said to be stored, but was not")
 	}
 }

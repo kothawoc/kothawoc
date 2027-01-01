@@ -113,11 +113,18 @@ func (s *Server) store(r request) (any, error) {
 	if err := r.body(&v); err != nil {
 		return nil, err
 	}
-	return object{}, s.change(r.device, func(k *Kept) {
-		if len(k.Data) < mostKeptIn {
-			k.Data[dataKey(r)] = v
+	full := false
+	err := s.change(r.device, func(k *Kept) {
+		if _, had := k.Data[dataKey(r)]; !had && len(k.Data) >= mostKeptIn {
+			full = true
+			return
 		}
+		k.Data[dataKey(r)] = v
 	})
+	if full {
+		return nil, forbidden("there is no space for more settings")
+	}
+	return object{}, err
 }
 
 func (s *Server) uploadKeys(r request) (any, error) {
