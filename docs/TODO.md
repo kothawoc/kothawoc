@@ -21,8 +21,13 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
 - [ ] Links over Bluetooth (later)
 
+## Notes
+
+- [ ] A page for notes, on the desktop and the phone, with the editor for posts (shelved, the user does some research first)
+
 ## Before a release
 
 - [ ] Website: pictures of a real phone
-- [ ] Guides: try chat programs, remote control, screen sharing and tunnels step by step
+- [ ] Pictures in each of the nine languages, for the front pages as well as the guides
+- [ ] Guides: try chat programs (also Thunderbird, for XMPP and Matrix), remote control, screen sharing and tunnels step by step
 - [ ] Somebody who speaks them should read the texts in the other eight languages
