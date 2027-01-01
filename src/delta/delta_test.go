@@ -113,3 +113,22 @@ func BenchmarkDiff(b *testing.B) {
 		Diff(bytes.NewReader(other), s, io.Discard)
 	}
 }
+
+// Neither end trusts what the other sends.
+func FuzzReceive(f *testing.F) {
+	old, changed := bytes.Repeat([]byte("0123456789abcdef"), 1000), bytes.Repeat([]byte("0123456789abcdeX"), 1000)
+	s, err := Sign(bytes.NewReader(old), int64(len(old)))
+	if err != nil {
+		f.Fatal(err)
+	}
+	var sig, diff bytes.Buffer
+	s.Send(&sig)
+	Diff(bytes.NewReader(append(old[:9000:9000], changed...)), s, &diff)
+	f.Add(sig.Bytes(), diff.Bytes())
+	f.Fuzz(func(t *testing.T, sig, diff []byte) {
+		if other, err := Receive(bytes.NewReader(sig)); err == nil {
+			Diff(bytes.NewReader(old), other, io.Discard)
+		}
+		io.Copy(io.Discard, io.LimitReader(Patch(bytes.NewReader(old), s, bytes.NewReader(diff)), 1<<20))
+	})
+}

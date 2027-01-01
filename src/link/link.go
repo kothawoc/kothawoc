@@ -11,6 +11,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"runtime/debug"
 	"slices"
 	"sync"
 	"time"
@@ -347,6 +348,13 @@ func (n *Node) serve(l *Link, nc gossh.NewChannel) {
 	}
 	defer ch.Close()
 	go gossh.DiscardRequests(reqs)
+	// A fault in one answer, such as with something odd from the other device, must not end
+	// all the rest.
+	defer func() {
+		if x := recover(); x != nil {
+			n.log().Error("fault in a service", "service", nc.ChannelType(), "peer", l.Peer.Fingerprint(), "fault", x, "at", string(debug.Stack()))
+		}
+	}()
 	h(l, ch, nc.ExtraData())
 }
 

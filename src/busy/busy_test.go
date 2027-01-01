@@ -2,6 +2,8 @@ package busy
 
 import (
 	"bytes"
+	"fmt"
+	"math/rand/v2"
 	"strings"
 	"testing"
 	"time"
@@ -69,5 +71,67 @@ func TestOf(t *testing.T) {
 	Of([][]byte{one("DTSTART:19700107T100000Z", "DURATION:PT1S", "RRULE:FREQ=SECONDLY"), one("DTSTART:19700107T100000Z", "DURATION:PT1S", "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30")}, from, to)
 	if d := time.Since(start); d > 5*time.Second {
 		t.Error("too slow", d)
+	}
+}
+
+// Whatever rule an invitation has, it takes no longer than a moment.
+func TestAnyRule(t *testing.T) {
+	event := func(rule string) []byte {
+		return []byte(strings.Join([]string{"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:x", "BEGIN:VEVENT", "UID:1", "DTSTAMP:20260101T000000Z",
+			"DTSTART:20260101T000000Z", "DTEND:20260101T000001Z", "RRULE:" + rule, "END:VEVENT", "END:VCALENDAR", ""}, "\r\n"))
+	}
+	from := time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
+	try := func(rule string) int {
+		t.Helper()
+		n := make(chan int, 1)
+		go func() { n <- len(Of([][]byte{event(rule)}, from, from.AddDate(0, 0, 10))) }()
+		select {
+		case x := <-n:
+			return x
+		case <-time.After(20 * time.Second):
+			t.Fatal("for ever: ", rule)
+			return 0
+		}
+	}
+	for rule, n := range map[string]int{
+		"FREQ=HOURLY;INTERVAL=24;BYHOUR=3":                 0,
+		"FREQ=HOURLY;INTERVAL=8;BYHOUR=3,16":               10,
+		"FREQ=HOURLY;INTERVAL=5;BYHOUR=3":                  2,
+		"FREQ=HOURLY;INTERVAL=24;BYMINUTE=30":              10,
+		"FREQ=MINUTELY;INTERVAL=60;BYMINUTE=30":            0,
+		"FREQ=MINUTELY;INTERVAL=1440;BYSECOND=30":          10,
+		"FREQ=SECONDLY;INTERVAL=3600;BYSECOND=30":          0,
+		"FREQ=SECONDLY;INTERVAL=86400;BYHOUR=0;BYMINUTE=0": 10,
+		"FREQ=HOURLY;BYHOUR=9;BYMINUTE=0,30;BYDAY=SA,SU":   8, // from Friday the 2nd
+		"FREQ=HOURLY;INTERVAL=6;COUNT=8":                   4,
+		"FREQ=HOURLY;BYMONTHDAY=-31,5;INTERVAL=24":         1,
+		"FREQ=HOURLY;INTERVAL=12;UNTIL=20260104T120000Z":   6,
+		"FREQ=DAILY;BYHOUR=3":                              10,
+	} {
+		if x := try(rule); x != n {
+			t.Errorf("%s: %d, not %d", rule, x, n)
+		}
+	}
+	r := rand.New(rand.NewPCG(1, 2))
+	list := func(name string, from, to int) string {
+		if r.IntN(3) > 0 {
+			return ""
+		}
+		s := fmt.Sprintf(";%s=%d", name, from+r.IntN(to-from+1))
+		for range r.IntN(3) {
+			s += fmt.Sprintf(",%d", from+r.IntN(to-from+1))
+		}
+		return s
+	}
+	for range 400 {
+		rule := "FREQ=" + []string{"YEARLY", "MONTHLY", "WEEKLY", "DAILY", "HOURLY", "MINUTELY", "SECONDLY"}[r.IntN(7)]
+		rule += fmt.Sprintf(";INTERVAL=%d", []int{0, 1, 2, 7, 12, 24, 60, 1440, 3600, 86400, 1 << 40}[r.IntN(11)])
+		rule += list("BYMONTH", 1, 12) + list("BYMONTHDAY", -31, 31) + list("BYYEARDAY", -366, 366) + list("BYWEEKNO", -53, 53)
+		rule += list("BYHOUR", 0, 23) + list("BYMINUTE", 0, 59) + list("BYSECOND", 0, 59) + list("BYSETPOS", -366, 366)
+		began := time.Now()
+		try(rule)
+		if d := time.Since(began); d > 5*time.Second {
+			t.Errorf("%s took %v", rule, d)
+		}
 	}
 }

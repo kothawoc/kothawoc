@@ -313,6 +313,9 @@ func start(s settings, code string) error {
 	if logFile, err = p.OpenLog(); err != nil {
 		return err
 	}
+	if err := logFile.WatchCrash(p); err != nil {
+		slog.Warn("a crash will not be in the log", "err", err)
+	}
 	o := app.Defaults()
 	o.Log = slog.New(slog.NewTextHandler(logFile, nil))
 	slog.SetDefault(o.Log)

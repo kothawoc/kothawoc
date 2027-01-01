@@ -446,6 +446,30 @@ func TestOpenDuringReplacement(t *testing.T) {
 	<-done
 }
 
+// One bad answer does not end the program, nor the link.
+func TestFault(t *testing.T) {
+	a, b := pair(t)
+	b.Services["fault@v1"] = func(*link.Link, link.Channel, []byte) { panic("oh no") }
+	l, err := a.Connect(t.Context(), a.tcp, b.id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		ch, err := l.Open("fault@v1", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n, err := ch.Read(make([]byte, 1)); n != 0 || err == nil {
+			t.Error(n, err)
+		}
+	}
+	ch, err := l.Open("echo@v1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch.Close()
+}
+
 // A friend may connect and use what is meant for friends, and nothing else.
 func TestFriends(t *testing.T) {
 	a, b := pair(t)

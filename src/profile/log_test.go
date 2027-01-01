@@ -3,6 +3,7 @@ package profile
 import (
 	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -63,5 +64,53 @@ func TestLog(t *testing.T) {
 	defer l.Close()
 	if s := read(true); !strings.Contains(s, "third secret") || !strings.HasSuffix(s, "(damaged)\n") || read(false) != "" {
 		t.Error(s)
+	}
+}
+
+func TestWatchCrash(t *testing.T) {
+	if dir := os.Getenv("CRASH_IN"); dir != "" {
+		p, err := Open(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		l, err := p.OpenLog()
+		if err != nil || l.WatchCrash(p) != nil {
+			t.Fatal(err)
+		}
+		done := make(chan bool)
+		go func() { panic("oh no") }()
+		<-done
+	}
+	dir := t.TempDir()
+	log := func() string {
+		p, err := Open(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		l, err := p.OpenLog()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer l.Close()
+		if err := l.WatchCrash(p); err != nil {
+			t.Fatal(err)
+		}
+		var b strings.Builder
+		p.ReadLog(&b, false)
+		return b.String()
+	}
+	if s := log(); s != "" {
+		t.Error(s)
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^TestWatchCrash$")
+	cmd.Env = append(os.Environ(), "CRASH_IN="+dir)
+	if cmd.Run() == nil {
+		t.Fatal("no crash")
+	}
+	if s := log(); !strings.Contains(s, "oh no") || !strings.Contains(s, "log_test.go") {
+		t.Error(s)
+	}
+	if s := log(); s != "" {
+		t.Error("twice: ", s)
 	}
 }

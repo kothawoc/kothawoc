@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"sync"
 
 	"personalsync/disk"
@@ -17,6 +18,8 @@ const (
 	logName   = "log"
 	sealedLog = "log.encrypted"
 	oldLog    = ".old"
+	crashLog  = "crash"
+	mostCrash = 100_000
 )
 
 // Log is a file with what happened, encrypted if all files are. What is written at
@@ -68,6 +71,21 @@ func (l *Log) Begin(p *Profile, fresh bool) error {
 	os.Remove(other)
 	os.Remove(other + oldLog)
 	return nil
+}
+
+// WatchCrash puts what is known of a crash of the run before into the log, and keeps that
+// of this one. It says which functions were running, not with what.
+func (l *Log) WatchCrash(p *Profile) error {
+	name := filepath.Join(p.State, crashLog)
+	if b, err := os.ReadFile(name); err == nil && len(b) > 0 {
+		l.Write(append([]byte("The last run ended by a fault in the program:\n"), b[:min(len(b), mostCrash)]...))
+	}
+	f, err := os.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	defer f.Close() // the runtime has a copy
+	return debug.SetCrashOutput(f, debug.CrashOptions{})
 }
 
 // Path is where the log can be read, or "" if it is encrypted.

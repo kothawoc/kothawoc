@@ -326,7 +326,7 @@ func (p *Patched) next() (err error) {
 		p.left = num()
 	case opCopy:
 		first, count := num(), num()
-		if first+count > int64(len(p.s.blocks)) {
+		if err == nil && (count == 0 || first+count > int64(len(p.s.blocks))) {
 			return errBad
 		}
 		p.at = first * int64(p.s.block)
