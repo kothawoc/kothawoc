@@ -122,3 +122,24 @@ func TestFirstMessages(t *testing.T) {
 		t.Error(l)
 	}
 }
+
+func TestPeopleWhoLeft(t *testing.T) {
+	h := chattest.New(garden)
+	c := start(t, h)
+	c.sync()
+	is := func(want string) {
+		t.Helper()
+		c.s.Stream.Refresh()
+		l, _ := c.sync()
+		for _, e := range l {
+			if e.Type == "m.room.member" && e.Key == userID(carla.ID) && e.Content["membership"] == want {
+				return
+			}
+		}
+		t.Error("not", want, l)
+	}
+	h.Change(garden.ID, func(r *chat.Room) { r.People = []chat.Person{ben} })
+	is("leave")
+	h.Change(garden.ID, func(r *chat.Room) { r.People = []chat.Person{ben, carla} })
+	is("join")
+}

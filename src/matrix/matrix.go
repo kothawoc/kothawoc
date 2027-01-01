@@ -456,6 +456,9 @@ func (s *Server) stateEvents(l *chat.Log) []object {
 	for _, p := range s.everybody(l) {
 		add("m.room.member", userID(p.ID), userID(p.ID), object{"membership": "join", "displayname": p.Name, "is_direct": l.Direct})
 	}
+	for _, p := range l.Former {
+		add("m.room.member", userID(p.ID), userID(p.ID), object{"membership": "leave"})
+	}
 	may := func(yes bool, level int) int {
 		if yes {
 			return 0
@@ -471,9 +474,7 @@ func (s *Server) stateEvents(l *chat.Log) []object {
 	add("m.room.guest_access", "", me, object{"guest_access": "forbidden"})
 	if !l.Direct {
 		add("m.room.name", "", me, object{"name": l.Name})
-		if l.About != "" {
-			add("m.room.topic", "", me, object{"topic": l.About})
-		}
+		add("m.room.topic", "", me, object{"topic": l.About}) // also if there is none any more
 	}
 	return out
 }

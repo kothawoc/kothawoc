@@ -368,6 +368,59 @@ func (x *session) occupant(l *chat.Log, nick string, p chat.Person, kind, id str
 	return b + "</x></presence>"
 }
 
+// occupant is somebody in a room, as a program was told.
+type occupant struct {
+	chat.Person
+	nick, xml string
+}
+
+// occupants are all in a room. The user is not among its People.
+func (x *session) occupants(l *chat.Log) map[string]occupant {
+	out, me := map[string]occupant{}, x.myself()
+	for _, p := range l.People {
+		nick := x.nick(l, p)
+		out[p.ID] = occupant{p, nick, x.occupant(l, nick, p, "", "")}
+	}
+	nick := x.nick(l, me)
+	out[me.ID] = occupant{me, nick, x.occupant(l, nick, me, "", "", "110")}
+	return out
+}
+
+// moved says who left, who came, and who has another name or other rights. x.mu is held.
+func (x *session) moved(l *chat.Log) string {
+	var gone, come strings.Builder
+	was, now, me := x.there[l.ID], x.occupants(l), x.myself()
+	for id, o := range was {
+		n, still := now[id]
+		if still && n.nick == o.nick {
+			continue
+		}
+		var codes []string
+		if still {
+			codes = append(codes, "303")
+		}
+		if id == me.ID {
+			codes = append(codes, "110")
+		}
+		s := x.occupant(l, o.nick, o.Person, "unavailable", "", codes...)
+		if still {
+			s = strings.Replace(s, "'/><status", "' nick='"+esc(n.nick)+"'/><status", 1)
+		}
+		gone.WriteString(s)
+	}
+	for id, o := range now {
+		if o.xml != was[id].xml {
+			come.WriteString(o.xml)
+		}
+	}
+	x.there[l.ID] = now
+	return gone.String() + come.String()
+}
+
+func (x *session) subject(l *chat.Log) string {
+	return fmt.Sprintf("<message type='groupchat' from='%s' to='%s'><subject>%s</subject></message>", esc(jidOf(&l.Room)), esc(x.full()), esc(cmp.Or(l.About, l.Name)))
+}
+
 // enter shows a program a room: who is there, what was said, and what it is about.
 func (x *session) enter(room string, n *node) error {
 	x.mu.Lock() // so that nothing is told twice, or not at all
@@ -379,12 +432,12 @@ func (x *session) enter(room string, n *node) error {
 	l := &log
 	var b strings.Builder
 	me := x.myself()
-	for _, p := range l.People {
-		if p.ID != me.ID {
-			b.WriteString(x.occupant(l, x.nick(l, p), p, "", ""))
+	x.there[l.ID] = x.occupants(l)
+	for id, o := range x.there[l.ID] {
+		if id != me.ID {
+			b.WriteString(o.xml)
 		}
 	}
-	x.told[l.ID] = b.String()
 	nick, codes := x.nick(l, me), []string{"110", "100"}
 	if _, _, asked := split(n.attr("to")); asked != nick {
 		codes = append(codes, "210")
@@ -411,7 +464,8 @@ func (x *session) enter(room string, n *node) error {
 			b.WriteString(s)
 		}
 	}
-	fmt.Fprintf(&b, "<message type='groupchat' from='%s' to='%s'><subject>%s</subject></message>", esc(jidOf(&l.Room)), esc(x.full()), esc(cmp.Or(l.About, l.Name)))
+	x.told[l.ID] = x.subject(l)
+	b.WriteString(x.told[l.ID])
 	x.rooms[l.ID] = last(l)
 	return x.writeNow(b.String())
 }
@@ -628,14 +682,17 @@ func (x *session) tell(l *chat.Log, e chat.Event) error {
 			return x.write(fmt.Sprintf("<iq type='set' id='%s' to='%s'><query xmlns='jabber:iq:roster'>%s</query></iq>", rand.Text(), esc(x.full()), rosterItem(&l.Room)) + x.friendPresence(&l.Room))
 		}
 		if in {
-			var b strings.Builder
-			for _, p := range l.People { // new ones, or under a new name
-				b.WriteString(x.occupant(l, x.nick(l, p), p, "", ""))
+			x.mu.Lock()
+			defer x.mu.Unlock()
+			b := x.moved(l)
+			if s := x.subject(l); s != x.told[l.ID] {
+				x.told[l.ID] = s
+				b += s
 			}
-			if !x.differs(l.ID, b.String()) {
+			if b == "" {
 				return nil
 			}
-			return x.write(b.String())
+			return x.writeNow(b)
 		}
 		return nil
 	}

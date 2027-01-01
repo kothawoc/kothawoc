@@ -130,6 +130,7 @@ const lookAgain = 30 * time.Second
 type Log struct {
 	Room
 	Events []Event
+	Former []Person       // who was among People before
 	seen   map[string]int // Item.Posts
 	files  map[string]int // how many were told of
 	first  map[string]int // What of a message's first event
@@ -216,7 +217,8 @@ func (s *Stream) Refresh() {
 				s.logs[r.ID] = l
 				s.order = append(s.order, r.ID)
 			}
-			l.Room, l.gone = r, false
+			l.set(r)
+			l.gone = false
 			if !fresh {
 				s.add(l, "", Joined)
 			}
@@ -265,7 +267,7 @@ func (s *Stream) Refresh() {
 		if fresh {
 			s.add(l, "", Joined)
 		} else if !same(l.Room, r) {
-			l.Room = r
+			l.set(r)
 			s.add(l, "", Changed)
 		}
 	}
@@ -279,6 +281,17 @@ func (s *Stream) Refresh() {
 		close(s.wake)
 		s.wake = make(chan struct{})
 	}
+}
+
+func (l *Log) set(r Room) {
+	var former []Person
+	for _, p := range append(slices.Clone(l.Former), l.People...) {
+		is := func(q Person) bool { return q.ID == p.ID }
+		if !slices.ContainsFunc(r.People, is) && !slices.ContainsFunc(former, is) {
+			former = append(former, p)
+		}
+	}
+	l.Room, l.Former = r, former
 }
 
 func same(a, b Room) bool {

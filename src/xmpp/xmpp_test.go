@@ -136,3 +136,31 @@ func TestHistoryOnEntering(t *testing.T) {
 		t.Error(strings.Count(s, "<body>"))
 	}
 }
+
+func TestPeopleInRoom(t *testing.T) {
+	h := chattest.New(garden)
+	s, c := start(t, h)
+	c.enter("")
+	h.Change(garden.ID, func(r *chat.Room) { r.People = []chat.Person{{ID: "ben", Name: "Benjamin"}} })
+	s.Stream.Refresh()
+	h.Add(garden.ID, chat.Message{Author: ben, Text: "end"})
+	s.Stream.Refresh()
+	got := c.until("<body>end</body>")
+	for _, x := range []string{
+		"<presence from='" + gardenJID + "/Ben' to='me@localhost/desk' type='unavailable'>", "nick='Benjamin'/><status code='303'/>",
+		"<presence from='" + gardenJID + "/Benjamin' to='me@localhost/desk'>",
+		"<presence from='" + gardenJID + "/Carla' to='me@localhost/desk' type='unavailable'>",
+	} {
+		if !strings.Contains(got, x) {
+			t.Error("without", x, got)
+		}
+	}
+	h.Change(garden.ID, func(r *chat.Room) { r.About = "about roses" })
+	s.Stream.Refresh()
+	c.until("<subject>about roses</subject>")
+	// Somebody with the user's name makes that longer, in the room too.
+	h.Change(garden.ID, func(r *chat.Room) { r.People = append(r.People, chat.Person{ID: "anna2", Name: "Anna"}) })
+	s.Stream.Refresh()
+	c.until("/Anna' to='me@localhost/desk' type='unavailable'>.*nick='Anna anna'/><status code='303'/><status code='110'/>")
+	c.until("/Anna anna' to='me@localhost/desk'>.*<status code='110'/>")
+}
