@@ -197,7 +197,7 @@ Page {
                 visible: page.answering !== null
                 Layout.leftMargin: 8
                 Note { Layout.fillWidth: true; minor: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: page.answering ? page.quote(page.answering) : "" }
-                ToolButton { text: "\u2715"; Accessible.name: qsTr("Do not answer this one"); onClicked: page.answering = null }
+                ToolButton { text: "\u00d7"; Accessible.name: qsTr("Do not answer this one"); onClicked: page.answering = null }
             }
             Chosen { id: added; Layout.fillWidth: true; Layout.margins: 6 }
             RowLayout {

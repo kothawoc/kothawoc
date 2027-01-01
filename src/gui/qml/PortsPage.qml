@@ -31,22 +31,21 @@ ScrollView {
                 readonly property string name: modelData[0]
                 readonly property var now: (page.s.ports || {})[name] || ({ port: 0, tls: 0 })
                 readonly property var service: (page.s.services || []).find(x => x.name === name) || ({})
-                readonly property bool changed: plain.text !== String(now.port) || page.tls && secure.text !== String(now.tls)
+                property int port: 0 // as shown
+                property int secured: 0
+                readonly property bool other: plain.text !== String(port) || page.tls && secure.text !== String(secured)
                 property bool busy: false
-                function show() { plain.text = now.port; secure.text = now.tls }
+                function show() { port = now.port; secured = now.tls; plain.text = port; secure.text = secured }
                 function ask(port) {
                     busy = true
                     core.call("port", { name: name, port: port }, (r, error) => {
                         busy = false
                         if (error)
                             window.say(/in use/.test(error) ? qsTr("Another program uses that port. Nothing was changed.") : error)
-                        else
-                            show()
                     })
                 }
                 // Not while something is typed.
-                property string was: ""
-                onNowChanged: { const k = now.port + " " + now.tls; if (k !== was) { was = k; show() } }
+                onNowChanged: if (now.port !== port || now.tls !== secured) show()
                 Component.onCompleted: show()
                 Layout.leftMargin: 12
                 Layout.rightMargin: 12
@@ -70,7 +69,7 @@ ScrollView {
                 RowLayout {
                     Button {
                         text: qsTr("Change")
-                        enabled: row.changed && !row.busy && plain.acceptableInput && (!page.tls || secure.acceptableInput)
+                        enabled: row.other && !row.busy && plain.acceptableInput && (!page.tls || secure.acceptableInput)
                         // The one with encryption follows the other, unless it was chosen.
                         onClicked: row.ask({ port: Number(plain.text), tls: page.tls && secure.text !== String(row.now.tls) ? Number(secure.text) : row.now.tls === row.now.port + 10000 || row.now.tls === row.now.port - 10000 ? 0 : row.now.tls })
                     }

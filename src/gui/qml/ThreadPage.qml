@@ -60,7 +60,7 @@ Page {
                 visible: page.answering !== null
                 Layout.leftMargin: 8
                 Note { Layout.fillWidth: true; minor: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: page.answering ? qsTr("To %1: %2").arg(page.answering.authorName).arg(page.answering.text.split("\n")[0]) : "" }
-                ToolButton { text: "\u2715"; Accessible.name: qsTr("Answer the first post instead"); onClicked: page.answering = null }
+                ToolButton { text: "\u00d7"; Accessible.name: qsTr("Answer the first post instead"); onClicked: page.answering = null }
             }
             Chosen { id: added; Layout.fillWidth: true; Layout.margins: 6 }
             RowLayout {

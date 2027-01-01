@@ -280,6 +280,7 @@ func where(s settings) (profile.Place, error) {
 		}
 		if s.Runtime != "" {
 			place.Runtime = s.Runtime
+			os.Setenv("TMPDIR", s.Runtime) // Go does not see what Java set
 		}
 	}
 	return place, err
