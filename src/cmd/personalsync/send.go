@@ -12,6 +12,7 @@ import (
 
 	"personalsync/app"
 	"personalsync/profile"
+	"personalsync/sound"
 )
 
 func sendFiles(p *profile.Profile, args []string) error {
@@ -149,9 +150,50 @@ func notifications(p *profile.Profile, args []string) error {
 	return app.Ask(p, r, nil)
 }
 
+// speaker shows or changes the loudspeakers of a device.
+func speaker(p *profile.Profile, r app.Request, l []sound.Speaker, args []string, usage error) error {
+	if len(args) == 1 && args[0] == "speaker" {
+		for _, s := range l {
+			used, silent := " ", ""
+			if s.Used {
+				used = "*"
+			}
+			if s.Silent {
+				silent = ", silent"
+			}
+			fmt.Printf("%s %s, %d %%%s\n", used, s.Name, s.Volume, silent)
+		}
+		return nil
+	}
+	i := slices.IndexFunc(l, func(s sound.Speaker) bool { return s.Used })
+	switch {
+	case args[0] == "speaker":
+		name := strings.Join(args[1:], " ")
+		r.Action = "speaker"
+		i = slices.IndexFunc(l, func(s sound.Speaker) bool { return strings.EqualFold(s.Name, name) || s.ID == name })
+	case args[0] == "loud" && len(args) == 2:
+		n, err := strconv.Atoi(strings.TrimSuffix(args[1], "%"))
+		if err != nil {
+			return usage
+		}
+		r.Action, r.Value = "loud", n
+	case args[0] == "silent" && len(args) == 1:
+		r.Action, r.Value = "silent", 1
+	case args[0] == "heard" && len(args) == 1:
+		r.Action = "silent"
+	default:
+		return usage
+	}
+	if i < 0 {
+		return errors.New("there is no such loudspeaker, or it is not shown here")
+	}
+	r.Key = l[i].ID
+	return app.Ask(p, r, nil)
+}
+
 // control shows what plays on a device, or controls the first player there.
 func control(p *profile.Profile, args []string) error {
-	usage := errors.New("usage: media DEVICE [on|off | play | next | previous | volume PERCENT | jump MIN:SEC]")
+	usage := errors.New("usage: media DEVICE [on|off | play | next | previous | volume PERCENT | jump MIN:SEC |\n       speaker [NAME] | loud PERCENT | silent | heard]")
 	if len(args) == 0 {
 		return usage
 	}
@@ -169,9 +211,10 @@ func control(p *profile.Profile, args []string) error {
 		return err
 	}
 	var l []app.Player
+	var speakers []sound.Speaker
 	for _, d := range s.Devices {
 		if d.ID == r.ID {
-			l = d.Players
+			l, speakers = d.Players, d.Speakers
 		}
 	}
 	if len(args) == 1 {
@@ -186,6 +229,9 @@ func control(p *profile.Profile, args []string) error {
 			fmt.Printf("%s, %s: %s  %s\n", x.Name, state, x.Title, x.Artist)
 		}
 		return nil
+	}
+	if args[1] == "speaker" || args[1] == "loud" || args[1] == "silent" || args[1] == "heard" {
+		return speaker(p, r, speakers, args[1:], usage)
 	}
 	if len(l) == 0 {
 		return errors.New("nothing plays there, or it is not shown here")

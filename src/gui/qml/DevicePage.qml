@@ -264,7 +264,7 @@ ScrollView {
                         core.askForNotes()
                 }
             }
-            Note { Layout.fillWidth: true; minor: true; text: core.desktop ? qsTr("It shows what plays, and can pause it, skip and set the volume.") : qsTr("It shows what plays, and can pause it, skip and set the volume. Android allows this together with seeing notifications, in its settings.") }
+            Note { Layout.fillWidth: true; minor: true; text: core.desktop ? qsTr("It shows what plays, and can pause it, skip, set the volume and choose the loudspeaker.") : qsTr("It shows what plays, and can pause it, skip and set the volume. Android allows this together with seeing notifications, in its settings.") }
         }
 
         Section {

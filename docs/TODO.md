@@ -16,7 +16,6 @@ How things are and will stay for now is in `limits.md`.
 - [ ] OAuth, which Outlook.com and others need
 - [ ] Show in mail programs whether a signature is good
 - [ ] A separate signing key for an account, as a choice
-- [ ] Thunderbird did not show new mail within 15 s in 2 of about 20 runs, right after moving a message; not explained
 
 ## Friends and groups
 
@@ -37,7 +36,6 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Remote control: wlroots desktops, dragging across
 - [ ] Clipboard: GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
-- [ ] Media players: loudspeaker
 - [ ] Tunnels for UDP (not in the brief, only an idea; later)
 - [ ] Links over Bluetooth (later)
 - [ ] Phone as webcam (put off by the user)

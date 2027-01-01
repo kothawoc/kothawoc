@@ -19,32 +19,34 @@ import (
 
 type dev struct {
 	*App
-	t          *testing.T
-	notes      chan Note
-	imap       string // address, "" for none
-	free       func() (int64, error)
-	received   string        // folder for received files
-	hand       remote.Device // nil if it cannot be controlled
-	touch      bool
-	capture    func(context.Context) (remote.Capture, error)
-	record     sound.Recorder
-	quiet      sound.Recorder
-	play       sound.Player
-	run        func(string) error
-	screen     func(context.Context, remote.Tokens) (screen.Source, error)
-	asks       bool // its desktop does
-	seen       seen
-	media      func(string, string, int) error
-	watchMedia func(context.Context, func([]Player))
-	mirrorer   func(action, key, text string) error
-	battery    func() *Battery
-	ring       func(bool, string) error
-	text       func(number, text string) error
-	calls      func(action, number string) error
-	texts      func(thread string, before int64, most int) ([]PhoneText, error)
-	textArt    func(id string) ([]byte, error)
-	clips      chan string // nil if it has no clipboard
-	pictures   chan []byte
+	t             *testing.T
+	notes         chan Note
+	imap          string // address, "" for none
+	free          func() (int64, error)
+	received      string        // folder for received files
+	hand          remote.Device // nil if it cannot be controlled
+	touch         bool
+	capture       func(context.Context) (remote.Capture, error)
+	record        sound.Recorder
+	quiet         sound.Recorder
+	play          sound.Player
+	run           func(string) error
+	screen        func(context.Context, remote.Tokens) (screen.Source, error)
+	asks          bool // its desktop does
+	seen          seen
+	media         func(string, string, int) error
+	watchMedia    func(context.Context, func([]Player))
+	speaker       func(string, string, int) error
+	watchSpeakers func(context.Context, func([]sound.Speaker))
+	mirrorer      func(action, key, text string) error
+	battery       func() *Battery
+	ring          func(bool, string) error
+	text          func(number, text string) error
+	calls         func(action, number string) error
+	texts         func(thread string, before int64, most int) ([]PhoneText, error)
+	textArt       func(id string) ([]byte, error)
+	clips         chan string // nil if it has no clipboard
+	pictures      chan []byte
 }
 
 func newDev(t *testing.T, name string) *dev {
@@ -78,7 +80,7 @@ func (d *dev) start(p *profile.Profile) {
 		Record: d.record, RecordQuiet: d.quiet, Play: d.play,
 		Screen: d.screen, Compress: func() screen.Encoder { return plain{} },
 		Expand: func() (screen.Decoder, error) { return plain{}, nil }, ShowScreen: d.seen.show,
-		Run: d.run, Media: d.media, WatchMedia: d.watchMedia,
+		Run: d.run, Media: d.media, WatchMedia: d.watchMedia, SetSpeaker: d.speaker, WatchSpeakers: d.watchSpeakers,
 		Mirror: d.mirrorer, Battery: d.battery, Ring: d.ring,
 		Inbox: d.received, SetClipboard: set, SetPicture: func(b []byte) error { d.pictures <- b; return nil },
 		IMAP: d.imap, Free: d.free, LAN: true, Listen: "127.0.0.1:0", // for relink

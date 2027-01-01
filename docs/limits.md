@@ -25,6 +25,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - Accounts with `-unsigned` can give two copies if mail went both directly and through the provider. Friends who share no address have to write one
   into the contact by hand.
 - The list of tags that gateways add is short.
+- Thunderbird did not show new mail within 15 s in 2 of about 20 runs, right after moving a message. Our server told a waiting program within 31 ms in
+  1,500 such moves, so it seems to be Thunderbird.
 
 ## Files
 
@@ -72,6 +74,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   accessibility service, but such a phone is locked, and its lock is left out of them.
 - Covers that a player on a computer only has on the net (as with Spotify) are not shown, as they would have to be fetched from there. The
   pictures of notifications and players are at most 400 points wide.
+- Of a computer, the loudspeaker can be chosen and its volume set from other devices. Louder than 100 % is shown as 100. Headphones that
+  share a plug with the loudspeaker are switched by the computer itself, and are not listed on their own. Tried with PulseAudio only.
 - Pictures on the clipboard are only sent by hand, up to 10 MB.
 - Which loudspeaker plays the sound of another device is chosen in the desktop's volume control, where PersonalSync is listed while it plays.
 - Of text messages with pictures or for several people (MMS), a computer shows text and pictures, but only the names of videos and other files. It

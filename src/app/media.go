@@ -6,14 +6,16 @@ import (
 	"time"
 
 	"personalsync/identity"
+	"personalsync/sound"
 )
 
 // mediaService tells a device what plays on this one, and lets it control that.
 const mediaService = "media@personalsync.v1"
 
 const (
-	mostPlayers = 8
-	longestSong = 1000 * 3600 // seconds
+	mostPlayers  = 8
+	mostSpeakers = 16
+	longestSong  = 1000 * 3600 // seconds
 )
 
 // Player is a program that plays music or videos.
@@ -66,10 +68,12 @@ func tidy(p *Player) {
 }
 
 type mediaMessage struct {
-	Players []Player `json:"players,omitempty"`
+	Players  []Player        `json:"players,omitempty"`
+	Speakers []sound.Speaker `json:"speakers,omitempty"`
 	// Or else, to control one:
-	Do     string `json:"do,omitempty"` // "play" (or pause), "next", "previous", "volume" or "seek" (to a second)
-	Player string `json:"player,omitempty"`
+	Do string `json:"do,omitempty"` // "play" (or pause), "next", "previous", "volume" or "seek" (to a second);
+	// for a loudspeaker "speaker", "loud" or "silent", see sound.SetSpeaker
+	Player string `json:"player,omitempty"` // or the loudspeaker
 	Value  int    `json:"value,omitempty"`
 }
 
@@ -78,7 +82,7 @@ func (a *App) allowMedia(id string, yes bool) error {
 	if err := a.trusted(id); err != nil {
 		return err
 	}
-	if a.o.Media == nil && yes {
+	if a.o.Media == nil && a.o.SetSpeaker == nil && yes {
 		return errors.New("this device has no players that can be controlled")
 	}
 	err := a.change(func(r *rules) error { r.Media = listed(r.Media, id, yes); return nil })
@@ -109,6 +113,29 @@ func (a *App) mediaNow(l []Player) {
 	}
 }
 
+// speakersNow takes the list of loudspeakers here.
+func (a *App) speakersNow(l []sound.Speaker) {
+	l = tidySpeakers(l)
+	a.mu.Lock()
+	same := slices.Equal(l, a.speakers)
+	a.speakers = l
+	to := slices.Clone(a.rules.Media)
+	a.mu.Unlock()
+	if !same {
+		for _, id := range to {
+			a.tellMedia(id)
+		}
+	}
+}
+
+func tidySpeakers(l []sound.Speaker) []sound.Speaker {
+	l = slices.Clone(l[:min(len(l), mostSpeakers)])
+	for i := range l {
+		l[i].Name, l[i].Volume = clean(l[i].Name, 60, false), max(0, min(100, l[i].Volume))
+	}
+	return slices.DeleteFunc(l, func(s sound.Speaker) bool { return s.ID == "" || len(s.ID) > 300 })
+}
+
 func (a *App) tellMedia(id string) {
 	d, err := identity.ParseOnion(id)
 	if err != nil {
@@ -116,12 +143,12 @@ func (a *App) tellMedia(id string) {
 	}
 	a.soon("media "+id, func() {
 		a.mu.Lock()
-		var l []Player
+		var m mediaMessage
 		if slices.Contains(a.rules.Media, id) {
-			l = moved(a.players, time.Since(a.playersAt))
+			m.Players, m.Speakers = moved(a.players, time.Since(a.playersAt)), a.speakers
 		}
 		a.mu.Unlock()
-		if err := a.tell(d, mediaService, mediaMessage{Players: l}); err != nil && !errors.Is(err, errAway) {
+		if err := a.tell(d, mediaService, m); err != nil && !errors.Is(err, errAway) {
 			a.log.Info("players not shown", "device", d.Fingerprint(), "err", err)
 		}
 	})
@@ -135,13 +162,14 @@ func (a *App) receiveMedia(from identity.ID, m mediaMessage) error {
 			tidy(&l[i])
 		}
 		a.mu.Lock()
-		a.media[id], a.mediaAt[id] = l, time.Now()
+		a.media[id], a.mediaAt[id], a.speakersOf[id] = l, time.Now(), tidySpeakers(m.Speakers)
 		a.mu.Unlock()
 		a.changed()
 		return nil
 	}
 	a.mu.Lock()
 	allowed := slices.Contains(a.rules.Media, id)
+	speaker := slices.ContainsFunc(a.speakers, func(s sound.Speaker) bool { return s.ID == m.Player })
 	i := slices.IndexFunc(a.players, func(p Player) bool { return p.ID == m.Player })
 	most := 100
 	if i >= 0 && m.Do == "seek" {
@@ -150,9 +178,16 @@ func (a *App) receiveMedia(from identity.ID, m mediaMessage) error {
 		}
 	}
 	a.mu.Unlock()
+	forSpeaker := slices.Contains([]string{"speaker", "loud", "silent"}, m.Do)
 	switch {
-	case !allowed || a.o.Media == nil:
+	case !allowed || a.o.Media == nil && !forSpeaker || a.o.SetSpeaker == nil && forSpeaker:
 		return errors.New("it has to be allowed there first, in what it shows about this device")
+	case forSpeaker && !speaker:
+		return errors.New("that loudspeaker is gone")
+	case forSpeaker && (m.Value < 0 || m.Value > 100):
+		return errors.New("not understood")
+	case forSpeaker:
+		return a.o.SetSpeaker(m.Player, m.Do, m.Value)
 	case i < 0:
 		return errors.New("that player is gone")
 	case !slices.Contains([]string{"play", "next", "previous", "volume", "seek"}, m.Do) || m.Value < 0 || m.Value > most:

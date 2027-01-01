@@ -381,6 +381,7 @@ func (a *App) gone(from identity.ID) {
 	l := a.mirrored[id]
 	delete(a.mirrored, id)
 	delete(a.media, id)
+	delete(a.speakersOf, id)
 	delete(a.mediaAt, id)
 	delete(a.autoClips, id)
 	delete(a.commands, id)

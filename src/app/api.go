@@ -28,6 +28,7 @@ import (
 	"personalsync/nntp"
 	"personalsync/phone"
 	"personalsync/remote"
+	"personalsync/sound"
 )
 
 // Service is something that programs on this device can connect to.
@@ -48,41 +49,42 @@ type TorState struct {
 
 // Device is a trusted one.
 type Device struct {
-	ID          string    `json:"id"` // its onion address
-	Name        string    `json:"name"`
-	Fingerprint string    `json:"fingerprint"`
-	Via         []string  `json:"via"` // how it is linked now, if it is
-	Muted       bool      `json:"muted"`
-	Clipboard   bool      `json:"clipboard"`  // shared with it automatically, once it is on there too
-	ClipThere   bool      `json:"clipThere"`  // it is on there
-	AsksClip    bool      `json:"asksClip"`   // it waits for an answer whether to
-	MayControl  bool      `json:"mayControl"` // this device
-	Side        string    `json:"side"`       // of this screen, if the mouse can go there
-	MayMirror   bool      `json:"mayMirror"`  // it may see the notifications of this phone
-	Mirrors     bool      `json:"mirrors"`    // that phone shows its notifications here
-	Notes       []AppNote `json:"notes"`      // these, the latest first
-	Battery     *Battery  `json:"battery,omitempty"`
-	CanRing     bool      `json:"canRing"`
-	MayRun      bool      `json:"mayRun"`   // it may run the commands here
-	Commands    []string  `json:"commands"` // that this device may run there
-	MaySound    bool      `json:"maySound"` // it may play the sound of this device
-	HasSound    bool      `json:"hasSound"`
-	HasSpeaker  bool      `json:"hasSpeaker"`
-	HasScreen   bool      `json:"hasScreen"`       // that can be seen from here
-	HasHands    bool      `json:"hasHands"`        // it can be controlled with a mouse and keyboard
-	Touch       bool      `json:"touch"`           // it is a phone, for example
-	Far         []float64 `json:"far,omitempty"`   // width and height of its screen, while it is controlled
-	MayScreen   bool      `json:"mayScreen"`       // it may see this screen at any time
-	Heard       bool      `json:"heard"`           // its sound plays here
-	Hears       bool      `json:"hears"`           // the other way round
-	MayMedia    bool      `json:"mayMedia"`        // it may control what plays here
-	Players     []Player  `json:"players"`         // what plays there
-	MayTexts    bool      `json:"mayTexts"`        // it may read the text messages on this phone
-	Texts       bool      `json:"texts"`           // this device may read those of that phone
-	MayCall     bool      `json:"mayCall"`         // it may see and make calls with this phone
-	Phone       *Call     `json:"phone,omitempty"` // the calls of that phone, if this device may see them
-	Controls    bool      `json:"controls"`        // this device, now
-	Controlled  bool      `json:"controlled"`      // by this device, now
+	ID          string          `json:"id"` // its onion address
+	Name        string          `json:"name"`
+	Fingerprint string          `json:"fingerprint"`
+	Via         []string        `json:"via"` // how it is linked now, if it is
+	Muted       bool            `json:"muted"`
+	Clipboard   bool            `json:"clipboard"`  // shared with it automatically, once it is on there too
+	ClipThere   bool            `json:"clipThere"`  // it is on there
+	AsksClip    bool            `json:"asksClip"`   // it waits for an answer whether to
+	MayControl  bool            `json:"mayControl"` // this device
+	Side        string          `json:"side"`       // of this screen, if the mouse can go there
+	MayMirror   bool            `json:"mayMirror"`  // it may see the notifications of this phone
+	Mirrors     bool            `json:"mirrors"`    // that phone shows its notifications here
+	Notes       []AppNote       `json:"notes"`      // these, the latest first
+	Battery     *Battery        `json:"battery,omitempty"`
+	CanRing     bool            `json:"canRing"`
+	MayRun      bool            `json:"mayRun"`   // it may run the commands here
+	Commands    []string        `json:"commands"` // that this device may run there
+	MaySound    bool            `json:"maySound"` // it may play the sound of this device
+	HasSound    bool            `json:"hasSound"`
+	HasSpeaker  bool            `json:"hasSpeaker"`
+	HasScreen   bool            `json:"hasScreen"`     // that can be seen from here
+	HasHands    bool            `json:"hasHands"`      // it can be controlled with a mouse and keyboard
+	Touch       bool            `json:"touch"`         // it is a phone, for example
+	Far         []float64       `json:"far,omitempty"` // width and height of its screen, while it is controlled
+	MayScreen   bool            `json:"mayScreen"`     // it may see this screen at any time
+	Heard       bool            `json:"heard"`         // its sound plays here
+	Hears       bool            `json:"hears"`         // the other way round
+	MayMedia    bool            `json:"mayMedia"`      // it may control what plays here
+	Players     []Player        `json:"players"`       // what plays there
+	Speakers    []sound.Speaker `json:"speakers"`
+	MayTexts    bool            `json:"mayTexts"`        // it may read the text messages on this phone
+	Texts       bool            `json:"texts"`           // this device may read those of that phone
+	MayCall     bool            `json:"mayCall"`         // it may see and make calls with this phone
+	Phone       *Call           `json:"phone,omitempty"` // the calls of that phone, if this device may see them
+	Controls    bool            `json:"controls"`        // this device, now
+	Controlled  bool            `json:"controlled"`      // by this device, now
 }
 
 // State is what the main window shows.
@@ -162,7 +164,7 @@ func (a *App) State() (State, error) {
 	defer a.mu.Unlock()
 	s.HasSound, s.HasSpeaker = a.o.Record != nil, a.o.Play != nil
 	a.screenState(&s)
-	s.HasMedia, s.HasCommands, s.Commands = a.o.Media != nil, a.o.Run != nil, a.rules.Commands
+	s.HasMedia, s.HasCommands, s.Commands = a.o.Media != nil || a.o.SetSpeaker != nil, a.o.Run != nil, a.rules.Commands
 	s.Answers = a.rules.Answers
 	s.CanQuiet, s.Quiet = a.o.RecordQuiet != nil, a.rules.Quiet
 	s.KeepPlaying, s.Apps = a.rules.KeepPlaying, a.rules.Apps
@@ -180,6 +182,7 @@ func (a *App) State() (State, error) {
 		s.Devices[i].Heard = a.heard != nil && a.heard.from.Onion() == id
 		s.Devices[i].HasSound, s.Devices[i].HasSpeaker = a.statuses[id].Sound, a.statuses[id].Speaker
 		s.Devices[i].MayMedia, s.Devices[i].Players = slices.Contains(a.rules.Media, id), moved(a.media[id], time.Since(a.mediaAt[id]))
+		s.Devices[i].Speakers = a.speakersOf[id]
 		s.Devices[i].MayMirror = slices.Contains(a.rules.Mirror, id)
 		s.Devices[i].Battery = a.statuses[id].Battery
 		s.Devices[i].CanRing = a.statuses[id].Ring

@@ -26,6 +26,7 @@ func desk(o *app.Options) {
 	if sound.Possible() {
 		sound.Tidy()
 		o.Record, o.RecordQuiet, o.Play = sound.Record, sound.RecordQuiet, sound.Play
+		o.SetSpeaker, o.WatchSpeakers = sound.SetSpeaker, sound.WatchSpeakers
 	}
 	if screen.Possible() {
 		o.Screen = screen.Open

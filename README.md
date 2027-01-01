@@ -184,6 +184,7 @@ control.
     personalsync media phone play
     personalsync media phone volume 30
     personalsync media phone jump 1:30
+    personalsync media laptop speaker Headphones
 
 ## Sound
 

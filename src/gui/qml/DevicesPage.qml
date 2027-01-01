@@ -180,6 +180,39 @@ ScrollView {
                     }
                 }
                 RowLayout {
+                    id: speakers
+                    readonly property var all: card.modelData.speakers || []
+                    readonly property var used: all.find(s => s.used) || ({})
+                    readonly property string names: JSON.stringify(all.map(s => s.name))
+                    visible: all.length > 0
+                    function tell(id, action, value) { window.ask("media.do", { id: card.modelData.id, key: id, action: action, value: value }) }
+                    ComboBox {
+                        id: which
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Accessible.name: qsTr("Loudspeaker")
+                        model: JSON.parse(speakers.names)
+                        onActivated: i => speakers.tell(speakers.all[i].id, "speaker", 0)
+                        Binding on currentIndex { value: speakers.all.findIndex(s => s.used) }
+                    }
+                    Button {
+                        visible: !!speakers.used.id
+                        text: speakers.used.silent ? qsTr("Unmute") : qsTr("Mute")
+                        onClicked: speakers.tell(speakers.used.id, "silent", speakers.used.silent ? 0 : 1)
+                    }
+                    Slider {
+                        id: loud
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        visible: !!speakers.used.id
+                        from: 0; to: 100; stepSize: 1
+                        Accessible.name: qsTr("Volume of %1").arg(speakers.used.name || "")
+                        onMoved: sent.restart()
+                        Binding on value { when: !loud.pressed && !sent.running; value: speakers.used.volume || 0 }
+                        Timer { id: sent; interval: 200; onTriggered: speakers.tell(speakers.used.id, "loud", Math.round(loud.value)) }
+                    }
+                }
+                RowLayout {
                     visible: card.modelData.heard === true || card.modelData.hears === true
                     Note { Layout.fillWidth: true; text: card.modelData.heard ? qsTr("Its sound plays here.") : qsTr("The sound of this device plays there.") }
                     Button { text: qsTr("Stop"); Accessible.name: qsTr("Stop the sound"); onClicked: window.ask("sound", { id: card.modelData.id, action: "stop" }) }
