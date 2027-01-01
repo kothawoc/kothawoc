@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"slices"
 	"strings"
 
 	"golang.org/x/net/webdav"
@@ -56,13 +57,16 @@ func (f folder) name(p string) (string, error) {
 	if p == "" {
 		return ".", nil
 	}
-	first, _, _ := strings.Cut(p, "/")
-	for _, h := range hidden {
-		if first == h {
-			return "", fs.ErrNotExist
-		}
+	if Hidden(p) {
+		return "", fs.ErrNotExist
 	}
 	return p, nil
+}
+
+// Hidden says whether a path in the folder is not one of the user's files.
+func Hidden(p string) bool {
+	first, _, _ := strings.Cut(p, "/")
+	return slices.Contains(hidden, first)
 }
 
 func (f folder) Mkdir(_ context.Context, name string, _ os.FileMode) error {

@@ -23,6 +23,7 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [golang.org/x/net](https://cs.opensource.google/go/x/net) | BSD-3-Clause | 2009 The Go Authors | WebDAV access to files (`dav`) | See `go.mod` |
 | [go-nntp](https://github.com/kothawoc/go-nntp) | MIT | 2015 Simon Schmidt; 2012-2014 Dustin Sallings | NNTP for newsreaders (`nntp`) | With changes: see the code log |
 | [bbolt](https://github.com/etcd-io/bbolt) | MIT | 2013 Ben Johnson | mox's database, and encrypting it (`mail/moxserver`) | With changes: see the code log |
+| [go-fuse](https://github.com/hanwen/go-fuse) | BSD-3-Clause | 2010 the Go-FUSE Authors | Showing encrypted files as an ordinary folder (`mount`) | v2.12.1 |
 | [gofrs/flock](https://github.com/gofrs/flock) | BSD-3-Clause | See `LICENSES/` | Locking a profile | v0.13.0 |
 | [fsnotify](https://github.com/fsnotify/fsnotify) | BSD-3-Clause | See `LICENSES/` | Noticing file changes (`filesync`) | v1.10.1 |
 | [go-webdav](https://github.com/emersion/go-webdav) | MIT | 2020 Simon Ser | CalDAV and CardDAV protocol (`dav`) | [14ed67689d](https://github.com/emersion/go-webdav/tree/14ed67689d7e2fe610c3612f852f66f71c6e84b7), release 0.8.2 |

@@ -23,7 +23,6 @@ How things are and will stay for now is in `limits.md`.
 
 ## Files and encryption
 
-- [ ] Show encrypted files as an ordinary folder (FUSE)
 - [ ] Protect against older copies being put back, and against changes to the mail index
 
 ## Calendars and contacts

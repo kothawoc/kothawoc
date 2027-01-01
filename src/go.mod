@@ -38,6 +38,7 @@ require (
 )
 
 require (
+	github.com/hanwen/go-fuse/v2 v2.12.1
 	github.com/pion/datachannel v1.6.4
 	github.com/pion/ice/v4 v4.4.11
 	github.com/pion/turn/v5 v5.1.5

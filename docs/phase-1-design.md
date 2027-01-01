@@ -79,6 +79,9 @@ made from it with HKDF, one for each purpose.
   deletes the original. The core then starts again in the same process. A crash at any point leaves one complete set.
 - KWallet writes a new secret to disk 5 seconds after accepting it, so protecting waits for 7.
 - An encrypted database cannot be mapped into memory, so all of it is kept there.
+- `mount/` shows encrypted files as an ordinary folder (FUSE), if the user switches that on. It is off by default, as every program of the user can
+  read them there. A file that is being changed is a nameless one in `.sync/tmp`, encrypted with a key that is only in memory; it takes the
+  place of the old one when it is closed or synced to disk, so nobody gets half a file.
 - The keys for all of this are in memory while the program runs.
 - On Android only keys and passwords are encrypted. Android encrypts the storage of apps itself.
 

@@ -28,6 +28,9 @@ ScrollView {
     }
     function leaveOut(folders, larger) { window.ask("skip", { folders: folders, larger: larger }, page.load) }
 
+    readonly property var place: (s.services || []).find(x => x.name === "folder") || {}
+    readonly property string shown: place.addr && !place.problem ? place.addr : ""
+
     function service(name) {
         const l = (s.services || []).filter(x => x.name === name)
         return l.length ? (l[0].problem ? qsTr("not available, the address %1 is in use").arg(l[0].addr) : l[0].addr) : qsTr("off")
@@ -50,10 +53,10 @@ ScrollView {
             CheckBox { visible: core.desktop; text: qsTr("Start with the computer, in the tray"); checked: core.autostart; onToggled: core.autostart = checked }
             Button {
                 text: qsTr("Open the synced folder")
-                enabled: !page.guard.encrypted || page.service("dav").startsWith("127.")
-                onClicked: page.guard.encrypted ? core.openFiles((page.programs.davUser || "me") + "@" + page.service("dav") + "/files/") : core.openFolder(page.s.folder)
+                enabled: !page.guard.encrypted || page.shown !== "" || page.service("dav").startsWith("127.")
+                onClicked: page.shown ? core.openFolder(page.shown) : page.guard.encrypted ? core.openFiles((page.programs.davUser || "me") + "@" + page.service("dav") + "/files/") : core.openFolder(page.s.folder)
             }
-            Note { Layout.fillWidth: true; minor: true; visible: !!page.guard.encrypted; text: qsTr("The files are encrypted, so this device's own server shows them. It needs the password below, and \"Calendars, notes and contacts\" switched on.") }
+            Note { Layout.fillWidth: true; minor: true; visible: !!page.guard.encrypted && page.shown === ""; text: qsTr("The files are encrypted, so this device's own server shows them. It needs the password below, and \"Calendars, notes and contacts\" switched on.") }
         }
 
         Card {
@@ -256,7 +259,19 @@ ScrollView {
                     checked = Qt.binding(() => !!page.guard.encrypted)
                 }
             }
-            Note { Layout.fillWidth: true; minor: true; visible: !!page.guard.canEncrypt; text: qsTr("Other programs can then only open them through this device's own server. If your disk is encrypted already, you do not need this.") }
+            Note { Layout.fillWidth: true; minor: true; visible: !!page.guard.canEncrypt; text: qsTr("Other programs can then only open them through this device's own server, or in the folder you can switch on here. If your disk is encrypted already, you do not need this.") }
+            CheckBox {
+                id: ordinary
+                readonly property bool on: !!(page.s.features || {}).folder
+                Layout.fillWidth: true
+                visible: !!page.guard.encrypted
+                text: qsTr("Show them in an ordinary folder")
+                checked: on
+                onOnChanged: checked = on
+                onToggled: window.ask("feature", { name: "folder", yes: checked })
+            }
+            Note { Layout.fillWidth: true; minor: true; visible: !!page.guard.encrypted; text: qsTr("While PersonalSync runs, all your programs can then open and change them, without a password. They stay encrypted on the disk.") }
+            Note { Layout.fillWidth: true; visible: !!page.guard.encrypted && !!page.place.problem; text: page.place.problem || "" }
             Button { visible: !!page.guard.keyStore; text: page.guard.code ? qsTr("New recovery code") : qsTr("Make a recovery code"); onClicked: secret.start(false) }
             Note { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: page.guard.warning || "" }
         }
