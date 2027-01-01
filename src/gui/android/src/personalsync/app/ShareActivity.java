@@ -102,10 +102,13 @@ public class ShareActivity extends Activity {
             try {
                 picture = i == null ? null : ClipPicture.get(this, i.getUri());
             } catch (Exception | OutOfMemoryError e) {
-                problem = e.getMessage();
+                if (e.getMessage() != null)
+                    problem = e.getMessage();
             }
             String p = problem;
             runOnUiThread(() -> {
+                if (isDestroyed())
+                    return; // the next one does it
                 if (picture == null) {
                     say(getApplicationContext(), p);
                     finish();
@@ -139,7 +142,7 @@ public class ShareActivity extends Activity {
     }
 
     private void choose(JSONObject state, List<Uri> files, CharSequence text) {
-        if (isFinishing())
+        if (isFinishing() || isDestroyed()) // such as when the phone was turned: the next one asks again
             return;
         JSONArray devices = state.optJSONArray("devices");
         List<String> names = new ArrayList<>(), ids = new ArrayList<>();
@@ -199,9 +202,12 @@ public class ShareActivity extends Activity {
                 // Only what other apps give us, never our own private files.
                 if (!"content".equals(u.getScheme()))
                     throw new IOException(u.getLastPathSegment());
-                open.add(c.getContentResolver().openFileDescriptor(u, "r"));
+                ParcelFileDescriptor p = c.getContentResolver().openFileDescriptor(u, "r");
+                if (p == null)
+                    throw new IOException(u.getLastPathSegment());
+                open.add(p);
                 names.add(name(c, u));
-            } catch (IOException | SecurityException e) {
+            } catch (IOException | RuntimeException e) { // the other app can throw anything
                 say(c, c.getString(R.string.share_unreadable));
             }
         }
