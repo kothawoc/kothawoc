@@ -67,6 +67,7 @@ ScrollView {
             TextArea {
                 id: code
                 Layout.fillWidth: true
+                Accessible.name: qsTr("Code of the other device")
                 wrapMode: TextEdit.WrapAnywhere
                 inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhSensitiveData
                 placeholderText: page.friend ? "PERSONALSYNC:FRIEND1:\u2026" : "PERSONALSYNC:1:\u2026"
