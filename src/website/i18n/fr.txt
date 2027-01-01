@@ -514,8 +514,8 @@ L’adresse, le nom d’utilisateur et le mot de passe sont dans **Settings**, s
 For calendars:
 Pour les agendas :
 
-Choose New Calendar, and then On the Network.
-Choisissez « Nouvel agenda », puis « Sur le réseau ».
+Choose Add Calendar… below the list of calendars, and then On the Network.
+Choisissez « Ajouter un agenda… » sous la liste des agendas, puis « Sur le réseau ».
 
 Enter the user name, and the address `http://127.0.0.1:5233`.
 Saisissez le nom d’utilisateur, et l’adresse `http://127.0.0.1:5233`.
@@ -526,8 +526,8 @@ Saisissez le mot de passe, et cochez les agendas voulus.
 For contacts:
 Pour les contacts :
 
-In the address book, choose New Address Book, and then Add CardDAV Address Book.
-Dans le carnet d’adresses, choisissez « Nouveau carnet d’adresses », puis « Ajouter un carnet d’adresses CardDAV ».
+In the address book, click on the icon beside New Contact, and choose Add remote Address Book.
+Dans le carnet d’adresses, cliquez sur l’icône à côté de « Nouveau contact », et choisissez d’ajouter un carnet d’adresses distant.
 
 Enter the same user name, address and password, and tick the address books.
 Saisissez les mêmes nom d’utilisateur, adresse et mot de passe, et cochez les carnets d’adresses.
@@ -535,8 +535,8 @@ Saisissez les mêmes nom d’utilisateur, adresse et mot de passe, et cochez les
 In Evolution
 Dans Evolution
 
-Choose New and then Calendar, Task List or Memo List, with the type CalDAV, and enter the address and the user name. Evolution shows the notes too. So far only notes were tried there.
-Choisissez « Nouveau », puis agenda, liste de tâches ou liste de mémos, avec le type CalDAV, et saisissez l’adresse et le nom d’utilisateur. Evolution affiche aussi les notes. Seules les notes y ont été essayées jusqu’ici.
+Open the menu beside New, and choose Collection Account. Enter the user name, and the address as the server under Advanced Options. Choose Look Up, and enter the password. This brings calendars, tasks, notes and address books at once.
+Ouvrez le menu à côté de « Nouveau », et choisissez le compte de collection. Saisissez le nom d’utilisateur et, dans les options avancées, l’adresse comme serveur. Lancez la recherche, et saisissez le mot de passe. Agendas, tâches, notes et carnets d’adresses arrivent ainsi en une fois.
 
 Any that knows CalDAV or CardDAV should do. Most find everything from the address above. Programs that insist on `https://` need encryption switched on, see [Connecting other programs](1).
 Tout programme qui connaît CalDAV ou CardDAV devrait convenir. La plupart trouvent tout à partir de l’adresse ci-dessus. Ceux qui exigent `https://` ont besoin que le chiffrement soit activé, voir [Connecter d’autres programmes](1).
@@ -646,8 +646,8 @@ DN de liaison, ou utilisateur
 what stands at **LDAP user**
 ce qui figure sous **LDAP user**
 
-In Thunderbird: open the address book, choose New Address Book, and then Add LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
-Dans Thunderbird : ouvrez le carnet d’adresses, choisissez « Nouveau carnet d’adresses », puis « Ajouter un carnet d’adresses LDAP ». Le mot de passe est demandé à la première recherche. Thunderbird ne fait que rechercher des contacts par LDAP. Il n’affiche rien tant que vous ne cherchez pas.
+In Thunderbird: open the address book, click on the icon beside New Contact, and choose New LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
+Dans Thunderbird : ouvrez le carnet d’adresses, cliquez sur l’icône à côté de « Nouveau contact », et choisissez un nouveau carnet d’adresses LDAP. Le mot de passe est demandé à la première recherche. Thunderbird ne fait que rechercher des contacts par LDAP. Il n’affiche rien tant que vous ne cherchez pas.
 
 Other programs can also add, change and delete contacts this way, if they know how.
 D’autres programmes peuvent aussi ajouter, modifier et supprimer des contacts ainsi, s’ils savent le faire.
@@ -706,8 +706,11 @@ Rien ne change chez le fournisseur. Pour que ce que vous lisez, déplacez et sup
 2. Connect your mail program
 2. Connecter votre programme de courrier
 
-In Thunderbird, add a mail account and choose to configure it by hand:
-Dans Thunderbird, ajoutez un compte de courrier et choisissez la configuration manuelle :
+In Thunderbird, add a mail account with your name and mail address. If it finds your provider, choose to change the settings by hand. Enter these:
+Dans Thunderbird, ajoutez un compte de courrier avec votre nom et votre adresse. S’il trouve votre fournisseur, choisissez de modifier les paramètres à la main. Saisissez ceci :
+
+At the outgoing server, press Test. Thunderbird only continues after that.
+Pour le serveur sortant, appuyez sur « Tester ». Thunderbird ne continue qu’après cela.
 
 Incoming
 Entrant
@@ -748,8 +751,8 @@ Les groupes de Kothawoc fonctionnent comme des groupes de discussion Usenet : un
 In Kothawoc, open **Feed** and then **Groups**, and subscribe to what you want to read. Only groups that are on this device appear in the newsreader. Those that were removed by their owner do not.
 Dans Kothawoc, ouvrez **Feed** puis **Groups**, et abonnez-vous à ce que vous voulez lire. Seuls les groupes présents sur cet appareil apparaissent dans le lecteur, et pas ceux que leur propriétaire a supprimés.
 
-In Thunderbird, open Account Settings, and choose Add Newsgroup Account under Account Actions.
-Dans Thunderbird, ouvrez les paramètres des comptes, et choisissez « Ajouter un compte de groupes de discussion » dans la gestion des comptes.
+In Thunderbird, open Account Settings, and choose Newsgroup Account under Add Account.
+Dans Thunderbird, ouvrez les paramètres des comptes, et choisissez le compte de groupes de discussion sous « Ajouter un compte ».
 
 Enter any name and mail address. They are not passed on: your posts carry the name of your card.
 Saisissez n’importe quel nom et adresse. Ils ne sont pas transmis : vos publications portent le nom de votre carte.

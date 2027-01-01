@@ -514,8 +514,8 @@ Het adres, de gebruikersnaam en het wachtwoord staan in **Settings**, onder **Co
 For calendars:
 Voor agenda’s:
 
-Choose New Calendar, and then On the Network.
-Kies “Nieuwe agenda”, en dan “Op het netwerk”.
+Choose Add Calendar… below the list of calendars, and then On the Network.
+Kies “Agenda toevoegen…” onder de lijst met agenda’s, en dan “Op het netwerk”.
 
 Enter the user name, and the address `http://127.0.0.1:5233`.
 Vul de gebruikersnaam in, en het adres `http://127.0.0.1:5233`.
@@ -526,8 +526,8 @@ Vul het wachtwoord in, en vink de agenda’s aan die je wilt.
 For contacts:
 Voor contacten:
 
-In the address book, choose New Address Book, and then Add CardDAV Address Book.
-Kies in het adresboek “Nieuw adresboek”, en dan “CardDAV-adresboek toevoegen”.
+In the address book, click on the icon beside New Contact, and choose Add remote Address Book.
+Klik in het adresboek op het pictogram naast “Nieuw contact”, en kies voor het toevoegen van een extern adresboek.
 
 Enter the same user name, address and password, and tick the address books.
 Vul dezelfde gebruikersnaam, hetzelfde adres en wachtwoord in, en vink de adresboeken aan.
@@ -535,8 +535,8 @@ Vul dezelfde gebruikersnaam, hetzelfde adres en wachtwoord in, en vink de adresb
 In Evolution
 In Evolution
 
-Choose New and then Calendar, Task List or Memo List, with the type CalDAV, and enter the address and the user name. Evolution shows the notes too. So far only notes were tried there.
-Kies “Nieuw” en dan agenda, takenlijst of memolijst, met het type CalDAV, en vul het adres en de gebruikersnaam in. Evolution toont ook de notities. Tot nu toe zijn daar alleen notities geprobeerd.
+Open the menu beside New, and choose Collection Account. Enter the user name, and the address as the server under Advanced Options. Choose Look Up, and enter the password. This brings calendars, tasks, notes and address books at once.
+Open het menu naast “Nieuw”, en kies de verzamelaccount. Vul de gebruikersnaam in, en bij de geavanceerde opties het adres als server. Start het opzoeken, en vul het wachtwoord in. Zo komen agenda’s, taken, notities en adresboeken in één keer.
 
 Any that knows CalDAV or CardDAV should do. Most find everything from the address above. Programs that insist on `https://` need encryption switched on, see [Connecting other programs](1).
 Elk programma dat CalDAV of CardDAV kent, zou moeten werken. De meeste vinden alles vanaf het adres hierboven. Voor programma’s die op `https://` staan moet versleuteling aanstaan, zie [Andere programma’s verbinden](1).
@@ -646,8 +646,8 @@ Bind-DN, of gebruiker
 what stands at **LDAP user**
 wat er bij **LDAP user** staat
 
-In Thunderbird: open the address book, choose New Address Book, and then Add LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
-In Thunderbird: open het adresboek, kies “Nieuw adresboek”, en dan “LDAP-adresboek toevoegen”. Bij de eerste zoekopdracht wordt om het wachtwoord gevraagd. Thunderbird zoekt contacten via LDAP alleen op. Het toont niets tot je zoekt.
+In Thunderbird: open the address book, click on the icon beside New Contact, and choose New LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
+In Thunderbird: open het adresboek, klik op het pictogram naast “Nieuw contact”, en kies een nieuw LDAP-adresboek. Bij de eerste zoekopdracht wordt om het wachtwoord gevraagd. Thunderbird zoekt contacten via LDAP alleen op. Het toont niets tot je zoekt.
 
 Other programs can also add, change and delete contacts this way, if they know how.
 Andere programma’s kunnen zo ook contacten toevoegen, wijzigen en verwijderen, als ze weten hoe.
@@ -706,8 +706,11 @@ Bij de provider verandert niets. Om wat je leest, verplaatst en verwijdert ook d
 2. Connect your mail program
 2. Je mailprogramma verbinden
 
-In Thunderbird, add a mail account and choose to configure it by hand:
-Voeg in Thunderbird een mailaccount toe en kies voor handmatig instellen:
+In Thunderbird, add a mail account with your name and mail address. If it finds your provider, choose to change the settings by hand. Enter these:
+Voeg in Thunderbird een mailaccount toe met je naam en mailadres. Vindt het je provider, kies er dan voor de instellingen met de hand te wijzigen. Vul dit in:
+
+At the outgoing server, press Test. Thunderbird only continues after that.
+Druk bij de uitgaande server op “Testen”. Pas daarna gaat Thunderbird verder.
 
 Incoming
 Inkomend
@@ -748,8 +751,8 @@ De groepen van Kothawoc werken als nieuwsgroepen, dus een nieuwslezer kan ze ton
 In Kothawoc, open **Feed** and then **Groups**, and subscribe to what you want to read. Only groups that are on this device appear in the newsreader. Those that were removed by their owner do not.
 Open in Kothawoc **Feed** en dan **Groups**, en abonneer je op wat je wilt lezen. Alleen groepen die op dit apparaat staan verschijnen in de nieuwslezer, en niet die door hun eigenaar zijn verwijderd.
 
-In Thunderbird, open Account Settings, and choose Add Newsgroup Account under Account Actions.
-Open in Thunderbird de accountinstellingen, en kies “Nieuwsgroepaccount toevoegen” onder de accountacties.
+In Thunderbird, open Account Settings, and choose Newsgroup Account under Add Account.
+Open in Thunderbird de accountinstellingen, en kies het nieuwsgroepaccount onder “Account toevoegen”.
 
 Enter any name and mail address. They are not passed on: your posts carry the name of your card.
 Vul een willekeurige naam en mailadres in. Ze worden niet doorgegeven: je berichten dragen de naam van je kaart.

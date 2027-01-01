@@ -26,7 +26,7 @@ account. That needs IMAP.
 
 ## 2. Connect your mail program
 
-In Thunderbird, add a mail account and choose to configure it by hand:
+In Thunderbird, add a mail account with your name and mail address. If it finds your provider, choose to change the settings by hand. Enter these:
 
 | | Incoming | Outgoing |
 |---|---|---|
@@ -35,6 +35,10 @@ In Thunderbird, add a mail account and choose to configure it by hand:
 | Port | 5143 | 5587 |
 | Encryption | None | None |
 | Login | Normal password | Normal password |
+
+<img src="pictures/thunderbird-mail.png" width="500" alt="">
+
+At the outgoing server, press Test. Thunderbird only continues after that.
 
 The user name and the password are in **Settings**, under **Connect other programs**. Only Thunderbird was tried, but others that know IMAP and SMTP should do. Thunderbird warns
 that the connection is not encrypted. That is all right here, as it never leaves the device.

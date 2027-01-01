@@ -514,8 +514,8 @@ The address, user name and password are in **Settings**, under **Connect other p
 For calendars:
 日历：
 
-Choose New Calendar, and then On the Network.
-选择“新建日历”，然后选择“在网络上”。
+Choose Add Calendar… below the list of calendars, and then On the Network.
+在日历列表下方选择“添加日历…”，然后选择“在网络上”。
 
 Enter the user name, and the address `http://127.0.0.1:5233`.
 输入用户名和地址 `http://127.0.0.1:5233`。
@@ -526,8 +526,8 @@ Enter the password, and tick the calendars that you want.
 For contacts:
 联系人：
 
-In the address book, choose New Address Book, and then Add CardDAV Address Book.
-在通讯录中选择“新建通讯录”，然后选择“添加 CardDAV 通讯录”。
+In the address book, click on the icon beside New Contact, and choose Add remote Address Book.
+在通讯录中点击“新建联系人”旁边的图标，并选择添加远程通讯录。
 
 Enter the same user name, address and password, and tick the address books.
 输入相同的用户名、地址和密码，并勾选通讯录。
@@ -535,8 +535,8 @@ Enter the same user name, address and password, and tick the address books.
 In Evolution
 在 Evolution 中
 
-Choose New and then Calendar, Task List or Memo List, with the type CalDAV, and enter the address and the user name. Evolution shows the notes too. So far only notes were tried there.
-选择“新建”，再选择日历、任务列表或备忘列表，类型为 CalDAV，并输入地址和用户名。Evolution 也会显示笔记。目前在那里只试过笔记。
+Open the menu beside New, and choose Collection Account. Enter the user name, and the address as the server under Advanced Options. Choose Look Up, and enter the password. This brings calendars, tasks, notes and address books at once.
+打开“新建”旁边的菜单，选择集合账号。输入用户名，并在高级选项中把地址填为服务器。开始查找，然后输入密码。这样日历、任务、笔记和通讯录会一次全部出现。
 
 Any that knows CalDAV or CardDAV should do. Most find everything from the address above. Programs that insist on `https://` need encryption switched on, see [Connecting other programs](1).
 任何支持 CalDAV 或 CardDAV 的程序应该都可以。大多数程序能根据上面的地址找到全部内容。坚持使用 `https://` 的程序需要打开加密，见[连接其他程序](1)。
@@ -646,8 +646,8 @@ Bind DN, or user
 what stands at **LDAP user**
 **LDAP user** 处显示的内容
 
-In Thunderbird: open the address book, choose New Address Book, and then Add LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
-在 Thunderbird 中：打开通讯录，选择“新建通讯录”，然后选择“添加 LDAP 通讯录”。第一次搜索时会询问密码。Thunderbird 通过 LDAP 只能查找联系人。在你搜索之前，它什么也不显示。
+In Thunderbird: open the address book, click on the icon beside New Contact, and choose New LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
+在 Thunderbird 中：打开通讯录，点击“新建联系人”旁边的图标，并选择新建 LDAP 通讯录。第一次搜索时会询问密码。Thunderbird 通过 LDAP 只能查找联系人。在你搜索之前，它什么也不显示。
 
 Other programs can also add, change and delete contacts this way, if they know how.
 其他程序如果支持，也可以这样添加、修改和删除联系人。
@@ -706,8 +706,11 @@ Nothing changes at the provider. To have what you read, move and delete done the
 2. Connect your mail program
 2. 连接你的邮件程序
 
-In Thunderbird, add a mail account and choose to configure it by hand:
-在 Thunderbird 中添加邮箱账号，并选择手动配置：
+In Thunderbird, add a mail account with your name and mail address. If it finds your provider, choose to change the settings by hand. Enter these:
+在 Thunderbird 中用你的姓名和邮箱地址添加邮箱账号。如果它找到了你的服务商，请选择手动修改设置。输入以下内容：
+
+At the outgoing server, press Test. Thunderbird only continues after that.
+在发件服务器处按“测试”。之后 Thunderbird 才会继续。
 
 Incoming
 收件
@@ -748,8 +751,8 @@ Kothawoc 的群组就像新闻组一样工作，所以新闻阅读器可以显�
 In Kothawoc, open **Feed** and then **Groups**, and subscribe to what you want to read. Only groups that are on this device appear in the newsreader. Those that were removed by their owner do not.
 在 Kothawoc 中打开 **Feed**，再打开 **Groups**，订阅你想阅读的内容。新闻阅读器中只会出现这台设备上有的群组，已被所有者移除的不会出现。
 
-In Thunderbird, open Account Settings, and choose Add Newsgroup Account under Account Actions.
-在 Thunderbird 中打开账户设置，并在账户操作中选择“添加新闻组账户”。
+In Thunderbird, open Account Settings, and choose Newsgroup Account under Add Account.
+在 Thunderbird 中打开账户设置，并在“添加账户”下选择新闻组账户。
 
 Enter any name and mail address. They are not passed on: your posts carry the name of your card.
 输入任意名称和邮箱地址。它们不会传出去：你的帖子使用你名片上的名字。

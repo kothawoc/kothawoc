@@ -514,8 +514,8 @@ The address, user name and password are in **Settings**, under **Connect other p
 For calendars:
 Для календарей:
 
-Choose New Calendar, and then On the Network.
-Выберите «Новый календарь», затем «В сети».
+Choose Add Calendar… below the list of calendars, and then On the Network.
+Под списком календарей выберите «Добавить календарь…», затем «В сети».
 
 Enter the user name, and the address `http://127.0.0.1:5233`.
 Введите имя пользователя и адрес `http://127.0.0.1:5233`.
@@ -526,8 +526,8 @@ Enter the password, and tick the calendars that you want.
 For contacts:
 Для контактов:
 
-In the address book, choose New Address Book, and then Add CardDAV Address Book.
-В адресной книге выберите «Создать адресную книгу», затем «Добавить адресную книгу CardDAV».
+In the address book, click on the icon beside New Contact, and choose Add remote Address Book.
+В адресной книге нажмите значок рядом с «Создать контакт» и выберите добавление удалённой адресной книги.
 
 Enter the same user name, address and password, and tick the address books.
 Введите те же имя пользователя, адрес и пароль и отметьте адресные книги.
@@ -535,8 +535,8 @@ Enter the same user name, address and password, and tick the address books.
 In Evolution
 В Evolution
 
-Choose New and then Calendar, Task List or Memo List, with the type CalDAV, and enter the address and the user name. Evolution shows the notes too. So far only notes were tried there.
-Выберите «Создать», затем календарь, список задач или список заметок с типом CalDAV и введите адрес и имя пользователя. Evolution показывает и заметки. Пока там проверялись только заметки.
+Open the menu beside New, and choose Collection Account. Enter the user name, and the address as the server under Advanced Options. Choose Look Up, and enter the password. This brings calendars, tasks, notes and address books at once.
+Откройте меню рядом с «Создать» и выберите сводную учётную запись. Введите имя пользователя, а в дополнительных параметрах — адрес в качестве сервера. Запустите поиск и введите пароль. Так сразу появятся календари, задачи, заметки и адресные книги.
 
 Any that knows CalDAV or CardDAV should do. Most find everything from the address above. Programs that insist on `https://` need encryption switched on, see [Connecting other programs](1).
 Должна подойти любая, которая знает CalDAV или CardDAV. Большинство находит всё по адресу выше. Программам, которые требуют `https://`, нужно включённое шифрование, см. [Подключение других программ](1).
@@ -646,8 +646,8 @@ Bind DN или пользователь
 what stands at **LDAP user**
 что указано в строке **LDAP user**
 
-In Thunderbird: open the address book, choose New Address Book, and then Add LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
-В Thunderbird: откройте адресную книгу, выберите «Создать адресную книгу», затем «Добавить адресную книгу LDAP». Пароль он спросит при первом поиске. Через LDAP Thunderbird только ищет контакты. Пока вы не начнёте искать, он ничего не показывает.
+In Thunderbird: open the address book, click on the icon beside New Contact, and choose New LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
+В Thunderbird: откройте адресную книгу, нажмите значок рядом с «Создать контакт» и выберите новую адресную книгу LDAP. Пароль он спросит при первом поиске. Через LDAP Thunderbird только ищет контакты. Пока вы не начнёте искать, он ничего не показывает.
 
 Other programs can also add, change and delete contacts this way, if they know how.
 Другие программы могут так и добавлять, изменять и удалять контакты, если умеют.
@@ -706,8 +706,11 @@ Nothing changes at the provider. To have what you read, move and delete done the
 2. Connect your mail program
 2. Подключите почтовую программу
 
-In Thunderbird, add a mail account and choose to configure it by hand:
-В Thunderbird добавьте учётную запись почты и выберите настройку вручную:
+In Thunderbird, add a mail account with your name and mail address. If it finds your provider, choose to change the settings by hand. Enter these:
+В Thunderbird добавьте учётную запись почты со своим именем и адресом. Если он найдёт вашего провайдера, выберите изменение настроек вручную. Введите следующее:
+
+At the outgoing server, press Test. Thunderbird only continues after that.
+Для сервера исходящей почты нажмите «Проверить». Только после этого Thunderbird продолжит.
 
 Incoming
 Входящая
@@ -748,8 +751,8 @@ The groups of Kothawoc work like newsgroups, so a newsreader can show them, and 
 In Kothawoc, open **Feed** and then **Groups**, and subscribe to what you want to read. Only groups that are on this device appear in the newsreader. Those that were removed by their owner do not.
 В Kothawoc откройте **Feed**, затем **Groups** и подпишитесь на то, что хотите читать. В программе для новостей видны только группы, которые есть на этом устройстве, кроме удалённых владельцем.
 
-In Thunderbird, open Account Settings, and choose Add Newsgroup Account under Account Actions.
-В Thunderbird откройте параметры учётных записей и в действиях для учётной записи выберите «Добавить учётную запись групп новостей».
+In Thunderbird, open Account Settings, and choose Newsgroup Account under Add Account.
+В Thunderbird откройте параметры учётных записей и в меню «Добавить учётную запись» выберите группы новостей.
 
 Enter any name and mail address. They are not passed on: your posts carry the name of your card.
 Введите любые имя и почтовый адрес. Они никуда не передаются: на ваших записях стоит имя с вашей карточки.

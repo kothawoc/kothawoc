@@ -240,7 +240,7 @@ func TestCollections(t *testing.T) {
 		slices.Sort(out)
 		return
 	}
-	if got := names("/me/calendars/"); !slices.Equal(got, []string{"My tasks#FF0000VTODO", "PersonalVEVENT+VTODO+VJOURNAL"}) {
+	if got := names("/me/calendars/"); !slices.Equal(got, []string{"My tasks#FF0000VTODO", "Personal#3f51b5VEVENT+VTODO+VJOURNAL"}) {
 		t.Errorf("got %q", got)
 	}
 	b := e.want(207, "PROPPATCH", "/me/calendars/tasks/", `<D:propertyupdate xmlns:D="DAV:"><D:set><D:prop>

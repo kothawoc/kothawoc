@@ -156,6 +156,9 @@ func TestSearch(t *testing.T) {
 		{"ou=Work, dc=kothawoc", ldap.ScopeWholeSubtree, "(mail=*)", ""},
 		{"ou=Work, dc=kothawoc", ldap.ScopeWholeSubtree, "(cn=*)", "uid=carol"},
 		{`uid=zoe\,1,ou=personal,` + Base, ldap.ScopeBaseObject, "(objectClass=person)", zoe},
+		// As Thunderbird 153 does it, which wants to search everything.
+		{Base, ldap.ScopeBaseObject, "(&(objectclass=*)(|(cn=*Zo*)(mail=*Zo*)))", zoe},
+		{"ou=personal," + Base, ldap.ScopeBaseObject, "(&(objectclass=*)(|(cn=*Zo*)(mail=*Zo*)))", ""},
 		{`uid=zoe\2c1,ou=personal,` + Base, ldap.ScopeBaseObject, "(objectClass=person)", zoe},
 		{Base, 2, "(cn=*ZOË*)", zoe},
 		{Base, 2, "(mail=second@*)", zoe},

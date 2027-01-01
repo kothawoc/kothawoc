@@ -24,5 +24,5 @@ How things are and will stay for now is in `limits.md`.
 ## Before a release
 
 - [ ] Website: pictures of a real phone
-- [ ] Guides: try the steps in each program once more, and add pictures
+- [ ] Guides: try chat programs, remote control, screen sharing and tunnels step by step
 - [ ] Somebody who speaks them should read the texts in the other eight languages

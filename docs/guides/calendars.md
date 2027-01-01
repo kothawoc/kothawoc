@@ -20,18 +20,20 @@ The address, user name and password are in **Settings**, under **Connect other p
 
 For calendars:
 
-1. Choose New Calendar, and then On the Network.
+1. Choose Add Calendar… below the list of calendars, and then On the Network.
 2. Enter the user name, and the address `http://127.0.0.1:5233`.
 3. Enter the password, and tick the calendars that you want.
 
+<img src="pictures/thunderbird-calendars.png" width="400" alt="">
+
 For contacts:
 
-1. In the address book, choose New Address Book, and then Add CardDAV Address Book.
+1. In the address book, click on the icon beside New Contact, and choose Add remote Address Book.
 2. Enter the same user name, address and password, and tick the address books.
 
 ## In Evolution
 
-Choose New and then Calendar, Task List or Memo List, with the type CalDAV, and enter the address and the user name. Evolution shows the notes too. So far only notes were tried there.
+Open the menu beside New, and choose Collection Account. Enter the user name, and the address as the server under Advanced Options. Choose Look Up, and enter the password. This brings calendars, tasks, notes and address books at once.
 
 ## Other programs
 

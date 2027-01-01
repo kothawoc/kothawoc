@@ -514,8 +514,8 @@ La dirección, el nombre de usuario y la contraseña están en **Settings**, en 
 For calendars:
 Para los calendarios:
 
-Choose New Calendar, and then On the Network.
-Elige «Nuevo calendario» y después «En la red».
+Choose Add Calendar… below the list of calendars, and then On the Network.
+Elige «Añadir calendario…» debajo de la lista de calendarios, y después «En la red».
 
 Enter the user name, and the address `http://127.0.0.1:5233`.
 Escribe el nombre de usuario y la dirección `http://127.0.0.1:5233`.
@@ -526,8 +526,8 @@ Escribe la contraseña y marca los calendarios que quieras.
 For contacts:
 Para los contactos:
 
-In the address book, choose New Address Book, and then Add CardDAV Address Book.
-En la libreta de direcciones, elige «Nueva libreta de direcciones» y después «Añadir libreta de direcciones CardDAV».
+In the address book, click on the icon beside New Contact, and choose Add remote Address Book.
+En la libreta de direcciones, pulsa el icono junto a «Nuevo contacto» y elige añadir una libreta de direcciones remota.
 
 Enter the same user name, address and password, and tick the address books.
 Escribe el mismo nombre de usuario, dirección y contraseña, y marca las libretas de direcciones.
@@ -535,8 +535,8 @@ Escribe el mismo nombre de usuario, dirección y contraseña, y marca las libret
 In Evolution
 En Evolution
 
-Choose New and then Calendar, Task List or Memo List, with the type CalDAV, and enter the address and the user name. Evolution shows the notes too. So far only notes were tried there.
-Elige «Nuevo» y después calendario, lista de tareas o lista de notas, con el tipo CalDAV, y escribe la dirección y el nombre de usuario. Evolution muestra también las notas. Hasta ahora solo se han probado las notas allí.
+Open the menu beside New, and choose Collection Account. Enter the user name, and the address as the server under Advanced Options. Choose Look Up, and enter the password. This brings calendars, tasks, notes and address books at once.
+Abre el menú junto a «Nuevo» y elige la cuenta de colección. Escribe el nombre de usuario y, en las opciones avanzadas, la dirección como servidor. Inicia la búsqueda y escribe la contraseña. Así llegan a la vez calendarios, tareas, notas y libretas de direcciones.
 
 Any that knows CalDAV or CardDAV should do. Most find everything from the address above. Programs that insist on `https://` need encryption switched on, see [Connecting other programs](1).
 Debería servir cualquiera que conozca CalDAV o CardDAV. La mayoría lo encuentra todo a partir de la dirección de arriba. Los programas que exigen `https://` necesitan que el cifrado esté activado, consulta [Conectar otros programas](1).
@@ -646,8 +646,8 @@ DN de enlace, o usuario
 what stands at **LDAP user**
 lo que pone en **LDAP user**
 
-In Thunderbird: open the address book, choose New Address Book, and then Add LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
-En Thunderbird: abre la libreta de direcciones, elige «Nueva libreta de direcciones» y después «Añadir libreta de direcciones LDAP». Pide la contraseña en la primera búsqueda. Thunderbird solo busca contactos por LDAP. No muestra nada hasta que buscas.
+In Thunderbird: open the address book, click on the icon beside New Contact, and choose New LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
+En Thunderbird: abre la libreta de direcciones, pulsa el icono junto a «Nuevo contacto» y elige una nueva libreta de direcciones LDAP. Pide la contraseña en la primera búsqueda. Thunderbird solo busca contactos por LDAP. No muestra nada hasta que buscas.
 
 Other programs can also add, change and delete contacts this way, if they know how.
 Otros programas también pueden añadir, cambiar y borrar contactos así, si saben hacerlo.
@@ -706,8 +706,11 @@ En el proveedor no cambia nada. Para que lo que lees, mueves y borras se haga ta
 2. Connect your mail program
 2. Conecta tu programa de correo
 
-In Thunderbird, add a mail account and choose to configure it by hand:
-En Thunderbird, añade una cuenta de correo y elige configurarla manualmente:
+In Thunderbird, add a mail account with your name and mail address. If it finds your provider, choose to change the settings by hand. Enter these:
+En Thunderbird, añade una cuenta de correo con tu nombre y tu dirección. Si encuentra tu proveedor, elige cambiar los ajustes a mano. Escribe esto:
+
+At the outgoing server, press Test. Thunderbird only continues after that.
+En el servidor de salida, pulsa «Probar». Thunderbird solo continúa después de eso.
 
 Incoming
 Entrante
@@ -748,8 +751,8 @@ Los grupos de Kothawoc funcionan como los grupos de noticias, así que un lector
 In Kothawoc, open **Feed** and then **Groups**, and subscribe to what you want to read. Only groups that are on this device appear in the newsreader. Those that were removed by their owner do not.
 En Kothawoc, abre **Feed** y después **Groups**, y suscríbete a lo que quieras leer. En el lector solo aparecen los grupos que están en este dispositivo, y no los que su dueño ha eliminado.
 
-In Thunderbird, open Account Settings, and choose Add Newsgroup Account under Account Actions.
-En Thunderbird, abre la configuración de las cuentas y elige «Añadir cuenta de grupos de noticias» en las operaciones sobre la cuenta.
+In Thunderbird, open Account Settings, and choose Newsgroup Account under Add Account.
+En Thunderbird, abre la configuración de las cuentas y elige la cuenta de grupos de noticias en «Añadir cuenta».
 
 Enter any name and mail address. They are not passed on: your posts carry the name of your card.
 Escribe cualquier nombre y dirección de correo. No se transmiten: tus publicaciones llevan el nombre de tu tarjeta.

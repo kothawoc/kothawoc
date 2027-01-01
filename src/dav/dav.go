@@ -323,6 +323,9 @@ func (s calBackend) ListCalendars(context.Context) ([]caldav.Calendar, error) {
 
 func (s calBackend) calendar(dir string) caldav.Calendar {
 	i := s.info(dir)
+	if i.color == "" {
+		i.color = "#3f51b5" // what the application and the phone show then; some programs take any, even white
+	}
 	return caldav.Calendar{
 		Path: calendars.url(dir) + "/", Name: i.name, Description: i.description, Color: i.color,
 		SupportedComponentSet: i.components, MaxResourceSize: maxBody, ReadOnly: ReadOnly(s.Store, dir),

@@ -514,8 +514,8 @@ The address, user name and password are in **Settings**, under **Connect other p
 For calendars:
 للتقاويم:
 
-Choose New Calendar, and then On the Network.
-اختر «تقويم جديد» ثم «على الشبكة».
+Choose Add Calendar… below the list of calendars, and then On the Network.
+اختر «إضافة تقويم…» أسفل قائمة التقاويم، ثم «على الشبكة».
 
 Enter the user name, and the address `http://127.0.0.1:5233`.
 أدخل اسم المستخدم والعنوان `http://127.0.0.1:5233`.
@@ -526,8 +526,8 @@ Enter the password, and tick the calendars that you want.
 For contacts:
 لجهات الاتصال:
 
-In the address book, choose New Address Book, and then Add CardDAV Address Book.
-في دفتر العناوين، اختر «دفتر عناوين جديد» ثم «إضافة دفتر عناوين CardDAV».
+In the address book, click on the icon beside New Contact, and choose Add remote Address Book.
+في دفتر العناوين، انقر الأيقونة بجانب «جهة اتصال جديدة»، واختر إضافة دفتر عناوين بعيد.
 
 Enter the same user name, address and password, and tick the address books.
 أدخل اسم المستخدم والعنوان وكلمة المرور نفسها، وضع علامة على دفاتر العناوين.
@@ -535,8 +535,8 @@ Enter the same user name, address and password, and tick the address books.
 In Evolution
 في Evolution
 
-Choose New and then Calendar, Task List or Memo List, with the type CalDAV, and enter the address and the user name. Evolution shows the notes too. So far only notes were tried there.
-اختر «جديد» ثم تقويمًا أو قائمة مهام أو قائمة مذكرات من نوع CalDAV، وأدخل العنوان واسم المستخدم. يعرض Evolution الملاحظات أيضًا. ولم تُجرَّب هناك حتى الآن إلا الملاحظات.
+Open the menu beside New, and choose Collection Account. Enter the user name, and the address as the server under Advanced Options. Choose Look Up, and enter the password. This brings calendars, tasks, notes and address books at once.
+افتح القائمة بجانب «جديد»، واختر الحساب المجمّع. أدخل اسم المستخدم، وفي الخيارات المتقدمة أدخل العنوان بوصفه الخادم. ابدأ البحث، ثم أدخل كلمة المرور. وبهذا تأتي التقاويم والمهام والملاحظات ودفاتر العناوين دفعة واحدة.
 
 Any that knows CalDAV or CardDAV should do. Most find everything from the address above. Programs that insist on `https://` need encryption switched on, see [Connecting other programs](1).
 أي برنامج يعرف CalDAV أو CardDAV يُفترض أن يصلح. ويجد معظمها كل شيء من العنوان أعلاه. والبرامج التي تصر على `https://` تحتاج إلى تفعيل التشفير، انظر [ربط البرامج الأخرى](1).
@@ -646,8 +646,8 @@ Bind DN, or user
 what stands at **LDAP user**
 ما يظهر عند **LDAP user**
 
-In Thunderbird: open the address book, choose New Address Book, and then Add LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
-في Thunderbird: افتح دفتر العناوين، واختر «دفتر عناوين جديد» ثم «إضافة دفتر عناوين LDAP». ويطلب كلمة المرور عند أول بحث. لا يفعل Thunderbird عبر LDAP سوى البحث عن جهات الاتصال. ولا يعرض شيئًا حتى تبحث.
+In Thunderbird: open the address book, click on the icon beside New Contact, and choose New LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
+في Thunderbird: افتح دفتر العناوين، وانقر الأيقونة بجانب «جهة اتصال جديدة»، واختر دفتر عناوين LDAP جديدًا. ويطلب كلمة المرور عند أول بحث. لا يفعل Thunderbird عبر LDAP سوى البحث عن جهات الاتصال. ولا يعرض شيئًا حتى تبحث.
 
 Other programs can also add, change and delete contacts this way, if they know how.
 تستطيع برامج أخرى أيضًا إضافة جهات الاتصال وتغييرها وحذفها بهذه الطريقة، إن كانت تعرف ذلك.
@@ -706,8 +706,11 @@ Nothing changes at the provider. To have what you read, move and delete done the
 2. Connect your mail program
 2. اربط برنامج بريدك
 
-In Thunderbird, add a mail account and choose to configure it by hand:
-في Thunderbird، أضف حساب بريد واختر الإعداد اليدوي:
+In Thunderbird, add a mail account with your name and mail address. If it finds your provider, choose to change the settings by hand. Enter these:
+في Thunderbird، أضف حساب بريد باسمك وعنوانك البريدي. إن عثر على مزوّدك، فاختر تغيير الإعدادات يدويًا. أدخل ما يلي:
+
+At the outgoing server, press Test. Thunderbird only continues after that.
+عند خادم البريد الصادر، اضغط «اختبار». ولا يتابع Thunderbird إلا بعد ذلك.
 
 Incoming
 الوارد
@@ -748,8 +751,8 @@ The groups of Kothawoc work like newsgroups, so a newsreader can show them, and 
 In Kothawoc, open **Feed** and then **Groups**, and subscribe to what you want to read. Only groups that are on this device appear in the newsreader. Those that were removed by their owner do not.
 في Kothawoc، افتح **Feed** ثم **Groups**، واشترك فيما تريد قراءته. لا تظهر في قارئ الأخبار إلا المجموعات الموجودة على هذا الجهاز، ولا تظهر التي أزالها مالكها.
 
-In Thunderbird, open Account Settings, and choose Add Newsgroup Account under Account Actions.
-في Thunderbird، افتح إعدادات الحسابات، واختر «إضافة حساب مجموعات أخبار» من إجراءات الحساب.
+In Thunderbird, open Account Settings, and choose Newsgroup Account under Add Account.
+في Thunderbird، افتح إعدادات الحسابات، واختر حساب مجموعات الأخبار تحت «إضافة حساب».
 
 Enter any name and mail address. They are not passed on: your posts carry the name of your card.
 أدخل أي اسم وعنوان بريد. فهما لا يُنقلان: تحمل منشوراتك الاسم الذي على بطاقتك.

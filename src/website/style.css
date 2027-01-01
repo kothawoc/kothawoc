@@ -86,3 +86,4 @@ footer { border-top: 1px solid var(--line); color: var(--soft); font-size: .9rem
 code, pre { direction: ltr; unicode-bidi: isolate; }
 figure svg { direction: ltr; }
 [dir=rtl] pre { text-align: left; }
+.text img { max-width: 100%; height: auto; border-radius: 8px; }

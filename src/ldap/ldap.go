@@ -107,9 +107,16 @@ func (s *Server) Search(bound string, req ldap.SearchRequest, _ net.Conn) (ldap.
 			return fail(ldap.LDAPResultNoSuchObject)
 		}
 	}
+	scope := req.Scope
+	// Thunderbird 153 does not say how deep to search unless one sets it, which means
+	// only the top entry. It is not a contact, so what is asked for must be below.
+	if scope == ldap.ScopeBaseObject && slices.Equal(base, parseDN(Base)) &&
+		!slices.ContainsFunc(all, func(e *entry) bool { return slices.Equal(e.name, base) && match(req.FilterPacket, e) }) {
+		scope = ldap.ScopeWholeSubtree
+	}
 	var out []*ldap.Entry
 	for _, e := range all {
-		if !inScope(e.name, base, req.Scope) || !match(req.FilterPacket, e) {
+		if !inScope(e.name, base, scope) || !match(req.FilterPacket, e) {
 			continue
 		}
 		if req.SizeLimit > 0 && len(out) == req.SizeLimit {

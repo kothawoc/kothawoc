@@ -230,20 +230,22 @@ func files(o options, out string) error {
 	if err := os.WriteFile(filepath.Join(out, ".nojekyll"), nil, 0o644); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Join(out, "shots"), 0o755); err != nil {
-		return err
-	}
-	l, err := filepath.Glob(filepath.Join(o.shots, "*.png"))
-	if err != nil {
-		return err
-	}
-	for _, f := range l {
-		b, err := os.ReadFile(f)
+	for from, to := range map[string]string{o.shots: "shots", filepath.Join(o.root, "docs/guides/pictures"): "guides/pictures"} {
+		l, err := filepath.Glob(filepath.Join(from, "*.png"))
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(out, "shots", filepath.Base(f)), b, 0o644); err != nil {
+		if err := os.MkdirAll(filepath.Join(out, to), 0o755); err != nil {
 			return err
+		}
+		for _, f := range l {
+			b, err := os.ReadFile(f)
+			if err != nil {
+				return err
+			}
+			if err := os.WriteFile(filepath.Join(out, to, filepath.Base(f)), b, 0o644); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -255,5 +257,6 @@ var (
 
 // both adds the picture in dark colours to each. The style shows one of them.
 func both(body, root string) string {
+	body = strings.ReplaceAll(body, `<img src="pictures/`, `<img src="`+root+`guides/pictures/`)
 	return image.ReplaceAllString(body, `<img class="shot light$1" src="`+root+`shots/$2.png"$3><img class="shot dark$1" src="`+root+`shots/$2-dark.png"$3>`)
 }

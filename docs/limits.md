@@ -124,6 +124,7 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   notifications. Android then starts an empty process for that permission; nothing runs in it.
 - Android 11 in the emulator: linking, files, notifications, clipboard, contacts, calendars, controlling it and seeing its screen. With the emulator's
   older graphics (`-gpu swiftshader_indirect`) half of each shape is missing there; with `-gpu guest` all is right.
+- The steps of the guides for mail, calendars, contacts, LDAP and groups with Thunderbird 153, and for calendars, tasks and contacts with Evolution 3.56.
 - The clipboard with GNOME 48 and 50, without a screen in a container (`scripts/test-gnome.sh`), not yet on a real desktop.
 - The packages and the AppImage: installed and started in containers with Debian 12 and 13, Ubuntu 24.04 and 26.04, Fedora 44 and Arch.
 - Remote control with KDE and X11. STUN servers: 40 of the list were asked on 2026-12-31, all answered.
