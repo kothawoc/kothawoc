@@ -1,6 +1,7 @@
 package send
 
 import (
+	"bufio"
 	"context"
 	"crypto/ecdsa"
 	"crypto/ed25519"
@@ -39,7 +40,8 @@ type provider struct {
 	mu   sync.Mutex
 	got  []string // "recipient: subject"
 	last string
-	open bool // no longer refuses "later"
+	open bool          // no longer refuses "later"
+	hold chan struct{} // mail to "slow" waits for it
 }
 
 type visit struct {
@@ -81,6 +83,9 @@ func (v *visit) Data(r io.Reader) error {
 	b, err := io.ReadAll(r)
 	if err != nil {
 		return err
+	}
+	if strings.HasPrefix(v.to[0], "slow") {
+		<-v.p.hold
 	}
 	v.p.mu.Lock()
 	defer v.p.mu.Unlock()
@@ -609,5 +614,99 @@ func TestSignatureSurvivesConversion(t *testing.T) {
 	}
 	if by, _, err := sign.Check([]byte(p.last)); err != nil || by != d.id {
 		t.Error(by, err)
+	}
+}
+
+// What changes while other mail is being sent counts for the rest.
+func TestChangedMeanwhile(t *testing.T) {
+	p := newProvider(t, "none", nil)
+	p.hold = make(chan struct{})
+	d := newDevice(t, 1, nil)
+	ok(t, d.submit("me@x.example", "first", "slow@y.example"))
+	ok(t, d.submit("me@x.example", "second", "ann@y.example"))
+	ok(t, d.submit("me@x.example", "third", "ann@y.example"))
+	d.account("x", p, "none", nil, "me@x.example")
+	until(t, "sending", func() bool { d.mu.Lock(); defer d.mu.Unlock(); return d.busy["x"] })
+	l := d.outbox()
+	if len(l) != 3 || l[1].Subject != "second" {
+		t.Fatal(l)
+	}
+	d.outside(func(f disk.FS) error { return Drop(f, l[1]) })
+	close(p.hold)
+	until(t, "empty outbox", func() bool { return len(d.outbox()) == 0 })
+	p.wait(t, "ann@y.example: third", "slow@y.example: first")
+}
+
+// A friend's device that took a message meanwhile does not get it again.
+func TestTakenMeanwhile(t *testing.T) {
+	patience = 0
+	p := newProvider(t, "none", nil)
+	p.hold = make(chan struct{})
+	d := newDevice(t, 1, nil)
+	d.stop()
+	t.Cleanup(func() { patience = 10 * time.Minute })
+	d.Friend = func(address string) (ToFriend, bool) { return ToFriend{Person: "ben"}, address == "ben@y.example" }
+	d.Rule = func(string) string { return Direct }
+	d.start()
+	ok(t, d.submit("me@x.example", "first", "slow@y.example"))
+	ok(t, d.submit("me@x.example", "second", "ben@y.example", "ann@y.example"))
+	d.account("x", p, "none", nil, "me@x.example")
+	until(t, "sending", func() bool { d.mu.Lock(); defer d.mu.Unlock(); return d.busy["x"] })
+	ok(t, Got(d.Device.Files, d.outbox()[1].Item, "ben"))
+	close(p.hold)
+	until(t, "empty outbox", func() bool { return len(d.outbox()) == 0 })
+	p.wait(t, "ann@y.example: second", "slow@y.example: first")
+}
+
+func TestHiddenRecipients(t *testing.T) {
+	d := newDevice(t, 1, nil)
+	it, err := d.Add("", []string{"ann@y.example"}, []byte("From: me@x.example\r\nResent-Bcc: secret@y.example\r\nBcc: secret@y.example\r\n\r\nHi\r\n"))
+	ok(t, err)
+	b, _, err := d.Device.Files.Read(Outbox + "/" + it.ID + ".eml")
+	ok(t, err)
+	if strings.Contains(string(b), "secret") {
+		t.Errorf("%s", b)
+	}
+}
+
+// Some servers close the connection without an answer to QUIT.
+func TestCheckWithoutGoodbye(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ok(t, err)
+	defer ln.Close()
+	go func() {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		io.WriteString(c, "220 hello\r\n")
+		for in := bufio.NewScanner(c); in.Scan(); {
+			switch cmd, _, _ := strings.Cut(in.Text(), " "); cmd {
+			case "EHLO":
+				io.WriteString(c, "250-hello\r\n250 AUTH PLAIN\r\n")
+			case "AUTH":
+				io.WriteString(c, "235 ok\r\n")
+			default:
+				return
+			}
+		}
+	}()
+	a := account.Account{Name: "x", User: "me", Password: "secret", Send: account.Send{Server: ln.Addr().String(), Security: "none"}}
+	ok(t, Check(t.Context(), a, nil))
+}
+
+// A provider that cannot do it will not learn it in three days, and the others
+// get their mail.
+func TestAddressNotASCII(t *testing.T) {
+	p := newProvider(t, "none", nil)
+	d := newDevice(t, 1, nil)
+	d.account("x", p, "none", nil, "me@x.example")
+	_, err := d.Add("", []string{"jörg@y.example", "ann@y.example"}, []byte("From: me@x.example\r\nSubject: one\r\n\r\nHi\r\n"))
+	ok(t, err)
+	p.wait(t, "ann@y.example: one")
+	until(t, "the user is asked", func() bool { return d.one().Status.Failed })
+	if e := d.one(); !slices.Equal(e.Status.To, []string{"jörg@y.example"}) {
+		t.Error(e.Status)
 	}
 }

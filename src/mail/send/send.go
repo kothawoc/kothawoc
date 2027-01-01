@@ -287,10 +287,19 @@ func (s *Sender) send(ctx context.Context, plans map[string]Plan, list []Entry) 
 	}
 	for _, e := range list {
 		// The outbox may have changed while others were sent.
-		if !s.exists(path.Join(Outbox, e.ID+".json")) {
+		now := List(s.Files)
+		i := slices.IndexFunc(now, func(n Entry) bool { return n.ID == e.ID })
+		if i < 0 || !now[i].Answer.Time.Equal(e.Answer.Time) {
 			continue
 		}
-		to, waits := plans[e.ID].Provider, append(plans[e.ID].Waits, plans[e.ID].refused...)
+		to := slices.DeleteFunc(plans[e.ID].Provider, func(r string) bool {
+			d, ok := e.Direct[r]
+			return ok && now[i].Got[d.Person]
+		})
+		if len(to) == 0 {
+			continue
+		}
+		waits := append(plans[e.ID].Waits, plans[e.ID].refused...)
 		left, refused, serr := to, []string(nil), err
 		if err == nil {
 			var b []byte
@@ -386,20 +395,39 @@ func transmit(c *smtp.Client, from string, to []string, message []byte) (left, r
 	if has, _ := c.Extension("8BITMIME"); has && slices.ContainsFunc(message, func(b byte) bool { return b >= 0x80 }) {
 		o.Body = smtp.Body8BitMIME
 	}
-	if strings.ContainsFunc(from+strings.Join(to, ""), func(r rune) bool { return r >= 0x80 }) {
-		o.UTF8 = true
+	special := func(s string) bool { return strings.ContainsFunc(s, func(r rune) bool { return r >= 0x80 }) }
+	var problems []error
+	if o.UTF8 = special(from + strings.Join(to, "")); o.UTF8 {
+		if has, _ := c.Extension("SMTPUTF8"); !has {
+			// Trying again is no use.
+			o.UTF8 = false
+			err := errors.New("the provider only takes addresses with plain letters")
+			if special(from) {
+				return nil, to, fmt.Errorf("%s: %w", from, err)
+			}
+			var can []string
+			for _, r := range to {
+				if special(r) {
+					refused, problems = append(refused, r), append(problems, fmt.Errorf("%s: %w", r, err))
+				} else {
+					can = append(can, r)
+				}
+			}
+			if to = can; len(to) == 0 {
+				return nil, refused, errors.Join(problems...)
+			}
+		}
 	}
 	all := func(err error) ([]string, []string, error) {
 		if final(err) {
-			return nil, to, err
+			return nil, append(refused, to...), errors.Join(append(problems, err)...)
 		}
-		return to, nil, err
+		return to, refused, errors.Join(append(problems, err)...)
 	}
 	if err := c.Mail(from, o); err != nil {
 		return all(err)
 	}
 	var accepted []string
-	var problems []error
 	for _, r := range to {
 		if err := c.Rcpt(r, nil); err == nil {
 			accepted = append(accepted, r)
@@ -479,7 +507,9 @@ func Check(ctx context.Context, a account.Account, tor account.Dialer) error {
 	if err != nil {
 		return err
 	}
-	return c.Quit()
+	defer c.Close()
+	c.Quit() // some servers do not answer
+	return nil
 }
 
 func (s *Sender) ask(e Entry, p Plan) {

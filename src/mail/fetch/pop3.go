@@ -31,11 +31,26 @@ func (c busy) Read(b []byte) (int, error) {
 	return c.Conn.Read(b)
 }
 
+var errUIDL = errors.New("the server cannot tell messages apart (UIDL)")
+
+// lost tells a broken connection from an answer that says no.
+func lost(err error) bool {
+	var n net.Error
+	return errors.As(err, &n) || errors.Is(err, io.EOF) || strings.Contains(err.Error(), "unknown response")
+}
+
+// later reports whether the login may work soon (RFC 2449 and 3206).
+func later(err error) bool {
+	s := strings.ToUpper(err.Error())
+	return strings.Contains(s, "[IN-USE]") || strings.Contains(s, "[LOGIN-DELAY]") || strings.Contains(s, "[SYS/TEMP]")
+}
+
 func (f *Fetcher) connectPOP3(ctx context.Context, a account.Account) (*pop3.Conn, net.Conn, error) {
 	conn, _, err := f.dial(ctx, a)
 	if err != nil {
 		return nil, nil, err
 	}
+	defer context.AfterFunc(ctx, func() { conn.Close() })()
 	c, err := pop3.New(pop3.Opt{Dialer: connected{busy{conn}}}).NewConn()
 	if err != nil {
 		conn.Close()
@@ -43,8 +58,7 @@ func (f *Fetcher) connectPOP3(ctx context.Context, a account.Account) (*pop3.Con
 	}
 	if err := c.Auth(a.User, a.Password); err != nil {
 		conn.Close()
-		var lost net.Error
-		if !errors.As(err, &lost) && !errors.Is(err, io.EOF) && !strings.Contains(err.Error(), "[IN-USE]") {
+		if !lost(err) && !later(err) {
 			err = fmt.Errorf("%w: %w", errLogin, err)
 		}
 		return nil, nil, err
@@ -62,7 +76,7 @@ func (f *Fetcher) pop3(ctx context.Context, a account.Account, p *progress, log 
 
 	ids, err := c.Uidl(0)
 	if err != nil {
-		return fmt.Errorf("the server cannot tell messages apart (UIDL): %w", err)
+		return fmt.Errorf("%w: %w", errUIDL, err)
 	}
 	sizes := map[int]int{}
 	if list, err := c.List(0); err == nil {
@@ -70,9 +84,9 @@ func (f *Fetcher) pop3(ctx context.Context, a account.Account, p *progress, log 
 			sizes[m.ID] = m.Size
 		}
 	}
-	seen := map[string]bool{} // without those that have gone from the server
+	had, seen := p.Seen, map[string]bool{} // without those that have gone from the server
 	for _, m := range ids {
-		if p.Seen[m.UID] {
+		if had[m.UID] {
 			seen[m.UID] = true
 		}
 	}
@@ -85,13 +99,16 @@ func (f *Fetcher) pop3(ctx context.Context, a account.Account, p *progress, log 
 	}()
 	todo := 0
 	for _, m := range ids {
-		if seen[m.UID] {
+		if had[m.UID] { // not seen, as some servers give two messages the same
 			continue
 		}
 		if sizes[m.ID] > largest {
 			log.Warn("message too large, left on the server", "bytes", sizes[m.ID])
-		} else if ok, err := f.popMessage(c, a, m.ID); err != nil {
-			return err
+		} else if ok, err := f.popMessage(c, a, m.ID); errors.Is(err, errNotGiven) {
+			log.Warn("one message cannot be fetched now", "id", m.UID, "err", err)
+			continue
+		} else if err != nil {
+			return errors.Join(err, f.save(a, p))
 		} else if ok {
 			added++
 		}
@@ -107,8 +124,11 @@ func (f *Fetcher) pop3(ctx context.Context, a account.Account, p *progress, log 
 			return err
 		}
 	}
-	return c.Quit() // nothing was marked for deletion
+	c.Quit() // some servers do not answer, and nothing was marked for deletion
+	return nil
 }
+
+var errNotGiven = errors.New("the server did not give it")
 
 func (f *Fetcher) popMessage(c *pop3.Conn, a account.Account, id int) (bool, error) {
 	get := func(cmd string, args ...any) ([]byte, error) {
@@ -126,6 +146,9 @@ func (f *Fetcher) popMessage(c *pop3.Conn, a account.Account, id int) (bool, err
 		return false, nil
 	}
 	b, err := get("RETR", id)
+	if err != nil && !lost(err) {
+		return false, fmt.Errorf("%w: %w", errNotGiven, err)
+	}
 	if err != nil {
 		return false, err
 	}
@@ -170,5 +193,9 @@ func (f *Fetcher) checkPOP3(ctx context.Context, a account.Account) ([]string, e
 	if err != nil {
 		return nil, err
 	}
-	return []string{fmt.Sprintf("INBOX (%d messages)", n)}, c.Quit()
+	if _, err := c.Uidl(0); err != nil {
+		return nil, fmt.Errorf("%w: %w", errUIDL, err)
+	}
+	c.Quit()
+	return []string{fmt.Sprintf("INBOX (%d messages)", n)}, nil
 }
