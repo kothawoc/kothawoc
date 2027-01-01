@@ -1,0 +1,84 @@
+# Tests, and packages to try. They are kept for two weeks, with each run.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['docs/**', '*.md', 'src/website/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tor:
+    name: Tor library
+    runs-on: ubuntu-latest
+    container: almalinux:8
+    timeout-minutes: 45
+    steps:
+      - run: dnf -q -y install git tar gzip
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
+        with:
+          path: third_party/go-arti/lib
+          key: tor-${{ hashFiles('third_party/go-arti/rust/**', 'third_party/go-arti/Makefile', 'scripts/tor-library.sh') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: scripts/tor-library.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tor-library
+          path: third_party/go-arti/lib
+          if-no-files-found: error
+          retention-days: 1
+
+  test:
+    name: Tests
+    needs: tor
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tor-library
+          path: third_party/go-arti/lib
+      - run: scripts/test.sh
+
+  package:
+    name: Package for ${{ matrix.image }}
+    needs: tor
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: 'debian:13', script: package.sh }
+          - { image: 'ubuntu:26.04', script: package.sh }
+          - { image: 'fedora:44', script: package.sh }
+          - { image: 'archlinux:base', script: package.sh }
+          - { image: 'almalinux:8', script: command.sh }
+    steps:
+      - if: matrix.image == 'almalinux:8' || matrix.image == 'fedora:44'
+        run: dnf -q -y install git tar gzip
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tor-library
+          path: third_party/go-arti/lib
+      - run: scripts/${{ matrix.script }}
+      - id: name
+        run: echo "name=$(ls bin/packages)" >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.name.outputs.name }}
+          path: bin/packages/*
+          if-no-files-found: error
+          retention-days: 14

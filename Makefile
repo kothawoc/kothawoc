@@ -20,6 +20,9 @@ PREFIX ?= $(HOME)/.local
 # Showing the screen on Wayland needs PipeWire's headers. Without them it is left out.
 TAGS := $(shell pkg-config --exists libpipewire-0.3 2>/dev/null && echo -tags pipewire)
 
+# Some systems give this with PipeWire, and Go does not know it.
+export CGO_CFLAGS_ALLOW := -fno-strict-overflow
+
 build: $(LIB)
 	cd src && go build -trimpath -buildmode=pie -o $(BIN)/kothawoc ./cmd/kothawoc
 

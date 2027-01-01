@@ -1,0 +1,19 @@
+# For scripts/package.sh, which builds first and gives SOURCE and VERSION.
+pkgname=kothawoc
+pkgver=$VERSION
+pkgrel=1
+pkgdesc="Keep your own devices in step without anybody's server"
+arch=(x86_64 aarch64)
+url=https://kothawoc.github.io
+license=(MIT Apache-2.0 BSD-2-Clause BSD-3-Clause ISC MPL-2.0)
+depends=(gcc-libs glibc hicolor-icon-theme libpipewire libvpx libxkbcommon qt6-base qt6-declarative qt6-multimedia qt6-svg zxing-cpp)
+optdepends=('qt6-wayland: for Wayland' 'qt6-translations: for the texts of Qt' 'xdg-desktop-portal: to control and show the screen on Wayland' 'xdg-user-dirs: to find the folder for downloads')
+options=(!debug)
+
+package() {
+	make -s -C "$SOURCE" install DESTDIR="$pkgdir" PREFIX=/usr
+	mkdir -p "$pkgdir/usr/lib/systemd"
+	mv "$pkgdir/usr/share/systemd/user" "$pkgdir/usr/lib/systemd/user"
+	rmdir "$pkgdir/usr/share/systemd"
+	install -Dm644 "$SOURCE/LICENSE" "$pkgdir/usr/share/licenses/kothawoc/LICENSE"
+}
