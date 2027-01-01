@@ -821,8 +821,11 @@ func (x *session) message(n *node) error {
 	}
 	answers := ""
 	if r := n.child(replyNS, "reply"); r != nil {
-		answers = x.s.ours(r.attr("id"))
-		body = withoutQuote(body, n.child("urn:xmpp:fallback:0", "fallback"))
+		key := x.s.ours(r.attr("id"))
+		if _, here := house.Message(l.ID, key); here { // otherwise the quote says what it is about
+			answers = key
+			body = withoutQuote(body, n.child("urn:xmpp:fallback:0", "fallback"))
+		}
 	}
 	var files []post.File
 	what := chat.Text

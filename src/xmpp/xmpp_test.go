@@ -232,3 +232,14 @@ func TestWhoDeleted(t *testing.T) {
 		t.Error(s)
 	}
 }
+
+// After a restart the IDs that programs gave are not known any more.
+func TestAnswerToUnknown(t *testing.T) {
+	h := chattest.New(talk)
+	_, c := start(t, h)
+	c.send("<message to='p-ben@localhost' type='chat' id='1'><body>&gt; old\nnew</body><reply xmlns='%s' id='unknown'/><fallback xmlns='urn:xmpp:fallback:0' for='%s'><body start='0' end='6'/></fallback></message><iq type='get' id='p'><ping xmlns='urn:xmpp:ping'/></iq>", replyNS, replyNS)
+	c.until("id='p'")
+	if l := h.Said(talk.ID); len(l) != 1 || l[0].Answers != "" || l[0].Text != "> old\nnew" {
+		t.Error(l)
+	}
+}
