@@ -40,6 +40,7 @@ const (
 	// mostReferences is how many are kept; the first one, and the last ones.
 	mostReferences = 20
 	longestID      = 250 // RFC 5536
+	deepest        = 20  // parts in parts; each one takes longer to read than the one around it
 )
 
 // Post is one article.
@@ -240,9 +241,12 @@ func Parse(raw []byte) (p Post, err error) {
 // contents finds what to show: the first plain text, a contact, and files.
 func (p *Post) contents(e *message.Entity) {
 	found := false
-	e.Walk(func(_ []int, x *message.Entity, err error) error {
+	e.Walk(func(at []int, x *message.Entity, err error) error {
 		if x == nil {
 			return nil
+		}
+		if len(at) > deepest {
+			return errors.New("too many parts in parts") // what was found until here is shown
 		}
 		t, params, _ := x.Header.ContentType()
 		_, how, _ := x.Header.ContentDisposition()
