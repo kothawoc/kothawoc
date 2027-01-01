@@ -7,6 +7,9 @@ ScrollView {
     id: page
     readonly property string title: qsTr("My card")
     readonly property var me: core.state.me || ({ id: "", name: "", devices: [], fields: [] })
+    // Only when it has changed, as each change of the state would undo what is typed.
+    readonly property string known: me.name
+    onKnownChanged: name.text = known
     readonly property var names: ({ PHOTO: qsTr("Picture"), NICKNAME: qsTr("Nickname"), TEL: qsTr("Telephone numbers"), EMAIL: qsTr("Mail addresses"), ADR: qsTr("Addresses"), BDAY: qsTr("Birthday"), URL: qsTr("Web pages"), ORG: qsTr("Organisation"), NOTE: qsTr("Notes") })
     property string backup: ""
     contentWidth: availableWidth
@@ -25,7 +28,7 @@ ScrollView {
             Layout.bottomMargin: 0
             Note { font.bold: true; text: qsTr("Name") }
             RowLayout {
-                TextField { id: name; Layout.fillWidth: true; maximumLength: 40; text: page.me.name; Accessible.name: qsTr("Name") }
+                TextField { id: name; Layout.fillWidth: true; maximumLength: 40; Accessible.name: qsTr("Name") }
                 Button { text: qsTr("Rename"); enabled: name.text.trim() !== "" && name.text !== page.me.name; onClicked: window.ask("me.rename", { name: name.text }) }
             }
             Note { Layout.fillWidth: true; minor: true; text: qsTr("The rest of the card is a contact in your address book. Any address book program can change it.") }
