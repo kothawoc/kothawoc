@@ -29,7 +29,8 @@ const (
 
 type slot struct {
 	post.File
-	at time.Time
+	at   time.Time
+	sent bool // it only stays as long as there is space
 }
 
 type files struct {
@@ -61,15 +62,21 @@ func (s *Server) newSlot(name, kind string) string {
 		}
 		size += len(f.Data)
 	}
+	for k, f := range s.files.slots {
+		if f.sent && (len(s.files.slots) >= mostSlot || size > mostFile) {
+			delete(s.files.slots, k)
+			size -= len(f.Data)
+		}
+	}
 	if len(s.files.slots) >= mostSlot || size > mostFile {
 		return ""
 	}
 	id := rand.Text()
-	s.files.slots[id] = slot{post.File{Name: name, Kind: kind}, time.Now()}
+	s.files.slots[id] = slot{post.File{Name: name, Kind: kind}, time.Now(), false}
 	return "http://" + s.addr + "/upload/" + id + "/" + url.PathEscape(name)
 }
 
-// uploaded finds a file by its address, and forgets it.
+// uploaded finds a file by its address, for sending it.
 func (s *Server) uploaded(address string) (post.File, bool) {
 	rest, ok := strings.CutPrefix(address, "http://"+s.addr+"/upload/")
 	if !ok {
@@ -79,7 +86,12 @@ func (s *Server) uploaded(address string) (post.File, bool) {
 	s.files.mu.Lock()
 	defer s.files.mu.Unlock()
 	f, ok := s.files.slots[id]
-	return f.File, ok && len(f.Data) > 0
+	if !ok || len(f.Data) == 0 {
+		return post.File{}, false
+	}
+	f.sent = true
+	s.files.slots[id] = f
+	return f.File, true
 }
 
 func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) {

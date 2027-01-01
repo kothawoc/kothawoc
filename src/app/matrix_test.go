@@ -110,6 +110,7 @@ func TestMatrix(t *testing.T) {
 	group := anna.create(Request{Name: "Garden", Kind: news.Public, Posting: news.Everyone})
 	anna.post(group, "# Roses\nred", "")
 
+	anna.o.Matrix = "127.0.0.1:0" // the usual one may be in use here
 	ok(t, anna.SetFeature("matrix", true))
 	c := &matrixClient{t: t}
 	for _, s := range anna.state().Services {

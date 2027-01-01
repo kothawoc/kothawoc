@@ -70,7 +70,8 @@ type Server struct {
 
 type upload struct {
 	post.File
-	at time.Time
+	at   time.Time
+	sent bool // it only stays as long as there is space
 }
 
 // Serve answers until done is closed.
@@ -217,6 +218,7 @@ func (s *Server) handler() http.Handler {
 	handle("GET /client/v3/rooms/{room}/messages", s.messages)
 	handle("GET /client/v3/rooms/{room}/state", s.state)
 	handle("GET /client/v3/rooms/{room}/state/{kind}", s.stateOf)
+	handle("GET /client/v3/rooms/{room}/state/{kind}/{$}", s.stateOf)
 	handle("GET /client/v3/rooms/{room}/state/{kind}/{key}", s.stateOf)
 	handle("GET /client/v3/rooms/{room}/members", s.members)
 	handle("GET /client/v3/rooms/{room}/joined_members", s.joinedMembers)
@@ -456,6 +458,9 @@ func (s *Server) stateEvents(l *chat.Log) []object {
 	for _, p := range s.everybody(l) {
 		add("m.room.member", userID(p.ID), userID(p.ID), object{"membership": "join", "displayname": p.Name, "is_direct": l.Direct})
 	}
+	for _, p := range l.Former {
+		add("m.room.member", userID(p.ID), userID(p.ID), object{"membership": "leave"})
+	}
 	may := func(yes bool, level int) int {
 		if yes {
 			return 0
@@ -471,9 +476,7 @@ func (s *Server) stateEvents(l *chat.Log) []object {
 	add("m.room.guest_access", "", me, object{"guest_access": "forbidden"})
 	if !l.Direct {
 		add("m.room.name", "", me, object{"name": l.Name})
-		if l.About != "" {
-			add("m.room.topic", "", me, object{"topic": l.About})
-		}
+		add("m.room.topic", "", me, object{"topic": l.About}) // also if there is none any more
 	}
 	return out
 }
@@ -517,6 +520,8 @@ func (s *Server) joinedMembers(r request) (any, error) {
 
 func eventID(key string, what int) string { return "$" + chat.Name(key, what) }
 
+func goneID(key string, what int) string { return "$" + chat.GoneName(key, what) }
+
 func keyOf(event string) (key string, what int) {
 	return chat.ParseName(strings.TrimPrefix(event, "$"))
 }
@@ -529,17 +534,20 @@ func (s *Server) show(l *chat.Log, e chat.Event, device string) object {
 		return nil
 	}
 	id := eventID(e.Key, e.What)
+	if e.What == chat.Gone {
+		id = goneID(e.Key, e.Of)
+	}
 	out := object{"event_id": id, "room_id": roomID(l.ID), "sender": s.me(), "type": "m.room.message"}
 	if e.What == chat.Gone {
-		first, _ := l.First(e.Key)
-		of := eventID(e.Key, first)
+		of := eventID(e.Key, e.Of)
+		out["sender"] = userID(e.By.ID)
 		out["type"], out["redacts"], out["content"], out["origin_server_ts"] = "m.room.redaction", of, object{"redacts": of}, time.Now().UnixMilli()
 		return out
 	}
 	m, ok := s.Stream.House.Message(l.ID, e.Key)
 	if !ok || e.What >= len(m.Files) { // deleted
 		out["content"], out["origin_server_ts"] = object{}, 0
-		out["unsigned"] = object{"redacted_because": object{"type": "m.room.redaction", "sender": s.me(), "content": object{}, "event_id": eventID(e.Key, chat.Gone), "redacts": id, "origin_server_ts": 0}}
+		out["unsigned"] = object{"redacted_because": object{"type": "m.room.redaction", "sender": s.me(), "content": object{}, "event_id": goneID(e.Key, e.What), "redacts": id, "origin_server_ts": 0}}
 		return out
 	}
 	out["sender"], out["origin_server_ts"] = userID(m.Author.ID), m.Time.UnixMilli()
@@ -610,7 +618,10 @@ func (s *Server) context(r request) (any, error) {
 	if i < 0 {
 		return nil, unknown("that message is gone")
 	}
-	n, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	n, err := strconv.Atoi(r.URL.Query().Get("limit"))
+	if err != nil {
+		n = 10
+	}
 	n = max(1, min(n, page)) / 2
 	from, to := max(0, i-n), min(len(l.Events), i+1+n)
 	before := s.showAll(&l, l.Events[from:i], r.device)
@@ -730,10 +741,9 @@ func (s *Server) sync(r request) (any, error) {
 				if full {
 					most = first
 				}
-				limited := len(fresh) > most
-				if limited {
-					fresh = fresh[len(fresh)-most:]
-				}
+				start := max(from, l.Latest(most))
+				limited := start > from
+				fresh = l.Events[start:]
 				x := object{
 					"timeline":             object{"events": s.showAll(l, fresh, r.device), "limited": limited || full, "prev_batch": s.place(len(l.Events) - len(fresh))},
 					"state":                object{"events": []any{}},
@@ -807,13 +817,8 @@ func (s *Server) send(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	again := r.device + "\x00" + r.PathValue("txn")
-	s.mu.Lock()
-	old := s.sent[again]
-	s.mu.Unlock()
-	if old != "" {
-		return object{"event_id": old}, nil
-	}
+	txn := r.device + "\x00" + r.PathValue("txn")
+	again := l.ID + "\x00" + txn
 	if kind := r.PathValue("kind"); kind != "m.room.message" {
 		return nil, forbidden("only messages and files can be sent here, not " + kind)
 	}
@@ -844,7 +849,16 @@ func (s *Server) send(r request) (any, error) {
 		answers, _ = keyOf(q.Relates.Event)
 	}
 	text, what := q.Body, chat.Text
+	s.saying.Lock()
+	defer s.saying.Unlock()
+	s.mu.Lock()
+	old := s.sent[again]
+	s.mu.Unlock()
+	if old != "" {
+		return object{"event_id": old}, nil
+	}
 	var files []post.File
+	file := ""
 	switch q.Type {
 	case "m.text", "m.notice":
 	case "m.emote":
@@ -866,12 +880,10 @@ func (s *Server) send(r request) (any, error) {
 		if q.Filename != "" {
 			u.Name = q.Filename
 		}
-		files = []post.File{u.File}
+		files, file = []post.File{u.File}, id
 	default:
 		return nil, forbidden("that cannot be sent here")
 	}
-	s.saying.Lock()
-	defer s.saying.Unlock()
 	key, err := s.Stream.House.Say(l.ID, text, answers, files)
 	if err != nil {
 		return nil, forbidden(err.Error())
@@ -882,7 +894,11 @@ func (s *Server) send(r request) (any, error) {
 		clear(s.sent)
 		clear(s.by)
 	}
-	s.sent[again], s.by[id] = id, again
+	s.sent[again], s.by[id] = id, txn
+	if u, ok := s.uploads[file]; ok {
+		u.sent = true
+		s.uploads[file] = u
+	}
 	s.mu.Unlock()
 	s.Stream.Refresh()
 	return object{"event_id": id}, nil
@@ -905,12 +921,15 @@ func (s *Server) redact(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	key, _ := keyOf(r.PathValue("event"))
+	key, what := keyOf(r.PathValue("event"))
+	if _, here := s.Stream.House.Message(l.ID, key); !here && find(&l, r.PathValue("event")) >= 0 {
+		return object{"event_id": goneID(key, what)}, nil // it went with another part of the message, or is asked for again
+	}
 	if err := s.Stream.House.Unsay(l.ID, key); err != nil {
 		return nil, forbidden(err.Error())
 	}
 	s.Stream.Refresh()
-	return object{"event_id": eventID(key, chat.Gone)}, nil
+	return object{"event_id": goneID(key, what)}, nil
 }
 
 func (s *Server) receipt(r request) (any, error) { return s.read(r, r.PathValue("event")) }
@@ -968,10 +987,16 @@ func (s *Server) upload(r request) (any, error) {
 		}
 		size += len(u.Data)
 	}
+	for k, u := range s.uploads {
+		if size > 2*mostUpload && u.sent {
+			delete(s.uploads, k)
+			size -= len(u.Data)
+		}
+	}
 	if size > 2*mostUpload {
 		return nil, problem{429, "M_LIMIT_EXCEEDED", "send the other files first"}
 	}
-	s.uploads[id] = upload{post.File{Name: name, Kind: r.Header.Get("Content-Type"), Data: b}, time.Now()}
+	s.uploads[id] = upload{post.File{Name: name, Kind: r.Header.Get("Content-Type"), Data: b}, time.Now(), false}
 	return object{"content_uri": "mxc://" + Domain + "/" + id}, nil
 }
 

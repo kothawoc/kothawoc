@@ -116,7 +116,7 @@ func (s *Server) accept(c net.Conn, web *passed, done <-chan struct{}) {
 		}
 		return
 	}
-	x := &session{s: s, conn: c, r: r, rooms: map[string]int{}, told: map[string]string{}, done: make(chan struct{})}
+	x := &session{s: s, conn: c, r: r, rooms: map[string]int{}, told: map[string]string{}, there: map[string]map[string]occupant{}, done: make(chan struct{})}
 	defer func() { x.conn.Close() }()
 	stop := make(chan struct{})
 	defer close(stop)
@@ -218,9 +218,10 @@ type session struct {
 	resource string
 	done     chan struct{}
 
-	mu      sync.Mutex        // for writing, and for these
-	rooms   map[string]int    // groups that it is in, and up to where it was told all on entering
-	told    map[string]string // who is in a room or what a contact is like, to tell only changes
+	mu      sync.Mutex                     // for writing, and for these
+	rooms   map[string]int                 // groups that it is in, and up to where it was told all on entering
+	told    map[string]string              // what a room is about or what a contact is like, to tell only changes
+	there   map[string]map[string]occupant // who is in a room, by ID, as the program knows it
 	carbons bool
 	ready   bool // it wants messages
 	pos     int

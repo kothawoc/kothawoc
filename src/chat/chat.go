@@ -86,14 +86,14 @@ const (
 
 // Name is one for an event about a message, without spaces.
 func Name(key string, what int) string {
-	switch {
-	case what == Gone:
-		return "gone-" + key
-	case what >= 0:
+	if what >= 0 {
 		return key + "-" + strconv.Itoa(what)
 	}
 	return key
 }
+
+// GoneName is one for its deletion.
+func GoneName(key string, what int) string { return "gone-" + Name(key, what) }
 
 // ParseName is the reverse; key is "" if that is not one of a message.
 func ParseName(name string) (key string, what int) {
@@ -113,7 +113,12 @@ type Event struct {
 	Pos  int
 	Key  string
 	What int
+	Of   int    // for Gone: the What of the event that it is about
+	By   Person // for Gone: who wrote it
 }
+
+// Message says whether it is a message or a file, and not only something about the room.
+func (e Event) Message() bool { return e.What == Text || e.What >= 0 }
 
 // mostOld is how many messages of each room there are from before the start.
 const mostOld = 2000
@@ -126,9 +131,11 @@ const lookAgain = 30 * time.Second
 type Log struct {
 	Room
 	Events []Event
+	Former []Person       // who was among People before
 	seen   map[string]int // Item.Posts
 	files  map[string]int // how many were told of
 	first  map[string]int // What of a message's first event
+	by     map[string]Person
 	gone   bool
 }
 
@@ -138,11 +145,24 @@ func (l *Log) First(key string) (what int, ok bool) { what, ok = l.first[key]; r
 // Last is the same for its last one, such as a file.
 func (l *Log) Last(key string) (what int, ok bool) {
 	for _, e := range slices.Backward(l.Events) {
-		if e.Key == key && (e.What == Text || e.What >= 0) {
+		if e.Key == key && e.Message() {
 			return e.What, true
 		}
 	}
 	return 0, false
+}
+
+// Latest is where the last n messages begin in Events.
+func (l *Log) Latest(n int) int {
+	for i, e := range slices.Backward(l.Events) {
+		if n <= 0 {
+			return i + 1
+		}
+		if e.Message() {
+			n--
+		}
+	}
+	return 0
 }
 
 // Stream puts everything in one order, which programs need and the messages of
@@ -195,11 +215,12 @@ func (s *Stream) Refresh() {
 		fresh := l == nil
 		if fresh || l.gone {
 			if fresh {
-				l = &Log{seen: map[string]int{}, files: map[string]int{}, first: map[string]int{}}
+				l = &Log{seen: map[string]int{}, files: map[string]int{}, first: map[string]int{}, by: map[string]Person{}}
 				s.logs[r.ID] = l
 				s.order = append(s.order, r.ID)
 			}
-			l.Room, l.gone = r, false
+			l.set(r)
+			l.gone = false
 			if !fresh {
 				s.add(l, "", Joined)
 			}
@@ -226,7 +247,7 @@ func (s *Stream) Refresh() {
 			if !known && m.Text != "" {
 				s.add(l, k, Text)
 			}
-			l.seen[k] = x.Posts
+			l.seen[k], l.by[k] = x.Posts, m.Author
 			for ; l.files[k] < len(m.Files); l.files[k]++ {
 				s.add(l, k, l.files[k])
 			}
@@ -234,18 +255,22 @@ func (s *Stream) Refresh() {
 		if !fresh && len(l.seen) > len(now) {
 			for k := range l.seen {
 				if !now[k] {
+					if l.first[k] == Text {
+						s.addGone(l, k, Text)
+					}
+					for i := range l.files[k] {
+						s.addGone(l, k, i)
+					}
 					delete(l.seen, k)
 					delete(l.files, k)
-					if _, told := l.first[k]; told {
-						s.add(l, k, Gone)
-					}
+					delete(l.by, k)
 				}
 			}
 		}
 		if fresh {
 			s.add(l, "", Joined)
 		} else if !same(l.Room, r) {
-			l.Room = r
+			l.set(r)
 			s.add(l, "", Changed)
 		}
 	}
@@ -259,6 +284,17 @@ func (s *Stream) Refresh() {
 		close(s.wake)
 		s.wake = make(chan struct{})
 	}
+}
+
+func (l *Log) set(r Room) {
+	var former []Person
+	for _, p := range append(slices.Clone(l.Former), l.People...) {
+		is := func(q Person) bool { return q.ID == p.ID }
+		if !slices.ContainsFunc(r.People, is) && !slices.ContainsFunc(former, is) {
+			former = append(former, p)
+		}
+	}
+	l.Room, l.Former = r, former
 }
 
 func same(a, b Room) bool {
@@ -275,10 +311,16 @@ func same(a, b Room) bool {
 
 func (s *Stream) add(l *Log, key string, what int) {
 	s.pos++
-	l.Events = append(l.Events, Event{s.pos, key, what})
+	l.Events = append(l.Events, Event{Pos: s.pos, Key: key, What: what})
 	if _, known := l.first[key]; !known && (what == Text || what >= 0) {
 		l.first[key] = what
 	}
+}
+
+// addGone tells that an event of a message is no more.
+func (s *Stream) addGone(l *Log, key string, of int) {
+	s.pos++
+	l.Events = append(l.Events, Event{Pos: s.pos, Key: key, What: Gone, Of: of, By: l.by[key]})
 }
 
 // Look calls f with all rooms and the position, and returns a channel that is closed
@@ -311,6 +353,6 @@ func (s *Stream) Log(room string) (Log, bool) {
 // Copy can be kept.
 func (l *Log) Copy() Log {
 	c := *l
-	c.first, c.seen, c.files = maps.Clone(l.first), nil, nil
+	c.first, c.seen, c.files, c.by = maps.Clone(l.first), nil, nil, nil
 	return c
 }

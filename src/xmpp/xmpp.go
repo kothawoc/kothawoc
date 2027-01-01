@@ -99,7 +99,7 @@ func (x *session) query(n *node) (answer, problem string) {
 		return "", "bad-request"
 	}
 	q, set := &n.Nodes[0], n.attr("type") == "set"
-	local, domain, _ := split(n.attr("to"))
+	local, domain, nick := split(n.attr("to"))
 	server := domain == "" || domain == Domain && (local == "" || local == chat.User)
 	switch ns := q.XMLName.Space; {
 	case ns == "urn:ietf:params:xml:ns:xmpp-bind" && set:
@@ -113,6 +113,8 @@ func (x *session) query(n *node) (answer, problem string) {
 		return "<bind xmlns='" + ns + "'><jid>" + esc(x.full()) + "</jid></bind>", ""
 	case x.resource == "":
 		return "", "not-allowed"
+	case ns == "urn:xmpp:ping" && domain == groups && nick != "" && !x.in(local):
+		return "", "not-acceptable" // this is how programs ask whether they are still in a room
 	case ns == "urn:ietf:params:xml:ns:xmpp-session", ns == "urn:xmpp:ping":
 		return "", ""
 	case ns == infoNS && !set:
@@ -165,6 +167,13 @@ func (x *session) query(n *node) (answer, problem string) {
 		return fmt.Sprintf("<slot xmlns='%s'><put url='%s'/><get url='%s'/></slot>", uploadNS, esc(u), esc(u)), ""
 	}
 	return "", "service-unavailable"
+}
+
+func (x *session) in(room string) bool {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	_, in := x.rooms[room]
+	return in
 }
 
 func (x *session) about(to string, q *node) (answer, problem string) {
@@ -368,6 +377,59 @@ func (x *session) occupant(l *chat.Log, nick string, p chat.Person, kind, id str
 	return b + "</x></presence>"
 }
 
+// occupant is somebody in a room, as a program was told.
+type occupant struct {
+	chat.Person
+	nick, xml string
+}
+
+// occupants are all in a room. The user is not among its People.
+func (x *session) occupants(l *chat.Log) map[string]occupant {
+	out, me := map[string]occupant{}, x.myself()
+	for _, p := range l.People {
+		nick := x.nick(l, p)
+		out[p.ID] = occupant{p, nick, x.occupant(l, nick, p, "", "")}
+	}
+	nick := x.nick(l, me)
+	out[me.ID] = occupant{me, nick, x.occupant(l, nick, me, "", "", "110")}
+	return out
+}
+
+// moved says who left, who came, and who has another name or other rights. x.mu is held.
+func (x *session) moved(l *chat.Log) string {
+	var gone, come strings.Builder
+	was, now, me := x.there[l.ID], x.occupants(l), x.myself()
+	for id, o := range was {
+		n, still := now[id]
+		if still && n.nick == o.nick {
+			continue
+		}
+		var codes []string
+		if still {
+			codes = append(codes, "303")
+		}
+		if id == me.ID {
+			codes = append(codes, "110")
+		}
+		s := x.occupant(l, o.nick, o.Person, "unavailable", "", codes...)
+		if still {
+			s = strings.Replace(s, "'/><status", "' nick='"+esc(n.nick)+"'/><status", 1)
+		}
+		gone.WriteString(s)
+	}
+	for id, o := range now {
+		if o.xml != was[id].xml {
+			come.WriteString(o.xml)
+		}
+	}
+	x.there[l.ID] = now
+	return gone.String() + come.String()
+}
+
+func (x *session) subject(l *chat.Log) string {
+	return fmt.Sprintf("<message type='groupchat' from='%s' to='%s'><subject>%s</subject></message>", esc(jidOf(&l.Room)), esc(x.full()), esc(cmp.Or(l.About, l.Name)))
+}
+
 // enter shows a program a room: who is there, what was said, and what it is about.
 func (x *session) enter(room string, n *node) error {
 	x.mu.Lock() // so that nothing is told twice, or not at all
@@ -379,12 +441,12 @@ func (x *session) enter(room string, n *node) error {
 	l := &log
 	var b strings.Builder
 	me := x.myself()
-	for _, p := range l.People {
-		if p.ID != me.ID {
-			b.WriteString(x.occupant(l, x.nick(l, p), p, "", ""))
+	x.there[l.ID] = x.occupants(l)
+	for id, o := range x.there[l.ID] {
+		if id != me.ID {
+			b.WriteString(o.xml)
 		}
 	}
-	x.told[l.ID] = b.String()
 	nick, codes := x.nick(l, me), []string{"110", "100"}
 	if _, _, asked := split(n.attr("to")); asked != nick {
 		codes = append(codes, "210")
@@ -405,13 +467,14 @@ func (x *session) enter(room string, n *node) error {
 			since = t
 		}
 	}
-	list := l.Events[max(0, len(l.Events)-most):]
+	list := l.Events[l.Latest(most):]
 	for _, e := range list {
 		if s, at := x.show(l, e, true); s != "" && at.After(since) {
 			b.WriteString(s)
 		}
 	}
-	fmt.Fprintf(&b, "<message type='groupchat' from='%s' to='%s'><subject>%s</subject></message>", esc(jidOf(&l.Room)), esc(x.full()), esc(cmp.Or(l.About, l.Name)))
+	x.told[l.ID] = x.subject(l)
+	b.WriteString(x.told[l.ID])
 	x.rooms[l.ID] = last(l)
 	return x.writeNow(b.String())
 }
@@ -438,9 +501,8 @@ func (x *session) show(l *chat.Log, e chat.Event, old bool) (string, time.Time) 
 		if old {
 			return "", time.Time{}
 		}
-		first, _ := l.First(e.Key)
-		id := chat.Name(e.Key, first)
-		return fmt.Sprintf("<message type='%s' from='%s' to='%s' id='%s'><retract xmlns='%s' id='%s'/></message>", kind, esc(room), esc(x.full()), chat.Name(e.Key, e.What), retractNS, esc(x.s.idOf(l, id))), time.Now()
+		from, to := x.between(l, e.By)
+		return fmt.Sprintf("<message xmlns='jabber:client' type='%s' from='%s' to='%s' id='%s'><retract xmlns='%s' id='%s'/></message>", kind, esc(from), esc(to), chat.GoneName(e.Key, e.Of), retractNS, esc(x.s.idOf(l, chat.Name(e.Key, e.Of)))), time.Now()
 	}
 	m, ok := x.s.Stream.House.Message(l.ID, e.Key)
 	if !ok || e.What >= len(m.Files) {
@@ -449,15 +511,7 @@ func (x *session) show(l *chat.Log, e chat.Event, old bool) (string, time.Time) 
 	// Times have no fractions of seconds, and some programs sort by them.
 	m.Time = m.Time.Add(time.Duration(e.Pos%1000) * time.Millisecond)
 	id := chat.Name(e.Key, e.What)
-	from, to := room, x.full()
-	switch {
-	case !l.Direct:
-		from = room + "/" + x.nick(l, m.Author)
-	case m.Mine:
-		from, to = x.full(), room
-	default:
-		from = room + "/personalsync"
-	}
+	from, to := x.between(l, m.Author)
 	by := x.me()
 	if !l.Direct {
 		by = room
@@ -486,6 +540,18 @@ func (x *session) show(l *chat.Log, e chat.Event, old bool) (string, time.Time) 
 		fmt.Fprintf(&b, "<delay xmlns='urn:xmpp:delay' from='%s' stamp='%s'/>", esc(by), stamp(m.Time))
 	}
 	return b.String() + "</message>", m.Time
+}
+
+// between are the addresses of a message: who wrote it, and who gets it.
+func (x *session) between(l *chat.Log, by chat.Person) (from, to string) {
+	room := jidOf(&l.Room)
+	switch {
+	case !l.Direct:
+		return room + "/" + x.nick(l, by), x.full()
+	case by.ID == x.myself().ID:
+		return x.full(), room
+	}
+	return room + "/personalsync", x.full()
 }
 
 func stamp(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000Z") }
@@ -539,6 +605,9 @@ func (x *session) news() error {
 			}
 		}
 		for _, e := range l.Events[from:] {
+			if !e.Message() {
+				continue
+			}
 			k := l.ID + " " + chat.Name(e.Key, e.What)
 			x.s.mu.Lock()
 			had := x.s.given[k]
@@ -626,14 +695,17 @@ func (x *session) tell(l *chat.Log, e chat.Event) error {
 			return x.write(fmt.Sprintf("<iq type='set' id='%s' to='%s'><query xmlns='jabber:iq:roster'>%s</query></iq>", rand.Text(), esc(x.full()), rosterItem(&l.Room)) + x.friendPresence(&l.Room))
 		}
 		if in {
-			var b strings.Builder
-			for _, p := range l.People { // new ones, or under a new name
-				b.WriteString(x.occupant(l, x.nick(l, p), p, "", ""))
+			x.mu.Lock()
+			defer x.mu.Unlock()
+			b := x.moved(l)
+			if s := x.subject(l); s != x.told[l.ID] {
+				x.told[l.ID] = s
+				b += s
 			}
-			if !x.differs(l.ID, b.String()) {
+			if b == "" {
 				return nil
 			}
-			return x.write(b.String())
+			return x.writeNow(b)
 		}
 		return nil
 	}
@@ -658,11 +730,16 @@ func (x *session) tell(l *chat.Log, e chat.Event) error {
 	if s == "" {
 		return nil
 	}
-	if l.Direct && e.What != chat.Gone {
-		x.s.mu.Lock()
-		x.s.given[l.ID+" "+chat.Name(e.Key, e.What)] = true
-		x.s.mu.Unlock()
-		if m, ok := x.s.Stream.House.Message(l.ID, e.Key); ok && m.Mine {
+	if l.Direct {
+		mine := e.By.ID == x.myself().ID
+		if e.What != chat.Gone {
+			x.s.mu.Lock()
+			x.s.given[l.ID+" "+chat.Name(e.Key, e.What)] = true
+			x.s.mu.Unlock()
+			m, ok := x.s.Stream.House.Message(l.ID, e.Key)
+			mine = ok && m.Mine
+		}
+		if mine {
 			if !carbons || x.wrote(e) {
 				return nil
 			}
@@ -672,11 +749,15 @@ func (x *session) tell(l *chat.Log, e chat.Event) error {
 	return x.write(s)
 }
 
-// wrote says whether this program sent the message, and so has it.
+// wrote says whether this program sent or deleted the message, and so knows.
 func (x *session) wrote(e chat.Event) bool {
 	x.s.mu.Lock()
 	defer x.s.mu.Unlock()
-	return x.s.sent["by "+chat.Name(e.Key, e.What)] == x.resource
+	name := chat.Name(e.Key, e.What)
+	if e.What == chat.Gone {
+		name = chat.GoneName(e.Key, chat.Text)
+	}
+	return x.s.sent["by "+name] == x.resource
 }
 
 func (x *session) message(n *node) error {
@@ -698,6 +779,15 @@ func (x *session) message(n *node) error {
 		}
 		return refuse("item-not-found", "there is nobody and no group with that address")
 	}
+	// To one person in a room, which would otherwise reach all. Some programs also send
+	// that they saw something in this way.
+	_, _, one := split(n.attr("to"))
+	if !l.Direct && (one != "" || n.attr("type") != "groupchat") && n.child(markerNS, "displayed") == nil {
+		if body == "" && n.child(retractNS, "retract") == nil {
+			return nil
+		}
+		return refuse("not-acceptable", "only messages to the whole group are possible here; write to a friend directly")
+	}
 	if d := n.child(markerNS, "displayed"); d != nil {
 		if key := x.s.ours(d.attr("id")); key != "" {
 			if house.ReadUpTo(l.ID, key) == nil {
@@ -707,7 +797,14 @@ func (x *session) message(n *node) error {
 		return nil
 	}
 	if r := n.child(retractNS, "retract"); r != nil {
-		if err := house.Unsay(l.ID, x.s.ours(r.attr("id"))); err != nil {
+		key := x.s.ours(r.attr("id"))
+		x.s.mu.Lock()
+		x.s.sent["by "+chat.GoneName(key, chat.Text)] = x.resource
+		x.s.mu.Unlock()
+		if err := house.Unsay(l.ID, key); err != nil {
+			x.s.mu.Lock()
+			delete(x.s.sent, "by "+chat.GoneName(key, chat.Text))
+			x.s.mu.Unlock()
 			return refuse("not-allowed", err.Error())
 		}
 		x.s.Stream.Refresh()
@@ -724,8 +821,11 @@ func (x *session) message(n *node) error {
 	}
 	answers := ""
 	if r := n.child(replyNS, "reply"); r != nil {
-		answers = x.s.ours(r.attr("id"))
-		body = withoutQuote(body, n.child("urn:xmpp:fallback:0", "fallback"))
+		key := x.s.ours(r.attr("id"))
+		if _, here := house.Message(l.ID, key); here { // otherwise the quote says what it is about
+			answers = key
+			body = withoutQuote(body, n.child("urn:xmpp:fallback:0", "fallback"))
+		}
 	}
 	var files []post.File
 	what := chat.Text
@@ -823,7 +923,7 @@ func (x *session) history(to string, q *node) (answer, problem string) {
 	var list []item
 	for i := range logs {
 		for _, e := range logs[i].Events {
-			if e.What == chat.Text || e.What >= 0 {
+			if e.Message() {
 				list = append(list, item{&logs[i], e, chat.Name(e.Key, e.What)})
 			}
 		}
