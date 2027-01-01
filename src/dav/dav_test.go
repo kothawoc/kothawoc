@@ -212,11 +212,59 @@ func TestStaleChangesAreRefused(t *testing.T) {
 	_, r, _ := e.store.Read("calendars/personal/1.ics")
 	old := `"` + etag(r) + `"`
 	e.want(201, "PUT", p, item("VTODO", "1", "SUMMARY:c"), with("If-Match", old)...)
-	e.want(412, "PUT", p, item("VTODO", "1", "SUMMARY:d"), with("If-Match", old)...)
 	e.want(412, "DELETE", p, "", "If-Match", old)
+	e.want(412, "PUT", p, item("VTODO", "1", "SUMMARY:d"), with("If-Match", `"`+strings.Repeat("0", 64)+`"`)...)
 	if b := e.want(200, "GET", p, ""); !strings.Contains(b, "SUMMARY:c") {
 		t.Errorf("got %s", b)
 	}
+	e.want(204, "DELETE", p, "")
+	e.want(412, "PUT", p, item("VTODO", "1", "SUMMARY:d"), with("If-Match", old)...)
+}
+
+// A program that changes an older version must not undo, or lose, anything.
+func TestStaleChangesAreCombined(t *testing.T) {
+	e := start(t)
+	const p = "/me/calendars/personal/1.ics"
+	put := func(match string, lines ...string) string {
+		t.Helper()
+		r, _ := http.NewRequest("PUT", e.url+p, strings.NewReader(item("VJOURNAL", "1", lines...)))
+		r.Header.Set("Content-Type", ics[1])
+		if match != "" {
+			r.Header.Set("If-Match", match)
+		}
+		resp, err := e.http.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != 201 {
+			t.Fatalf("got %s", resp.Status)
+		}
+		return resp.Header.Get("ETag")
+	}
+	has := func(aside int, want ...string) {
+		t.Helper()
+		b := e.want(200, "GET", p, "")
+		for _, w := range want {
+			if !strings.Contains(b, w) {
+				t.Errorf("no %s in %s", w, b)
+			}
+		}
+		if n := len(e.store.List(".conflicts")); n != aside {
+			t.Errorf("%d kept aside, want %d", n, aside)
+		}
+	}
+	old := put("", "SUMMARY:a", "DESCRIPTION:one")
+	if old == "" || put(old, "SUMMARY:a", `DESCRIPTION:one\ntwo`) == "" {
+		t.Error("no ETag for a normal change")
+	}
+	if got := put(old, "SUMMARY:phone", "DESCRIPTION:one", "SEQUENCE:1", "LAST-MODIFIED:20270101T000000Z"); got != "" {
+		t.Errorf("the program is told %s, and would not fetch the result", got)
+	}
+	has(0, "SUMMARY:phone", `DESCRIPTION:one\ntwo`)
+	// The same detail: the change counts, and the other stays to be found.
+	put(old, "SUMMARY:other", "DESCRIPTION:one")
+	has(1, "SUMMARY:other", `DESCRIPTION:one\ntwo`)
 }
 
 func TestCollections(t *testing.T) {

@@ -196,10 +196,28 @@ func (k kind) url(file string) string {
 
 func etag(r store.Record) string { return hex.EncodeToString(r.Hash[:]) }
 
+var errChanged = errors.New("changed by someone else")
+
+// madeFrom returns the version that a program changed.
+func madeFrom(match webdav.ConditionalMatch) (h store.Hash, ok bool) {
+	if !match.IsSet() || match.IsWildcard() {
+		return h, false
+	}
+	tag, err := match.ETag()
+	if err != nil {
+		return h, false
+	}
+	b, err := hex.DecodeString(tag)
+	if err != nil || len(b) != len(h) {
+		return h, false
+	}
+	return store.Hash(b), true
+}
+
 // allow checks the conditions a program set, so that it does not overwrite a
 // change it has not seen.
 func allow(match, noneMatch webdav.ConditionalMatch) func(*store.Record) error {
-	refuse := webdav.NewHTTPError(http.StatusPreconditionFailed, errors.New("changed by someone else"))
+	refuse := webdav.NewHTTPError(http.StatusPreconditionFailed, errChanged)
 	return func(cur *store.Record) error {
 		tag := ""
 		if cur != nil {
@@ -235,18 +253,34 @@ func (s *Server) read(k kind, url string) ([]byte, store.Record, error) {
 	return b, r, err
 }
 
-func (s *Server) put(k kind, url string, b []byte, match, noneMatch webdav.ConditionalMatch) (store.Record, error) {
+// put also returns the ETag to answer with. It is empty if the result is not what the
+// program sent, so that it fetches that.
+func (s *Server) put(k kind, url string, b []byte, match, noneMatch webdav.ConditionalMatch) (store.Record, string, error) {
 	p, err := k.object(url)
 	if err != nil {
-		return store.Record{}, err
+		return store.Record{}, "", err
 	}
 	if !s.exists(k, path.Dir(p)) {
-		return store.Record{}, webdav.NewHTTPError(http.StatusConflict, errors.New("no such collection"))
+		return store.Record{}, "", webdav.NewHTTPError(http.StatusConflict, errors.New("no such collection"))
 	}
 	if ReadOnly(s.Store, path.Dir(p)) {
-		return store.Record{}, errReadOnly
+		return store.Record{}, "", errReadOnly
 	}
-	return s.Store.Write(p, b, allow(match, noneMatch))
+	r, err := s.Store.Write(p, b, allow(match, noneMatch))
+	if err == nil {
+		return r, etag(r), nil
+	}
+	// Some programs drop the user's change without a word if it is refused.
+	if seen, ok := madeFrom(match); ok && !noneMatch.IsSet() && errors.Is(err, errChanged) {
+		r, aerr := s.Store.Amend(p, b, seen)
+		if aerr == nil {
+			return r, "", nil
+		}
+		if !errors.Is(aerr, store.ErrNewer) {
+			err = aerr
+		}
+	}
+	return store.Record{}, "", err
 }
 
 func (s *Server) delete(ctx context.Context, k kind, url string) error {
@@ -430,11 +464,11 @@ func (s calBackend) PutCalendarObject(_ context.Context, url string, c *ical.Cal
 	if err := ical.NewEncoder(&b).Encode(c); err != nil {
 		return nil, caldav.NewPreconditionError(caldav.PreconditionValidCalendarData)
 	}
-	r, err := s.put(calendars, url, b.Bytes(), o.IfMatch, o.IfNoneMatch)
+	r, tag, err := s.put(calendars, url, b.Bytes(), o.IfMatch, o.IfNoneMatch)
 	if err != nil {
 		return nil, err
 	}
-	return &caldav.CalendarObject{Path: url, ModTime: time.UnixMilli(r.Modified), ETag: etag(r)}, nil
+	return &caldav.CalendarObject{Path: url, ModTime: time.UnixMilli(r.Modified), ETag: tag}, nil
 }
 
 func (s calBackend) DeleteCalendarObject(ctx context.Context, url string) error {
@@ -530,11 +564,11 @@ func (s cardBackend) PutAddressObject(_ context.Context, url string, c vcard.Car
 	if err := vcard.NewEncoder(&b).Encode(c); err != nil {
 		return nil, webdav.NewHTTPError(http.StatusBadRequest, err)
 	}
-	r, err := s.put(contacts, url, b.Bytes(), o.IfMatch, o.IfNoneMatch)
+	r, tag, err := s.put(contacts, url, b.Bytes(), o.IfMatch, o.IfNoneMatch)
 	if err != nil {
 		return nil, err
 	}
-	return &carddav.AddressObject{Path: url, ModTime: time.UnixMilli(r.Modified), ETag: etag(r)}, nil
+	return &carddav.AddressObject{Path: url, ModTime: time.UnixMilli(r.Modified), ETag: tag}, nil
 }
 
 func (s cardBackend) DeleteAddressObject(ctx context.Context, url string) error {

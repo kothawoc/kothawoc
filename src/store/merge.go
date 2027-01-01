@@ -278,6 +278,52 @@ func (s *Store) Write(p string, b []byte, allow func(*Record) error) (Record, er
 	if err != nil {
 		return Record{}, err
 	}
+	return s.overwrite(p, b, cur)
+}
+
+// Amend writes b, which was made from the version with the content seen. What changed
+// since then is combined with it. If a detail was changed in both, b counts, and
+// the present version is kept aside. The error is ErrNewer if that is not possible.
+func (s *Store) Amend(p string, b []byte, seen Hash) (Record, error) {
+	if err := checkPath(p); err != nil {
+		return Record{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cur, err := s.prepare(p, nil)
+	if err != nil {
+		return Record{}, err
+	}
+	if cur == nil || !s.mergeable(p) || cur.Size > historyMax || len(b) > historyMax ||
+		!slices.ContainsFunc(s.history[p], func(r Record) bool { return r.Hash == seen }) {
+		return Record{}, ErrNewer
+	}
+	base, err := disk.ReadFile(s.disk, historyName(seen))
+	if err != nil || sha256.Sum256(base) != seen {
+		return Record{}, ErrNewer
+	}
+	here, err := disk.ReadFile(s.disk, p)
+	if err != nil {
+		return Record{}, err
+	}
+	if sha256.Sum256(here) != cur.Hash {
+		return Record{}, errBusy
+	}
+	merged, exact, err := s.merger.Merge(p, base, b, here)
+	if err != nil {
+		s.log.Info("cannot merge", "path", p, "reason", err)
+		return Record{}, ErrNewer
+	}
+	if !exact {
+		if err := s.keep(p, *cur); err != nil {
+			return Record{}, err
+		}
+	}
+	s.log.Info("combined a change to an older version", "path", p, "clash", !exact)
+	return s.overwrite(p, merged, cur)
+}
+
+func (s *Store) overwrite(p string, b []byte, cur *Record) (Record, error) {
 	r := Record{Path: p, Hash: sha256.Sum256(b), Size: int64(len(b)), By: s.self, Modified: s.now().UnixMilli()}
 	var old Version
 	if e := s.index[p]; e != nil {
