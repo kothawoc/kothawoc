@@ -70,7 +70,8 @@ type Server struct {
 
 type upload struct {
 	post.File
-	at time.Time
+	at   time.Time
+	sent bool // it only stays as long as there is space
 }
 
 // Serve answers until done is closed.
@@ -217,6 +218,7 @@ func (s *Server) handler() http.Handler {
 	handle("GET /client/v3/rooms/{room}/messages", s.messages)
 	handle("GET /client/v3/rooms/{room}/state", s.state)
 	handle("GET /client/v3/rooms/{room}/state/{kind}", s.stateOf)
+	handle("GET /client/v3/rooms/{room}/state/{kind}/{$}", s.stateOf)
 	handle("GET /client/v3/rooms/{room}/state/{kind}/{key}", s.stateOf)
 	handle("GET /client/v3/rooms/{room}/members", s.members)
 	handle("GET /client/v3/rooms/{room}/joined_members", s.joinedMembers)
@@ -811,13 +813,8 @@ func (s *Server) send(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	again := r.device + "\x00" + r.PathValue("txn")
-	s.mu.Lock()
-	old := s.sent[again]
-	s.mu.Unlock()
-	if old != "" {
-		return object{"event_id": old}, nil
-	}
+	txn := r.device + "\x00" + r.PathValue("txn")
+	again := l.ID + "\x00" + txn
 	if kind := r.PathValue("kind"); kind != "m.room.message" {
 		return nil, forbidden("only messages and files can be sent here, not " + kind)
 	}
@@ -848,7 +845,16 @@ func (s *Server) send(r request) (any, error) {
 		answers, _ = keyOf(q.Relates.Event)
 	}
 	text, what := q.Body, chat.Text
+	s.saying.Lock()
+	defer s.saying.Unlock()
+	s.mu.Lock()
+	old := s.sent[again]
+	s.mu.Unlock()
+	if old != "" {
+		return object{"event_id": old}, nil
+	}
 	var files []post.File
+	file := ""
 	switch q.Type {
 	case "m.text", "m.notice":
 	case "m.emote":
@@ -870,12 +876,10 @@ func (s *Server) send(r request) (any, error) {
 		if q.Filename != "" {
 			u.Name = q.Filename
 		}
-		files = []post.File{u.File}
+		files, file = []post.File{u.File}, id
 	default:
 		return nil, forbidden("that cannot be sent here")
 	}
-	s.saying.Lock()
-	defer s.saying.Unlock()
 	key, err := s.Stream.House.Say(l.ID, text, answers, files)
 	if err != nil {
 		return nil, forbidden(err.Error())
@@ -886,7 +890,11 @@ func (s *Server) send(r request) (any, error) {
 		clear(s.sent)
 		clear(s.by)
 	}
-	s.sent[again], s.by[id] = id, again
+	s.sent[again], s.by[id] = id, txn
+	if u, ok := s.uploads[file]; ok {
+		u.sent = true
+		s.uploads[file] = u
+	}
 	s.mu.Unlock()
 	s.Stream.Refresh()
 	return object{"event_id": id}, nil
@@ -972,10 +980,16 @@ func (s *Server) upload(r request) (any, error) {
 		}
 		size += len(u.Data)
 	}
+	for k, u := range s.uploads {
+		if size > 2*mostUpload && u.sent {
+			delete(s.uploads, k)
+			size -= len(u.Data)
+		}
+	}
 	if size > 2*mostUpload {
 		return nil, problem{429, "M_LIMIT_EXCEEDED", "send the other files first"}
 	}
-	s.uploads[id] = upload{post.File{Name: name, Kind: r.Header.Get("Content-Type"), Data: b}, time.Now()}
+	s.uploads[id] = upload{post.File{Name: name, Kind: r.Header.Get("Content-Type"), Data: b}, time.Now(), false}
 	return object{"content_uri": "mxc://" + Domain + "/" + id}, nil
 }
 

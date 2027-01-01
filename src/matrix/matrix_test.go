@@ -7,10 +7,13 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"personalsync/chat"
 	"personalsync/chat/chattest"
+	"personalsync/post"
 )
 
 var (
@@ -142,4 +145,58 @@ func TestPeopleWhoLeft(t *testing.T) {
 	is("leave")
 	h.Change(garden.ID, func(r *chat.Room) { r.People = []chat.Person{ben, carla} })
 	is("join")
+}
+
+func TestManyFiles(t *testing.T) {
+	h := chattest.New(garden)
+	c := start(t, h)
+	c.sync()
+	c.s.mu.Lock()
+	for _, id := range []string{"a", "b"} {
+		c.s.uploads[id] = upload{File: post.File{Name: id, Data: make([]byte, mostUpload)}, at: time.Now()}
+	}
+	c.s.mu.Unlock()
+	var a map[string]any
+	if n := c.do("POST", "/media/v3/upload", "1", &a); n != 429 {
+		t.Error("too much is waiting", n)
+	}
+	if n := c.do("PUT", gardenPath+"/send/m.room.message/1", `{"msgtype":"m.file","body":"a","url":"mxc://`+Domain+`/a"}`, &a); n != 200 {
+		t.Fatal(a)
+	}
+	if n := c.do("POST", "/media/v3/upload", "1", &a); n != 200 {
+		t.Error("what was sent is still in the way", n, a)
+	}
+}
+
+// Programs send again what was not answered in time.
+func TestSentAgain(t *testing.T) {
+	h := chattest.New(garden)
+	h.Slow = 200 * time.Millisecond
+	c := start(t, h)
+	c.sync()
+	var wg sync.WaitGroup
+	for range 3 {
+		wg.Go(func() {
+			var a any
+			if n := c.do("PUT", gardenPath+"/send/m.room.message/1", `{"msgtype":"m.text","body":"once"}`, &a); n != 200 {
+				t.Error(a)
+			}
+		})
+	}
+	wg.Wait()
+	if l := h.Said(garden.ID); len(l) != 1 {
+		t.Error(l)
+	}
+}
+
+// The key of a setting may be empty, with a stroke before it or not.
+func TestSetting(t *testing.T) {
+	c := start(t, chattest.New(garden))
+	c.sync()
+	for _, p := range []string{"", "/"} {
+		var a map[string]any
+		if n := c.do("GET", gardenPath+"/state/m.room.name"+p, "", &a); n != 200 || a["name"] != "Garden" {
+			t.Error(p, n, a)
+		}
+	}
 }
