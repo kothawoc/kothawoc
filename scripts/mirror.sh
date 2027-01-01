@@ -1,7 +1,8 @@
 #!/bin/bash
 # Copies or updates the repositories of all Go modules that are linked in, and
 # those of the other libraries, in case one disappears. Then checks that each
-# has the commit that is used here. The Rust crates of Tor are kept as files.
+# has the commit that is used here. The Rust crates of Tor, and the source of Qt and
+# FFmpeg for the Android package, are kept as files.
 #
 # To use a copy: git clone mirrors/github.com/emersion/go-imap.git
 set -euo pipefail
@@ -41,4 +42,19 @@ xargs -P 6 -L 1 bash -c 'mirror "$1" "$2"' - <"$list" || bad=1
 
 (cd third_party/go-arti/rust/arti-ffi && cargo vendor -q --locked --versioned-dirs "$OLDPWD/mirrors/crates" >"$OLDPWD/mirrors/crates.toml") &&
     echo "ok      $(ls mirrors/crates | wc -l) Rust crates" || { echo "FAILED  Rust crates"; bad=1; }
+
+# Who gets the Android package must be able to get the source of these, by their
+# licence (LGPL). On other systems they come with the system.
+mkdir -p mirrors/qt-6.8.3
+keep() { # URL SHA256
+    local f="mirrors/qt-6.8.3/${1##*/}"
+    [ -f "$f" ] || curl -sSfL -o "$f.part" "$1" && { [ -f "$f" ] || mv "$f.part" "$f"; } &&
+        echo "$2  $f" | sha256sum -c --quiet && echo "ok      $1" || { echo "FAILED  $1"; bad=1; }
+}
+qt=https://download.qt.io/archive/qt/6.8/6.8.3/submodules
+keep $qt/qtbase-everywhere-src-6.8.3.tar.xz 56001b905601bb9023d399f3ba780d7fa940f3e4861e496a7c490331f49e0b80
+keep $qt/qtdeclarative-everywhere-src-6.8.3.tar.xz 1f03a2b8f5588b4face7da87926e9b2c1372b3a32157c52df07a75067a9db1af
+keep $qt/qtmultimedia-everywhere-src-6.8.3.tar.xz 32e82307d783172a3b984cc3c47c5e4e8b819cee3cbfc702c7012c47f15f6b01
+keep $qt/qtsvg-everywhere-src-6.8.3.tar.xz 35eb516460f00f264eb504baa253432384351cf23fb9980a5857190e8deef438
+keep https://ffmpeg.org/releases/ffmpeg-7.1.tar.xz 40973d44970dbc83ef302b0609f2e74982be2d85916dd2ee7472d30678a7abe6
 exit $bad

@@ -322,6 +322,7 @@ ApplicationWindow {
     Component { id: talkPage; TalkPage {} }
     Component { id: mePage; MePage {} }
     Component { id: collectionsPage; CollectionsPage {} }
+    Component { id: licencesPage; LicencesPage {} }
 
     function about(device) { stack.push(devicePage, { deviceId: device.id }) }
     // From the tray, where only a note can tell what became of it.
@@ -356,6 +357,7 @@ ApplicationWindow {
     function watch(id: string, name: string) { stack.push(watchPage, { deviceId: id, name: name }) }
     function control(device) { stack.push(remotePage, { device: device }) }
     function tunnels() { stack.push(tunnelPage) }
+    function licences() { stack.push(licencesPage) }
     function elsewhere(folder) { stack.push(elsewherePage, { folder: folder || "" }) }
     function deleted() { stack.push(deletedPage) }
     function addAccount() { stack.push(accountPage) }

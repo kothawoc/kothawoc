@@ -19,7 +19,12 @@ qt_add_executable(personalsync-app main.cpp core.cpp core.h screenview.cpp scree
 qt_add_qml_module(personalsync-app URI PersonalSync VERSION 1.0
     QML_FILES
         qml/Main.qml qml/DevicesPage.qml qml/PairPage.qml qml/MailPage.qml
-        qml/AccountPage.qml qml/TunnelPage.qml qml/ElsewherePage.qml qml/DeletedPage.qml qml/CollectionsPage.qml qml/RemotePage.qml qml/WatchPage.qml qml/Pad.qml qml/TouchScreen.qml qml/KeyRows.qml qml/NotesPage.qml qml/AppsPage.qml qml/TextsPage.qml qml/ShareRow.qml qml/DevicePage.qml qml/PeoplePage.qml qml/PersonPage.qml qml/TalkPage.qml qml/FeedPage.qml qml/AskPage.qml qml/PostCard.qml qml/ThreadPage.qml qml/ComposePage.qml qml/GroupsPage.qml qml/GroupPage.qml qml/EditGroupPage.qml qml/MePage.qml qml/SettingsPage.qml qml/Note.qml qml/Thumb.qml qml/Card.qml)
+        qml/AccountPage.qml qml/TunnelPage.qml qml/ElsewherePage.qml qml/DeletedPage.qml qml/CollectionsPage.qml qml/RemotePage.qml qml/WatchPage.qml qml/Pad.qml qml/TouchScreen.qml qml/KeyRows.qml qml/NotesPage.qml qml/AppsPage.qml qml/TextsPage.qml qml/ShareRow.qml qml/DevicePage.qml qml/PeoplePage.qml qml/PersonPage.qml qml/TalkPage.qml qml/FeedPage.qml qml/AskPage.qml qml/PostCard.qml qml/ThreadPage.qml qml/ComposePage.qml qml/GroupsPage.qml qml/GroupPage.qml qml/EditGroupPage.qml qml/MePage.qml qml/SettingsPage.qml qml/Note.qml qml/Thumb.qml qml/Card.qml qml/LicencesPage.qml)
+# The texts that have to come with the program.
+file(GLOB LICENCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSES/*.txt")
+qt_add_resources(personalsync-app licences PREFIX /licences BASE "${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSES" FILES ${LICENCES})
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSE" PROPERTIES QT_RESOURCE_ALIAS personalsync.txt)
+qt_add_resources(personalsync-app licence PREFIX /licences FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSE")
 target_link_libraries(personalsync-app PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network core)
 
 # For the tray, and desktop styles.

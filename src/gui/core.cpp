@@ -101,6 +101,20 @@ void Core::watchScreens() {
 #endif
 }
 
+static const QString licenceFiles = QStringLiteral(":/licences/");
+
+QStringList Core::licences() const {
+    QStringList names;
+    for (const QString &f : QDir(licenceFiles).entryList({"*.txt"}, QDir::Files, QDir::Name | QDir::IgnoreCase))
+        names << f.chopped(4);
+    return names;
+}
+
+QStringList Core::licence(const QString &name) const {
+    QFile f(licenceFiles + name + ".txt");
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).split('\n') : QStringList();
+}
+
 void Core::sendFiles(const QString &device, const QList<QUrl> &files) {
     QStringList paths;
     for (const QUrl &u : files)

@@ -72,4 +72,5 @@ licenses:
 	    [ -n "$$f" ] || { echo "no licence file: $$path"; exit 1; }; \
 	    cat $$f > "../LICENSES/$$(echo $$path | tr / _).txt"; echo "$$path"; \
 	done
+	@cat "$$(go env GOROOT)/LICENSE" > LICENSES/go.txt
 	@python3 scripts/rustlicenses.py $(ARTI)/rust/arti-ffi LICENSES/rust.txt | cut -d, -f1

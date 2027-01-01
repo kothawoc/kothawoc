@@ -357,6 +357,8 @@ ScrollView {
                 Button { text: qsTr("Copy password"); onClicked: core.copy(page.programs.password) }
             }
         }
+
+        Button { Layout.leftMargin: 12; Layout.bottomMargin: 12; text: qsTr("Licences"); onClicked: window.licences() }
     }
 
     Dialog {

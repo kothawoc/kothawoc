@@ -50,6 +50,8 @@ public:
     // Begins with a new identity if this one is locked for good.
     Q_INVOKABLE void startOver();
     Q_INVOKABLE void openFolder(const QString &path);
+    Q_INVOKABLE QStringList licences() const; // names of the parts by others
+    Q_INVOKABLE QStringList licence(const QString &name) const; // its lines
     // Opens an address in the file manager.
     Q_INVOKABLE void openFiles(const QString &address);
     // Whether Android lets it work while the phone sleeps.

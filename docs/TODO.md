@@ -46,4 +46,4 @@ How things are and will stay for now is in `limits.md`.
 
 - [ ] Translations: the core's texts need codes or a table (the window's are ready)
 - [ ] Packages for other distributions than Debian
-- [ ] Qt's source for the Android package (LGPL)
+- [ ] Put the source of Qt and FFmpeg (`mirrors/qt-6.8.3`) beside the Android package
