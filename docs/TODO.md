@@ -35,5 +35,5 @@ How things are and will stay for now is in `limits.md`.
 
 ## Before a release
 
-- [ ] Translations: the core's texts need codes or a table (the window's are ready)
+- [ ] Translations: a table for the core's texts is begun, untested (`_scratch/unfinished/texts.patch`)
 - [ ] Run `make sources`, and publish what it makes beside the Android package
