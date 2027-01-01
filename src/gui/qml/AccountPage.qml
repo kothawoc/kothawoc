@@ -63,7 +63,7 @@ ScrollView {
                         if (error)
                             window.say(error)
                         else
-                            window.back()
+                            window.leave(page)
                     })
                 }
             }

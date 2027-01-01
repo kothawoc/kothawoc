@@ -415,7 +415,12 @@ ApplicationWindow {
     // "<img src=...>" would be taken for a picture on the net, and Qt crashes with that.
     function plain(text) { return String(text || "").replace(/</g, "<\u200b") }
     // For answers that come late, when the user may have gone on to another page.
-    function leave(page) { if (stack.currentItem === page) back() }
+    function leave(page) {
+        if (stack.currentItem !== page)
+            return false
+        back()
+        return true
+    }
 
     Popup {
         id: toast

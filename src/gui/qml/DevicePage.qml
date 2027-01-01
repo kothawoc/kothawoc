@@ -12,7 +12,8 @@ ScrollView {
     readonly property bool linked: device.via.length > 0
     contentWidth: availableWidth
     // Removed, here or on another device.
-    onDeviceChanged: if (!device.id && core.state.devices) window.back()
+    onDeviceChanged: if (!device.id && core.state.devices) window.leave(page)
+    StackView.onActivated: deviceChanged()
 
     component Section: Card { Layout.fillWidth: true; Layout.leftMargin: 12; Layout.rightMargin: 12 }
     component Switch2: CheckBox {

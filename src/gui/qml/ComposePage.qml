@@ -24,7 +24,7 @@ ScrollView {
                 return
             }
             page.posted = true
-            window.back()
+            window.leave(page)
         })
     }
 

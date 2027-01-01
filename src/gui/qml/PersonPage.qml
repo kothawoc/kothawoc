@@ -9,7 +9,8 @@ ScrollView {
     readonly property var person: (core.state.people || []).find(p => p.id === personId) || ({ devices: [] })
     readonly property string title: person.name || ""
     contentWidth: availableWidth
-    onPersonChanged: if (!person.id && core.state.people) window.back()
+    onPersonChanged: if (!person.id && core.state.people) window.leave(page)
+    StackView.onActivated: personChanged()
 
     function first(id) {
         const l = page.person.devices.map(d => d.id).filter(d => d !== id)

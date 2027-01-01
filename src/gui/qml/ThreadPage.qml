@@ -15,12 +15,14 @@ Page {
     function load() {
         core.call("group.thread", { id: group, key: key }, (r, error) => {
             if (error) {
-                window.say(error)
-                window.back()
+                if (window.leave(page))
+                    window.say(error)
                 return
             }
-            if (JSON.stringify(r) !== JSON.stringify(posts))
+            if (JSON.stringify(r) !== JSON.stringify(posts)) {
                 posts = r
+                rows.follow(r.map(p => p.key))
+            }
             const unread = r.filter(p => !p.read).map(p => p.key)
             if (unread.length && visible && window.active)
                 core.call("group.read", { id: group, list: unread })
@@ -31,6 +33,9 @@ Page {
             return
         window.ask("group.post", { id: group, text: text.text, key: (answering || posts[0]).key, files: added.paths }, () => { text.clear(); added.clear(); answering = null })
     }
+    // Again when it is looked at, to note as read what came meanwhile.
+    readonly property bool seen: visible && window.active
+    onSeenChanged: if (seen) load()
     Component.onCompleted: load()
     Timer { id: soon; interval: 200; onTriggered: page.load() }
     Connections { target: core; function onChanged() { if (!soon.running) soon.start() } }
@@ -45,8 +50,8 @@ Page {
             spacing: 8
             Item { Layout.preferredHeight: 4 }
             Repeater {
-                model: page.posts
-                PostCard { required property var modelData; post: modelData; onAnswer: { page.answering = modelData; text.area.forceActiveFocus() } }
+                model: Rows { id: rows }
+                PostCard { required property int index; post: page.posts[index] || ({}); onAnswer: { page.answering = post; text.area.forceActiveFocus() } }
             }
             Item { Layout.preferredHeight: 4 }
         }
