@@ -31,4 +31,20 @@ scripts/android.sh arm64 >"$out/android.log"
 mv bin/kothawoc-arm64.apk "$out/kothawoc-$version-android-arm64.apk"
 cp bin/qt-ffmpeg-source.tar "$out/"
 rm "$out/android.log"
+
+# Nothing may tell who built it, or where.
+look=$(mktemp -d)
+for f in "$out"/*; do
+    case $f in
+    *.deb) dpkg-deb -c "$f" && dpkg-deb -R "$f" "$look/deb" ;;
+    *.apk) unzip -q "$f" -d "$look/apk" ;;
+    *) tar tvf "$f" && mkdir -p "$look/tar" && tar xf "$f" -C "$look/tar" ;;
+    esac
+done >"$look/owners"
+if grep -rlaF "$HOME" "$look" || grep -wF "$(id -un)" "$look/owners"; then
+    echo 'these name the person who built them' >&2
+    exit 1
+fi
+rm -rf "$look"
+
 cd "$out" && sha256sum -- * >SHA256SUMS && cat SHA256SUMS

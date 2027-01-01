@@ -77,7 +77,7 @@ sources:
 	rm -rf bin/$(SOURCES) && mkdir -p bin/$(SOURCES)
 	cp mirrors/qt-6.8.3/*.tar.xz scripts/android.sh scripts/appimage.sh scripts/qt-source.txt bin/$(SOURCES)
 	mv bin/$(SOURCES)/qt-source.txt bin/$(SOURCES)/README.txt
-	tar -C bin -cf bin/$(SOURCES).tar $(SOURCES) && rm -r bin/$(SOURCES)
+	tar -C bin --owner=0 --group=0 -cf bin/$(SOURCES).tar $(SOURCES) && rm -r bin/$(SOURCES)
 	@ls -l bin/$(SOURCES).tar
 
 # Copy the licence of every Go module that is linked in.
