@@ -22,9 +22,11 @@ class Capture {
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final Runnable over = Capture::stop;
     private static MediaProjection leave;
+    private static int readers; // the last one may end only after the next has begun
 
     static synchronized void allow(MediaProjection p) {
         stop();
+        SyncService.projecting(true, true); // stop() may have said no, and Android would end the new one too
         leave = p;
         p.registerCallback(new MediaProjection.Callback() {
             @Override
@@ -70,6 +72,7 @@ class Capture {
                 .build();
         ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
         r.startRecording();
+        readers++;
         new Thread(() -> {
             byte[] b = new byte[RATE / 50 * 4]; // 20 ms
             try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) {
@@ -84,7 +87,7 @@ class Capture {
             }
             r.release();
             synchronized (Capture.class) {
-                if (leave == p)
+                if (--readers == 0 && leave == p)
                     main.postDelayed(over, KEEP);
             }
         }, "sound").start();
