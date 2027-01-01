@@ -20,6 +20,7 @@ ApplicationWindow {
     function say(text) {
         message.text = text
         toast.open()
+        hide.restart() // also if one was open already
     }
 
     // Asks the core, and shows what goes wrong.
@@ -420,7 +421,6 @@ ApplicationWindow {
         padding: 14
         closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
         contentItem: Note { id: message; textFormat: Text.PlainText; TapHandler { onTapped: toast.close() } }
-        onOpened: hide.restart()
         Timer { id: hide; interval: 8000; onTriggered: toast.close() }
     }
 }
