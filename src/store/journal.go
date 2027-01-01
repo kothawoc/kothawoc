@@ -55,6 +55,7 @@ type journal struct {
 	f     disk.File
 	lines int
 	seal  disk.Lines
+	torn  bool // the last line is not complete
 }
 
 // loadJournal reads the index. A line damaged by a crash is skipped.
@@ -182,7 +183,7 @@ func (s *Store) compact() error {
 	if s.journal.f != nil {
 		s.journal.f.Close()
 	}
-	s.journal.f, s.journal.lines = f, lines
+	s.journal.f, s.journal.lines, s.journal.torn = f, lines, false
 	return nil
 }
 
@@ -202,10 +203,16 @@ func (s *Store) write(l line) error {
 	if err != nil {
 		return err
 	}
+	if s.journal.torn {
+		b = append([]byte("\n"), b...)
+	}
 	if _, err := s.journal.f.Write(b); err != nil {
-		// A partial line would spoil the next one.
+		// A partial line would spoil the next one. If the disk is full, this
+		// fails too.
+		s.journal.torn = true
 		return errors.Join(err, s.compact())
 	}
+	s.journal.torn = false
 	s.journal.lines++
 	if l.Next == nil && s.journal.lines > 10000+8*(len(s.index)+len(s.cursors)) {
 		return s.compact()
