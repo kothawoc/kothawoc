@@ -617,6 +617,47 @@ func TestSignatureSurvivesConversion(t *testing.T) {
 	}
 }
 
+// What changes while other mail is being sent counts for the rest.
+func TestChangedMeanwhile(t *testing.T) {
+	p := newProvider(t, "none", nil)
+	p.hold = make(chan struct{})
+	d := newDevice(t, 1, nil)
+	ok(t, d.submit("me@x.example", "first", "slow@y.example"))
+	ok(t, d.submit("me@x.example", "second", "ann@y.example"))
+	ok(t, d.submit("me@x.example", "third", "ann@y.example"))
+	d.account("x", p, "none", nil, "me@x.example")
+	until(t, "sending", func() bool { d.mu.Lock(); defer d.mu.Unlock(); return d.busy["x"] })
+	l := d.outbox()
+	if len(l) != 3 || l[1].Subject != "second" {
+		t.Fatal(l)
+	}
+	d.outside(func(f disk.FS) error { return Drop(f, l[1]) })
+	close(p.hold)
+	until(t, "empty outbox", func() bool { return len(d.outbox()) == 0 })
+	p.wait(t, "ann@y.example: third", "slow@y.example: first")
+}
+
+// A friend's device that took a message meanwhile does not get it again.
+func TestTakenMeanwhile(t *testing.T) {
+	patience = 0
+	p := newProvider(t, "none", nil)
+	p.hold = make(chan struct{})
+	d := newDevice(t, 1, nil)
+	d.stop()
+	t.Cleanup(func() { patience = 10 * time.Minute })
+	d.Friend = func(address string) (ToFriend, bool) { return ToFriend{Person: "ben"}, address == "ben@y.example" }
+	d.Rule = func(string) string { return Direct }
+	d.start()
+	ok(t, d.submit("me@x.example", "first", "slow@y.example"))
+	ok(t, d.submit("me@x.example", "second", "ben@y.example", "ann@y.example"))
+	d.account("x", p, "none", nil, "me@x.example")
+	until(t, "sending", func() bool { d.mu.Lock(); defer d.mu.Unlock(); return d.busy["x"] })
+	ok(t, Got(d.Device.Files, d.outbox()[1].Item, "ben"))
+	close(p.hold)
+	until(t, "empty outbox", func() bool { return len(d.outbox()) == 0 })
+	p.wait(t, "ann@y.example: second", "slow@y.example: first")
+}
+
 func TestHiddenRecipients(t *testing.T) {
 	d := newDevice(t, 1, nil)
 	it, err := d.Add("", []string{"ann@y.example"}, []byte("From: me@x.example\r\nResent-Bcc: secret@y.example\r\nBcc: secret@y.example\r\n\r\nHi\r\n"))

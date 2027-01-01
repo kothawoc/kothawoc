@@ -287,10 +287,19 @@ func (s *Sender) send(ctx context.Context, plans map[string]Plan, list []Entry) 
 	}
 	for _, e := range list {
 		// The outbox may have changed while others were sent.
-		if !s.exists(path.Join(Outbox, e.ID+".json")) {
+		now := List(s.Files)
+		i := slices.IndexFunc(now, func(n Entry) bool { return n.ID == e.ID })
+		if i < 0 || !now[i].Answer.Time.Equal(e.Answer.Time) {
 			continue
 		}
-		to, waits := plans[e.ID].Provider, append(plans[e.ID].Waits, plans[e.ID].refused...)
+		to := slices.DeleteFunc(plans[e.ID].Provider, func(r string) bool {
+			d, ok := e.Direct[r]
+			return ok && now[i].Got[d.Person]
+		})
+		if len(to) == 0 {
+			continue
+		}
+		waits := append(plans[e.ID].Waits, plans[e.ID].refused...)
 		left, refused, serr := to, []string(nil), err
 		if err == nil {
 			var b []byte
