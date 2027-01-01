@@ -76,9 +76,9 @@ func (f *Fetcher) pop3(ctx context.Context, a account.Account, p *progress, log 
 			sizes[m.ID] = m.Size
 		}
 	}
-	seen := map[string]bool{} // without those that have gone from the server
+	had, seen := p.Seen, map[string]bool{} // without those that have gone from the server
 	for _, m := range ids {
-		if p.Seen[m.UID] {
+		if had[m.UID] {
 			seen[m.UID] = true
 		}
 	}
@@ -91,7 +91,7 @@ func (f *Fetcher) pop3(ctx context.Context, a account.Account, p *progress, log 
 	}()
 	todo := 0
 	for _, m := range ids {
-		if seen[m.UID] {
+		if had[m.UID] { // not seen, as some servers give two messages the same
 			continue
 		}
 		if sizes[m.ID] > largest {

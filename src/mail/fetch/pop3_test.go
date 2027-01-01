@@ -98,6 +98,16 @@ func TestPOP3OneBroken(t *testing.T) {
 	}
 }
 
+func TestPOP3SameID(t *testing.T) {
+	msgs := []string{mailtest.Text("one"), mailtest.Text("two")}
+	acc := oddPOP3(t, func(cmd string) string { return answerPOP3(cmd, []string{"a", "a"}, msgs) })
+	d, f := newDevice(t, 1, nil)
+	ok(t, f.once(t, acc))
+	if n := d.Count("state"); n != 2 {
+		t.Fatal(n, "messages")
+	}
+}
+
 // A lost link must not make everything before it be fetched again.
 func TestPOP3Lost(t *testing.T) {
 	msgs := []string{mailtest.Text("one"), mailtest.Text("two")}
