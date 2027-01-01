@@ -19,7 +19,7 @@ Needs Go, a C compiler and Rust. The first build compiles Tor and takes several 
 
 The graphical application also needs cmake and the Qt 6 development files. On Debian:
 
-    sudo apt install cmake qt6-base-dev qt6-declarative-dev qt6-multimedia-dev libzxing-dev libvpx-dev libxkbcommon-dev libpipewire-0.3-dev
+    sudo apt install cmake qt6-base-dev qt6-declarative-dev qt6-l10n-tools qt6-multimedia-dev libzxing-dev libvpx-dev libxkbcommon-dev libpipewire-0.3-dev
     make app
 
 `qt6-multimedia-dev` and `libzxing-dev` are for reading codes with a camera, and `libpipewire-0.3-dev` for showing the screen on
@@ -41,6 +41,10 @@ that this uses into `mirrors/` (about 1 GB), in case one disappears.
 It is the whole program, with everything built in. Closing the window hides it in the system tray, and it keeps
 syncing. Starting it again, or clicking the icon, brings the window back. Quit is in the icon's menu. If the desktop has no tray,
 closing the window ends it.
+
+The window uses the language of the system: English, German, French or Spanish. `LANGUAGE=fr bin/personalsync-app` tries another one. For a
+new one, run `src/gui/i18n.sh pt`, for example, and translate `src/gui/i18n/personalsync_pt.ts` with Qt Linguist. The phone's own texts
+are in `src/gui/android/res/values-*`. The command line is in English.
 
 `bin/personalsync run` does the same without a window, for machines without a screen. Only one of the two can use a profile at a time.
 The commands below work with either.

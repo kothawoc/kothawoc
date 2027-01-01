@@ -47,7 +47,7 @@ ScrollView {
             }
             Note { Layout.fillWidth: true; minor: true; text: qsTr("The new name is used for pairing from now on.") }
             Note { Layout.fillWidth: true; minor: true; wrapMode: Text.WrapAnywhere; text: page.s.fingerprint || "" }
-            CheckBox { visible: core.desktop; text: qsTr("Start with the computer, in the tray"); checked: core.autostart; onToggled: core.autostart = checked }
+            Tick { visible: core.desktop; Layout.fillWidth: true; text: qsTr("Start with the computer, in the tray"); checked: core.autostart; onToggled: core.autostart = checked }
             RowLayout {
                 Note { text: qsTr("Colours") }
                 ComboBox {
@@ -120,10 +120,11 @@ ScrollView {
                         visible: !!row.modelData.holder && row.modelData.holder !== page.s.id
                         text: qsTr("Only %1 has the password, so it fetches and sends.").arg(row.modelData.holderName || "")
                     }
-                    CheckBox {
+                    Tick {
                         id: back
                         readonly property bool on: row.modelData.back === true
                         visible: row.modelData.imap === true
+                        Layout.fillWidth: true
                         text: qsTr("Read, move and delete at the provider too")
                         checked: on
                         onToggled: {
@@ -132,9 +133,10 @@ ScrollView {
                         }
                     }
                     Note { Layout.fillWidth: true; minor: true; visible: back.visible && back.on; text: qsTr("From now on. What you delete goes to the trash there.") }
-                    CheckBox {
+                    Tick {
                         readonly property bool on: row.modelData.holder === page.s.id
                         visible: !row.modelData.problem && (on || !row.modelData.holder)
+                        Layout.fillWidth: true
                         text: qsTr("Password only on this device, which fetches and sends")
                         checked: on
                         onToggled: {
@@ -166,7 +168,7 @@ ScrollView {
                     ["lan", qsTr("Direct links on the local network")],
                     ["tor", qsTr("Links through Tor")]
                 ]
-                CheckBox {
+                Tick {
                     id: box
                     required property var modelData
                     readonly property bool on: !!(page.s.features || {})[modelData[0]]
@@ -187,7 +189,7 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; text: qsTr("Folders you untick are kept by your other devices only. Files are removed here once another device has them.") }
             Repeater {
                 model: Object.keys(page.folders).concat(page.skip.folders).filter((f, i, all) => all.indexOf(f) === i).sort()
-                CheckBox {
+                Tick {
                     id: folder
                     required property string modelData
                     readonly property bool out: page.skip.folders.indexOf(modelData) >= 0
@@ -244,7 +246,7 @@ ScrollView {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
             Note { font.bold: true; text: qsTr("Protection") }
-            CheckBox {
+            Tick {
                 id: keys
                 Layout.fillWidth: true
                 text: qsTr("Encrypt passwords and this device's key")
@@ -256,7 +258,7 @@ ScrollView {
                 Layout.fillWidth: true; minor: true
                 text: page.guard.available ? qsTr("The system keeps the key for it, in its wallet or key store.") : qsTr("This system has no wallet or key store that can be used.")
             }
-            CheckBox {
+            Tick {
                 Layout.fillWidth: true
                 visible: !!page.guard.canEncrypt
                 text: qsTr("Encrypt all files on this device")
@@ -287,7 +289,8 @@ ScrollView {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
             Note { font.bold: true; text: qsTr("Faster screen pictures") }
-            CheckBox {
+            Tick {
+                Layout.fillWidth: true
                 text: qsTr("Look for a direct path when there is only Tor")
                 checked: paths.now.on === true
                 onToggled: { paths.set(checked); checked = Qt.binding(() => paths.now.on === true) }
@@ -302,7 +305,7 @@ ScrollView {
                 TextField { id: turn; Layout.fillWidth: true; text: paths.now.turn || ""; placeholderText: qsTr("TURN, such as turn:example.org:3478"); Accessible.name: qsTr("TURN server") }
                 TextField { id: turnUser; Layout.fillWidth: true; text: paths.now.user || ""; placeholderText: qsTr("User name"); Accessible.name: placeholderText }
                 TextField { id: turnPassword; Layout.fillWidth: true; echoMode: TextInput.Password; placeholderText: qsTr("Password (empty keeps the one there is)"); Accessible.name: placeholderText }
-                CheckBox { id: only; enabled: turn.text.trim() !== ""; text: qsTr("Always through the TURN server, so that only it learns the address"); checked: paths.now.onlyTurn === true }
+                Tick { id: only; Layout.fillWidth: true; enabled: turn.text.trim() !== ""; text: qsTr("Always through the TURN server, so that only it learns the address"); checked: paths.now.onlyTurn === true }
                 Button {
                     text: qsTr("Save")
                     onClicked: window.ask("screen.direct", { direct: { on: true, stun: stun.text.split(/[\s,]+/).filter(x => x), turn: turn.text.trim(), user: turnUser.text.trim(), password: turnPassword.text, onlyTurn: only.enabled && only.checked } }, () => { paths.own = false; window.say(qsTr("Saved")) })
@@ -372,7 +375,7 @@ ScrollView {
             }
             Note { Layout.fillWidth: true; minor: true; visible: !!(page.s.features || {}).imap; text: qsTr("Mail signed by one of your contacts has the tag \"signed\", and \"suspicious\" if somebody else signed it. In Thunderbird, add tags with these names to see them.") }
             RowLayout {
-                CheckBox { id: show; text: qsTr("Show password") }
+                Tick { id: show; text: qsTr("Show password") }
                 Button { text: qsTr("Copy password"); onClicked: core.copy(page.programs.password) }
             }
             Button { text: qsTr("Change the ports"); onClicked: window.ports() }
@@ -430,7 +433,7 @@ ScrollView {
                 text: secret.code !== "" ? qsTr("Write it down and keep it away from this device. If the wallet is lost, only this code opens your data here. An earlier code no longer works.")
                                          : qsTr("You need your recovery code if the wallet is lost.")
             }
-            CheckBox { id: written; Layout.fillWidth: true; text: secret.code !== "" ? qsTr("I have written it down") : qsTr("I still have it") }
+            Tick { id: written; Layout.fillWidth: true; text: secret.code !== "" ? qsTr("I have written it down") : qsTr("I still have it") }
         }
         footer: DialogButtonBox {
             Button { text: secret.encrypt ? qsTr("Cancel") : qsTr("Close"); enabled: secret.encrypt || written.checked; DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }

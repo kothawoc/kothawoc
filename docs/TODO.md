@@ -16,18 +16,13 @@ How things are and will stay for now is in `limits.md`.
 - [ ] OAuth, which Outlook.com and others need
 - [ ] A separate signing key for an account, as a choice
 
-## Files and encryption
-
-- [ ] Protect against older copies being put back, and against changes to the mail index
-
 ## Device features
 
-- [ ] Remote control: wlroots desktops, dragging across
 - [ ] Clipboard: GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
 - [ ] Links over Bluetooth (later)
 
 ## Before a release
 
-- [ ] Translations into other languages (all texts are ready for them)
+- [ ] Somebody who speaks them should read the German, French and Spanish texts
 - [ ] Run `make sources`, and publish what it makes beside the Android package

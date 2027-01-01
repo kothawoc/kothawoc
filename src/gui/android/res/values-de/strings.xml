@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel">Verbindung</string>
+    <string name="notes">Benachrichtigungen</string>
+    <string name="running">Gleicht mit deinen Geräten ab</string>
+    <string name="filming">Ein Computer benutzt die Kamera dieses Telefons</string>
+    <string name="stop">Beenden</string>
+    <string name="files">Abgeglichene Dateien</string>
+    <string name="share_file">Senden an</string>
+    <string name="share_text">In die Zwischenablage von</string>
+    <string name="share_none">Keines deiner Geräte ist verbunden.</string>
+    <string name="share_sending">Wird gesendet…</string>
+    <string name="share_done">Gesendet</string>
+    <string name="share_unreadable">Eine Datei konnte nicht geöffnet werden</string>
+    <string name="find">Dieses Telefon finden</string>
+    <string name="finding">%s sucht dieses Telefon</string>
+    <string name="found">Gefunden</string>
+    <string name="send_clip">Zwischenablage senden</string>
+    <string name="clip_large">Dieses Bild ist zu groß für die Zwischenablage. Sende es als Datei.</string>
+    <string name="clip_empty">In der Zwischenablage ist weder Text noch ein Bild.</string>
+    <string name="asks">Fragen</string>
+    <string name="screen_wanted">Ein Gerät möchte diesen Bildschirm sehen</string>
+    <string name="screen_touch">Tippe hier, wenn du es erlauben willst.</string>
+    <string name="sound_refused">Ohne diese Erlaubnis gibt Android den Ton von Apps nicht her. Das Mikrofon wird nicht benutzt.</string>
+    <string name="hands">Lässt die Geräte, die du in PersonalSync auswählst, dieses Telefon mit ihrer Maus und Tastatur benutzen. Was auf dem Bildschirm steht, wird nicht gelesen, außer dem Feld, in das du schreibst.</string>
+</resources>

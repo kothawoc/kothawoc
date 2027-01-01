@@ -20,6 +20,22 @@ qt_add_qml_module(personalsync-app URI PersonalSync VERSION 1.0
     QML_FILES
         qml/Main.qml qml/DevicesPage.qml qml/PairPage.qml qml/MailPage.qml
         qml/AccountPage.qml qml/TunnelPage.qml qml/PortsPage.qml qml/ElsewherePage.qml qml/DeletedPage.qml qml/CollectionsPage.qml qml/RemotePage.qml qml/WatchPage.qml qml/Pad.qml qml/TouchScreen.qml qml/KeyRows.qml qml/NotesPage.qml qml/AppsPage.qml qml/TextsPage.qml qml/ShareRow.qml qml/DevicePage.qml qml/PeoplePage.qml qml/PersonPage.qml qml/TalkPage.qml qml/FeedPage.qml qml/AskPage.qml qml/PostCard.qml qml/ThreadPage.qml qml/ComposePage.qml qml/GroupsPage.qml qml/GroupPage.qml qml/EditGroupPage.qml qml/MePage.qml qml/SettingsPage.qml qml/Note.qml qml/Thumb.qml qml/Card.qml qml/Tick.qml qml/Rows.qml qml/LicencesPage.qml qml/Editor.qml qml/FileList.qml qml/Chosen.qml qml/DropFiles.qml qml/VideoView.qml)
+# The translations; i18n.sh updates them.
+find_program(LRELEASE NAMES lrelease lrelease-qt6 HINTS /usr/lib/qt6/bin /usr/lib64/qt6/bin NO_CMAKE_FIND_ROOT_PATH)
+if(LRELEASE)
+    file(GLOB TEXTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/i18n/*.ts")
+    foreach(ts ${TEXTS})
+        get_filename_component(name "${ts}" NAME_WE)
+        add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/i18n/${name}.qm" DEPENDS "${ts}"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/i18n"
+            COMMAND ${CMAKE_COMMAND} -E env --unset=LD_LIBRARY_PATH "${LRELEASE}" -silent "${ts}" -qm "${CMAKE_CURRENT_BINARY_DIR}/i18n/${name}.qm")
+        list(APPEND TRANSLATED "${CMAKE_CURRENT_BINARY_DIR}/i18n/${name}.qm")
+    endforeach()
+    qt_add_resources(personalsync-app translations PREFIX / BASE "${CMAKE_CURRENT_BINARY_DIR}" FILES ${TRANSLATED})
+else()
+    message(WARNING "no lrelease (qt6-l10n-tools), so the window is in English only")
+endif()
+
 # The texts that have to come with the program.
 file(GLOB LICENCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSES/*.txt")
 qt_add_resources(personalsync-app licences PREFIX /licences BASE "${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSES" FILES ${LICENCES})

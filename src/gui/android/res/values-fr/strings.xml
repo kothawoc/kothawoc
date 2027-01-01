@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel">Connexion</string>
+    <string name="notes">Notifications</string>
+    <string name="running">Synchronisation avec vos appareils</string>
+    <string name="filming">Un ordinateur utilise la caméra de ce téléphone</string>
+    <string name="stop">Arrêter</string>
+    <string name="files">Fichiers synchronisés</string>
+    <string name="share_file">Envoyer à</string>
+    <string name="share_text">Mettre dans le presse-papiers de</string>
+    <string name="share_none">Aucun de vos appareils n’est connecté.</string>
+    <string name="share_sending">Envoi en cours…</string>
+    <string name="share_done">Envoyé</string>
+    <string name="share_unreadable">Un fichier n’a pas pu être ouvert</string>
+    <string name="find">Trouver ce téléphone</string>
+    <string name="finding">%s cherche ce téléphone</string>
+    <string name="found">Trouvé</string>
+    <string name="send_clip">Envoyer le presse-papiers</string>
+    <string name="clip_large">Cette image est trop grosse pour le presse-papiers. Envoyez-la comme fichier.</string>
+    <string name="clip_empty">Il n’y a ni texte ni image dans le presse-papiers.</string>
+    <string name="asks">Questions</string>
+    <string name="screen_wanted">Un appareil souhaite voir cet écran</string>
+    <string name="screen_touch">Touchez ceci si vous voulez l’autoriser.</string>
+    <string name="sound_refused">Sans cette autorisation, Android ne donne pas le son des applications. Le microphone n’est pas utilisé.</string>
+    <string name="hands">Permet aux appareils que vous choisissez dans PersonalSync d’utiliser ce téléphone avec leur souris et leur clavier. Le contenu de l’écran n’est pas lu, sauf le champ dans lequel vous écrivez.</string>
+</resources>

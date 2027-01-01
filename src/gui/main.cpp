@@ -2,11 +2,15 @@
 // work. Closing the window leaves the rest running.
 #include <QCommandLineParser>
 #include <QIcon>
+#include <QLibraryInfo>
+#include <QLocale>
 #include <QPainter>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QRegularExpression>
+#include <QTranslator>
 #include <QUrl>
 
 #include "core.h"
@@ -54,6 +58,22 @@ static QIcon icon() {
     return out;
 }
 
+// The first language of the user that there is, where the texts themselves are English.
+static void translate(QCoreApplication &app) {
+    for (const QString &l : QLocale().uiLanguages()) {
+        const QString lang = l.section(QRegularExpression("[-_]"), 0, 0);
+        if (lang == "en" || lang == "C")
+            return;
+        auto *own = new QTranslator(&app), *qt = new QTranslator(&app);
+        if (!own->load(":/i18n/personalsync_" + lang + ".qm"))
+            continue;
+        if (qt->load("qtbase_" + lang, QLibraryInfo::path(QLibraryInfo::TranslationsPath))) // its dialogs and menus
+            app.installTranslator(qt);
+        app.installTranslator(own);
+        return;
+    }
+}
+
 int main(int argc, char **argv) {
 #ifndef Q_OS_ANDROID
     // Drivers for video can crash the program, as on computers with AMD's own packages
@@ -67,6 +87,7 @@ int main(int argc, char **argv) {
     app.setApplicationDisplayName("PersonalSync");
     app.setDesktopFileName("personalsync");
     app.setWindowIcon(icon());
+    translate(app);
 
     QVariantMap options;
     bool hidden = false;

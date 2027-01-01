@@ -104,14 +104,18 @@ ApplicationWindow {
       }
     }
 
+    // As wide as its text needs, as the longest ones would be cut off otherwise.
+    component Tab: TabButton { width: (tabs.width - tabs.spacing * (tabs.count - 1)) * implicitWidth / Math.max(1, tabs.needed) }
     footer: TabBar {
         id: tabs
+        implicitWidth: 100 // the window has it as wide as itself
+        readonly property real needed: contentChildren.reduce((n, t) => n + t.implicitWidth, 0)
         visible: stack.depth === 1 && core.problem === "" && !core.busy
-        TabButton { text: qsTr("Devices") }
-        TabButton { text: window.news ? qsTr("People (%1)").arg(window.news) : qsTr("People") }
-        TabButton { text: window.newPosts ? qsTr("Feed (%1)").arg(window.newPosts) : qsTr("Feed") }
-        TabButton { text: window.s.held > 0 ? qsTr("Mail (%1)").arg(window.s.held) : qsTr("Mail") }
-        TabButton { text: qsTr("Settings") }
+        Tab { text: qsTr("Devices") }
+        Tab { text: window.news ? qsTr("People (%1)").arg(window.news) : qsTr("People") }
+        Tab { text: window.newPosts ? qsTr("Feed (%1)").arg(window.newPosts) : qsTr("Feed") }
+        Tab { text: window.s.held > 0 ? qsTr("Mail (%1)").arg(window.s.held) : qsTr("Mail") }
+        Tab { text: qsTr("Settings") }
     }
 
     StackView {
