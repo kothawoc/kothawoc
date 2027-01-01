@@ -241,6 +241,26 @@ func TestKeepaliveClosesDeadLink(t *testing.T) {
 	}
 }
 
+// Check finds a dead link without waiting for the next keepalive, and leaves others.
+func TestCheck(t *testing.T) {
+	a, b := pair(t)
+	tr := stallTransport{a.tcp, make(chan struct{})}
+	l, err := a.Connect(t.Context(), tr, b.id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Check(time.Second)
+	time.Sleep(1500 * time.Millisecond)
+	checkEcho(t, l)
+	close(tr.stalled)
+	a.Check(300 * time.Millisecond)
+	select {
+	case <-l.Done():
+	case <-time.After(3 * time.Second):
+		t.Fatal("dead link was not closed")
+	}
+}
+
 func TestConnectStopsWithContext(t *testing.T) {
 	// Accepts connections but never speaks SSH.
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

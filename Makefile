@@ -32,7 +32,6 @@ test: $(LIB)
 	cd src && go vet $(TAGS) ./... && go test $(TAGS) -race ./...
 
 tor $(LIB):
-	git submodule update --init $(ARTI)
 	$(MAKE) -C $(ARTI) lib
 
 TO := $(DESTDIR)$(PREFIX)

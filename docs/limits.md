@@ -48,6 +48,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 
 ## Device features
 
+- While nothing happens, the core wakes the processor about 20 times a second in short bursts, and sends and receives 15 kB a minute for each device that is
+  linked through Tor. After sleep (suspend), links are checked within 20 seconds; that was not tried with a real one.
 - Controlling a phone: typing works in the field that has the cursor. Below Android 13 the whole text of a field is written again, passwords
   cannot be typed, and this was not tried. When the pointer comes from the edge of a computer's screen, its layout counts. One finger only, so no zooming.
 - KDE before 6.4 or so types only characters of the keyboard layout. Its wrong scroll direction is corrected in `remote/portal.go`.

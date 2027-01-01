@@ -92,17 +92,26 @@ func serveDAV(ctx context.Context, ln net.Listener, h http.Handler, log *slog.Lo
 	<-done
 }
 
-func keepOne(ctx context.Context, node *link.Node, t link.Transport, log *slog.Logger, peer identity.ID) {
+// keepOne links to a device for as long as it is trusted.
+func (a *App) keepOne(ctx context.Context, t link.Transport, log *slog.Logger, peer identity.ID) {
 	const first, most = 2 * time.Second, 2 * time.Minute
 	wait := first
 	for ctx.Err() == nil {
-		if node.Linked(peer, t.Name()) || !node.Trusted(peer) {
+		if !a.node.Trusted(peer) {
+			return
+		}
+		if l := a.node.Link(peer, t.Name()); l != nil {
 			wait = first
-			sleep(ctx, first)
+			select {
+			case <-l.Done():
+				sleep(ctx, first)
+			case <-ctx.Done():
+			}
 			continue
 		}
+		woken := a.wakes()
 		dctx, cancel := context.WithTimeout(ctx, connectTimeout)
-		_, err := node.Connect(dctx, t, peer)
+		_, err := a.node.Connect(dctx, t, peer)
 		cancel()
 		if err == nil || errors.Is(err, link.ErrDuplicate) {
 			continue
@@ -111,8 +120,13 @@ func keepOne(ctx context.Context, node *link.Node, t link.Transport, log *slog.L
 			log.Info("not reachable yet, will keep trying", "retry", wait, "err", err)
 		}
 		// The random part stops two devices retrying in step.
-		sleep(ctx, wait+rand.N(wait/2))
-		wait = min(wait*2, most)
+		select {
+		case <-time.After(wait + rand.N(wait/2)):
+			wait = min(wait*2, most)
+		case <-woken:
+			wait = first
+		case <-ctx.Done():
+		}
 	}
 }
 

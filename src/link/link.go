@@ -236,10 +236,13 @@ func (n *Node) byPreference(peer identity.ID) []*Link {
 }
 
 // Linked reports whether there is a link to peer over the named transport.
-func (n *Node) Linked(peer identity.ID, via string) bool {
+func (n *Node) Linked(peer identity.ID, via string) bool { return n.Link(peer, via) != nil }
+
+// Link returns the one to peer over the named transport, or nil.
+func (n *Node) Link(peer identity.ID, via string) *Link {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	return n.links[linkKey{peer, via}] != nil
+	return n.links[linkKey{peer, via}]
 }
 
 // Close ends all links, also those that are just being made.
@@ -292,6 +295,22 @@ func (n *Node) add(l *Link) error {
 	return nil
 }
 
+// Check closes the links where no answer comes in time.
+func (n *Node) Check(within time.Duration) {
+	for _, l := range n.pick(every) {
+		go n.ping(l, within)
+	}
+}
+
+func (n *Node) ping(l *Link, within time.Duration) {
+	timer := time.AfterFunc(within, func() {
+		n.log().Warn("no reply, closing link", "peer", l.Peer.Fingerprint(), "via", l.Via)
+		l.Close()
+	})
+	l.conn.SendRequest(keepaliveRequest, true, nil)
+	timer.Stop()
+}
+
 // watch checks the link is alive and forgets it when it ends.
 func (n *Node) watch(key linkKey, l *Link) {
 	log := n.log().With("peer", l.Peer.Fingerprint(), "via", l.Via)
@@ -317,12 +336,7 @@ func (n *Node) watch(key linkKey, l *Link) {
 		case <-l.done:
 			alive = false
 		case <-tick.C:
-			timer := time.AfterFunc(2*every, func() {
-				log.Warn("no reply, closing link")
-				l.Close()
-			})
-			l.conn.SendRequest(keepaliveRequest, true, nil)
-			timer.Stop()
+			n.ping(l, 2*every)
 		}
 	}
 	log.Info("link down")

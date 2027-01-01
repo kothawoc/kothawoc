@@ -163,8 +163,15 @@ func (s *Service) Keep(ctx context.Context, l *link.Link) {
 	var tried []netip.Prefix
 	wait := first
 	for {
-		if s.Node.Linked(l.Peer, Via) {
+		if direct := s.Node.Link(l.Peer, Via); direct != nil {
 			wait, next = first, time.Time{}
+			select { // nothing to do until it ends
+			case <-ctx.Done():
+				return
+			case <-l.Done():
+				return
+			case <-direct.Done():
+			}
 		} else if nets := s.networks(); !time.Now().Before(next) || !slices.Equal(nets, tried) {
 			// Try at once when this device has changed network.
 			if !slices.Equal(nets, tried) {

@@ -22,7 +22,7 @@ while text[at:].strip():
     commit = o.get("Hash") or (re.search(r"-([0-9a-f]{12})$", m["Version"]) or [0, "refs/tags/" + m["Version"]])[1]
     print(o.get("URL") or "https://" + m["Path"], commit)' >"$list"
 {
-    echo "https://github.com/bounce-chat/go-arti $(git rev-parse :third_party/go-arti)"
+    echo "https://github.com/bounce-chat/go-arti 276c07a983156ac522a2494d4137cf3bcb89e088"
     echo "https://github.com/zxing-cpp/zxing-cpp refs/tags/v2.3.0"
     echo "https://github.com/webmproject/libvpx refs/tags/v1.17.0"
 } >>"$list"

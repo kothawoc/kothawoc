@@ -180,17 +180,20 @@ type App struct {
 	tor      TorState
 	torReady link.Transport // nil until it is
 	pair     pairState
-	kept     map[string]bool  // devices that keepOne runs for, by transport
-	chosen   map[string]bool  // features.json
-	parts    map[string]*part // features that are on
-	rules    rules
-	waiting  sync.Mutex             // for waitingFile
-	open     map[string]*openTunnel // by Listen
-	inPhone  *phone.Sync            // nil if that is off
-	problem  string                 // of inPhone
-	space    Space
-	moving   []*moving // files on their way
-	lastMove int
+	kept     map[string]bool // devices that keepOne runs for, by transport
+	// friendGone tells keepFriends that a link has ended.
+	friendGone chan struct{}
+	woken      chan struct{}    // see wakes
+	chosen     map[string]bool  // features.json
+	parts      map[string]*part // features that are on
+	rules      rules
+	waiting    sync.Mutex             // for waitingFile
+	open       map[string]*openTunnel // by Listen
+	inPhone    *phone.Sync            // nil if that is off
+	problem    string                 // of inPhone
+	space      Space
+	moving     []*moving // files on their way
+	lastMove   int
 	// Who controls this device now, by onion address, and what this one controls.
 	controlled map[link.Channel]*controller
 	controls   map[string]*controlling
@@ -272,7 +275,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, missed: map[string][]missedCall{}, missedShown: map[string][]missedCall{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, mediaAt: map[string]time.Time{}, seen: map[string][]byte{}, leftAt: map[identity.ID]time.Time{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, watchers: map[string]*watcher{}, screenAsks: map[string]*screenAsked{}, agreed: map[string]time.Time{}, hands: map[string]bool{}, screenSound: map[string]bool{}, noDirect: map[string]time.Time{}, screenOffers: map[string]ScreenUser{}, offerTime: map[string]time.Time{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, sentIDs: map[string]time.Time{}, takenBack: map[string]taken{}, mailQuota: map[person.ID]quota{}, space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, missed: map[string][]missedCall{}, missedShown: map[string][]missedCall{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, mediaAt: map[string]time.Time{}, seen: map[string][]byte{}, leftAt: map[identity.ID]time.Time{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, watchers: map[string]*watcher{}, screenAsks: map[string]*screenAsked{}, agreed: map[string]time.Time{}, hands: map[string]bool{}, screenSound: map[string]bool{}, noDirect: map[string]time.Time{}, screenOffers: map[string]ScreenUser{}, offerTime: map[string]time.Time{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), friendGone: make(chan struct{}, 1), woken: make(chan struct{}), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, sentIDs: map[string]time.Time{}, takenBack: map[string]taken{}, mailQuota: map[person.ID]quota{}, space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -419,6 +422,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.wg.Go(func() { a.group.Run(a.ctx) })
 	a.wg.Go(a.watchFiles)
 	a.wg.Go(a.watchSpace)
+	a.wg.Go(a.watchClock)
 	if o.WatchMedia != nil {
 		a.wg.Go(func() { o.WatchMedia(a.ctx, a.mediaNow) })
 	}
@@ -565,6 +569,7 @@ func (a *App) keepLinked(ctx context.Context, t link.Transport, want func(profil
 	var wg sync.WaitGroup
 	defer wg.Wait()
 	for {
+		changed := a.Profile.PeersChanged()
 		peers, err := a.Profile.Peers()
 		if err != nil {
 			a.log.Error("cannot read trusted devices", "err", err)
@@ -579,15 +584,18 @@ func (a *App) keepLinked(ctx context.Context, t link.Transport, want func(profil
 			a.mu.Unlock()
 			if start {
 				wg.Go(func() {
-					keepOne(ctx, a.node, t, a.log.With("name", q.Name, "via", t.Name()), q.ID)
+					a.keepOne(ctx, t, a.log.With("name", q.Name, "via", t.Name()), q.ID)
 					a.mu.Lock()
 					delete(a.kept, key)
 					a.mu.Unlock()
 				})
 			}
 		}
-		if !sleep(ctx, 5*time.Second) {
+		select {
+		case <-ctx.Done():
 			return
+		case <-changed:
+		case <-time.After(30 * time.Second): // for changes by another program
 		}
 	}
 }

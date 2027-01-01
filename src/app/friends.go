@@ -208,6 +208,10 @@ func (a *App) onFriend(l *link.Link) {
 		select {
 		case <-l.Done():
 			a.changed()
+			select {
+			case a.friendGone <- struct{}{}:
+			default:
+			}
 		case <-a.ctx.Done():
 		}
 	})
@@ -240,10 +244,13 @@ func (a *App) keepFriends(ctx context.Context, t link.Transport) {
 		next time.Time
 		wait time.Duration
 		has  int
+		held bool // there was a link
 	}
 	done := make(chan person.ID)
 	tries := map[person.ID]*try{}
-	tick := time.NewTicker(time.Second)
+	// It only wakes when there is something to do, for the battery of a phone.
+	const longest = time.Minute
+	tick := time.NewTimer(longest)
 	defer tick.Stop()
 	n := 0
 	defer func() {
@@ -252,6 +259,7 @@ func (a *App) keepFriends(ctx context.Context, t link.Transport) {
 		}
 	}()
 	for {
+		changed, woken, now, until := a.files.Changed(), a.wakes(), time.Now(), longest
 		for id := range a.persons.All() {
 			p, ok := a.trustedPerson(id)
 			if !ok {
@@ -264,22 +272,41 @@ func (a *App) keepFriends(ctx context.Context, t link.Transport) {
 			}
 			devices := len(p.Devices())
 			if len(a.friendLinks(p)) > 0 {
-				x.wait, x.next = first, time.Now().Add(first)
+				x.wait, x.held = first, true
 				continue
+			}
+			if x.held {
+				x.held, x.next = false, now.Add(first)
 			}
 			if x.has != devices {
 				x.has, x.wait, x.next = devices, first, time.Time{} // there is a new one to try
 			}
-			if x.busy || devices == 0 || time.Now().Before(x.next) || !a.group.Certified() {
+			if x.busy || devices == 0 || !a.group.Certified() {
+				continue
+			}
+			if d := x.next.Sub(now); d > 0 {
+				until = min(until, d)
 				continue
 			}
 			x.busy = true
 			n++
 			go func() { a.reach(ctx, t, p); done <- id }()
 		}
+		tick.Reset(until)
 		select {
 		case <-ctx.Done():
 			return
+		case <-changed: // perhaps somebody is new; not for each of many files
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Second):
+			}
+		case <-a.friendGone:
+		case <-woken:
+			for _, x := range tries {
+				x.wait, x.next = first, time.Time{}
+			}
 		case id := <-done:
 			n--
 			x := tries[id]

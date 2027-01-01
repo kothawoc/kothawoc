@@ -14,7 +14,6 @@ See `docs/phase-1-design.md` for the plan, `docs/TODO.md` for what is left to do
 
 Needs Go, a C compiler and Rust. The first build compiles Tor and takes several minutes.
 
-    git submodule update --init
     make
     make test
 

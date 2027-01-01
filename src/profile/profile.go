@@ -51,7 +51,8 @@ type Profile struct {
 	// profile works without it.
 	Warning error
 
-	mu    sync.Mutex                  // for changing files
+	mu    sync.Mutex // for changing files
+	peers changes
 	vault atomic.Pointer[vault.Vault] // nil if nothing is encrypted
 
 	place Place
@@ -222,6 +223,34 @@ func (p *Profile) Trusted(id identity.ID) bool {
 	return false
 }
 
+// changes is closed and made again when something changes.
+type changes struct {
+	mu sync.Mutex
+	c  chan struct{}
+}
+
+func (c *changes) wait() <-chan struct{} {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.c == nil {
+		c.c = make(chan struct{})
+	}
+	return c.c
+}
+
+func (c *changes) tell() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.c != nil {
+		close(c.c)
+		c.c = nil
+	}
+}
+
+// PeersChanged returns a channel that is closed when this program changes what Peers
+// returns.
+func (p *Profile) PeersChanged() <-chan struct{} { return p.peers.wait() }
+
 // Trust adds a device.
 func (p *Profile) Trust(peer Peer) error {
 	p.mu.Lock()
@@ -254,7 +283,9 @@ func (p *Profile) Trust(peer Peer) error {
 		}
 	}
 	_, err = f.WriteString(line)
-	return errors.Join(err, f.Close())
+	err = errors.Join(err, f.Close())
+	p.peers.tell()
+	return err
 }
 
 // AppPassword returns the password that programs on this device use to reach
@@ -292,7 +323,9 @@ func (p *Profile) Untrust(id identity.ID) error {
 		}
 		keep = append(keep, line)
 	}
-	return p.replace(peersFile, strings.Join(keep, ""))
+	err = p.replace(peersFile, strings.Join(keep, ""))
+	p.peers.tell()
+	return err
 }
 
 // Name is what other devices call this one when they pair.
