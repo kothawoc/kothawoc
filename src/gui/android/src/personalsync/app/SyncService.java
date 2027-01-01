@@ -360,10 +360,14 @@ public class SyncService extends Service {
                         PendingIntent.getService(this, 0, new Intent(this, SyncService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)).build())
                 .setOngoing(true)
                 .build();
-        if (Build.VERSION.SDK_INT >= 29)
-            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE | (soundGiven || screenGiven ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0));
-        else
-            startForeground(1, n);
+        try {
+            if (Build.VERSION.SDK_INT >= 29)
+                startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE | (soundGiven || screenGiven ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0));
+            else
+                startForeground(1, n);
+        } catch (IllegalStateException e) { // since Android 12, if it was made again in the background
+            Log.w("personalsync", "not in the foreground", e);
+        }
     }
 
     @Override
