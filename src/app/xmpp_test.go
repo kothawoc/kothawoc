@@ -71,6 +71,7 @@ func TestXMPP(t *testing.T) {
 	until(t, "arrived", func() bool { return len(anna.messages(ben.me())) == 1 })
 	group := anna.create(Request{Name: "Garden", Kind: news.Public, Posting: news.Everyone})
 	anna.post(group, "# Roses\nred", "")
+	anna.o.XMPP = "127.0.0.1:0" // the usual one may be in use here
 	ok(t, anna.SetFeature("xmpp", true))
 	addr := ""
 	for _, s := range anna.state().Services {
