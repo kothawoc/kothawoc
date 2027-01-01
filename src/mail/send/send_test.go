@@ -39,7 +39,8 @@ type provider struct {
 	mu   sync.Mutex
 	got  []string // "recipient: subject"
 	last string
-	open bool // no longer refuses "later"
+	open bool          // no longer refuses "later"
+	hold chan struct{} // mail to "slow" waits for it
 }
 
 type visit struct {
@@ -81,6 +82,9 @@ func (v *visit) Data(r io.Reader) error {
 	b, err := io.ReadAll(r)
 	if err != nil {
 		return err
+	}
+	if strings.HasPrefix(v.to[0], "slow") {
+		<-v.p.hold
 	}
 	v.p.mu.Lock()
 	defer v.p.mu.Unlock()
@@ -609,5 +613,16 @@ func TestSignatureSurvivesConversion(t *testing.T) {
 	}
 	if by, _, err := sign.Check([]byte(p.last)); err != nil || by != d.id {
 		t.Error(by, err)
+	}
+}
+
+func TestHiddenRecipients(t *testing.T) {
+	d := newDevice(t, 1, nil)
+	it, err := d.Add("", []string{"ann@y.example"}, []byte("From: me@x.example\r\nResent-Bcc: secret@y.example\r\nBcc: secret@y.example\r\n\r\nHi\r\n"))
+	ok(t, err)
+	b, _, err := d.Device.Files.Read(Outbox + "/" + it.ID + ".eml")
+	ok(t, err)
+	if strings.Contains(string(b), "secret") {
+		t.Errorf("%s", b)
 	}
 }

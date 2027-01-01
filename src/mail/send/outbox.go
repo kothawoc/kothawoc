@@ -246,7 +246,7 @@ func encode(v any) []byte {
 // Add puts a message from a program in the outbox.
 func (s *Sender) Add(envelope string, to []string, message []byte) (Item, error) {
 	fields, body := mail.SplitHeader(message)
-	fields = slices.DeleteFunc(fields, func(f string) bool { return mail.FieldIs(f, "Bcc") || mail.FieldIs(f, "Return-Path") })
+	fields = slices.DeleteFunc(fields, func(f string) bool { return mail.FieldIs(f, "Bcc") || mail.FieldIs(f, "Resent-Bcc") || mail.FieldIs(f, "Return-Path") })
 	m, err := netmail.ReadMessage(bytes.NewReader(mail.JoinHeader(fields, nil)))
 	if err != nil {
 		return Item{}, err
