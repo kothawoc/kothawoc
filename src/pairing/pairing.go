@@ -30,8 +30,8 @@ type Code struct {
 }
 
 const (
-	prefix       = "PERSONALSYNC:1:"
-	friendPrefix = "PERSONALSYNC:FRIEND1:"
+	prefix       = "KOTHAWOC:1:"
+	friendPrefix = "KOTHAWOC:FRIEND1:"
 )
 
 var enc = base32.StdEncoding.WithPadding(base32.NoPadding)
@@ -63,13 +63,16 @@ func Parse(s string) (Code, error) {
 	var c Code
 	bad := errors.New("this is not a pairing code")
 	s = strings.ToUpper(strings.Join(strings.Fields(s), ""))
+	if rest, old := strings.CutPrefix(s, "PERSONALSYNC:"); old { // its earlier name
+		s = "KOTHAWOC:" + rest
+	}
 	s, ok := strings.CutPrefix(s, prefix)
 	if !ok {
 		s, ok = strings.CutPrefix(s, friendPrefix)
 		c.Friend = ok
 	}
 	if !ok || len(s) > 2000 {
-		if strings.HasPrefix(s, "PERSONALSYNC:") {
+		if strings.HasPrefix(s, "KOTHAWOC:") {
 			return c, errors.New("this pairing code is for a newer version")
 		}
 		return c, bad

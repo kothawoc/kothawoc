@@ -109,7 +109,7 @@ func sg_request(request *C.char) *C.char {
 	b := []byte(C.GoString(request))
 	a := theApp()
 	if a == nil {
-		out, _ := json.Marshal(map[string]string{"error": "PersonalSync is not running, or is locked"})
+		out, _ := json.Marshal(map[string]string{"error": "Kothawoc is not running, or is locked"})
 		return C.CString(string(out))
 	}
 	return C.CString(string(a.CallJSON(b)))
@@ -125,7 +125,7 @@ func sg_send_fd(fd C.int, name, id *C.char) *C.char {
 	i, err := f.Stat()
 	if err == nil {
 		if a := theApp(); a == nil {
-			err = errors.New("PersonalSync is not running, or is locked")
+			err = errors.New("Kothawoc is not running, or is locked")
 		} else {
 			err = a.SendFile(C.GoString(id), C.GoString(name), i.Size(), f)
 		}

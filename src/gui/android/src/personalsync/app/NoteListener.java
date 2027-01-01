@@ -215,7 +215,7 @@ public class NoteListener extends NotificationListenerService {
     static void act(String action, String key, String text) throws Exception {
         NoteListener l = running;
         if (l == null)
-            throw new Exception("Android does not allow that. Switch it off and on again in PersonalSync on the phone.");
+            throw new Exception("Android does not allow that. Switch it off and on again in Kothawoc on the phone.");
         StatusBarNotification[] found = l.getActiveNotifications(new String[] {key});
         if (found == null || found.length == 0)
             throw new Exception("that notification is gone");

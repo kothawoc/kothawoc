@@ -47,7 +47,7 @@ class Texts {
 
     private static void check(Context c) throws Exception {
         if (c.checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED)
-            throw new Exception("Android does not allow that. Switch it off and on again in PersonalSync on the phone.");
+            throw new Exception("Android does not allow that. Switch it off and on again in Kothawoc on the phone.");
     }
 
     static JSONArray read(Context c, String thread, long before, int most) throws Exception {

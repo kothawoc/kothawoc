@@ -103,7 +103,7 @@ func TestContacts(t *testing.T) {
 	e.has(e.read(p), "!PHOTO")
 
 	// A new one from the phone.
-	id := e.insert("raw_contacts", Row{"account_name": "PersonalSync", "account_type": "personalsync.app", "dirty": "1"})
+	id := e.insert("raw_contacts", Row{"account_name": "Kothawoc", "account_type": "personalsync.app", "dirty": "1"})
 	e.insert("data", Row{"raw_contact_id": id, "mimetype": nameKind, "data1": "Bob B", "data2": "Bob", "data3": "B"})
 	e.insert("data", Row{"raw_contact_id": id, "mimetype": phoneKind, "data1": "7", "data2": "4"})
 	e.insert("data", Row{"raw_contact_id": id, "mimetype": mailKind, "data2": "1"})

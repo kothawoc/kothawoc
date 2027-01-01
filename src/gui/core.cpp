@@ -289,7 +289,7 @@ void Core::handle(const QByteArray &json) {
     }
     if (event == "stopped") {
         if (const QString log = o["log"].toString(); log.isEmpty())
-            setProblem(tr("It has stopped because of a problem. \"personalsync log\" shows details."));
+            setProblem(tr("It has stopped because of a problem. \"kothawoc log\" shows details."));
         else
             setProblem(tr("It has stopped because of a problem. Details are in the file %1.").arg(log));
         return;
@@ -484,7 +484,7 @@ bool Core::desktop() const {
 }
 
 static QString autostartFile() {
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/autostart/personalsync.desktop";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/autostart/kothawoc.desktop";
 }
 
 bool Core::autostart() const { return QFile::exists(autostartFile()); }
@@ -496,7 +496,7 @@ void Core::setAutostart(bool on) {
         QString path = QCoreApplication::applicationFilePath();
         path.replace('\\', "\\\\\\\\").replace('"', "\\\\\"").replace('`', "\\\\`").replace('$', "\\\\$").replace('%', "%%");
         if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
-            f.write("[Desktop Entry]\nType=Application\nName=PersonalSync\nExec=\"" + path.toUtf8() + "\" --hidden\n"
+            f.write("[Desktop Entry]\nType=Application\nName=Kothawoc\nExec=\"" + path.toUtf8() + "\" --hidden\n"
                     "X-KDE-autostart-after=panel\nX-GNOME-Autostart-Delay=5\n"); // the tray must be there
     } else {
         QFile::remove(autostartFile());

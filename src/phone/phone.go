@@ -102,7 +102,7 @@ type Sync struct {
 }
 
 // ErrNotAllowed means that the user has to permit it.
-var ErrNotAllowed = errors.New("Android does not let PersonalSync use the calendar and contacts yet")
+var ErrNotAllowed = errors.New("Android does not let Kothawoc use the calendar and contacts yet")
 
 // Run keeps both the same until ctx ends. Each value from kick makes it look at
 // the phone.

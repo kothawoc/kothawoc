@@ -1,5 +1,5 @@
-# make         build bin/personalsync
-# make app     build bin/personalsync-app, the graphical application. Needs the Qt 6
+# make         build bin/kothawoc
+# make app     build bin/kothawoc-app, the graphical application. Needs the Qt 6
 #              development files. QT_FLAGS is passed on to cmake
 # make test    run the tests
 # make tor     build the Tor library (first time only; needs Rust, about 1 GB
@@ -21,13 +21,13 @@ PREFIX ?= $(HOME)/.local
 TAGS := $(shell pkg-config --exists libpipewire-0.3 2>/dev/null && echo -tags pipewire)
 
 build: $(LIB)
-	cd src && go build -trimpath -buildmode=pie -o $(BIN)/personalsync ./cmd/personalsync
+	cd src && go build -trimpath -buildmode=pie -o $(BIN)/kothawoc ./cmd/kothawoc
 
 app: $(LIB)
 	cd src && go build $(TAGS) -trimpath -buildmode=c-shared -o $(BIN)/libpersonalsync.so ./gui/core
 	cmake -S src/gui -B bin/gui-build -DCMAKE_BUILD_TYPE=Release -DCORE_DIR=$(BIN) $(QT_FLAGS)
 	cmake --build bin/gui-build
-	cp bin/gui-build/personalsync-app bin/
+	cp bin/gui-build/kothawoc-app bin/
 
 test: $(LIB)
 	cd src && go vet $(TAGS) ./... && go test $(TAGS) -race ./...
@@ -38,26 +38,26 @@ tor $(LIB):
 TO := $(DESTDIR)$(PREFIX)
 # The application is left out if it was not built.
 install:
-	@test -x bin/personalsync || { echo 'run "make" first, and "make app" for the application'; exit 1; }
-	install -Dm755 bin/personalsync '$(TO)/lib/personalsync/personalsync'
+	@test -x bin/kothawoc || { echo 'run "make" first, and "make app" for the application'; exit 1; }
+	install -Dm755 bin/kothawoc '$(TO)/lib/kothawoc/kothawoc'
 	install -d '$(TO)/bin'
-	ln -sfn ../lib/personalsync/personalsync '$(TO)/bin/personalsync'
-	install -Dm644 README.md '$(TO)/share/doc/personalsync/README.md'
-	install -Dm644 -t '$(TO)/share/doc/personalsync/LICENSES' LICENSE LICENSES/*
+	ln -sfn ../lib/kothawoc/kothawoc '$(TO)/bin/kothawoc'
+	install -Dm644 README.md '$(TO)/share/doc/kothawoc/README.md'
+	install -Dm644 -t '$(TO)/share/doc/kothawoc/LICENSES' LICENSE LICENSES/*
 	install -d '$(TO)/share/systemd/user' '$(TO)/share/applications'
-	sed 's|@BIN@|$(PREFIX)/bin|' src/packaging/personalsync.service >'$(TO)/share/systemd/user/personalsync.service'
-	@if [ -x bin/personalsync-app ]; then set -ex; \
-	install -Dm644 bin/libpersonalsync.so '$(TO)/lib/personalsync/libpersonalsync.so'; \
-	install -m755 bin/personalsync-app '$(TO)/lib/personalsync/personalsync-app'; \
-	ln -sfn ../lib/personalsync/personalsync-app '$(TO)/bin/personalsync-app'; \
-	sed 's|@BIN@|$(PREFIX)/bin|' src/packaging/personalsync.desktop >'$(TO)/share/applications/personalsync.desktop'; \
-	install -Dm644 src/packaging/personalsync.svg '$(TO)/share/icons/hicolor/scalable/apps/personalsync.svg'; fi
+	sed 's|@BIN@|$(PREFIX)/bin|' src/packaging/kothawoc.service >'$(TO)/share/systemd/user/kothawoc.service'
+	@if [ -x bin/kothawoc-app ]; then set -ex; \
+	install -Dm644 bin/libpersonalsync.so '$(TO)/lib/kothawoc/libpersonalsync.so'; \
+	install -m755 bin/kothawoc-app '$(TO)/lib/kothawoc/kothawoc-app'; \
+	ln -sfn ../lib/kothawoc/kothawoc-app '$(TO)/bin/kothawoc-app'; \
+	sed 's|@BIN@|$(PREFIX)/bin|' src/packaging/kothawoc.desktop >'$(TO)/share/applications/kothawoc.desktop'; \
+	install -Dm644 src/packaging/kothawoc.svg '$(TO)/share/icons/hicolor/scalable/apps/kothawoc.svg'; fi
 
 # Profiles, which are in other folders, stay.
 uninstall:
-	rm -rf '$(TO)/lib/personalsync' '$(TO)/share/doc/personalsync'
-	rm -f '$(TO)/bin/personalsync' '$(TO)/bin/personalsync-app' '$(TO)/share/systemd/user/personalsync.service' \
-	    '$(TO)/share/applications/personalsync.desktop' '$(TO)/share/icons/hicolor/scalable/apps/personalsync.svg'
+	rm -rf '$(TO)/lib/kothawoc' '$(TO)/share/doc/kothawoc'
+	rm -f '$(TO)/bin/kothawoc' '$(TO)/bin/kothawoc-app' '$(TO)/share/systemd/user/kothawoc.service' \
+	    '$(TO)/share/applications/kothawoc.desktop' '$(TO)/share/icons/hicolor/scalable/apps/kothawoc.svg'
 
 deb: build app
 	@scripts/deb.sh
@@ -79,7 +79,7 @@ sources:
 
 # Copy the licence of every Go module that is linked in.
 licenses:
-	@cd src && go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/personalsync ./gui/core ./direct | sort -u | \
+	@cd src && go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/kothawoc ./gui/core ./direct | sort -u | \
 	while read -r path dir; do \
 	    f=$$(find "$$dir/" -maxdepth 1 -type f -name "LICENSE*" -o -maxdepth 1 -type f -name "COPYING*"); \
 	    [ -n "$$f" ] || { echo "no licence file: $$path"; exit 1; }; \
@@ -88,9 +88,9 @@ licenses:
 	@cat "$$(go env GOROOT)/LICENSE" > LICENSES/go.txt
 	@python3 scripts/rustlicenses.py $(ARTI)/rust/arti-ffi LICENSES/rust.txt | cut -d, -f1
 
-# The draft of the website, in bin/website. NAME is what it calls the application.
+# The draft of the website, in bin/website.
 .PHONY: website
 website: app
 	rm -rf bin/website bin/shots
 	sh src/website/shots/screenshots.sh bin/shots
-	cd src && go run ./website -name "$(or $(NAME),PersonalSync)" -root .. -shots ../bin/shots ../bin/website
+	cd src && go run ./website -root .. -shots ../bin/shots ../bin/website

@@ -27,7 +27,7 @@ func myself(p *profile.Profile, args []string) error {
 			return err
 		}
 		if s.Me.ID == "" {
-			fmt.Println("You have no card yet. Make one with: personalsync me create NAME")
+			fmt.Println("You have no card yet. Make one with: kothawoc me create NAME")
 			return nil
 		}
 		fmt.Printf("%s\n%s\nothers also see: %s\ndevices, in the order in which others try them (* can add and remove devices):\n", s.Me.Name, s.Me.ID, strings.Join(append([]string{"name", "devices"}, s.Me.Fields...), " "))
@@ -46,7 +46,7 @@ func myself(p *profile.Profile, args []string) error {
 			if r.Remove {
 				what = "remove"
 			}
-			fmt.Printf("%s asks to %s %q: personalsync me confirm|refuse %q\n", r.By, what, r.Name, r.Name)
+			fmt.Printf("%s asks to %s %q: kothawoc me confirm|refuse %q\n", r.By, what, r.Name, r.Name)
 		}
 		return nil
 	}
@@ -137,7 +137,7 @@ func friendNamed(p *profile.Profile, name string) (app.Friend, error) {
 		}
 	}
 	if len(found) != 1 {
-		return app.Friend{}, fmt.Errorf("%d people are named %q; see: personalsync friend", len(found), name)
+		return app.Friend{}, fmt.Errorf("%d people are named %q; see: kothawoc friend", len(found), name)
 	}
 	return found[0], nil
 }
@@ -248,7 +248,7 @@ func friend(p *profile.Profile, args []string) error {
 			return nil
 		}
 		if len(found) != 1 {
-			return fmt.Errorf("%d people known from mail are named %q; see: personalsync friend known", len(found), name)
+			return fmt.Errorf("%d people known from mail are named %q; see: kothawoc friend known", len(found), name)
 		}
 		return app.Ask(p, app.Request{Do: "person.meet", ID: found[0].ID, Key: found[0].Address, Yes: cmd == "meet"}, nil)
 	case "shares", "share", "show", "hide":

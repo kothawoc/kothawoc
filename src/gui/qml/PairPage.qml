@@ -70,7 +70,7 @@ ScrollView {
                 Accessible.name: qsTr("Code of the other device")
                 wrapMode: TextEdit.WrapAnywhere
                 inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhSensitiveData
-                placeholderText: page.friend ? "PERSONALSYNC:FRIEND1:\u2026" : "PERSONALSYNC:1:\u2026"
+                placeholderText: page.friend ? "KOTHAWOC:FRIEND1:\u2026" : "KOTHAWOC:1:\u2026"
             }
             RowLayout {
                 Button { text: qsTr("Paste"); onClicked: code.text = core.pasted() }

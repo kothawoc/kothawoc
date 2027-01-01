@@ -12,7 +12,7 @@ Another computer can do the same. The computer that is controlled shows a notifi
 ## Control a phone
 
 1. On the phone, choose ⋮ on the computer's card, and tick **Let it control this phone**.
-2. Android has to allow it too: choose **Open these settings**, then PersonalSync, and switch it on.
+2. Android has to allow it too: choose **Open these settings**, then Kothawoc, and switch it on.
 3. If Android calls that a *restricted setting*, choose **Open the page about the app**. There, open the menu with the three dots, allow restricted settings, and try again.
 
 With a mouse, the left button is a finger, the right one goes back, and the middle one goes to the home screen.

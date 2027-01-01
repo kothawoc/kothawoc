@@ -30,7 +30,7 @@ func (a *App) answered(x phone.Answer) {
 	n := Note{ID: "answer " + x.To + x.Title, Title: "Your reply was sent to " + to, Text: clean(x.Title, maxTitle, false)}
 	if !yes {
 		n.Title = to + " does not know your reply"
-		n.Text += "\nIn PersonalSync you can have replies sent by mail: Settings, Calendars and address books."
+		n.Text += "\nIn Kothawoc you can have replies sent by mail: Settings, Calendars and address books."
 	} else if err := a.sendAnswer(x); err != nil {
 		a.log.Warn("answer to an invitation not sent", "err", err)
 		n.Title = "Your reply was not sent to " + to

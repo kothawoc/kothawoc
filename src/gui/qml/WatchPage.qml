@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import PersonalSync
+import Kothawoc
 
 // The screen of another device.
 Item {

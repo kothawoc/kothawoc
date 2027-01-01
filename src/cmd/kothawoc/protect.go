@@ -16,7 +16,7 @@ import (
 
 // credential is the name that a systemd service can give the recovery code,
 // with LoadCredential= or LoadCredentialEncrypted=.
-const credential = "personalsync-code"
+const credential = "kothawoc-code"
 
 // keys finds out how to unlock the profile. It is protected by itself when run
 // starts in a desktop session, unless it is in a folder of its own.
@@ -112,7 +112,7 @@ func newCode(p *profile.Profile, file string) error {
 		err = app.Ask(p, app.Request{Do: "code.new"}, &r)
 		code = r.Code
 	case !s.KeyStore && file == "":
-		return errors.New("this device could not start by itself with only a code. Use \"personalsync protect on\" first, or a file for the code: personalsync -key-file FILE code")
+		return errors.New("this device could not start by itself with only a code. Use \"kothawoc protect on\" first, or a file for the code: kothawoc -key-file FILE code")
 	default:
 		err = alone(p, func() (err error) {
 			code, err = p.NewCode(func(code string) error {
@@ -138,7 +138,7 @@ func newCode(p *profile.Profile, file string) error {
 	}
 	fmt.Printf("Recovery code: %s\n", code)
 	if file != "" {
-		fmt.Printf("It is also in %s, which every command needs from now on: -key-file, or PERSONALSYNC_KEY_FILE.\n", file)
+		fmt.Printf("It is also in %s, which every command needs from now on: -key-file, or KOTHAWOC_KEY_FILE.\n", file)
 	}
 	fmt.Println("Keep it somewhere safe, away from this device. Any earlier code no longer works.")
 	return nil
@@ -198,7 +198,7 @@ func wait(p *profile.Profile, done func(app.Protection) bool) error {
 			gone = time.Now()
 		case time.Since(gone) > time.Minute:
 			// Converting much takes longer, and is safe to leave alone.
-			fmt.Println("It is still working on it. See \"personalsync protect\" later.")
+			fmt.Println("It is still working on it. See \"kothawoc protect\" later.")
 			return nil
 		}
 	}

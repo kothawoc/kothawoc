@@ -32,7 +32,7 @@ type fake struct {
 }
 
 func (f *fake) Open() (Info, error) {
-	return Info{Allowed: !f.refused, Zone: "Europe/London", Account: "PersonalSync", Type: "personalsync.app"}, nil
+	return Info{Allowed: !f.refused, Zone: "Europe/London", Account: "Kothawoc", Type: "personalsync.app"}, nil
 }
 func (f *fake) Close() error                    { f.tables = map[string][]Row{}; return nil }
 func (f *fake) Photo(id string) ([]byte, error) { return f.photos[id], nil }

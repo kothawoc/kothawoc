@@ -206,7 +206,7 @@ func (s *Sender) look(ctx context.Context, wg *sync.WaitGroup) time.Duration {
 			if written && time.Since(e.Created) > tellAfter {
 				s.tell(e, "late", "Mail is waiting to be sent: "+e.Subject,
 					fmt.Sprintf("It is sent by %s, which has not done so yet. It may be switched off.\n\n"+
-						"To send it from another device, press \"Send from this device\" there, below Mail, or run:\n\n    personalsync mail take %s\n",
+						"To send it from another device, press \"Send from this device\" there, below Mail, or run:\n\n    kothawoc mail take %s\n",
 						s.Name(p.Device), e.ID))
 			}
 			continue
@@ -525,12 +525,12 @@ func (s *Sender) ask(e Entry, p Plan) {
 		likely = []string{"ACCOUNT"}
 	}
 	for _, name := range likely {
-		fmt.Fprintf(&b, "\n    personalsync mail send %s %s\n", e.ID, name)
+		fmt.Fprintf(&b, "\n    kothawoc mail send %s %s\n", e.ID, name)
 	}
 	if !e.Status.Failed {
 		b.WriteString("\nAdd -always to use that account for this address from now on.\n")
 	}
-	fmt.Fprintf(&b, "\nNot to send it at all:\n\n    personalsync mail drop %s\n\nThis works on any of your devices.\n", e.ID)
+	fmt.Fprintf(&b, "\nNot to send it at all:\n\n    kothawoc mail drop %s\n\nThis works on any of your devices.\n", e.ID)
 	s.tell(e, askKind(e.Status.Tries), "Mail not sent: "+e.Subject, b.String())
 }
 

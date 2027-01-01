@@ -8,7 +8,7 @@ ApplicationWindow {
     height: 720
     minimumWidth: 320
     minimumHeight: 420
-    title: "PersonalSync"
+    title: "Kothawoc"
     visible: false // main.cpp decides
     LayoutMirroring.enabled: language.mirrored
     LayoutMirroring.childrenInherit: true
@@ -101,7 +101,7 @@ ApplicationWindow {
                 elide: Text.ElideRight
                 font.bold: true
                 textFormat: Text.PlainText // others choose the names of groups
-                text: stack.depth > 1 ? (stack.currentItem.title || "") : (window.s.name || "PersonalSync")
+                text: stack.depth > 1 ? (stack.currentItem.title || "") : (window.s.name || "Kothawoc")
             }
         }
       }
@@ -149,7 +149,7 @@ ApplicationWindow {
         Note {
             Layout.fillWidth: true
             font.bold: true
-            text: core.locked ? qsTr("PersonalSync is locked") : qsTr("PersonalSync cannot run")
+            text: core.locked ? qsTr("Kothawoc is locked") : qsTr("Kothawoc cannot run")
         }
         Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: core.problem }
         Note { Layout.fillWidth: true; visible: core.locked; text: qsTr("Unlock your system's wallet or keyring and try again, or enter the recovery code.") }

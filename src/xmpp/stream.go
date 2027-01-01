@@ -374,7 +374,7 @@ func (x *session) run() error {
 }
 
 func (x *session) login(n *node) error {
-	wrong := errors.New("the user is \"" + chat.User + "@" + Domain + "\", with the password that PersonalSync shows in its settings")
+	wrong := errors.New("the user is \"" + chat.User + "@" + Domain + "\", with the password that Kothawoc shows in its settings")
 	if n.attr("mechanism") != "PLAIN" {
 		return errors.New("only PLAIN is possible")
 	}
@@ -388,7 +388,7 @@ func (x *session) login(n *node) error {
 		return wrong
 	}
 	if _, ok := x.s.Stream.House.Me(); !ok {
-		return errors.New("make your card in PersonalSync first, under People")
+		return errors.New("make your card in Kothawoc first, under People")
 	}
 	return nil
 }

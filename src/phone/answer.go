@@ -81,7 +81,7 @@ func (s *Sync) answer(c *series, comp *ical.Component, old, now event, sequence 
 		return Answer{}, false
 	}
 	cal := ical.NewCalendar()
-	cal.Props.SetText(ical.PropProductID, "-//PersonalSync//Android//EN")
+	cal.Props.SetText(ical.PropProductID, "-//Kothawoc//Android//EN")
 	cal.Props.SetText(ical.PropVersion, "2.0")
 	raw(cal.Component, ical.PropMethod, "REPLY")
 	e := ical.NewComponent(ical.CompEvent)

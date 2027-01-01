@@ -34,7 +34,7 @@ func TestAnswers(t *testing.T) {
 	e.sync()
 	m := e.row("events", "_sync_id", "x.ics")
 	me := e.row("attendees", "attendeeName", "Me")
-	if m["organizer"] != "olga@example.com" || me["attendeeEmail"] != "PersonalSync" || me["attendeeStatus"] != "3" {
+	if m["organizer"] != "olga@example.com" || me["attendeeEmail"] != "Kothawoc" || me["attendeeStatus"] != "3" {
 		t.Fatal(m, me)
 	}
 	unfolded := func(s string) string { return strings.ReplaceAll(strings.ReplaceAll(s, "\r", ""), "\n ", "") }
@@ -64,7 +64,7 @@ func TestAnswers(t *testing.T) {
 	x := e.insert("events", Row{"calendar_id": m["calendar_id"], "original_id": m["_id"], "original_sync_id": "x.ics", "originalInstanceTime": at("Europe/Berlin", "2026-01-12 09:00"),
 		"title": "My meeting", "dtstart": at("Europe/Berlin", "2026-01-12 09:00"), "dtend": at("Europe/Berlin", "2026-01-12 10:00"), "eventTimezone": "Europe/Berlin", "dirty": "1"})
 	e.insert("attendees", Row{"event_id": x, "attendeeName": "Ann", "attendeeEmail": "ann@example.com", "attendeeStatus": "1", "attendeeType": "1"})
-	e.insert("attendees", Row{"event_id": x, "attendeeName": "Me", "attendeeEmail": "PersonalSync", "attendeeStatus": "2", "attendeeType": "1"})
+	e.insert("attendees", Row{"event_id": x, "attendeeName": "Me", "attendeeEmail": "Kothawoc", "attendeeStatus": "2", "attendeeType": "1"})
 	got = nil
 	e.sync()
 	if len(got) != 1 || got[0].Status != "DECLINED" || got[0].Start.Day() != 12 {
@@ -91,7 +91,7 @@ func TestOwnInvitation(t *testing.T) {
 	e.write("calendars/work/x.ics", invitation)
 	e.sync()
 	m := e.row("events", "_sync_id", "x.ics")
-	if m["organizer"] != "PersonalSync" || e.row("attendees", "attendeeName", "Me")["attendeeEmail"] != "me@example.org" {
+	if m["organizer"] != "Kothawoc" || e.row("attendees", "attendeeName", "Me")["attendeeEmail"] != "me@example.org" {
 		t.Error(m)
 	}
 	m["title"], m["dirty"] = "Mine", "1"

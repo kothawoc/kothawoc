@@ -326,7 +326,7 @@ func readPerson(p *ical.Prop) person {
 
 func newSeries(uid string, local *time.Location, now time.Time) *series {
 	cal := ical.NewCalendar()
-	cal.Props.SetText(ical.PropProductID, "-//PersonalSync//Android//EN")
+	cal.Props.SetText(ical.PropProductID, "-//Kothawoc//Android//EN")
 	cal.Props.SetText(ical.PropVersion, "2.0")
 	s := &series{cal: cal, master: ical.NewComponent(ical.CompEvent), over: map[int64]*ical.Component{}, events: map[int64]event{}, local: local}
 	s.event.values = canonical(nil)

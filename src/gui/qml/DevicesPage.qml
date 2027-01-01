@@ -62,7 +62,7 @@ ScrollView {
             Layout.margins: 24
             horizontalAlignment: Text.AlignHCenter
             visible: page.s.devices !== undefined && page.s.devices.length === 0
-            text: qsTr("No other devices yet.\n\nInstall PersonalSync on another device of yours. Show the code on one of them and read it with the other.")
+            text: qsTr("No other devices yet.\n\nInstall Kothawoc on another device of yours. Show the code on one of them and read it with the other.")
         }
 
         Item { visible: page.s.devices !== undefined && page.s.devices.length > 0 }

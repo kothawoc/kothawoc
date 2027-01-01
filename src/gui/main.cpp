@@ -65,8 +65,8 @@ int main(int argc, char **argv) {
 #endif
     Application app(argc, argv);
     app.setApplicationName("personalsync");
-    app.setApplicationDisplayName("PersonalSync");
-    app.setDesktopFileName("personalsync");
+    app.setApplicationDisplayName("Kothawoc");
+    app.setDesktopFileName("kothawoc");
     app.setWindowIcon(icon());
     Language language;
 
@@ -104,7 +104,7 @@ int main(int argc, char **argv) {
     Theme theme;
     QQmlApplicationEngine engine;
 #ifdef HAVE_SCANNER
-    qmlRegisterType<Scanner>("PersonalSync.Camera", 1, 0, "Scanner");
+    qmlRegisterType<Scanner>("Kothawoc.Camera", 1, 0, "Scanner");
 #endif
     engine.rootContext()->setContextProperty("core", &core);
     engine.rootContext()->setContextProperty("theme", &theme);
@@ -116,7 +116,7 @@ int main(int argc, char **argv) {
     engine.rootContext()->setContextProperty("hasTray", QSystemTrayIcon::isSystemTrayAvailable());
 #endif
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
-    engine.loadFromModule("PersonalSync", "Main");
+    engine.loadFromModule("Kothawoc", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
@@ -138,7 +138,7 @@ int main(int argc, char **argv) {
     QStringList clipsFor;
     QAction *quit = menu.addAction(QObject::tr("Quit"), &app, &QCoreApplication::quit);
     tray.setContextMenu(&menu);
-    tray.setToolTip("PersonalSync");
+    tray.setToolTip("Kothawoc");
     tray.show();
     QObject::connect(&tray, &QSystemTrayIcon::activated, window, [window, show](QSystemTrayIcon::ActivationReason r) {
         if (r == QSystemTrayIcon::Trigger)
@@ -172,7 +172,7 @@ int main(int argc, char **argv) {
                 clips << a;
             }
         }
-        tray.setToolTip(QObject::tr("PersonalSync: %1 of %2 devices connected").arg(linked).arg(devices.size()));
+        tray.setToolTip(QObject::tr("Kothawoc: %1 of %2 devices connected").arg(linked).arg(devices.size()));
     };
     QObject::connect(&core, &Core::stateChanged, &tray, update);
     QObject::connect(&language, &Language::changed, &tray, [&, open, quit] {

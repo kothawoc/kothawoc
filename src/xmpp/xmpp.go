@@ -123,7 +123,7 @@ func (x *session) query(n *node) (answer, problem string) {
 		return x.items(domain, local, q), ""
 	case ns == "jabber:iq:roster" && server:
 		if set {
-			return "", "not-allowed" // people are added in PersonalSync
+			return "", "not-allowed" // people are added in Kothawoc
 		}
 		return x.roster(), ""
 	case ns == carbonNS && set && server:
@@ -183,12 +183,12 @@ func (x *session) about(to string, q *node) (answer, problem string) {
 	}
 	switch {
 	case local == "" && domain == groups:
-		return info("<identity category='conference' type='text' name='PersonalSync'/>", mucNS), ""
+		return info("<identity category='conference' type='text' name='Kothawoc'/>", mucNS), ""
 	case local == "" && domain == uploads:
-		return strings.Replace(info("<identity category='store' type='file' name='PersonalSync'/>", uploadNS), "</query>",
+		return strings.Replace(info("<identity category='store' type='file' name='Kothawoc'/>", uploadNS), "</query>",
 			fmt.Sprintf("<x xmlns='jabber:x:data' type='result'><field var='FORM_TYPE' type='hidden'><value>%s</value></field><field var='max-file-size'><value>%d</value></field></x></query>", uploadNS, mostFile), 1), ""
 	case local == "" || local == chat.User && domain == Domain:
-		return info("<identity category='server' type='im' name='PersonalSync'/><identity category='account' type='registered'/><identity category='pubsub' type='pep'/>",
+		return info("<identity category='server' type='im' name='Kothawoc'/><identity category='account' type='registered'/><identity category='pubsub' type='pep'/>",
 			mamNS, carbonNS, "urn:xmpp:ping", "vcard-temp", idNS, marksNS+"#compat", pubsubNS+"#publish-options"), ""
 	}
 	l, ok := x.s.room(to)

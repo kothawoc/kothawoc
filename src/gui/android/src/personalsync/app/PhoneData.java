@@ -152,7 +152,9 @@ class PhoneData {
     }
 
     private static Account account(Context c) {
-        return new Account(c.getString(R.string.app_name), c.getPackageName());
+        // One from before the app was renamed stays, with all that is in it.
+        Account[] there = AccountManager.get(c).getAccountsByType(c.getPackageName());
+        return there.length > 0 ? there[0] : new Account(c.getString(R.string.app_name), c.getPackageName());
     }
 
     private static void open(Context c, JSONObject out) throws JSONException {

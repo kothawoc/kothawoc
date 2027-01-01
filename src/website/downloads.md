@@ -1,6 +1,6 @@
 # Downloads
 
-There is nothing to download yet. This is what is planned for the first release. Until then, you can build it from the [source](SOURCE).
+There is nothing to download yet, and the source is not public yet either. This is what is planned for the first release.
 
 | For | File | Needs |
 |---|---|---|
@@ -9,7 +9,7 @@ There is nothing to download yet. This is what is planned for the first release.
 | Debian 13 | `.deb` package | |
 | Fedora | `.rpm` package | A release that Fedora still supports |
 | Linux Mint 22, Ubuntu 24.04, SteamOS, Bazzite and others | AppImage: one file that runs without installing | 64-bit Intel or AMD |
-| Linux without a screen | The `personalsync` command alone | Almost any system from 2019 or later, but not Alpine |
+| Linux without a screen | The `kothawoc` command alone | Almost any system from 2019 or later, but not Alpine |
 | Android | `.apk` | 64-bit ARM. Tried with Android 11 and 15 |
 
 The packages take Qt from the system, along with its security updates. The AppImage brings its own.
@@ -18,7 +18,7 @@ Each file will come with a checksum and a signature, and this page will say how 
 
 ## Licence
 
-PersonalSync's own source is under the MIT licence. You may use, change and pass it on, also as a part of programs under other licences such as the GPL, as long as you keep the
+Kothawoc's own source is under the MIT licence. You may use, change and pass it on, also as a part of programs under other licences such as the GPL, as long as you keep the
 copyright notice.
 
 Some packages also have libraries by others in them, under their own licences:
@@ -34,8 +34,8 @@ steps for that. All licence texts are in the application: **Settings**, **Licenc
 
 ## Found a problem, or missing something?
 
-Please [report what does not work](SOURCE/issues). It helps to say what you did, what you expected, and which version, desktop or phone you have. Ideas are welcome there as well. This
+Please [report what does not work](REPORTS/issues). It helps to say what you did, what you expected, and which version, desktop or phone you have. Ideas are welcome there as well. This
 is a small project, so not every wish comes true.
 
 - Reports are public. Leave out names, mail addresses, keys and pairing codes, and look through a log before you add it.
-- For a weakness in security, use [a private report](SOURCE/security/advisories/new).
+- For a weakness in security, use [a private report](REPORTS/security/advisories/new).

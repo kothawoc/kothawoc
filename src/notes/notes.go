@@ -89,7 +89,7 @@ func (d *desktop) show(n app.Note) error {
 	if n.Reply != nil && slices.Contains(can, "inline-reply") {
 		buttons = append(buttons, "inline-reply", cmp.Or(n.ReplyLabel, "Reply"))
 	}
-	hints, stay := map[string]dbus.Variant{"desktop-entry": dbus.MakeVariant("personalsync")}, int32(-1)
+	hints, stay := map[string]dbus.Variant{"desktop-entry": dbus.MakeVariant("kothawoc")}, int32(-1)
 	if n.Urgent {
 		hints["urgency"] = dbus.MakeVariant(byte(2))
 		stay = 0 // until it is taken away
@@ -98,7 +98,7 @@ func (d *desktop) show(n app.Note) error {
 		hints["image-data"] = dbus.MakeVariant(*p)
 	}
 	var id uint32
-	err := o.CallWithContext(ctx, method+"Notify", 0, cmp.Or(n.From, "PersonalSync"), old, "personalsync", n.Title, text, buttons, hints, stay).Store(&id)
+	err := o.CallWithContext(ctx, method+"Notify", 0, cmp.Or(n.From, "Kothawoc"), old, "kothawoc", n.Title, text, buttons, hints, stay).Store(&id)
 	if err != nil {
 		return err
 	}

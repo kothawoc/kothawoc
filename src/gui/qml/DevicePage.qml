@@ -161,9 +161,9 @@ ScrollView {
             ColumnLayout {
                 visible: !sharing.may && page.device.mayControl === true
                 Layout.fillWidth: true
-                Note { Layout.fillWidth: true; text: qsTr("Android has to allow it too: in its settings for accessibility, choose PersonalSync and switch it on.") }
+                Note { Layout.fillWidth: true; text: qsTr("Android has to allow it too: in its settings for accessibility, choose Kothawoc and switch it on.") }
                 Button { text: qsTr("Open these settings"); onClicked: core.askForHands() }
-                Note { Layout.fillWidth: true; minor: true; text: qsTr("If Android calls that a restricted setting, it is because PersonalSync did not come from a store. Open the page about the app, then its menu (three dots) at the top, and choose \"Allow restricted settings\". That entry only appears after the first try.") }
+                Note { Layout.fillWidth: true; minor: true; text: qsTr("If Android calls that a restricted setting, it is because Kothawoc did not come from a store. Open the page about the app, then its menu (three dots) at the top, and choose \"Allow restricted settings\". That entry only appears after the first try.") }
                 Button { text: qsTr("Open the page about the app"); onClicked: core.openAppInfo() }
             }
             Note { Layout.fillWidth: true; minor: true; text: core.desktop ? qsTr("It can then use the pointer and keyboard, as if somebody sat here. Your desktop may also ask, the first time.") : qsTr("It can then tap, swipe and type here, as if somebody held the phone.") }

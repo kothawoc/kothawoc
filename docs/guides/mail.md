@@ -1,6 +1,6 @@
 # Mail
 
-PersonalSync copies the mail of your accounts to all your devices. You read and write it with a mail program, which connects to PersonalSync on the same device.
+Kothawoc copies the mail of your accounts to all your devices. You read and write it with a mail program, which connects to Kothawoc on the same device.
 
 So far this was only tried with test servers, not with real providers. Keep your mail at the provider, too.
 
@@ -50,4 +50,4 @@ for the account. Mail from elsewhere waits until it is online.
 Mail to a friend whom you are connected to goes straight to their devices. This can be changed on the page about them, under **Mail to them**.
 
 Mail is signed with the key of the device. Whoever gets mail from two of your addresses could see that they belong together. To avoid
-that, add the account with `personalsync mail add -unsigned`.
+that, add the account with `kothawoc mail add -unsigned`.

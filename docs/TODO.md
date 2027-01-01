@@ -24,12 +24,11 @@ How things are and will stay for now is in `limits.md`.
 
 ## Before a release
 
-- [ ] Decide on the name (perhaps Kothawoc), then change the executable and what the app calls itself; the rest of the code can keep the old one
-- [ ] Website: the other changes, pictures of a real phone, then the translations, and a repository of its own for GitHub Pages
+- [ ] Website: pictures of a real phone
 - [ ] Packages for Arch, Ubuntu 26.04 and Fedora besides Debian 13, and an AppImage for the others, each built and tried in a container
 - [ ] Build the command alone on AlmaLinux 8, so that it runs on older systems (tried by hand, works)
-- [ ] GitHub Actions for tests and releases, once the repository has its name
-- [ ] Make the source public, as the website links to it, its issues and private security reports
+- [ ] GitHub Actions for tests and releases
+- [ ] Make the source public (then set `-source` in `src/website/main.go` to it, and say so under Downloads)
 - [ ] Guides: try the steps in each program once more, and add pictures
 - [ ] Somebody who speaks them should read the texts in the other eight languages
 - [ ] Run `make sources`, and publish what it makes beside the Android package and the AppImage

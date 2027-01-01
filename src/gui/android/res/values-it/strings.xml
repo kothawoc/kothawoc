@@ -23,5 +23,5 @@
     <string name="screen_wanted">Un dispositivo vuole vedere questo schermo</string>
     <string name="screen_touch">Tocca qui se vuoi permetterlo.</string>
     <string name="sound_refused">Senza questa autorizzazione Android non fornisce l’audio delle app. Il microfono non viene usato.</string>
-    <string name="hands">Permette ai dispositivi che scegli in PersonalSync di usare questo telefono con il loro mouse e la loro tastiera. Ciò che è sullo schermo non viene letto, tranne il campo in cui scrivi.</string>
+    <string name="hands">Permette ai dispositivi che scegli in Kothawoc di usare questo telefono con il loro mouse e la loro tastiera. Ciò che è sullo schermo non viene letto, tranne il campo in cui scrivi.</string>
 </resources>

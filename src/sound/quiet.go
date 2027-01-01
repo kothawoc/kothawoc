@@ -78,7 +78,7 @@ func silence(c *pulse.Client) (string, error) {
 	}
 	sink := nowhere + strconv.Itoa(os.Getpid())
 	var m proto.LoadModuleReply
-	args := "sink_name=" + sink + " rate=" + strconv.Itoa(Rate) + ` sink_properties="device.description='PersonalSync: plays elsewhere'"`
+	args := "sink_name=" + sink + " rate=" + strconv.Itoa(Rate) + ` sink_properties="device.description='Kothawoc: plays elsewhere'"`
 	if err := c.RawRequest(&proto.LoadModule{Name: "module-null-sink", Args: args}, &m); err != nil {
 		return "", err
 	}
@@ -168,5 +168,5 @@ func tidy(c *pulse.Client) {
 
 func runs(pid int) bool {
 	b, err := os.ReadFile(fmt.Sprintf("/proc/%d/comm", pid))
-	return err == nil && strings.HasPrefix(string(b), "personalsync")
+	return err == nil && strings.HasPrefix(string(b), "kothawoc")
 }

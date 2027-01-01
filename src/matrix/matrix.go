@@ -232,7 +232,7 @@ func (s *Server) handler() http.Handler {
 	handle("POST /client/v3/join/{room}", func(r request) (any, error) { _, err := s.room(r); return object{"room_id": r.PathValue("room")}, err })
 	handle("POST /client/v3/rooms/{room}/join", func(r request) (any, error) { _, err := s.room(r); return object{"room_id": r.PathValue("room")}, err })
 	handle("POST /client/v3/rooms/{room}/leave", func(request) (any, error) {
-		return nil, forbidden("do that in PersonalSync: there you can leave a group, or disconnect from a friend")
+		return nil, forbidden("do that in Kothawoc: there you can leave a group, or disconnect from a friend")
 	})
 	handle("POST /client/v3/createRoom", s.create)
 	for _, p := range []string{"", "/{rel}", "/{rel}/{kind}"} {
@@ -330,12 +330,12 @@ func (s *Server) login(r request) (any, error) {
 	name, _, _ = strings.Cut(strings.TrimPrefix(name, "@"), ":")
 	p, ok := s.Stream.House.Me()
 	if !ok {
-		return nil, forbidden("make your card in PersonalSync first, under People")
+		return nil, forbidden("make your card in Kothawoc first, under People")
 	}
 	good := subtle.ConstantTimeCompare([]byte(q.Password), []byte(s.pass)) == 1
 	if q.Type != "m.login.password" || !good || name != chat.User && name != p.ID {
 		time.Sleep(time.Second)
-		return nil, forbidden("the user is \"" + chat.User + "\", with the password that PersonalSync shows in its settings")
+		return nil, forbidden("the user is \"" + chat.User + "\", with the password that Kothawoc shows in its settings")
 	}
 	if q.Device == "" || len(q.Device) > 100 || strings.ContainsFunc(q.Device, func(r rune) bool { return r <= ' ' || r > '~' }) {
 		q.Device = rand.Text()[:10]
@@ -408,7 +408,7 @@ func (s *Server) create(r request) (any, error) {
 			return object{"room_id": l[0]}, nil
 		}
 	}
-	return nil, forbidden("make groups and connect with people in PersonalSync")
+	return nil, forbidden("make groups and connect with people in Kothawoc")
 }
 
 // Rooms
@@ -794,7 +794,7 @@ func (s *Server) sync(r request) (any, error) {
 		case <-r.Context().Done():
 			return nil, errors.New("gone")
 		case <-s.done:
-			return nil, problem{503, "M_UNKNOWN", "PersonalSync stops"}
+			return nil, problem{503, "M_UNKNOWN", "Kothawoc stops"}
 		}
 	}
 }

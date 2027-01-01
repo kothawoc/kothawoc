@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(personalsync-app LANGUAGES CXX)
+project(kothawoc-app LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,8 +15,8 @@ set_target_properties(core PROPERTIES
     IMPORTED_NO_SONAME TRUE
     INTERFACE_INCLUDE_DIRECTORIES "${CORE_DIR}")
 
-qt_add_executable(personalsync-app main.cpp core.cpp core.h coretexts.cpp coretexts.h screenview.cpp screenview.h rich.cpp rich.h theme.cpp theme.h language.cpp language.h)
-qt_add_qml_module(personalsync-app URI PersonalSync VERSION 1.0
+qt_add_executable(kothawoc-app main.cpp core.cpp core.h coretexts.cpp coretexts.h screenview.cpp screenview.h rich.cpp rich.h theme.cpp theme.h language.cpp language.h)
+qt_add_qml_module(kothawoc-app URI Kothawoc VERSION 1.0
     QML_FILES
         qml/Main.qml qml/DevicesPage.qml qml/PairPage.qml qml/MailPage.qml
         qml/AccountPage.qml qml/TunnelPage.qml qml/PortsPage.qml qml/ElsewherePage.qml qml/DeletedPage.qml qml/CollectionsPage.qml qml/RemotePage.qml qml/WatchPage.qml qml/Pad.qml qml/TouchScreen.qml qml/KeyRows.qml qml/NotesPage.qml qml/AppsPage.qml qml/TextsPage.qml qml/ShareRow.qml qml/DevicePage.qml qml/PeoplePage.qml qml/PersonPage.qml qml/TalkPage.qml qml/FeedPage.qml qml/AskPage.qml qml/PostCard.qml qml/ThreadPage.qml qml/ComposePage.qml qml/GroupsPage.qml qml/GroupPage.qml qml/EditGroupPage.qml qml/MePage.qml qml/SettingsPage.qml qml/Note.qml qml/Thumb.qml qml/Card.qml qml/Tick.qml qml/Rows.qml qml/LicencesPage.qml qml/Editor.qml qml/FileList.qml qml/Chosen.qml qml/DropFiles.qml qml/VideoView.qml)
@@ -31,28 +31,28 @@ if(LRELEASE)
             COMMAND ${CMAKE_COMMAND} -E env --unset=LD_LIBRARY_PATH "${LRELEASE}" -silent "${ts}" -qm "${CMAKE_CURRENT_BINARY_DIR}/i18n/${name}.qm")
         list(APPEND TRANSLATED "${CMAKE_CURRENT_BINARY_DIR}/i18n/${name}.qm")
     endforeach()
-    qt_add_resources(personalsync-app translations PREFIX / BASE "${CMAKE_CURRENT_BINARY_DIR}" FILES ${TRANSLATED})
+    qt_add_resources(kothawoc-app translations PREFIX / BASE "${CMAKE_CURRENT_BINARY_DIR}" FILES ${TRANSLATED})
 else()
     message(WARNING "no lrelease (qt6-l10n-tools), so the window is in English only")
 endif()
 
 # The texts that have to come with the program.
 file(GLOB LICENCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSES/*.txt")
-qt_add_resources(personalsync-app licences PREFIX /licences BASE "${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSES" FILES ${LICENCES})
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSE" PROPERTIES QT_RESOURCE_ALIAS personalsync.txt)
-qt_add_resources(personalsync-app licence PREFIX /licences FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSE")
-target_link_libraries(personalsync-app PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network core)
+qt_add_resources(kothawoc-app licences PREFIX /licences BASE "${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSES" FILES ${LICENCES})
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSE" PROPERTIES QT_RESOURCE_ALIAS kothawoc.txt)
+qt_add_resources(kothawoc-app licence PREFIX /licences FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSE")
+target_link_libraries(kothawoc-app PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network core)
 
 # For the tray, and desktop styles.
 if(NOT ANDROID)
     find_package(Qt6 REQUIRED COMPONENTS Widgets)
-    target_link_libraries(personalsync-app PRIVATE Qt6::Widgets)
-    set_target_properties(personalsync-app PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib/personalsync")
+    target_link_libraries(kothawoc-app PRIVATE Qt6::Widgets)
+    set_target_properties(kothawoc-app PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib/kothawoc")
 endif()
 
 if(ANDROID)
-    qt_target_qml_sources(personalsync-app QML_FILES qml/PhonePicker.qml qml/PhoneColours.qml)
-    set_target_properties(personalsync-app PROPERTIES
+    qt_target_qml_sources(kothawoc-app QML_FILES qml/PhonePicker.qml qml/PhoneColours.qml)
+    set_target_properties(kothawoc-app PROPERTIES
         QT_ANDROID_PACKAGE_SOURCE_DIR "${PACKAGE_DIR}"
         QT_ANDROID_EXTRA_LIBS "${CORE_DIR}/libpersonalsync.so"
         QT_ANDROID_MIN_SDK_VERSION 28
@@ -74,10 +74,10 @@ else()
     find_package(ZXing QUIET)
 endif()
 if(Qt6Multimedia_FOUND AND ZXing_FOUND)
-    target_sources(personalsync-app PRIVATE scanner.cpp scanner.h)
-    qt_target_qml_sources(personalsync-app QML_FILES qml/ScanView.qml)
-    target_link_libraries(personalsync-app PRIVATE Qt6::Multimedia ZXing::ZXing)
-    target_compile_definitions(personalsync-app PRIVATE HAVE_SCANNER)
+    target_sources(kothawoc-app PRIVATE scanner.cpp scanner.h)
+    qt_target_qml_sources(kothawoc-app QML_FILES qml/ScanView.qml)
+    target_link_libraries(kothawoc-app PRIVATE Qt6::Multimedia ZXing::ZXing)
+    target_compile_definitions(kothawoc-app PRIVATE HAVE_SCANNER)
     add_executable(scan-test EXCLUDE_FROM_ALL tests/scan.cpp scanner.cpp scanner.h)
     target_link_libraries(scan-test PRIVATE Qt6::Multimedia ZXing::ZXing)
 else()

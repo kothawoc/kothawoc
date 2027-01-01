@@ -12,9 +12,9 @@ device and no account.
 
 <figure>
 <svg viewBox="0 0 720 250" role="img" aria-label="Your laptop, phone and home computer are all linked with each other. Programs such as Thunderbird connect to the laptop from inside it. A friend's device is linked with yours and gets only what you share.">
-<g class="line"><path d="M150 95 L300 50 M150 105 L285 185 M345 75 V170"/><path class="dashed" d="M395 50 L560 115"/></g>
+<g class="line"><path d="M150 95 L300 50 M150 105 L285 185 M345 75 V170"/><path class="dashed" d="M395 50 L545 112"/></g>
 <rect class="area" x="10" y="10" width="420" height="230" rx="14"/>
-<g class="box"><rect x="40" y="70" width="110" height="60" rx="8"/><rect x="295" y="25" width="100" height="50" rx="8"/><rect x="280" y="170" width="130" height="50" rx="8"/><rect x="560" y="85" width="120" height="60" rx="8"/></g>
+<g class="box"><rect x="40" y="70" width="110" height="60" rx="8"/><rect x="295" y="25" width="100" height="50" rx="8"/><rect x="280" y="170" width="130" height="50" rx="8"/><rect x="545" y="85" width="150" height="60" rx="8"/></g>
 <g class="name"><text x="95" y="96">Laptop</text><text x="95" y="115" class="small">with Thunderbird</text><text x="345" y="55">Phone</text><text x="345" y="200">Home computer</text><text x="620" y="111">A friend</text><text x="620" y="130" class="small">gets what you share</text></g>
 <text class="small" x="26" y="230">Your devices: each has everything</text>
 </svg>

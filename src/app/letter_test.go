@@ -177,8 +177,9 @@ func TestLearnFromMail(t *testing.T) {
 	if _, _, err := sign.Check(append([]byte(sign.StatementField+": x\r\n"), plain...)); err == nil {
 		t.Error("an added statement passes")
 	}
-	if s := string(sign.StripAll(b)); strings.Contains(strings.ToLower(s), "personalsync") {
-		t.Error("something is left", s)
+	l := strings.ToLower(string(sign.StripAll(b)))
+	if strings.Contains(l, "personalsync") || strings.Contains(l, "kothawoc") {
+		t.Error("something is left", l)
 	}
 
 	anna.lookAtMail(b, "Junk")

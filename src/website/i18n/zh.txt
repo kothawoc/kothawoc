@@ -1,0 +1,1028 @@
+Mail, calendars, contacts, chat and remote control between your own devices and your friends, without a server in between.
+在你自己的设备与朋友之间收发邮件，共享日历和联系人，聊天和遥控，中间没有服务器。
+
+Language
+语言
+
+Dark colours
+深色
+
+Light colours
+浅色
+
+Features
+功能
+
+How it works
+工作原理
+
+Downloads
+下载
+
+All guides
+所有指南
+
+Report a problem
+报告问题
+
+Licence
+许可证
+
+Credits
+致谢
+
+Kothawoc is free software under the MIT licence. This site has no cookies or trackers, and loads nothing from elsewhere.
+Kothawoc 是采用 MIT 许可证的自由软件。本网站没有 Cookie 和跟踪器，也不从别处加载任何内容。
+
+The list of devices: a phone and another laptop, both connected, with buttons to send files or the clipboard, and for remote control
+设备列表：一部手机和另一台笔记本电脑，都已连接，带有发送文件、发送剪贴板和遥控的按钮
+
+The page with calendars for family, work and birthdays, and the address books
+日历和通讯录页面，有家庭、工作和生日日历
+
+The page about a phone, with switches for what it may do: notifications, mouse and keyboard, the screen, commands and music
+一部手机的页面，可以开关它能做的事：通知、鼠标和键盘、屏幕、命令和音乐
+
+A conversation between two friends about a boat trip
+两个朋友关于乘船出游的对话
+
+The feed, with a post about a sailing trip that has a list of tasks, and a picture of a lake
+动态页面，有一篇关于帆船出游、带任务清单的帖子，还有一张湖的图片
+
+<strong>Alpha software.</strong> It is still being tested, and things will break or change. Do not trust it with the only copy of anything. <a 1>What to know first</a>
+<strong>Alpha 版软件。</strong>它仍在测试中，会出错，也会有变动。不要把任何东西的唯一副本交给它。<a 1>使用前须知</a>
+
+Your devices, in touch with each other. And nobody in between.
+你的设备彼此相连。中间没有别人。
+
+Kothawoc keeps your mail, calendars and contacts the same on your computers and your Android phone, lets them control each other, and connects you with friends. There is no account and no company's server: your devices talk directly, always encrypted.
+Kothawoc 让你的电脑和安卓手机上的邮件、日历和联系人保持一致，让它们互相控制，并把你和朋友连接起来。没有账号，也没有哪家公司的服务器：你的设备直接对话，始终加密。
+
+<a 1>Downloads</a> <a 2>Read the guides</a>
+<a 1>下载</a> <a 2>阅读指南</a>
+
+For Linux and Android.
+适用于 Linux 和安卓。
+
+One set of mail, calendars and contacts
+处处相同的邮件、日历和联系人
+
+Your mail accounts are collected on your own devices, and sent from them. Calendars, tasks, notes and address books are the same everywhere, also after you changed them while offline.
+你的邮箱由你自己的设备收取，邮件也从那里发出。日历、任务、笔记和通讯录处处相同，离线时修改的也一样。
+
+Keep using the programs that you like. Thunderbird, Evolution and the apps of your phone can use all of it, through the usual standards: IMAP, SMTP, CalDAV, CardDAV and LDAP.
+继续用你喜欢的程序。Thunderbird、Evolution 和手机上的应用都能使用这些内容，通过通用的标准：IMAP、SMTP、CalDAV、CardDAV 和 LDAP。
+
+<a 1>Mail</a>
+<a 1>邮件</a>
+
+<a 1>Calendars and contacts</a>
+<a 1>日历和联系人</a>
+
+The phone and the computer work together
+手机与电脑协同工作
+
+Use the phone as a touchpad and keyboard, or control the phone from the computer
+把手机当作触摸板和键盘，或者从电脑控制手机
+
+Push the pointer over the edge of the screen, and it goes on to the next computer
+把指针推过屏幕边缘，它就会到下一台电脑上
+
+See the phone's notifications, and reply to messages. Take or reject calls
+查看手机的通知并回复消息，接听或拒接来电
+
+Send files and the clipboard, when you choose to
+在你想要的时候发送文件和剪贴板
+
+Pause what plays elsewhere, or play a computer's sound on the phone
+暂停别处正在播放的内容，或在手机上播放电脑的声音
+
+Make a lost phone ring
+让找不到的手机响铃
+
+Every device decides what each of the others may do. Control, notifications, calls and the screen are off until you allow them there.
+每台设备决定其他每台设备可以做什么。控制、通知、通话和屏幕都是关闭的，直到你在那台设备上允许。
+
+<a 1>Remote control</a>
+<a 1>遥控</a>
+
+<a 1>Screen sharing</a>
+<a 1>屏幕共享</a>
+
+<a 1>Tunnels</a>
+<a 1>隧道</a>
+
+Friends, without a platform
+有朋友，不需要平台
+
+Connect with somebody by showing them a code. Both of you have to agree. Then you can talk, share a calendar, or show your screen when you need a hand.
+向对方出示一个码就能建立联系。双方都要同意。之后你们可以聊天、共享日历，或在需要帮忙时展示屏幕。
+
+Conversations reach all your devices. If your friend is offline, a message waits on yours.
+对话会到达你的所有设备。如果朋友不在线，消息会在你的设备上等待。
+
+Groups that belong to the people in them
+属于其中成员的群组
+
+Private groups are only for those you choose. Public ones pass from friend to friend. Nobody sorts the posts for you, and there is no advertising.
+私密群组只对你选择的人开放。公开群组在朋友之间传递。没有人替你排列帖子，也没有广告。
+
+Whoever starts a group sets its rules, and how long posts are kept. You choose which devices keep them.
+创建群组的人制定规则，并决定帖子保留多久。你来选择由哪些设备保存它们。
+
+A newsreader works too, and so do Matrix and XMPP programs.
+新闻阅读器也能用，Matrix 和 XMPP 程序同样可以。
+
+<a 1>Newsreaders</a>
+<a 1>新闻阅读器</a>
+
+<a 1>Matrix and XMPP</a>
+<a 1>Matrix 和 XMPP</a>
+
+What to know before you rely on it
+依赖它之前要知道的事
+
+It is new. Keep backups, and keep your mail at the provider as well.
+它还很新。请做好备份，并把邮件也保留在邮件服务商那里。
+
+Mail was only tried with test servers so far. Providers that insist on their own login page, such as Outlook.com, do not work yet.
+到目前为止，邮件只用测试服务器试过。坚持使用自家登录页面的服务商（例如 Outlook.com）还不能用。
+
+Devices that are not in the same network find each other through Tor. That hides where you are, but it often takes 30 seconds or more to connect.
+不在同一网络中的设备通过 Tor 找到彼此。这会隐藏你的位置，但连接常常需要 30 秒或更久。
+
+Your devices have to be on at the same time now and then. One that is always on makes this easier.
+你的设备需要不时同时开机。有一台始终开着会更方便。
+
+There are no versions for Windows, macOS or iPhones.
+没有 Windows、macOS 或 iPhone 版本。
+
+This page is for those who want to know what happens inside, and whom they have to trust.
+这个页面写给想了解内部如何运作、以及必须信任谁的人。
+
+Devices and keys
+设备和密钥
+
+Each device makes its own key (Ed25519) at the first start. The key is the device's identity, and its address too: a Tor onion address is made from it. So there is nothing to register, and whoever connects to that address knows that the right device answers.
+每台设备在首次启动时生成自己的密钥（Ed25519）。密钥就是设备的身份，也是它的地址：由它得出一个 Tor 的 onion 地址。所以不需要注册任何东西，连接到这个地址的人也知道应答的是正确的设备。
+
+Pairing exchanges these keys with a code that works once, for five minutes. Devices that you paired are equal, and tell each other about new and removed ones. There is no main device and no account.
+配对时用一个码交换这些密钥，它只能用一次，有效期五分钟。配对过的设备彼此平等，并互相告知新增和移除的设备。没有主设备，也没有账号。
+
+Your laptop, phone and home computer are all linked with each other. Programs such as Thunderbird connect to the laptop from inside it. A friend's device is linked with yours and gets only what you share.
+你的笔记本电脑、手机和家里的电脑都互相连接。Thunderbird 之类的程序在笔记本电脑内部与它连接。朋友的设备与你的设备相连，但只能得到你共享的内容。
+
+Laptop
+笔记本电脑
+
+with Thunderbird
+运行 Thunderbird
+
+Phone
+手机
+
+Home computer
+家里的电脑
+
+A friend
+一位朋友
+
+gets what you share
+得到你共享的内容
+
+Your devices: each has everything
+你的设备：每台都有全部内容
+
+Links
+连接
+
+Two devices are connected by SSH, each checking the key of the other. All that they do for each other is a named service inside that one connection: syncing, notifications, the clipboard, and so on. A service that is not allowed is refused, and a stranger's key gets nowhere at all.
+两台设备通过 SSH 连接，并互相检查对方的密钥。它们为对方做的每件事都是这一个连接里的一项具名服务：同步、通知、剪贴板等等。未被允许的服务会被拒绝，陌生人的密钥则哪里也去不了。
+
+The connection goes through Tor at first, which works behind any router and does not tell anyone where you are. Over it, the devices tell each other their addresses in the local network. If they can reach each other there, they move to a direct connection, with the same keys.
+连接首先经过 Tor，它在任何路由器后面都能工作，也不会告诉别人你在哪里。设备通过它告诉对方自己在本地网络中的地址。如果在那里能互相到达，就改用直接连接，密钥不变。
+
+For screen sharing only, and only if both sides have switched it on, a direct path through the internet can be tried (WebRTC, with STUN and TURN servers). The devices, and those servers, then learn your internet address.
+只有屏幕共享，并且只有双方都打开了这一选项时，才会尝试通过互联网的直接路径（WebRTC，使用 STUN 和 TURN 服务器）。这时对方设备和那些服务器会得知你的互联网地址。
+
+Syncing
+同步
+
+Everything is a file: an event, a contact, a message. Each has a record that counts the changes by each device. From that, two devices see whether one version follows the other, or both were changed while apart. They do not rely on clocks for this, and every device comes to the same result, whatever the order.
+一切都是文件：一个日程、一个联系人、一条消息。每个文件都有一份记录，统计每台设备所做的修改。两台设备由此看出一个版本是否接在另一个之后，还是双方各自做了修改。这不依赖时钟，无论先后顺序如何，每台设备都会得到相同的结果。
+
+Events and contacts that were changed on two devices are merged, detail by detail.
+在两台设备上修改过的日程和联系人会逐项合并。
+
+If both changed the same thing, the later one wins, and the other is kept in `.conflicts`.
+如果双方改了同一处，以较晚的为准，另一个保留在 `.conflicts` 中。
+
+If one device deleted a file and another changed it, the change stays.
+如果一台设备删除了文件，而另一台修改了它，则保留修改。
+
+Deleted files can be brought back for 30 days.
+已删除的文件可以在 30 天内恢复。
+
+Other programs
+其他程序
+
+Programs reach your data through small servers in the application: IMAP and SMTP, CalDAV and CardDAV, LDAP, NNTP, and the sides of Matrix and XMPP that programs see. They only listen on the device itself, and need a password. None of them can be reached from the network.
+程序通过应用里的小型服务器访问你的数据：IMAP 和 SMTP、CalDAV 和 CardDAV、LDAP、NNTP，以及 Matrix 和 XMPP 面向程序的部分。它们只在设备本机上监听，并且需要密码。从网络上无法访问其中任何一个。
+
+People and groups
+联系人和群组
+
+A person is a card in your address book with the keys of their devices, signed by a key that stands for the person. Devices that you choose hold that key, so you stay the same person when you lose one of them, and can take the lost one off your card.
+一个人就是你通讯录里的一张名片，上面有其设备的密钥，并由代表这个人的密钥签名。你选择的设备持有这个密钥，因此丢失其中一台时你仍是同一个人，并能把丢失的那台从名片上去掉。
+
+Friends are linked only if both of them want that. It gives no access to anything by itself: each calendar or address book is shared one by one.
+只有双方都愿意，朋友才会建立连接。这本身不提供任何访问权限：每个日历或通讯录都要单独共享。
+
+Posts are signed by whoever wrote them, and passed from friend to friend, much like in Usenet. Nobody on the way can change one. Private groups only pass between their members. In public groups, each post shows which devices it came through, so others can see who is connected with whom.
+帖子由作者签名，在朋友之间传递，很像 Usenet。途中没有人能修改它。私密群组只在成员之间传递。在公开群组里，每个帖子都会显示它经过了哪些设备，所以别人能看出谁与谁相连。
+
+What is stored, and how
+存储了什么，如何存储
+
+What
+内容
+
+How
+方式
+
+Between devices
+设备之间
+
+Always encrypted, by SSH, and by Tor below that
+始终加密：SSH，其下还有 Tor
+
+Keys and passwords on a device
+设备上的密钥和密码
+
+Encrypted with a key from the system's wallet or key store (XChaCha20-Poly1305)
+用系统钱包或密钥库中的密钥加密（XChaCha20-Poly1305）
+
+All files on a device, if you choose
+设备上的所有文件（如果你选择这样做）
+
+Encrypted, names too (ChaCha20-Poly1305). The index of the mail server uses AES-XTS
+加密，文件名也加密（ChaCha20-Poly1305）。邮件服务器的索引使用 AES-XTS
+
+If the wallet is lost
+如果钱包丢失
+
+A recovery code opens it. Without either, nobody can
+恢复码可以打开。两者都没有，就谁也打不开
+
+On Android, the system encrypts the storage of apps, and keys are in its key store.
+在安卓上，系统会加密应用的存储空间，密钥保存在系统的密钥库中。
+
+What it does not protect against
+它不能防范什么
+
+**A device that is taken over.** Programs that run as you can read what you can. All your devices have everything, so the weakest one counts.
+**被他人控制的设备。**以你的身份运行的程序能读取你能读取的内容。你的每台设备都有全部内容，所以取决于最薄弱的一台。
+
+**A device that you lost** keeps what it already has. Removing it stops anything new. Encrypt it beforehand.
+**你丢失的设备**会保留已有的内容。移除它只能阻止新内容到达。请事先加密。
+
+**Friends** can keep what you shared with them.
+**朋友**可以保留你与他们共享过的内容。
+
+**Your mail provider** still sees the mail that goes through it. Only mail between connected friends goes straight from device to device.
+**你的邮件服务商**仍能看到经过它的邮件。只有已连接的朋友之间的邮件才直接从设备到设备。
+
+**Traffic.** Somebody who watches your line can see that you use Tor, but not for what.
+**流量。**监视你线路的人能看到你在使用 Tor，但看不到用来做什么。
+
+The code has not been examined by independent experts.
+代码尚未经过独立专家审查。
+
+Built on the work of others
+建立在他人的工作之上
+
+It is written in [Go](1), with a window in [Qt](2). Tor is there through [Arti](3), its own new implementation, and [go-arti](4). The mail server inside is [mox](5). Much of the mail and calendars is the work of [emersion](6), and direct connections are that of [Pion](7).
+它用 [Go](1) 编写，窗口使用 [Qt](2)。Tor 由其自己的新实现 [Arti](3) 和 [go-arti](4) 提供。内部的邮件服务器是 [mox](5)。邮件和日历的许多部分出自 [emersion](6)，直接连接则来自 [Pion](7)。
+
+The idea, the decisions and the trials on real devices are by [kothawoc](1). The code that joins all of it, the window and these pages were written by [Claude](2), an AI model by [Anthropic](3).
+构想、决策和真实设备上的试用来自 [kothawoc](1)。把这一切连接起来的代码、窗口和这些页面由 [Claude](2) 编写，它是 [Anthropic](3) 的 AI 模型。
+
+[Everything that is in it, or helped to make it](1)
+[其中包含的以及帮助制作它的一切](1)
+
+There is nothing to download yet, and the source is not public yet either. This is what is planned for the first release.
+目前还没有可下载的内容，源代码也还没有公开。以下是首个版本的计划。
+
+For
+适用于
+
+File
+文件
+
+Needs
+要求
+
+A package for `pacman`
+`pacman` 软件包
+
+An up-to-date system
+保持更新的系统
+
+Ubuntu 26.04, Kubuntu and its other variants
+Ubuntu 26.04、Kubuntu 及其他变体
+
+`.deb` package
+`.deb` 软件包
+
+`.rpm` package
+`.rpm` 软件包
+
+A release that Fedora still supports
+Fedora 仍在支持的版本
+
+Linux Mint 22, Ubuntu 24.04, SteamOS, Bazzite and others
+Linux Mint 22、Ubuntu 24.04、SteamOS、Bazzite 等
+
+AppImage: one file that runs without installing
+AppImage：无需安装即可运行的单个文件
+
+64-bit Intel or AMD
+64 位 Intel 或 AMD
+
+Linux without a screen
+没有屏幕的 Linux
+
+The `kothawoc` command alone
+仅 `kothawoc` 命令
+
+Almost any system from 2019 or later, but not Alpine
+2019 年及以后的几乎任何系统，但不包括 Alpine
+
+64-bit ARM. Tried with Android 11 and 15
+64 位 ARM。已在安卓 11 和 15 上试过
+
+The packages take Qt from the system, along with its security updates. The AppImage brings its own.
+软件包使用系统自带的 Qt，并随系统获得安全更新。AppImage 自带一份。
+
+Each file will come with a checksum and a signature, and this page will say how to check them.
+每个文件都会附带校验和与签名，本页会说明如何核对。
+
+Kothawoc's own source is under the MIT licence. You may use, change and pass it on, also as a part of programs under other licences such as the GPL, as long as you keep the copyright notice.
+Kothawoc 自己的源代码采用 MIT 许可证。你可以使用、修改和传播它，也可以用在采用 GPL 等其他许可证的程序中，只要保留版权声明。
+
+Some packages also have libraries by others in them, under their own licences:
+有些软件包还包含他人的库，各自采用其许可证：
+
+Package
+软件包
+
+Has in it
+包含
+
+Packages for a distribution, and the command alone
+发行版软件包，以及单独的命令
+
+Only parts with permissive licences, and a few files under the MPL-2.0. Qt is not in them
+只有采用宽松许可证的部分，以及少数采用 MPL-2.0 的文件。不含 Qt
+
+Also Qt, under the LGPL-3.0, as separate shared libraries
+还有 Qt（LGPL-3.0），作为独立的共享库
+
+Also Qt (LGPL-3.0) and FFmpeg (LGPL-2.1 or later), as separate shared libraries
+还有 Qt（LGPL-3.0）和 FFmpeg（LGPL-2.1 或更高版本），作为独立的共享库
+
+For the last two, the complete source of Qt and FFmpeg will be offered next to the download. You may put your own builds of them into the package, and the source comes with the steps for that. All licence texts are in the application: **Settings**, **Licences**.
+对于后两者，下载旁边会提供 Qt 和 FFmpeg 的完整源代码。你可以把自己构建的版本放进软件包，源代码附有操作步骤。所有许可证文本都在应用中：**Settings**、**Licences**。
+
+Found a problem, or missing something?
+发现问题，或者缺少什么？
+
+Please [report what does not work](1). It helps to say what you did, what you expected, and which version, desktop or phone you have. Ideas are welcome there as well. This is a small project, so not every wish comes true.
+请[报告不能正常工作的地方](1)。最好说明你做了什么、期望什么，以及你使用的版本、桌面或手机。也欢迎在那里提出想法。这是一个小项目，所以并非每个愿望都能实现。
+
+Reports are public. Leave out names, mail addresses, keys and pairing codes, and look through a log before you add it.
+报告是公开的。不要包含姓名、邮箱地址、密钥和配对码，附上日志之前请先检查一遍。
+
+For a weakness in security, use [a private report](1).
+安全漏洞请使用[私密报告](1)。
+
+Each explains one thing, step by step. Words in **bold** are what the window says.
+每篇指南一步一步讲解一件事。**粗体**字是窗口中显示的文字。
+
+[Pair your devices](1): start here
+[配对你的设备](1)：从这里开始
+
+[Mail](1): fetch it from your accounts, send it, and read it in a mail program
+[邮件](1)：从你的邮箱收取、发送，并在邮件程序中阅读
+
+[Calendars and contacts](1): in the phone's own apps, Thunderbird and others
+[日历和联系人](1)：在手机自带的应用、Thunderbird 等程序中
+
+[Contacts through LDAP](1): for programs that know nothing else
+[通过 LDAP 使用联系人](1)：适用于不支持其他方式的程序
+
+[Newsreaders](1): the groups in a program such as Thunderbird
+[新闻阅读器](1)：在 Thunderbird 之类的程序中使用群组
+
+[Matrix and XMPP programs](1): conversations and groups in a chat program
+[Matrix 和 XMPP 程序](1)：在聊天程序中使用对话和群组
+
+[Remote control](1): a phone as touchpad, or one mouse for several computers
+[遥控](1)：把手机当触摸板，或用一只鼠标控制多台电脑
+
+[Screen sharing](1): help a friend, or reach your own computer
+[屏幕共享](1)：帮助朋友，或访问自己的电脑
+
+[Tunnels](1): use a program or server that another device can reach
+[隧道](1)：使用另一台设备才能访问的程序或服务器
+
+Connecting other programs
+连接其他程序
+
+Programs on the same device can use your mail, calendars, contacts and groups. What they need is in **Settings**, under **Connect other programs**: the address, the user name, and **Show password**. One password is for all of them. It is another one on each device.
+同一设备上的程序可以使用你的邮件、日历、联系人和群组。所需的信息在 **Settings** 的 **Connect other programs** 下：地址、用户名，以及 **Show password**。所有程序共用一个密码。每台设备上的密码不同。
+
+Protocol
+协议
+
+Port
+端口
+
+Port with encryption
+加密端口
+
+Incoming mail
+收件
+
+Outgoing mail
+发件
+
+Calendars, notes, contacts
+日历、笔记、联系人
+
+Looking up contacts
+查找联系人
+
+Groups
+群组
+
+Chat
+聊天
+
+The server is always `127.0.0.1`, which is the device itself. Nothing else can connect, so choose no encryption in the program.
+服务器始终是 `127.0.0.1`，也就是设备本身。别的设备都无法连接，所以在程序中选择不加密。
+
+If a program insists on encryption, switch on **Encryption for programs that insist on it**. Choose SSL/TLS there, not STARTTLS. The program then has to trust Kothawoc's own certificate: `kothawoc tls` shows it, and how.
+如果程序坚持要加密，请打开 **Encryption for programs that insist on it**。在程序中选择 SSL/TLS，而不是 STARTTLS。程序还需要信任 Kothawoc 自己的证书：`kothawoc tls` 会显示证书和做法。
+
+If another program already uses a port, choose others with **Change the ports**.
+如果其他程序已经占用某个端口，用 **Change the ports** 选择别的端口。
+
+If a program cannot connect, see whether that service is on, under **What this device does**.
+如果程序无法连接，请在 **What this device does** 下查看该服务是否已打开。
+
+Calendars and contacts
+日历和联系人
+
+Calendars (with tasks and notes) and address books are the same on all your devices. Make and name them under **Settings**, **Calendars and address books**, **Show them**. To see and change what is in them, use the phone's apps, or a program on the computer.
+日历（包括任务和笔记）和通讯录在你的所有设备上都相同。在 **Settings**、**Calendars and address books**、**Show them** 中创建和命名它们。要查看和修改其中的内容，请使用手机上的应用或电脑上的程序。
+
+On an Android phone
+在安卓手机上
+
+Open **Settings**, and choose **Show them** under **Calendars and address books**.
+打开 **Settings**，在 **Calendars and address books** 下选择 **Show them**。
+
+Tick **Show them in the phone's apps**, and allow what Android asks for.
+勾选 **Show them in the phone's apps**，并允许安卓所询问的权限。
+
+In the phone's calendar app, look for the account "Kothawoc" in the list of calendars, and tick its calendars.
+在手机的日历应用中，从日历列表里找到“Kothawoc”账号，并勾选它的日历。
+
+Entries can then be added and changed there. New contacts belong to Kothawoc if you choose that account when you save one. Tasks and notes do not appear, as Android has no place for them.
+之后就可以在那里添加和修改条目。保存新联系人时选择该账号，它就属于 Kothawoc。任务和笔记不会出现，因为安卓没有存放它们的地方。
+
+To take over contacts that are in another account on the phone, use **Copy contacts from other accounts** on the same page.
+要把手机上其他账号中的联系人带过来，请在同一页面使用 **Copy contacts from other accounts**。
+
+In Thunderbird
+在 Thunderbird 中
+
+The address, user name and password are in **Settings**, under **Connect other programs**.
+地址、用户名和密码在 **Settings** 的 **Connect other programs** 下。
+
+For calendars:
+日历：
+
+Choose New Calendar, and then On the Network.
+选择“新建日历”，然后选择“在网络上”。
+
+Enter the user name, and the address `http://127.0.0.1:5233`.
+输入用户名和地址 `http://127.0.0.1:5233`。
+
+Enter the password, and tick the calendars that you want.
+输入密码，并勾选你要的日历。
+
+For contacts:
+联系人：
+
+In the address book, choose New Address Book, and then Add CardDAV Address Book.
+在通讯录中选择“新建通讯录”，然后选择“添加 CardDAV 通讯录”。
+
+Enter the same user name, address and password, and tick the address books.
+输入相同的用户名、地址和密码，并勾选通讯录。
+
+In Evolution
+在 Evolution 中
+
+Choose New and then Calendar, Task List or Memo List, with the type CalDAV, and enter the address and the user name. Evolution shows the notes too. So far only notes were tried there.
+选择“新建”，再选择日历、任务列表或备忘列表，类型为 CalDAV，并输入地址和用户名。Evolution 也会显示笔记。目前在那里只试过笔记。
+
+Any that knows CalDAV or CardDAV should do. Most find everything from the address above. Programs that insist on `https://` need encryption switched on, see [Connecting other programs](1).
+任何支持 CalDAV 或 CardDAV 的程序应该都可以。大多数程序能根据上面的地址找到全部内容。坚持使用 `https://` 的程序需要打开加密，见[连接其他程序](1)。
+
+Share a calendar
+共享日历
+
+Open the page about a person, under **People**, and look for **What you share**. For each calendar, choose **only when I am busy**, **to read**, or **to read and change**. The first one shows times and nothing else. You have to be connected directly. To share with all members of a private group, do the same on the page of that group.
+在 **People** 下打开某个人的页面，找到 **What you share**。为每个日历选择 **only when I am busy**、**to read** 或 **to read and change**。第一项只显示时间，别的都不显示。你们必须直接相连。要与私密群组的全体成员共享，请在该群组的页面上同样操作。
+
+If something was changed twice
+如果同一内容被修改了两次
+
+Different changes to one entry on two devices are combined. If both changed the same detail, the later one wins, and the other version is kept in the folder `.conflicts` among the synced files. Deleted entries can be brought back for 30 days, with **Deleted and changed files…** in **Settings**.
+在两台设备上对同一条目所做的不同修改会合并。如果双方改了同一处，以较晚的为准，另一个版本保留在同步文件里的 `.conflicts` 文件夹中。已删除的条目可以在 30 天内通过 **Settings** 中的 **Deleted and changed files…** 恢复。
+
+Matrix and XMPP programs
+Matrix 和 XMPP 程序
+
+Conversations with friends, and groups, can also be used from a chat program on the same device. Kothawoc is the server for it. It does **not** connect to matrix.org, or to any other server: only your friends from **People** are there.
+与朋友的对话以及群组，也可以在同一设备上的聊天程序中使用。Kothawoc 就是它的服务器。它**不会**连接到 matrix.org 或任何其他服务器：那里只有你 **People** 中的朋友。
+
+Under **What this device does** in **Settings**, **Conversations and groups for Matrix programs** or **The same for XMPP (Jabber) programs** has to be on.
+在 **Settings** 的 **What this device does** 下，必须打开 **Conversations and groups for Matrix programs** 或 **The same for XMPP (Jabber) programs**。
+
+Matrix, with Element on the computer
+Matrix：使用电脑上的 Element
+
+Choose to sign in, and change the homeserver to `http://127.0.0.1:8008`.
+选择登录，并把主服务器改为 `http://127.0.0.1:8008`。
+
+Enter the user name that **Connect other programs** shows, and the password.
+输入 **Connect other programs** 中显示的用户名，以及密码。
+
+You can read, write, reply, delete, and send files. Not possible there: making or leaving groups, adding people, reactions, changing a message, and calls. Element X does not work.
+你可以阅读、写消息、回复、删除和发送文件。在那里不能做的事：创建或离开群组、添加联系人、表情回应、修改消息和通话。Element X 不能用。
+
+The rooms are not encrypted by Element. They do not have to be, as Element and Kothawoc are on one device. Between devices everything is encrypted.
+这些房间没有由 Element 加密。也没有必要，因为 Element 和 Kothawoc 在同一台设备上。设备之间的一切都是加密的。
+
+XMPP, with Dino or Profanity
+XMPP：使用 Dino 或 Profanity
+
+Field
+字段
+
+Value
+值
+
+Address (JID)
+地址（JID）
+
+Password
+密码
+
+with **Show password**
+用 **Show password** 查看
+
+Server
+服务器
+
+`127.0.0.1`, port 5222
+`127.0.0.1`，端口 5222
+
+Dino insists on encryption: switch on **Encryption for programs that insist on it**, and let the system trust the certificate that `kothawoc tls` shows. Then switch off OMEMO in each conversation.
+Dino 坚持要加密：打开 **Encryption for programs that insist on it**，并让系统信任 `kothawoc tls` 显示的证书。然后在每个对话中关闭 OMEMO。
+
+Profanity connects without it, once told so:
+只要告诉 Profanity，它就可以不加密连接：
+
+Friends are in the contact list. Groups are bookmarks, which programs enter by themselves.
+朋友在联系人列表中。群组是书签，程序会自动进入。
+
+Contacts through LDAP
+通过 LDAP 使用联系人
+
+LDAP is how many programs look up addresses at a company, and some devices such as office telephones know nothing else. Use [CardDAV](1) where a program has both, as it can do more.
+许多程序通过 LDAP 查找公司里的地址，而办公电话之类的一些设备只支持它。如果程序两种都支持，请使用 [CardDAV](1)，因为它的功能更多。
+
+Kothawoc answers programs on the same device only. For a telephone or a printer in your network, it cannot be used so far.
+Kothawoc 只回应同一设备上的程序。目前还不能供你网络中的电话机或打印机使用。
+
+Open **Settings**. Under **What this device does**, **Looking up contacts with LDAP** has to be on.
+打开 **Settings**。在 **What this device does** 下，必须打开 **Looking up contacts with LDAP**。
+
+Look under **Connect other programs** for **LDAP** and **LDAP user**.
+在 **Connect other programs** 下找到 **LDAP** 和 **LDAP user**。
+
+Enter in the program:
+在程序中输入：
+
+Encryption
+加密
+
+None
+无
+
+Base DN
+基准 DN
+
+as `kothawoc apps` shows
+`kothawoc apps` 显示的内容
+
+Bind DN, or user
+绑定 DN 或用户
+
+what stands at **LDAP user**
+**LDAP user** 处显示的内容
+
+In Thunderbird: open the address book, choose New Address Book, and then Add LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
+在 Thunderbird 中：打开通讯录，选择“新建通讯录”，然后选择“添加 LDAP 通讯录”。第一次搜索时会询问密码。Thunderbird 通过 LDAP 只能查找联系人。在你搜索之前，它什么也不显示。
+
+Other programs can also add, change and delete contacts this way, if they know how.
+其他程序如果支持，也可以这样添加、修改和删除联系人。
+
+Mail
+邮件
+
+Kothawoc copies the mail of your accounts to all your devices. You read and write it with a mail program, which connects to Kothawoc on the same device.
+Kothawoc 把你各个邮箱的邮件复制到你的所有设备。你用邮件程序阅读和撰写，它连接到同一设备上的 Kothawoc。
+
+So far this was only tried with test servers, not with real providers. Keep your mail at the provider, too.
+目前只用测试服务器试过，没有用真实的服务商试过。请把邮件也保留在服务商那里。
+
+1. Add your account
+1. 添加你的邮箱
+
+You need the names of your provider's servers, which are in its help pages. Many want an *app password*, which you make in your account there. Providers that only allow their own login page (OAuth), such as Outlook.com, do not work yet.
+你需要知道服务商的服务器名称，它们在服务商的帮助页面上。许多服务商要求使用*应用专用密码*，你可以在那里的账号中创建。只允许自家登录页面（OAuth）的服务商（例如 Outlook.com）还不能用。
+
+Open **Settings**, and choose **Add account** under **Mail accounts**.
+打开 **Settings**，在 **Mail accounts** 下选择 **Add account**。
+
+Enter a short name such as "work", the user name (often the mail address), and the password.
+输入一个简短的名称（例如“工作”）、用户名（通常是邮箱地址）和密码。
+
+Choose **IMAP** if the provider has it, or **POP3**, and enter the server for incoming mail.
+如果服务商支持，请选择 **IMAP**，否则选择 **POP3**，并输入收件服务器。
+
+Enter the SMTP server if you also want to send from this account.
+如果还想用这个邮箱发送，请输入 SMTP 服务器。
+
+Choose **Add**. It logs in once, to see whether everything is right.
+选择 **Add**。程序会登录一次，检查一切是否正确。
+
+Choice
+选项
+
+What it means
+含义
+
+**Fetch all mail**, or only the last days
+**Fetch all mail**，或只收取最近几天的
+
+With a lot of mail, begin with **Only of the last 30 days**
+如果邮件很多，可以从 **Only of the last 30 days** 开始
+
+The provider does not learn your internet address
+服务商不会得知你的互联网地址
+
+Only this device fetches and sends. The others get the mail from it
+只有这台设备收取和发送。其他设备从它那里得到邮件
+
+Nothing changes at the provider. To have what you read, move and delete done there too, tick **Read, move and delete at the provider too** under the account. That needs IMAP.
+服务商那里不会有任何变化。要让你阅读、移动和删除的操作也在那里生效，请在该邮箱下勾选 **Read, move and delete at the provider too**。这需要 IMAP。
+
+2. Connect your mail program
+2. 连接你的邮件程序
+
+In Thunderbird, add a mail account and choose to configure it by hand:
+在 Thunderbird 中添加邮箱账号，并选择手动配置：
+
+Incoming
+收件
+
+Outgoing
+发件
+
+Login
+登录方式
+
+Normal password
+普通密码
+
+The user name and the password are in **Settings**, under **Connect other programs**. Only Thunderbird was tried, but others that know IMAP and SMTP should do. Thunderbird warns that the connection is not encrypted. That is all right here, as it never leaves the device.
+用户名和密码在 **Settings** 的 **Connect other programs** 下。只试过 Thunderbird，但其他支持 IMAP 和 SMTP 的程序应该也可以。Thunderbird 会警告连接没有加密。在这里没有关系，因为它从不离开这台设备。
+
+3. Send
+3. 发送
+
+The address that you send from decides which of your accounts is used. If none fits, or several do, the message waits under **Mail**, until you choose with **Send with…**.
+你使用的发件地址决定使用哪个邮箱。如果没有合适的，或有多个合适的，邮件会在 **Mail** 下等待，直到你用 **Send with…** 选择。
+
+Mail is normally sent by the device it was written on. To have it always leave from one, such as a computer at home, choose that device under **Send from**, for the account. Mail from elsewhere waits until it is online.
+邮件通常由撰写它的设备发送。要让它始终从某一台发出（例如家里的电脑），请在该邮箱的 **Send from** 下选择那台设备。来自别处的邮件会等到它上线。
+
+Mail to a friend whom you are connected to goes straight to their devices. This can be changed on the page about them, under **Mail to them**.
+发给与你相连的朋友的邮件会直接到达对方的设备。可以在对方页面的 **Mail to them** 下更改。
+
+Mail is signed with the key of the device. Whoever gets mail from two of your addresses could see that they belong together. To avoid that, add the account with `kothawoc mail add -unsigned`.
+邮件会用设备的密钥签名。收到你两个地址来信的人可能会看出它们属于同一个人。要避免这一点，请用 `kothawoc mail add -unsigned` 添加邮箱。
+
+Newsreaders
+新闻阅读器
+
+The groups of Kothawoc work like newsgroups, so a newsreader can show them, and post. Thunderbird was tried.
+Kothawoc 的群组就像新闻组一样工作，所以新闻阅读器可以显示它们，也可以发帖。试过的是 Thunderbird。
+
+In Kothawoc, open **Feed** and then **Groups**, and subscribe to what you want to read. Only groups that are on this device appear in the newsreader. Those that were removed by their owner do not.
+在 Kothawoc 中打开 **Feed**，再打开 **Groups**，订阅你想阅读的内容。新闻阅读器中只会出现这台设备上有的群组，已被所有者移除的不会出现。
+
+In Thunderbird, open Account Settings, and choose Add Newsgroup Account under Account Actions.
+在 Thunderbird 中打开账户设置，并在账户操作中选择“添加新闻组账户”。
+
+Enter any name and mail address. They are not passed on: your posts carry the name of your card.
+输入任意名称和邮箱地址。它们不会传出去：你的帖子使用你名片上的名字。
+
+Enter the server `127.0.0.1`.
+输入服务器 `127.0.0.1`。
+
+Open the settings of that server. Set the port to 1119, and tick "Always request authentication".
+打开该服务器的设置。把端口设为 1119，并勾选“始终要求身份验证”。
+
+Subscribe to the groups there. The user is `me`, and the password is in **Settings**, with **Show password**.
+在那里订阅群组。用户名是 `me`，密码在 **Settings** 中，用 **Show password** 查看。
+
+Good to know:
+须知：
+
+Posts are written in Markdown in Kothawoc. The newsreader gets them as plain text and as formatted text, and shows the one you prefer.
+在 Kothawoc 中，帖子用 Markdown 书写。新闻阅读器会同时收到纯文本和带格式的文本，并显示你偏好的一种。
+
+Write plain text. A post that is only HTML is refused, and so is one to several groups at once.
+请写纯文本。只有 HTML 的帖子会被拒绝，同时发到多个群组的也一样。
+
+Your replies appear in the same thread for everyone. You can delete your own posts, for everybody.
+你的回复会出现在所有人的同一话题中。你可以删除自己的帖子，对所有人生效。
+
+A post that you open there counts as read in Kothawoc, too, but not the other way round.
+在那里打开的帖子在 Kothawoc 中也算已读，反过来则不然。
+
+The list shows the long names of groups. Their titles are in the description.
+列表显示群组的长名称。它们的标题在说明中。
+
+Pair your devices
+配对你的设备
+
+Paired devices are all equal, and keep your mail, calendars, contacts and files the same. Use this only for devices that are your own. For other people, see the end of this page.
+配对过的设备全都平等，并让你的邮件、日历、联系人和文件保持一致。只对属于你自己的设备这样做。与其他人连接请看本页末尾。
+
+Start Kothawoc on both devices.
+在两台设备上启动 Kothawoc。
+
+On one, open **Devices** and choose **Show code**.
+在其中一台上打开 **Devices**，选择 **Show code**。
+
+On the other, choose **Read code** and point its camera at the code. Without a camera, use **Copy as text** on the first one, and paste it on the other.
+在另一台上选择 **Read code**，并把摄像头对准这个码。没有摄像头时，在第一台上使用 **Copy as text**，再粘贴到另一台上。
+
+Wait for "Paired with …". Over Tor this often takes 30 seconds or more, and the very first start can take several minutes. Two devices on the same local network find a faster way by themselves.
+等待出现“已与 … 配对”。通过 Tor 常常需要 30 秒或更久，第一次启动可能要几分钟。同一本地网络中的两台设备会自己找到更快的路径。
+
+A code works once, for five minutes. Whoever reads it gets access to everything, so do not send it to anybody.
+每个码只能用一次，有效期五分钟。读到它的人能访问一切，所以不要发给任何人。
+
+Any further device needs to be paired with only one of them. The others learn about it by themselves.
+再添加设备时，只需与其中一台配对。其他设备会自动得知。
+
+If you are asked about joining groups
+如果询问你是否合并设备组
+
+Both devices then belong to a group of devices already. If all of them are yours, tick **Both groups are mine** and choose **Join the groups**. If not, or if you are not sure, choose **REJECT**: all devices of both groups would share everything.
+说明两台设备都已属于某个设备组。如果全都是你的，请勾选 **Both groups are mine** 并选择 **Join the groups**。如果不是，或者你不确定，请选择 **REJECT**：否则两组的所有设备会共享一切。
+
+If a device is lost
+如果设备丢失
+
+On another device, choose ⋮ on its card, and then **Remove device**. None of your devices then connects to it any longer. It keeps what it already has, so also change the passwords of your mail accounts at the provider.
+在另一台设备上，点选它卡片上的 ⋮，然后选择 **Remove device**。之后你的设备都不再与它连接。它会保留已有的内容，所以也请在服务商那里更改邮箱密码。
+
+Before that happens, look under **Protection** in **Settings**. It encrypts what is stored on a device. Write down the recovery code, and keep it away from the device.
+在这种事发生之前，请看看 **Settings** 中的 **Protection**。它会加密设备上存储的内容。请写下恢复码，并与设备分开保管。
+
+Without a screen
+没有屏幕时
+
+shows a code
+显示一个码
+
+reads one
+读取一个码
+
+Connect with other people
+与其他人连接
+
+This is something else: a friend gets none of your files, calendars or mail, unless you share something later.
+这是另一回事：朋友得不到你的任何文件、日历或邮件，除非你之后共享了什么。
+
+Open **People**. The first time, enter your name and choose **Make my card**.
+打开 **People**。第一次使用时，输入你的名字并选择 **Make my card**。
+
+Choose **Show code** there, and let your friend read it with **Read code** in their **People**. A code for a friend can also be sent as text.
+在那里选择 **Show code**，让朋友在其 **People** 中用 **Read code** 读取。给朋友的码也可以作为文本发送。
+
+Both of you are asked. Agree only if you know that the code came from them, as anyone can use any name.
+你们双方都会被询问。只有确知这个码来自对方时才同意，因为任何人都可以使用任何名字。
+
+Both devices have to be online for this. You can then talk, make groups, and share calendars.
+这时两台设备都必须在线。之后你们可以聊天、创建群组和共享日历。
+
+Remote control
+遥控
+
+A phone as touchpad and keyboard
+把手机当作触摸板和键盘
+
+On the computer, choose ⋮ on the phone's card, and tick **Let it control this computer**.
+在电脑上，点选手机卡片上的 ⋮，并勾选 **Let it control this computer**。
+
+On the phone, choose **Remote control** on the computer's card. A Wayland desktop, such as KDE or GNOME, asks for permission the first time.
+在手机上，选择电脑卡片上的 **Remote control**。Wayland 桌面（例如 KDE 或 GNOME）第一次会请求许可。
+
+Tap to click, with two fingers for the right button, and move two fingers to scroll. There are also keys, and buttons for slides.
+轻点是单击，两指轻点是右键，两指移动是滚动。还有按键，以及放映幻灯片的按钮。
+
+Another computer can do the same. The computer that is controlled shows a notification, and has a button to stop it.
+另一台电脑也可以这样做。被控制的电脑会显示通知，并有停止按钮。
+
+Control a phone
+控制手机
+
+On the phone, choose ⋮ on the computer's card, and tick **Let it control this phone**.
+在手机上，点选电脑卡片上的 ⋮，并勾选 **Let it control this phone**。
+
+Android has to allow it too: choose **Open these settings**, then Kothawoc, and switch it on.
+安卓也必须允许：选择 **Open these settings**，再选择 Kothawoc，并将其打开。
+
+If Android calls that a *restricted setting*, choose **Open the page about the app**. There, open the menu with the three dots, allow restricted settings, and try again.
+如果安卓称之为*受限制的设置*，请选择 **Open the page about the app**。在那里打开三个点的菜单，允许受限制的设置，然后重试。
+
+With a mouse, the left button is a finger, the right one goes back, and the middle one goes to the home screen.
+使用鼠标时，左键相当于手指，右键返回，中键回到主屏幕。
+
+One mouse and keyboard for several computers
+一套鼠标键盘控制多台电脑
+
+On the second computer, tick **Let it control this computer** for the first one.
+在第二台电脑上，为第一台勾选 **Let it control this computer**。
+
+On the first one, choose ⋮ on the second one's card. Under **Use this mouse and keyboard there too**, choose where its screen is.
+在第一台上，点选第二台卡片上的 ⋮。在 **Use this mouse and keyboard there too** 下选择它的屏幕在哪一侧。
+
+Push the pointer over that edge. Mouse and keyboard now work there, until you push it back over the same edge.
+把指针推过那一侧边缘。鼠标和键盘现在作用于那台电脑，直到你从同一边缘推回来。
+
+If the pointer ever gets stuck, press Super+Shift+Esc. A phone can be put beside the screen in the same way.
+如果指针卡住，请按 Super+Shift+Esc。手机也可以用同样的方式放在屏幕旁边。
+
+Both computers should have the same keyboard layout.
+两台电脑的键盘布局应该相同。
+
+On Wayland the first computer needs KDE 6.1 or GNOME 45, or later. GNOME has not been tried.
+在 Wayland 上，第一台电脑需要 KDE 6.1 或 GNOME 45 或更高版本。GNOME 还没有试过。
+
+Desktops like sway cannot be controlled on Wayland so far.
+sway 之类的桌面在 Wayland 上还不能被控制。
+
+Screen sharing
+屏幕共享
+
+Help a friend
+帮助朋友
+
+You have to be connected under **People** first, see [Pair your devices](1).
+你们必须先在 **People** 下建立连接，见[配对你的设备](1)。
+
+Your friend opens the page about you, and chooses **Show them this screen**. You have a minute to accept.
+朋友打开关于你的页面，并选择 **Show them this screen**。你有一分钟时间接受。
+
+To help, tick **Use the mouse and keyboard there** below the picture. Your friend is asked about that separately, and about **Sound** as well.
+要提供帮助，请勾选画面下方的 **Use the mouse and keyboard there**。朋友会单独被询问是否同意，**Sound** 也一样。
+
+As long as you see it, there is a line at the top of their window, with a button to stop.
+只要你能看到屏幕，对方窗口顶部就会有一行提示和停止按钮。
+
+You can also ask first, with **Ask to see their screen**. That only works if your friend ticked **They may ask to see this screen** on the page about you. They still have to agree each time.
+你也可以先用 **Ask to see their screen** 提出请求。只有朋友在关于你的页面上勾选了 **They may ask to see this screen** 时才行。对方每次仍需同意。
+
+Only let somebody use your mouse and keyboard if you trust them and have just talked to them. They can do anything that you can.
+只让你信任并且刚刚交谈过的人使用你的鼠标和键盘。对方能做你能做的一切。
+
+Reach your own computer
+访问自己的电脑
+
+At that computer, choose ⋮ on the card of your other device, and tick **Let it see this screen at any time**.
+在那台电脑上，点选你另一台设备卡片上的 ⋮，并勾选 **Let it see this screen at any time**。
+
+To also use it, tick **Let it control this computer**.
+如果还要操作它，请勾选 **Let it control this computer**。
+
+On Wayland, the desktop asks as well. Tick its box to remember that, and try everything once while you are still there.
+在 Wayland 上，桌面也会询问。请勾选它的记住选项，并趁你还在那里时把一切试一遍。
+
+From elsewhere, choose ⋮ on the computer's card, and then **See its screen**.
+在别处，点选电脑卡片上的 ⋮，然后选择 **See its screen**。
+
+Without the first step, somebody has to agree at the computer each time. An Android phone always asks.
+如果没有第一步，每次都要有人在电脑前同意。安卓手机则每次都会询问。
+
+On a phone
+在手机上
+
+Two fingers enlarge the picture, and one moves it. With **Control it**, tap to click, and hold for the right button. To drag, tap, then touch again and move.
+两指放大画面，单指移动画面。打开 **Control it** 后，轻点是单击，长按是右键。要拖动，请轻点，再次触摸并移动。
+
+If it is slow
+如果很慢
+
+Devices in the same network connect directly. From elsewhere the picture goes through Tor, which is slower, and half a second late or more.
+同一网络中的设备会直接连接。在别处时画面经过 Tor，比较慢，会延迟半秒或更多。
+
+Tick **Look for a direct path when there is only Tor** in **Settings**, on both devices. It does not always find one. Each device, and the public servers that help, then learn your internet address. With **Own servers…** you can enter your own STUN and TURN servers.
+在两台设备的 **Settings** 中勾选 **Look for a direct path when there is only Tor**。不一定总能找到。这时对方设备和提供帮助的公共服务器会得知你的互联网地址。用 **Own servers…** 可以输入你自己的 STUN 和 TURN 服务器。
+
+Tunnels
+隧道
+
+A tunnel lets one of your devices use a program or server that only another one can reach. For example, the web page of your router or a printer at home, from a laptop elsewhere.
+隧道让你的一台设备使用只有另一台才能访问的程序或服务器。例如，从别处的笔记本电脑访问家里路由器的网页或打印机。
+
+First, on the device that can reach it (the desktop, say):
+首先，在能访问它的设备上（假设是台式机）：
+
+Open **Settings**, and choose **Set up** under **Tunnels**.
+打开 **Settings**，在 **Tunnels** 下选择 **Set up**。
+
+Under **Others may reach, through this device**, enter what is allowed, and for which device.
+在 **Others may reach, through this device** 下输入允许访问什么，以及允许哪台设备。
+
+Then, on the device that wants to use it (the laptop):
+然后，在想使用它的设备上（笔记本电脑）：
+
+Open the same page. Under **From other devices, available here**, choose the desktop.
+打开同一页面。在 **From other devices, available here** 下选择台式机。
+
+Enter the same port or address as there, and any free port here, such as 9000.
+输入与那边相同的端口或地址，再输入这边任意一个空闲端口，例如 9000。
+
+Open `http://127.0.0.1:9000`, or give that address to the program.
+打开 `http://127.0.0.1:9000`，或把这个地址填入程序。
+
+To reach
+要访问
+
+Enter
+输入
+
+A program on that device, port 8080
+那台设备上的程序，端口 8080
+
+A printer in its network
+它所在网络中的打印机
+
+UDP, such as for DNS
+UDP，例如用于 DNS
+
+Without the window, this is the same:
+不用窗口时，等效的做法是：
+
+on the desktop
+在台式机上
+
+on the laptop
+在笔记本电脑上
+
+Nothing is allowed unless you enter it. The list is not synced, so a device cannot give itself access to another.
+除非你输入，否则什么都不允许。这个列表不会同步，所以设备不能自行获得对另一台的访问权。
+
+Whoever controls an allowed device can use that program as if they sat at yours. All programs on the device with the tunnel can use it, too.
+控制着获准设备的人可以使用该程序，就像坐在你的设备前一样。有隧道的那台设备上的所有程序也都能使用它。
+
+To end it, choose **Forbid** on the one side, or **Remove** on the other.
+要结束它，请在一边选择 **Forbid**，或在另一边选择 **Remove**。
+
+Through Tor it is slow for anything large. In the same network there is no such limit.
+通过 Tor 传输大量内容会很慢。在同一网络中没有这种限制。
+
+Guides
+指南

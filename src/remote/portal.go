@@ -17,7 +17,7 @@ import (
 )
 
 // AppID is the name of the program's desktop file.
-const AppID = "personalsync"
+const AppID = "kothawoc"
 
 const (
 	portalName  = "org.freedesktop.portal.Desktop"

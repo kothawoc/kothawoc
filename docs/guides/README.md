@@ -29,6 +29,6 @@ address, the user name, and **Show password**. One password is for all of them. 
 
 - The server is always `127.0.0.1`, which is the device itself. Nothing else can connect, so choose no encryption in the program.
 - If a program insists on encryption, switch on **Encryption for programs that insist on it**. Choose SSL/TLS there, not STARTTLS. The program
-  then has to trust PersonalSync's own certificate: `personalsync tls` shows it, and how.
+  then has to trust Kothawoc's own certificate: `kothawoc tls` shows it, and how.
 - If another program already uses a port, choose others with **Change the ports**.
 - If a program cannot connect, see whether that service is on, under **What this device does**.

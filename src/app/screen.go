@@ -202,7 +202,7 @@ func (a *App) askScreen(ctx context.Context, u ScreenUser) bool {
 	a.screenAsks[key] = q
 	a.mu.Unlock()
 	a.changed()
-	note := Note{ID: "screen " + key, From: u.Name, Title: title, Text: "Open PersonalSync to answer."}
+	note := Note{ID: "screen " + key, From: u.Name, Title: title, Text: "Open Kothawoc to answer."}
 	if a.o.Notify != nil {
 		a.o.Notify(note)
 	}
@@ -347,7 +347,7 @@ func (a *App) screenOffered(u ScreenUser, yes bool) {
 	a.changed()
 	n := Note{ID: "screen offer " + u.ID, Gone: true}
 	if yes {
-		n = Note{ID: n.ID, From: u.Name, Title: "Shows you their screen", Text: "Open PersonalSync to see it."}
+		n = Note{ID: n.ID, From: u.Name, Title: "Shows you their screen", Text: "Open Kothawoc to see it."}
 		a.wg.Go(func() {
 			sleep(a.ctx, screenWait)
 			a.mu.Lock()
@@ -483,7 +483,7 @@ func (a *App) receiveScreen(l *link.Link, ch link.Channel, extra []byte) {
 	a.agreed[u.ID] = time.Time{}
 	a.mu.Unlock()
 	if a.o.Notify != nil && m.Do == "watch" {
-		a.o.Notify(Note{ID: "screen " + u.ID, From: u.Name, Title: "Sees this screen now", Text: "The PersonalSync window has a button to stop it."})
+		a.o.Notify(Note{ID: "screen " + u.ID, From: u.Name, Title: "Sees this screen now", Text: "The Kothawoc window has a button to stop it."})
 	}
 	if _, err = ch.Write([]byte{0}); err != nil {
 		src.Close()

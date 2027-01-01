@@ -118,7 +118,7 @@ class Calls extends BroadcastReceiver {
                 break;
             }
         } catch (SecurityException e) {
-            throw new Exception("Android does not allow that. Switch it off and on again in PersonalSync on the phone.");
+            throw new Exception("Android does not allow that. Switch it off and on again in Kothawoc on the phone.");
         }
     }
 
@@ -126,7 +126,7 @@ class Calls extends BroadcastReceiver {
     @SuppressWarnings("deprecation") // the other way to get it is only in Android 12
     static void text(Context c, String number, String text) throws Exception {
         if (c.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED)
-            throw new Exception("Android does not allow that. Switch it off and on again in PersonalSync on the phone.");
+            throw new Exception("Android does not allow that. Switch it off and on again in Kothawoc on the phone.");
         SmsManager m = SmsManager.getDefault();
         ArrayList<String> parts = m.divideMessage(text);
         String action = c.getPackageName() + ".SENT." + UUID.randomUUID();

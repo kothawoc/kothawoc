@@ -260,8 +260,8 @@
         <translation>Copiés dans le carnet d’adresses « %1 » : %2</translation>
     </message>
     <message>
-        <source>If a calendar does not show up, look for &quot;PersonalSync&quot; in the calendar app&apos;s list of calendars or accounts. Not every app shows tasks and notes.</source>
-        <translation>Si un agenda n’apparaît pas, cherchez « PersonalSync » dans la liste des agendas ou des comptes de l’application d’agenda. Toutes les applications n’affichent pas les tâches et les notes.</translation>
+        <source>If a calendar does not show up, look for &quot;Kothawoc&quot; in the calendar app&apos;s list of calendars or accounts. Not every app shows tasks and notes.</source>
+        <translation>Si un agenda n’apparaît pas, cherchez « Kothawoc » dans la liste des agendas ou des comptes de l’application d’agenda. Toutes les applications n’affichent pas les tâches et les notes.</translation>
     </message>
     <message>
         <source>Calendars</source>
@@ -394,8 +394,8 @@
         <translation>Ajouter des fichiers</translation>
     </message>
     <message>
-        <source>It has stopped because of a problem. &quot;personalsync log&quot; shows details.</source>
-        <translation>Arrêt à cause d’un problème. « personalsync log » donne les détails.</translation>
+        <source>It has stopped because of a problem. &quot;kothawoc log&quot; shows details.</source>
+        <translation>Arrêt à cause d’un problème. « kothawoc log » donne les détails.</translation>
     </message>
     <message>
         <source>It has stopped because of a problem. Details are in the file %1.</source>
@@ -502,8 +502,8 @@ Il est dans vos téléchargements.</translation>
         <translation>Partager le presse-papiers automatiquement ?</translation>
     </message>
     <message>
-        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.</source>
-        <translation>Le texte copié sur l’un des deux appareils va alors aussitôt sur l’autre. Vous pouvez répondre dans PersonalSync.</translation>
+        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in Kothawoc.</source>
+        <translation>Le texte copié sur l’un des deux appareils va alors aussitôt sur l’autre. Vous pouvez répondre dans Kothawoc.</translation>
     </message>
     <message>
         <source>Mail is waiting for you</source>
@@ -514,16 +514,16 @@ Il est dans vos téléchargements.</translation>
         <translation>Choisissez le compte avec lequel l’envoyer.</translation>
     </message>
     <message>
-        <source>Open PersonalSync to answer.</source>
-        <translation>Ouvrez PersonalSync pour répondre.</translation>
+        <source>Open Kothawoc to answer.</source>
+        <translation>Ouvrez Kothawoc pour répondre.</translation>
     </message>
     <message>
         <source>Shows you their screen</source>
         <translation>Vous montre son écran</translation>
     </message>
     <message>
-        <source>Open PersonalSync to see it.</source>
-        <translation>Ouvrez PersonalSync pour le voir.</translation>
+        <source>Open Kothawoc to see it.</source>
+        <translation>Ouvrez Kothawoc pour le voir.</translation>
     </message>
     <message>
         <source>Sees this screen now</source>
@@ -534,8 +534,8 @@ Il est dans vos téléchargements.</translation>
         <translation>Contrôle cet ordinateur</translation>
     </message>
     <message>
-        <source>The PersonalSync window has a button to stop it.</source>
-        <translation>La fenêtre de PersonalSync a un bouton pour l’arrêter.</translation>
+        <source>The Kothawoc window has a button to stop it.</source>
+        <translation>La fenêtre de Kothawoc a un bouton pour l’arrêter.</translation>
     </message>
     <message>
         <source>Your desktop will ask each time</source>
@@ -615,9 +615,9 @@ Il est dans vos téléchargements.</translation>
     </message>
     <message>
         <source>%1
-In PersonalSync you can have replies sent by mail: Settings, Calendars and address books.</source>
+In Kothawoc you can have replies sent by mail: Settings, Calendars and address books.</source>
         <translation>%1
-PersonalSync peut envoyer les réponses par mail : Réglages, Agendas et carnets d’adresses.</translation>
+Kothawoc peut envoyer les réponses par mail : Réglages, Agendas et carnets d’adresses.</translation>
     </message>
 </context>
 <context>
@@ -1533,16 +1533,16 @@ PersonalSync peut envoyer les réponses par mail : Réglages, Agendas et carnets
         <translation>Le laisser contrôler ce téléphone</translation>
     </message>
     <message>
-        <source>Android has to allow it too: in its settings for accessibility, choose PersonalSync and switch it on.</source>
-        <translation>Android doit aussi l’autoriser : dans ses réglages d’accessibilité, choisissez PersonalSync et activez-le.</translation>
+        <source>Android has to allow it too: in its settings for accessibility, choose Kothawoc and switch it on.</source>
+        <translation>Android doit aussi l’autoriser : dans ses réglages d’accessibilité, choisissez Kothawoc et activez-le.</translation>
     </message>
     <message>
         <source>Open these settings</source>
         <translation>Ouvrir ces réglages</translation>
     </message>
     <message>
-        <source>If Android calls that a restricted setting, it is because PersonalSync did not come from a store. Open the page about the app, then its menu (three dots) at the top, and choose &quot;Allow restricted settings&quot;. That entry only appears after the first try.</source>
-        <translation>Si Android parle de paramètre restreint, c’est que PersonalSync ne vient pas d’une boutique. Ouvrez la page de l’application, puis son menu (trois points) en haut, et choisissez « Autoriser les paramètres restreints ». Cette entrée n’apparaît qu’après le premier essai.</translation>
+        <source>If Android calls that a restricted setting, it is because Kothawoc did not come from a store. Open the page about the app, then its menu (three dots) at the top, and choose &quot;Allow restricted settings&quot;. That entry only appears after the first try.</source>
+        <translation>Si Android parle de paramètre restreint, c’est que Kothawoc ne vient pas d’une boutique. Ouvrez la page de l’application, puis son menu (trois points) en haut, et choisissez « Autoriser les paramètres restreints ». Cette entrée n’apparaît qu’après le premier essai.</translation>
     </message>
     <message>
         <source>Open the page about the app</source>
@@ -1786,10 +1786,10 @@ PersonalSync peut envoyer les réponses par mail : Réglages, Agendas et carnets
     <message>
         <source>No other devices yet.
 
-Install PersonalSync on another device of yours. Show the code on one of them and read it with the other.</source>
+Install Kothawoc on another device of yours. Show the code on one of them and read it with the other.</source>
         <translation>Pas encore d’autres appareils.
 
-Installez PersonalSync sur un autre de vos appareils. Affichez le code sur l’un et lisez-le avec l’autre.</translation>
+Installez Kothawoc sur un autre de vos appareils. Affichez le code sur l’un et lisez-le avec l’autre.</translation>
     </message>
     <message>
         <source>%1 %, charging</source>
@@ -2595,8 +2595,8 @@ Installez PersonalSync sur un autre de vos appareils. Affichez le code sur l’u
         <translation>Licences</translation>
     </message>
     <message>
-        <source>PersonalSync has the MIT licence and no warranty. It contains parts by many others, whose licences are here.</source>
-        <translation>PersonalSync est sous licence MIT, sans garantie. Il contient des parties de nombreux autres auteurs, dont les licences sont ici.</translation>
+        <source>Kothawoc has the MIT licence and no warranty. It contains parts by many others, whose licences are here.</source>
+        <translation>Kothawoc est sous licence MIT, sans garantie. Il contient des parties de nombreux autres auteurs, dont les licences sont ici.</translation>
     </message>
     <message>
         <source>All licences</source>
@@ -2801,12 +2801,12 @@ Installez PersonalSync sur un autre de vos appareils. Affichez le code sur l’u
         <translation>Réglages</translation>
     </message>
     <message>
-        <source>PersonalSync is locked</source>
-        <translation>PersonalSync est verrouillé</translation>
+        <source>Kothawoc is locked</source>
+        <translation>Kothawoc est verrouillé</translation>
     </message>
     <message>
-        <source>PersonalSync cannot run</source>
-        <translation>PersonalSync ne peut pas fonctionner</translation>
+        <source>Kothawoc cannot run</source>
+        <translation>Kothawoc ne peut pas fonctionner</translation>
     </message>
     <message>
         <source>Unlock your system&apos;s wallet or keyring and try again, or enter the recovery code.</source>
@@ -3725,8 +3725,8 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
         <translation>Envoyer le presse-papiers à %1</translation>
     </message>
     <message>
-        <source>PersonalSync: %1 of %2 devices connected</source>
-        <translation>PersonalSync : %1 appareils connectés sur %2</translation>
+        <source>Kothawoc: %1 of %2 devices connected</source>
+        <translation>Kothawoc : %1 appareils connectés sur %2</translation>
     </message>
 </context>
 <context>
@@ -3827,8 +3827,8 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
 <context>
     <name>ScanView</name>
     <message>
-        <source>PersonalSync may not use the camera. You can allow it in the system settings, or paste the code.</source>
-        <translation>PersonalSync ne peut pas utiliser la caméra. Autorisez-le dans les réglages du système, ou collez le code.</translation>
+        <source>Kothawoc may not use the camera. You can allow it in the system settings, or paste the code.</source>
+        <translation>Kothawoc ne peut pas utiliser la caméra. Autorisez-le dans les réglages du système, ou collez le code.</translation>
     </message>
 </context>
 <context>
@@ -3918,8 +3918,8 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
         <translation>Pendant que le téléphone dort</translation>
     </message>
     <message>
-        <source>Android stops the connection to your devices when the phone has not been used for a while. You can allow PersonalSync to go on. That uses more of the battery.</source>
-        <translation>Android coupe la connexion à vos appareils quand le téléphone n’a pas été utilisé depuis un moment. Vous pouvez autoriser PersonalSync à continuer. Cela consomme plus de batterie.</translation>
+        <source>Android stops the connection to your devices when the phone has not been used for a while. You can allow Kothawoc to go on. That uses more of the battery.</source>
+        <translation>Android coupe la connexion à vos appareils quand le téléphone n’a pas été utilisé depuis un moment. Vous pouvez autoriser Kothawoc à continuer. Cela consomme plus de batterie.</translation>
     </message>
     <message>
         <source>Allow</source>
@@ -4278,12 +4278,12 @@ Montrez votre code à un ami qui a cette application, ou lisez le sien. On vous 
         <translation>Éteindre</translation>
     </message>
     <message>
-        <source>Nothing is synced then, and no device can reach this one, until you open PersonalSync again.</source>
-        <translation>Plus rien n’est alors synchronisé, et aucun appareil ne peut atteindre celui-ci, jusqu’à ce que vous rouvriez PersonalSync.</translation>
+        <source>Nothing is synced then, and no device can reach this one, until you open Kothawoc again.</source>
+        <translation>Plus rien n’est alors synchronisé, et aucun appareil ne peut atteindre celui-ci, jusqu’à ce que vous rouvriez Kothawoc.</translation>
     </message>
     <message>
-        <source>Switch off PersonalSync</source>
-        <translation>Éteindre PersonalSync</translation>
+        <source>Switch off Kothawoc</source>
+        <translation>Éteindre Kothawoc</translation>
     </message>
     <message>
         <source>Licences</source>

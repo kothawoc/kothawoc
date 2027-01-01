@@ -5,11 +5,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
 
-// Every link and picture is there, and the name can be changed.
+// Every link and picture is there, and every text in every language.
 func TestBuild(t *testing.T) {
 	out, shots := t.TempDir(), t.TempDir()
 	for _, m := range regexp.MustCompile(`shots/([a-z]+)\.png`).FindAllStringSubmatch(read(t, "index.html"), -1) {
@@ -19,7 +20,39 @@ func TestBuild(t *testing.T) {
 			}
 		}
 	}
-	if err := build(options{"Othername", "https://example.org/personalsync", shots, "../../docs/guides", "../../docs/CREDITS.md"}, out); err != nil {
+	o := options{"https://example.org/me", "https://example.org/me/site", shots, "../.."}
+	for _, l := range languages {
+		w, err := newWords(l.Code, "../gui/i18n")
+		if err == nil {
+			err = build(o, l, w, out)
+		}
+		if err != nil {
+			t.Fatal(l.Code, err)
+		}
+		for _, m := range w.missing {
+			t.Errorf("%s: not translated: %s", l.Code, m)
+		}
+		for en, to := range w.pairs {
+			if !w.used[en] {
+				t.Errorf("%s: no longer needed: %s", l.Code, en)
+			}
+			// Links, code and what is bold are the same.
+			for _, r := range []*regexp.Regexp{number, regexp.MustCompile("`[^`]*`"), regexp.MustCompile(`\*\*`), regexp.MustCompile("127[.0-9]+|[0-9]{4,}")} {
+				a, b := r.FindAllString(en, -1), r.FindAllString(to, -1)
+				slices.Sort(a)
+				if slices.Sort(b); !slices.Equal(a, b) {
+					t.Errorf("%s: %q in %q", l.Code, b, to)
+				}
+			}
+			// What the window says is quoted as it is there.
+			for _, m := range bold.FindAllStringSubmatch(en, -1) {
+				if w.labels[m[1]] != "" && !strings.Contains(to, m[0]) {
+					t.Errorf("%s: %s is not in %q", l.Code, m[0], to)
+				}
+			}
+		}
+	}
+	if err := files(o, out); err != nil {
 		t.Fatal(err)
 	}
 	link, pages := regexp.MustCompile(`(?:href|src)="([^"]+)"`), 0
@@ -29,10 +62,6 @@ func TestBuild(t *testing.T) {
 		}
 		pages++
 		s := read(t, p)
-		// Codes for pairing begin like that in any case.
-		if strings.Contains(strings.ToLower(strings.ReplaceAll(s, "PERSONALSYNC:", "")), "personalsync") {
-			t.Error("the old name is in", p)
-		}
 		for _, m := range link.FindAllStringSubmatch(s, -1) {
 			file, part, _ := strings.Cut(m[1], "#")
 			to := p
@@ -57,10 +86,10 @@ func TestBuild(t *testing.T) {
 			t.Error("no link to", want)
 		}
 	}
-	if strings.Contains(read(t, filepath.Join(out, "downloads.html")), "SOURCE") {
+	if strings.Contains(read(t, filepath.Join(out, "downloads.html")), "(REPORTS") {
 		t.Error("something was not filled in")
 	}
-	if err != nil || pages < 12 {
+	if err != nil || pages < 12*len(languages) {
 		t.Fatal(pages, err)
 	}
 }

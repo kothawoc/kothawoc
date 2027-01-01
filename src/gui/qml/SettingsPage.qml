@@ -95,7 +95,7 @@ ScrollView {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
             Note { font.bold: true; text: qsTr("While the phone sleeps") }
-            Note { Layout.fillWidth: true; text: qsTr("Android stops the connection to your devices when the phone has not been used for a while. You can allow PersonalSync to go on. That uses more of the battery.") }
+            Note { Layout.fillWidth: true; text: qsTr("Android stops the connection to your devices when the phone has not been used for a while. You can allow Kothawoc to go on. That uses more of the battery.") }
             Button { text: qsTr("Allow"); onClicked: core.askToStayAwake() }
             Connections { target: Application; function onStateChanged() { battery.allowed = core.mayStayAwake() } }
         }
@@ -399,8 +399,8 @@ ScrollView {
             Layout.margins: 12
             Layout.topMargin: 0
             Note { font.bold: true; text: qsTr("Switch off") }
-            Note { Layout.fillWidth: true; text: qsTr("Nothing is synced then, and no device can reach this one, until you open PersonalSync again.") }
-            Button { text: qsTr("Switch off PersonalSync"); onClicked: core.switchOff() }
+            Note { Layout.fillWidth: true; text: qsTr("Nothing is synced then, and no device can reach this one, until you open Kothawoc again.") }
+            Button { text: qsTr("Switch off Kothawoc"); onClicked: core.switchOff() }
         }
 
         Button { Layout.leftMargin: 12; Layout.bottomMargin: 12; text: qsTr("Licences"); onClicked: window.licences() }

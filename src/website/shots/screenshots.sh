@@ -1,7 +1,7 @@
 #!/bin/sh
 # Takes the pictures for the website into OUT: screenshots.sh OUT [PROGRAM]
 # The programs run in a network of their own, with made-up people.
-here=$(cd "$(dirname "$0")" && pwd); app=$(realpath "${2:-$here/../../../bin/personalsync-app}")
+here=$(cd "$(dirname "$0")" && pwd); app=$(realpath "${2:-$here/../../../bin/kothawoc-app}")
 out=${1:?where to}; mkdir -p "$out"; out=$(cd "$out" && pwd)
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 unset WAYLAND_DISPLAY DISPLAY

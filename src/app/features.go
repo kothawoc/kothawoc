@@ -324,7 +324,7 @@ func (a *App) serve(p *part, name string, serve func(net.Listener)) error {
 			return fmt.Errorf("-%s: %w", name, err)
 		}
 		// Such as another profile running.
-		a.log.Warn("not available to programs, choose another port in the settings or with \"personalsync port\"", "service", name, "err", err)
+		a.log.Warn("not available to programs, choose another port in the settings or with \"kothawoc port\"", "service", name, "err", err)
 		a.addService(Service{Name: name, Addr: addr, Problem: err.Error()})
 		return nil
 	}

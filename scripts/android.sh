@@ -29,7 +29,7 @@ if [ ! -f "$out/vpx-1.17.0/lib/libvpx.a" ]; then
         make -j"$(nproc)" install) >"$out/vpx.log" 2>&1 || { tail "$out/vpx.log" >&2; exit 1; }
 fi
 export CGO_CFLAGS="-O2 -I$out/vpx-1.17.0/include" CGO_LDFLAGS="-O2 -L$out/vpx-1.17.0/lib"
-rm -f "bin/personalsync-$arch.apk" # so that a failure does not leave an old one
+rm -f "bin/kothawoc-$arch.apk" # so that a failure does not leave an old one
 # 16 KB pages, for newer phones. checklinkname is for wlynxg/anet, which reads the
 # network interfaces where Android does not let Go do so.
 (cd src && go build -trimpath -buildmode=c-shared -o "$out/libpersonalsync.so" \
@@ -53,7 +53,7 @@ export KEY_PASS=${ANDROID_KEYSTORE_PASS:-testtest}
 if [ -z "${ANDROID_KEYSTORE:-}" ] && [ ! -f "$key" ]; then
     keytool -genkeypair -keystore "$key" -storepass:env KEY_PASS -alias test -keyalg EC -dname CN=test -validity 9999
 fi
-"$tools/zipalign" -f -P 16 4 "$out/build/android-build/personalsync-app.apk" "$out/aligned.apk"
-"$tools/apksigner" sign --ks "$key" --ks-pass env:KEY_PASS --out "bin/personalsync-$arch.apk" "$out/aligned.apk"
+"$tools/zipalign" -f -P 16 4 "$out/build/android-build/kothawoc-app.apk" "$out/aligned.apk"
+"$tools/apksigner" sign --ks "$key" --ks-pass env:KEY_PASS --out "bin/kothawoc-$arch.apk" "$out/aligned.apk"
 rm "$out/aligned.apk"
-ls -l "bin/personalsync-$arch.apk"
+ls -l "bin/kothawoc-$arch.apk"

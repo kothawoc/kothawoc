@@ -32,7 +32,7 @@ func TestGroups(t *testing.T) {
 	raw := func(p string) Row { return e.row("raw_contacts", "sourceid", p) }
 
 	// An app makes a group and puts somebody in.
-	id := e.insert("groups", Row{"title": "Family", "account_name": "PersonalSync", "account_type": "personalsync.app", "dirty": "1"})
+	id := e.insert("groups", Row{"title": "Family", "account_name": "Kothawoc", "account_type": "personalsync.app", "dirty": "1"})
 	e.insert("data", Row{"raw_contact_id": raw(bob)["_id"], "mimetype": groupKind, "data1": id})
 	raw(bob)["dirty"] = "1"
 	e.sync()

@@ -38,6 +38,7 @@ func TestDirect(t *testing.T) {
 	// Each by their way. The provider only hears of those who are no friends.
 	ok(t, d.submit("me@x.example", "one", "ben@x.example", "eve@x.example", "carl@x.example", "dora@x.example"))
 	p.wait(t, "dora@x.example: one", "eve@x.example: one")
+	until(t, "the provider's answer", func() bool { return len(d.one().Status.To) == 2 })
 	e := d.one()
 	if l := e.Pending(d.Rule); !slices.Equal(l, []string{"ben", "carl"}) || len(e.Status.To) != 2 {
 		t.Fatal(l, e.Status)

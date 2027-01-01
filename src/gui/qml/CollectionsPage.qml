@@ -120,7 +120,7 @@ ScrollView {
                     }
                 }
             }
-            Note { Layout.fillWidth: true; minor: true; visible: page.inPhone; text: qsTr("If a calendar does not show up, look for \"PersonalSync\" in the calendar app's list of calendars or accounts. Not every app shows tasks and notes.") }
+            Note { Layout.fillWidth: true; minor: true; visible: page.inPhone; text: qsTr("If a calendar does not show up, look for \"Kothawoc\" in the calendar app's list of calendars or accounts. Not every app shows tasks and notes.") }
         }
 
         Card {

@@ -16,7 +16,7 @@ type addressPhone struct {
 }
 
 func (f *addressPhone) Open() (phone.Info, error) {
-	return phone.Info{Allowed: true, Zone: "UTC", Account: "PersonalSync", Type: "personalsync.app"}, nil
+	return phone.Info{Allowed: true, Zone: "UTC", Account: "Kothawoc", Type: "personalsync.app"}, nil
 }
 
 func (f *addressPhone) Query(uri string, _ []string, where string, _ []string) (l []phone.Row, err error) {

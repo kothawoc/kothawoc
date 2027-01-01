@@ -260,8 +260,8 @@
         <translation>已复制到通讯录“%1”：%2</translation>
     </message>
     <message>
-        <source>If a calendar does not show up, look for &quot;PersonalSync&quot; in the calendar app&apos;s list of calendars or accounts. Not every app shows tasks and notes.</source>
-        <translation>如果日历没有出现，请在日历应用的日历或账户列表中查找“PersonalSync”。并非所有应用都会显示任务和笔记。</translation>
+        <source>If a calendar does not show up, look for &quot;Kothawoc&quot; in the calendar app&apos;s list of calendars or accounts. Not every app shows tasks and notes.</source>
+        <translation>如果日历没有出现，请在日历应用的日历或账户列表中查找“Kothawoc”。并非所有应用都会显示任务和笔记。</translation>
     </message>
     <message>
         <source>Calendars</source>
@@ -394,8 +394,8 @@
         <translation>添加文件</translation>
     </message>
     <message>
-        <source>It has stopped because of a problem. &quot;personalsync log&quot; shows details.</source>
-        <translation>程序因出现问题而停止。用“personalsync log”可查看详情。</translation>
+        <source>It has stopped because of a problem. &quot;kothawoc log&quot; shows details.</source>
+        <translation>程序因出现问题而停止。用“kothawoc log”可查看详情。</translation>
     </message>
     <message>
         <source>It has stopped because of a problem. Details are in the file %1.</source>
@@ -502,8 +502,8 @@ It is with your downloads.</source>
         <translation>自动共享剪贴板？</translation>
     </message>
     <message>
-        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.</source>
-        <translation>这样，在两台设备中任意一台上复制的文字会立即传到另一台。你可以在 PersonalSync 中回答。</translation>
+        <source>Text that you copy on one of the two devices then goes to the other at once. You can answer in Kothawoc.</source>
+        <translation>这样，在两台设备中任意一台上复制的文字会立即传到另一台。你可以在 Kothawoc 中回答。</translation>
     </message>
     <message>
         <source>Mail is waiting for you</source>
@@ -514,16 +514,16 @@ It is with your downloads.</source>
         <translation>请选择用来发送的账户。</translation>
     </message>
     <message>
-        <source>Open PersonalSync to answer.</source>
-        <translation>打开 PersonalSync 来回答。</translation>
+        <source>Open Kothawoc to answer.</source>
+        <translation>打开 Kothawoc 来回答。</translation>
     </message>
     <message>
         <source>Shows you their screen</source>
         <translation>正在向你展示屏幕</translation>
     </message>
     <message>
-        <source>Open PersonalSync to see it.</source>
-        <translation>打开 PersonalSync 来观看。</translation>
+        <source>Open Kothawoc to see it.</source>
+        <translation>打开 Kothawoc 来观看。</translation>
     </message>
     <message>
         <source>Sees this screen now</source>
@@ -534,8 +534,8 @@ It is with your downloads.</source>
         <translation>正在控制这台电脑</translation>
     </message>
     <message>
-        <source>The PersonalSync window has a button to stop it.</source>
-        <translation>PersonalSync 窗口中有停止按钮。</translation>
+        <source>The Kothawoc window has a button to stop it.</source>
+        <translation>Kothawoc 窗口中有停止按钮。</translation>
     </message>
     <message>
         <source>Your desktop will ask each time</source>
@@ -615,9 +615,9 @@ It is with your downloads.</source>
     </message>
     <message>
         <source>%1
-In PersonalSync you can have replies sent by mail: Settings, Calendars and address books.</source>
+In Kothawoc you can have replies sent by mail: Settings, Calendars and address books.</source>
         <translation>%1
-PersonalSync 可以通过邮件发送答复：设置 → 日历和通讯录。</translation>
+Kothawoc 可以通过邮件发送答复：设置 → 日历和通讯录。</translation>
     </message>
 </context>
 <context>
@@ -1533,16 +1533,16 @@ PersonalSync 可以通过邮件发送答复：设置 → 日历和通讯录。</
         <translation>允许它控制这部手机</translation>
     </message>
     <message>
-        <source>Android has to allow it too: in its settings for accessibility, choose PersonalSync and switch it on.</source>
-        <translation>Android 也必须允许：在其无障碍设置中选择 PersonalSync 并开启。</translation>
+        <source>Android has to allow it too: in its settings for accessibility, choose Kothawoc and switch it on.</source>
+        <translation>Android 也必须允许：在其无障碍设置中选择 Kothawoc 并开启。</translation>
     </message>
     <message>
         <source>Open these settings</source>
         <translation>打开这些设置</translation>
     </message>
     <message>
-        <source>If Android calls that a restricted setting, it is because PersonalSync did not come from a store. Open the page about the app, then its menu (three dots) at the top, and choose &quot;Allow restricted settings&quot;. That entry only appears after the first try.</source>
-        <translation>如果 Android 称其为受限制的设置，那是因为 PersonalSync 不是从应用商店安装的。请打开该应用的信息页面，再打开顶部的菜单（三个点），选择“允许受限制的设置”。该选项在第一次尝试之后才会出现。</translation>
+        <source>If Android calls that a restricted setting, it is because Kothawoc did not come from a store. Open the page about the app, then its menu (three dots) at the top, and choose &quot;Allow restricted settings&quot;. That entry only appears after the first try.</source>
+        <translation>如果 Android 称其为受限制的设置，那是因为 Kothawoc 不是从应用商店安装的。请打开该应用的信息页面，再打开顶部的菜单（三个点），选择“允许受限制的设置”。该选项在第一次尝试之后才会出现。</translation>
     </message>
     <message>
         <source>Open the page about the app</source>
@@ -1786,10 +1786,10 @@ PersonalSync 可以通过邮件发送答复：设置 → 日历和通讯录。</
     <message>
         <source>No other devices yet.
 
-Install PersonalSync on another device of yours. Show the code on one of them and read it with the other.</source>
+Install Kothawoc on another device of yours. Show the code on one of them and read it with the other.</source>
         <translation>还没有其他设备。
 
-请在你的另一台设备上安装 PersonalSync，在其中一台上显示码，并用另一台读取。</translation>
+请在你的另一台设备上安装 Kothawoc，在其中一台上显示码，并用另一台读取。</translation>
     </message>
     <message>
         <source>%1 %, charging</source>
@@ -2595,8 +2595,8 @@ Install PersonalSync on another device of yours. Show the code on one of them an
         <translation>许可证</translation>
     </message>
     <message>
-        <source>PersonalSync has the MIT licence and no warranty. It contains parts by many others, whose licences are here.</source>
-        <translation>PersonalSync 采用 MIT 许可证，不提供任何担保。它包含许多其他作者的部分，其许可证列在这里。</translation>
+        <source>Kothawoc has the MIT licence and no warranty. It contains parts by many others, whose licences are here.</source>
+        <translation>Kothawoc 采用 MIT 许可证，不提供任何担保。它包含许多其他作者的部分，其许可证列在这里。</translation>
     </message>
     <message>
         <source>All licences</source>
@@ -2801,12 +2801,12 @@ Install PersonalSync on another device of yours. Show the code on one of them an
         <translation>设置</translation>
     </message>
     <message>
-        <source>PersonalSync is locked</source>
-        <translation>PersonalSync 已锁定</translation>
+        <source>Kothawoc is locked</source>
+        <translation>Kothawoc 已锁定</translation>
     </message>
     <message>
-        <source>PersonalSync cannot run</source>
-        <translation>PersonalSync 无法运行</translation>
+        <source>Kothawoc cannot run</source>
+        <translation>Kothawoc 无法运行</translation>
     </message>
     <message>
         <source>Unlock your system&apos;s wallet or keyring and try again, or enter the recovery code.</source>
@@ -3725,8 +3725,8 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>向 %1 发送剪贴板</translation>
     </message>
     <message>
-        <source>PersonalSync: %1 of %2 devices connected</source>
-        <translation>PersonalSync：已连接 %1/%2 台设备</translation>
+        <source>Kothawoc: %1 of %2 devices connected</source>
+        <translation>Kothawoc：已连接 %1/%2 台设备</translation>
     </message>
 </context>
 <context>
@@ -3827,8 +3827,8 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
 <context>
     <name>ScanView</name>
     <message>
-        <source>PersonalSync may not use the camera. You can allow it in the system settings, or paste the code.</source>
-        <translation>PersonalSync 无权使用摄像头。你可以在系统设置中允许，或者粘贴码。</translation>
+        <source>Kothawoc may not use the camera. You can allow it in the system settings, or paste the code.</source>
+        <translation>Kothawoc 无权使用摄像头。你可以在系统设置中允许，或者粘贴码。</translation>
     </message>
 </context>
 <context>
@@ -3918,8 +3918,8 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>手机休眠时</translation>
     </message>
     <message>
-        <source>Android stops the connection to your devices when the phone has not been used for a while. You can allow PersonalSync to go on. That uses more of the battery.</source>
-        <translation>手机一段时间未使用时，Android 会中断与你设备的连接。你可以允许 PersonalSync 继续运行，但会更耗电。</translation>
+        <source>Android stops the connection to your devices when the phone has not been used for a while. You can allow Kothawoc to go on. That uses more of the battery.</source>
+        <translation>手机一段时间未使用时，Android 会中断与你设备的连接。你可以允许 Kothawoc 继续运行，但会更耗电。</translation>
     </message>
     <message>
         <source>Allow</source>
@@ -4278,12 +4278,12 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
         <translation>关闭</translation>
     </message>
     <message>
-        <source>Nothing is synced then, and no device can reach this one, until you open PersonalSync again.</source>
-        <translation>这样不会同步任何内容，也没有设备能连接到此设备，直到你再次打开 PersonalSync。</translation>
+        <source>Nothing is synced then, and no device can reach this one, until you open Kothawoc again.</source>
+        <translation>这样不会同步任何内容，也没有设备能连接到此设备，直到你再次打开 Kothawoc。</translation>
     </message>
     <message>
-        <source>Switch off PersonalSync</source>
-        <translation>关闭 PersonalSync</translation>
+        <source>Switch off Kothawoc</source>
+        <translation>关闭 Kothawoc</translation>
     </message>
     <message>
         <source>Licences</source>

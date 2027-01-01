@@ -146,7 +146,7 @@ func mailCommand(p *profile.Profile, args []string) error {
 		}
 		return errors.Join(app.SendHeld(d, list, args[0], args[1], *always), loadErr)
 	}
-	return errors.New("usage: mail [add | check | remove | via | only | back | outbox | send | take | drop | verify], see personalsync -h")
+	return errors.New("usage: mail [add | check | remove | via | only | back | outbox | send | take | drop | verify], see kothawoc -h")
 }
 
 // checkAccount logs in. For one that is only used through Tor, the running program

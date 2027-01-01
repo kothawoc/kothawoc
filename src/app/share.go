@@ -172,7 +172,7 @@ func (a *App) share() {
 				return
 			}
 			told[id+text] = time.Now()
-			text += " To switch this off, press Stop next to that device in PersonalSync."
+			text += " To switch this off, press Stop next to that device in Kothawoc."
 		}
 		if to, err := identity.ParseOnion(id); err == nil && a.o.Notify != nil {
 			a.o.Notify(Note{ID: "share", From: DeviceName(a.Profile, to), Title: "The mouse cannot go there", Text: text})

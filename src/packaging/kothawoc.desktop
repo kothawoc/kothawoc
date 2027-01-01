@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=PersonalSync
+Name=Kothawoc
 GenericName=Device Sync
 Comment=Keep files, mail, calendars and contacts the same on your own devices
-Exec="@BIN@/personalsync-app" %u
+Exec="@BIN@/kothawoc-app" %u
 MimeType=x-scheme-handler/tel;
-Icon=personalsync
+Icon=kothawoc
 Categories=Network;Qt;
 Keywords=sync;mail;calendar;contacts;tunnel;
 StartupNotify=true

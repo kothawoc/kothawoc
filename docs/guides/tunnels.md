@@ -21,8 +21,8 @@ Then, on the device that wants to use it (the laptop):
 
 Without the window, this is the same:
 
-    personalsync tunnel allow 8080 laptop        # on the desktop
-    personalsync tunnel add 9000 desktop 8080    # on the laptop
+    kothawoc tunnel allow 8080 laptop        # on the desktop
+    kothawoc tunnel add 9000 desktop 8080    # on the laptop
 
 - Nothing is allowed unless you enter it. The list is not synced, so a device cannot give itself access to another.
 - Whoever controls an allowed device can use that program as if they sat at yours. All programs on the device with the tunnel can use it, too.

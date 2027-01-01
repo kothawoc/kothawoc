@@ -7,9 +7,9 @@ Calendars (with tasks and notes) and address books are the same on all your devi
 
 1. Open **Settings**, and choose **Show them** under **Calendars and address books**.
 2. Tick **Show them in the phone's apps**, and allow what Android asks for.
-3. In the phone's calendar app, look for the account "PersonalSync" in the list of calendars, and tick its calendars.
+3. In the phone's calendar app, look for the account "Kothawoc" in the list of calendars, and tick its calendars.
 
-Entries can then be added and changed there. New contacts belong to PersonalSync if you choose that account when you save one. Tasks and notes do not appear, as
+Entries can then be added and changed there. New contacts belong to Kothawoc if you choose that account when you save one. Tasks and notes do not appear, as
 Android has no place for them.
 
 To take over contacts that are in another account on the phone, use **Copy contacts from other accounts** on the same page.

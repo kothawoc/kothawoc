@@ -1,7 +1,7 @@
 import QtCore
 import QtQuick
 import QtMultimedia
-import PersonalSync.Camera
+import Kothawoc.Camera
 
 Item {
     id: view
@@ -31,7 +31,7 @@ Item {
         property string last
         onFound: text => {
             // The same picture is seen many times.
-            if (text !== last && text.toUpperCase().startsWith("PERSONALSYNC:")) {
+            if (text !== last && /^(KOTHAWOC|PERSONALSYNC):/i.test(text)) {
                 last = text
                 view.found(text)
             }
@@ -42,6 +42,6 @@ Item {
         width: parent.width - 32
         horizontalAlignment: Text.AlignHCenter
         visible: view.usable && permission.status === Qt.PermissionStatus.Denied
-        text: qsTr("PersonalSync may not use the camera. You can allow it in the system settings, or paste the code.")
+        text: qsTr("Kothawoc may not use the camera. You can allow it in the system settings, or paste the code.")
     }
 }

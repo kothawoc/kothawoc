@@ -23,5 +23,5 @@
     <string name="screen_wanted">يريد جهاز رؤية هذه الشاشة</string>
     <string name="screen_touch">المس هنا إذا أردت السماح بذلك.</string>
     <string name="sound_refused">دون هذا الإذن لا يعطي Android صوت التطبيقات. لا يُستخدم الميكروفون.</string>
-    <string name="hands">يتيح للأجهزة التي تختارها في PersonalSync استخدام هذا الهاتف بفأرتها ولوحة مفاتيحها. لا يُقرأ ما على الشاشة، ما عدا الحقل الذي تكتب فيه.</string>
+    <string name="hands">يتيح للأجهزة التي تختارها في Kothawoc استخدام هذا الهاتف بفأرتها ولوحة مفاتيحها. لا يُقرأ ما على الشاشة، ما عدا الحقل الذي تكتب فيه.</string>
 </resources>

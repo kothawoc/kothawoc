@@ -66,8 +66,8 @@ func TestDesktopNotes(t *testing.T) {
 		want [4]any
 	}{
 		{app.Note{From: "phone", Title: "a <b>", Text: "1 < 2"}, [4]any{"phone", uint32(0), "a <b>", "1 &lt; 2"}},
-		{app.Note{ID: "held", Title: "x"}, [4]any{"PersonalSync", uint32(0), "x", ""}},
-		{app.Note{ID: "held", Title: "y"}, [4]any{"PersonalSync", uint32(7), "y", ""}},
+		{app.Note{ID: "held", Title: "x"}, [4]any{"Kothawoc", uint32(0), "x", ""}},
+		{app.Note{ID: "held", Title: "y"}, [4]any{"Kothawoc", uint32(7), "y", ""}},
 	} {
 		if err := show(x.n); err != nil {
 			t.Fatal(err)

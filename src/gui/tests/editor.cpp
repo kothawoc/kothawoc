@@ -20,7 +20,7 @@ public:
 
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
-    qmlRegisterType<Rich>("PersonalSync", 1, 0, "Rich");
+    qmlRegisterType<Rich>("Kothawoc", 1, 0, "Rich");
     Keys keys;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("keys", &keys);

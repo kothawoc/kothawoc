@@ -1,0 +1,1028 @@
+Mail, calendars, contacts, chat and remote control between your own devices and your friends, without a server in between.
+Posta, calendari, contatti, chat e telecomando tra i tuoi dispositivi e i tuoi amici, senza alcun server in mezzo.
+
+Language
+Lingua
+
+Dark colours
+Colori scuri
+
+Light colours
+Colori chiari
+
+Features
+Funzioni
+
+How it works
+Come funziona
+
+Downloads
+Download
+
+All guides
+Tutte le guide
+
+Report a problem
+Segnala un problema
+
+Licence
+Licenza
+
+Credits
+Riconoscimenti
+
+Kothawoc is free software under the MIT licence. This site has no cookies or trackers, and loads nothing from elsewhere.
+Kothawoc è software libero con licenza MIT. Questo sito non ha cookie né tracciatori, e non carica nulla da altrove.
+
+The list of devices: a phone and another laptop, both connected, with buttons to send files or the clipboard, and for remote control
+L’elenco dei dispositivi: un telefono e un altro portatile, entrambi collegati, con pulsanti per inviare file o gli appunti e per il telecomando
+
+The page with calendars for family, work and birthdays, and the address books
+La pagina con i calendari per famiglia, lavoro e compleanni, e le rubriche
+
+The page about a phone, with switches for what it may do: notifications, mouse and keyboard, the screen, commands and music
+La pagina di un telefono, con gli interruttori per ciò che può fare: notifiche, mouse e tastiera, lo schermo, comandi e musica
+
+A conversation between two friends about a boat trip
+Una conversazione tra due amici su una gita in barca
+
+The feed, with a post about a sailing trip that has a list of tasks, and a picture of a lake
+Le novità, con un post su un’uscita in barca a vela che ha un elenco di cose da fare, e l’immagine di un lago
+
+<strong>Alpha software.</strong> It is still being tested, and things will break or change. Do not trust it with the only copy of anything. <a 1>What to know first</a>
+<strong>Software alfa.</strong> È ancora in prova, e qualcosa si romperà o cambierà. Non affidargli l’unica copia di nulla. <a 1>Cosa sapere prima</a>
+
+Your devices, in touch with each other. And nobody in between.
+I tuoi dispositivi, in contatto tra loro. E nessuno in mezzo.
+
+Kothawoc keeps your mail, calendars and contacts the same on your computers and your Android phone, lets them control each other, and connects you with friends. There is no account and no company's server: your devices talk directly, always encrypted.
+Kothawoc mantiene uguali posta, calendari e contatti sui tuoi computer e sul tuo telefono Android, permette loro di comandarsi a vicenda e ti collega con gli amici. Non c’è alcun account né il server di un’azienda: i tuoi dispositivi si parlano direttamente, sempre in modo cifrato.
+
+<a 1>Downloads</a> <a 2>Read the guides</a>
+<a 1>Download</a> <a 2>Leggi le guide</a>
+
+For Linux and Android.
+Per Linux e Android.
+
+One set of mail, calendars and contacts
+Posta, calendari e contatti, gli stessi ovunque
+
+Your mail accounts are collected on your own devices, and sent from them. Calendars, tasks, notes and address books are the same everywhere, also after you changed them while offline.
+I tuoi account di posta vengono raccolti sui tuoi dispositivi, e da lì si invia. Calendari, attività, note e rubriche sono uguali ovunque, anche se li hai modificati senza connessione.
+
+Keep using the programs that you like. Thunderbird, Evolution and the apps of your phone can use all of it, through the usual standards: IMAP, SMTP, CalDAV, CardDAV and LDAP.
+Continua a usare i programmi che ti piacciono. Thunderbird, Evolution e le app del telefono possono usare tutto, con gli standard consueti: IMAP, SMTP, CalDAV, CardDAV e LDAP.
+
+<a 1>Mail</a>
+<a 1>Posta</a>
+
+<a 1>Calendars and contacts</a>
+<a 1>Calendari e contatti</a>
+
+The phone and the computer work together
+Telefono e computer lavorano insieme
+
+Use the phone as a touchpad and keyboard, or control the phone from the computer
+Usa il telefono come touchpad e tastiera, o comanda il telefono dal computer
+
+Push the pointer over the edge of the screen, and it goes on to the next computer
+Spingi il puntatore oltre il bordo dello schermo, e prosegue sul computer accanto
+
+See the phone's notifications, and reply to messages. Take or reject calls
+Guarda le notifiche del telefono e rispondi ai messaggi. Accetta o rifiuta le chiamate
+
+Send files and the clipboard, when you choose to
+Invia file e gli appunti, quando lo scegli tu
+
+Pause what plays elsewhere, or play a computer's sound on the phone
+Metti in pausa ciò che suona altrove, o ascolta l’audio di un computer sul telefono
+
+Make a lost phone ring
+Fai squillare un telefono che non trovi
+
+Every device decides what each of the others may do. Control, notifications, calls and the screen are off until you allow them there.
+Ogni dispositivo decide che cosa può fare ciascuno degli altri. Comando, notifiche, chiamate e schermo sono disattivati finché non li consenti lì.
+
+<a 1>Remote control</a>
+<a 1>Telecomando</a>
+
+<a 1>Screen sharing</a>
+<a 1>Condivisione dello schermo</a>
+
+<a 1>Tunnels</a>
+<a 1>Tunnel</a>
+
+Friends, without a platform
+Amici, senza una piattaforma
+
+Connect with somebody by showing them a code. Both of you have to agree. Then you can talk, share a calendar, or show your screen when you need a hand.
+Collegati con qualcuno mostrandogli un codice. Dovete accettare entrambi. Poi potete parlare, condividere un calendario o mostrare lo schermo quando serve una mano.
+
+Conversations reach all your devices. If your friend is offline, a message waits on yours.
+Le conversazioni arrivano su tutti i tuoi dispositivi. Se il tuo amico non è in linea, il messaggio aspetta sui tuoi.
+
+Groups that belong to the people in them
+Gruppi che appartengono a chi ne fa parte
+
+Private groups are only for those you choose. Public ones pass from friend to friend. Nobody sorts the posts for you, and there is no advertising.
+I gruppi privati sono solo per chi scegli tu. Quelli pubblici passano di amico in amico. Nessuno ordina i post al posto tuo, e non c’è pubblicità.
+
+Whoever starts a group sets its rules, and how long posts are kept. You choose which devices keep them.
+Chi crea un gruppo ne stabilisce le regole e per quanto tempo si conservano i post. Tu scegli quali dispositivi li tengono.
+
+A newsreader works too, and so do Matrix and XMPP programs.
+Va bene anche un newsreader, e così i programmi per Matrix e XMPP.
+
+<a 1>Newsreaders</a>
+<a 1>Newsreader</a>
+
+<a 1>Matrix and XMPP</a>
+<a 1>Matrix e XMPP</a>
+
+What to know before you rely on it
+Cosa sapere prima di farci affidamento
+
+It is new. Keep backups, and keep your mail at the provider as well.
+È nuovo. Fai copie di sicurezza, e lascia la posta anche presso il fornitore.
+
+Mail was only tried with test servers so far. Providers that insist on their own login page, such as Outlook.com, do not work yet.
+Finora la posta è stata provata solo con server di prova. I fornitori che pretendono la propria pagina di accesso, come Outlook.com, non funzionano ancora.
+
+Devices that are not in the same network find each other through Tor. That hides where you are, but it often takes 30 seconds or more to connect.
+I dispositivi che non sono nella stessa rete si trovano attraverso Tor. Questo nasconde dove sei, ma spesso ci vogliono 30 secondi o più per collegarsi.
+
+Your devices have to be on at the same time now and then. One that is always on makes this easier.
+I tuoi dispositivi devono essere accesi insieme, ogni tanto. Averne uno sempre acceso facilita le cose.
+
+There are no versions for Windows, macOS or iPhones.
+Non ci sono versioni per Windows, macOS o iPhone.
+
+This page is for those who want to know what happens inside, and whom they have to trust.
+Questa pagina è per chi vuole sapere che cosa succede dentro, e di chi deve fidarsi.
+
+Devices and keys
+Dispositivi e chiavi
+
+Each device makes its own key (Ed25519) at the first start. The key is the device's identity, and its address too: a Tor onion address is made from it. So there is nothing to register, and whoever connects to that address knows that the right device answers.
+Ogni dispositivo crea la propria chiave (Ed25519) al primo avvio. La chiave è l’identità del dispositivo, e anche il suo indirizzo: da essa si ricava un indirizzo onion di Tor. Così non c’è nulla da registrare, e chi si collega a quell’indirizzo sa che risponde il dispositivo giusto.
+
+Pairing exchanges these keys with a code that works once, for five minutes. Devices that you paired are equal, and tell each other about new and removed ones. There is no main device and no account.
+L’abbinamento scambia queste chiavi con un codice che vale una volta sola, per cinque minuti. I dispositivi abbinati sono pari, e si informano a vicenda di quelli nuovi e di quelli rimossi. Non c’è un dispositivo principale né un account.
+
+Your laptop, phone and home computer are all linked with each other. Programs such as Thunderbird connect to the laptop from inside it. A friend's device is linked with yours and gets only what you share.
+Il tuo portatile, il telefono e il computer di casa sono tutti collegati tra loro. Programmi come Thunderbird si collegano al portatile dal suo interno. Il dispositivo di un amico è collegato ai tuoi e riceve solo ciò che condividi.
+
+Laptop
+Portatile
+
+with Thunderbird
+con Thunderbird
+
+Phone
+Telefono
+
+Home computer
+PC di casa
+
+A friend
+Un amico
+
+gets what you share
+vede ciò che condividi
+
+Your devices: each has everything
+I tuoi dispositivi: ognuno ha tutto
+
+Links
+Collegamenti
+
+Two devices are connected by SSH, each checking the key of the other. All that they do for each other is a named service inside that one connection: syncing, notifications, the clipboard, and so on. A service that is not allowed is refused, and a stranger's key gets nowhere at all.
+Due dispositivi sono collegati tramite SSH, e ciascuno verifica la chiave dell’altro. Tutto ciò che fanno l’uno per l’altro è un servizio con un nome dentro quell’unica connessione: sincronizzazione, notifiche, appunti e così via. Un servizio non consentito viene rifiutato, e la chiave di un estraneo non arriva da nessuna parte.
+
+The connection goes through Tor at first, which works behind any router and does not tell anyone where you are. Over it, the devices tell each other their addresses in the local network. If they can reach each other there, they move to a direct connection, with the same keys.
+La connessione passa prima da Tor, che funziona dietro qualsiasi router e non dice a nessuno dove sei. Da lì i dispositivi si comunicano i loro indirizzi nella rete locale. Se lì riescono a raggiungersi, passano a una connessione diretta, con le stesse chiavi.
+
+For screen sharing only, and only if both sides have switched it on, a direct path through the internet can be tried (WebRTC, with STUN and TURN servers). The devices, and those servers, then learn your internet address.
+Solo per condividere lo schermo, e solo se entrambi i lati l’hanno attivato, si può tentare un percorso diretto attraverso internet (WebRTC, con server STUN e TURN). I dispositivi, e quei server, vengono così a conoscere il tuo indirizzo internet.
+
+Syncing
+Sincronizzazione
+
+Everything is a file: an event, a contact, a message. Each has a record that counts the changes by each device. From that, two devices see whether one version follows the other, or both were changed while apart. They do not rely on clocks for this, and every device comes to the same result, whatever the order.
+Tutto è un file: un evento, un contatto, un messaggio. Ognuno ha una scheda che conta le modifiche di ciascun dispositivo. Da questa due dispositivi vedono se una versione segue l’altra, o se entrambe sono state modificate separatamente. Per questo non si basano sugli orologi, e ogni dispositivo arriva allo stesso risultato, in qualunque ordine.
+
+Events and contacts that were changed on two devices are merged, detail by detail.
+Eventi e contatti modificati su due dispositivi vengono uniti, dettaglio per dettaglio.
+
+If both changed the same thing, the later one wins, and the other is kept in `.conflicts`.
+Se entrambi hanno cambiato la stessa cosa, vale l’ultima, e l’altra si conserva in `.conflicts`.
+
+If one device deleted a file and another changed it, the change stays.
+Se un dispositivo ha eliminato un file e un altro l’ha modificato, la modifica resta.
+
+Deleted files can be brought back for 30 days.
+I file eliminati si possono recuperare per 30 giorni.
+
+Other programs
+Altri programmi
+
+Programs reach your data through small servers in the application: IMAP and SMTP, CalDAV and CardDAV, LDAP, NNTP, and the sides of Matrix and XMPP that programs see. They only listen on the device itself, and need a password. None of them can be reached from the network.
+I programmi raggiungono i tuoi dati tramite piccoli server nell’applicazione: IMAP e SMTP, CalDAV e CardDAV, LDAP, NNTP, e la parte di Matrix e XMPP che i programmi vedono. Ascoltano solo sul dispositivo stesso, e chiedono una password. Nessuno di loro è raggiungibile dalla rete.
+
+People and groups
+Persone e gruppi
+
+A person is a card in your address book with the keys of their devices, signed by a key that stands for the person. Devices that you choose hold that key, so you stay the same person when you lose one of them, and can take the lost one off your card.
+Una persona è una scheda nella tua rubrica con le chiavi dei suoi dispositivi, firmata da una chiave che rappresenta la persona. I dispositivi che scegli hanno quella chiave, così resti la stessa persona quando ne perdi uno, e puoi togliere dalla scheda quello perso.
+
+Friends are linked only if both of them want that. It gives no access to anything by itself: each calendar or address book is shared one by one.
+Gli amici si collegano solo se lo vogliono entrambi. Di per sé questo non dà accesso a nulla: ogni calendario o rubrica si condivide uno per uno.
+
+Posts are signed by whoever wrote them, and passed from friend to friend, much like in Usenet. Nobody on the way can change one. Private groups only pass between their members. In public groups, each post shows which devices it came through, so others can see who is connected with whom.
+I post sono firmati da chi li ha scritti, e passano di amico in amico, un po’ come in Usenet. Nessuno lungo la strada può modificarli. I gruppi privati circolano solo tra i loro membri. In quelli pubblici ogni post mostra da quali dispositivi è passato, quindi altri possono vedere chi è collegato con chi.
+
+What is stored, and how
+Che cosa viene salvato, e come
+
+What
+Che cosa
+
+How
+Come
+
+Between devices
+Tra dispositivi
+
+Always encrypted, by SSH, and by Tor below that
+Sempre cifrato, con SSH e, sotto, con Tor
+
+Keys and passwords on a device
+Chiavi e password su un dispositivo
+
+Encrypted with a key from the system's wallet or key store (XChaCha20-Poly1305)
+Cifrate con una chiave del portafoglio o dell’archivio chiavi del sistema (XChaCha20-Poly1305)
+
+All files on a device, if you choose
+Tutti i file di un dispositivo, se lo scegli
+
+Encrypted, names too (ChaCha20-Poly1305). The index of the mail server uses AES-XTS
+Cifrati, anche i nomi (ChaCha20-Poly1305). L’indice del server di posta usa AES-XTS
+
+If the wallet is lost
+Se si perde il portafoglio
+
+A recovery code opens it. Without either, nobody can
+Lo apre un codice di recupero. Senza nessuno dei due, non può farlo nessuno
+
+On Android, the system encrypts the storage of apps, and keys are in its key store.
+Su Android il sistema cifra lo spazio delle app, e le chiavi sono nel suo archivio chiavi.
+
+What it does not protect against
+Da che cosa non protegge
+
+**A device that is taken over.** Programs that run as you can read what you can. All your devices have everything, so the weakest one counts.
+**Un dispositivo di cui altri hanno preso il controllo.** I programmi che girano a tuo nome possono leggere ciò che puoi leggere tu. Tutti i tuoi dispositivi hanno tutto, quindi conta il più debole.
+
+**A device that you lost** keeps what it already has. Removing it stops anything new. Encrypt it beforehand.
+**Un dispositivo che hai perso** conserva ciò che ha già. Rimuoverlo impedisce che riceva altro. Cifralo prima.
+
+**Friends** can keep what you shared with them.
+**Gli amici** possono tenere ciò che hai condiviso con loro.
+
+**Your mail provider** still sees the mail that goes through it. Only mail between connected friends goes straight from device to device.
+**Il tuo fornitore di posta** continua a vedere la posta che passa da lui. Solo la posta tra amici collegati va direttamente da dispositivo a dispositivo.
+
+**Traffic.** Somebody who watches your line can see that you use Tor, but not for what.
+**Il traffico.** Chi osserva la tua linea può vedere che usi Tor, ma non per che cosa.
+
+The code has not been examined by independent experts.
+Il codice non è stato esaminato da esperti indipendenti.
+
+Built on the work of others
+Costruito sul lavoro di altri
+
+It is written in [Go](1), with a window in [Qt](2). Tor is there through [Arti](3), its own new implementation, and [go-arti](4). The mail server inside is [mox](5). Much of the mail and calendars is the work of [emersion](6), and direct connections are that of [Pion](7).
+È scritto in [Go](1), con una finestra in [Qt](2). Tor c’è grazie ad [Arti](3), la sua nuova implementazione, e a [go-arti](4). Il server di posta all’interno è [mox](5). Gran parte della posta e dei calendari è opera di [emersion](6), e le connessioni dirette sono di [Pion](7).
+
+The idea, the decisions and the trials on real devices are by [kothawoc](1). The code that joins all of it, the window and these pages were written by [Claude](2), an AI model by [Anthropic](3).
+L’idea, le decisioni e le prove su dispositivi veri sono di [kothawoc](1). Il codice che unisce il tutto, la finestra e queste pagine li ha scritti [Claude](2), un modello di IA di [Anthropic](3).
+
+[Everything that is in it, or helped to make it](1)
+[Tutto ciò che contiene, o che ha aiutato a farlo](1)
+
+There is nothing to download yet, and the source is not public yet either. This is what is planned for the first release.
+Non c’è ancora nulla da scaricare, e nemmeno il codice sorgente è ancora pubblico. Questo è ciò che è previsto per la prima versione.
+
+For
+Per
+
+File
+File
+
+Needs
+Richiede
+
+A package for `pacman`
+Un pacchetto per `pacman`
+
+An up-to-date system
+Un sistema aggiornato
+
+Ubuntu 26.04, Kubuntu and its other variants
+Ubuntu 26.04, Kubuntu e le altre varianti
+
+`.deb` package
+Pacchetto `.deb`
+
+`.rpm` package
+Pacchetto `.rpm`
+
+A release that Fedora still supports
+Una versione che Fedora supporta ancora
+
+Linux Mint 22, Ubuntu 24.04, SteamOS, Bazzite and others
+Linux Mint 22, Ubuntu 24.04, SteamOS, Bazzite e altri
+
+AppImage: one file that runs without installing
+AppImage: un solo file che funziona senza installazione
+
+64-bit Intel or AMD
+Intel o AMD a 64 bit
+
+Linux without a screen
+Linux senza schermo
+
+The `kothawoc` command alone
+Solo il comando `kothawoc`
+
+Almost any system from 2019 or later, but not Alpine
+Quasi ogni sistema dal 2019 in poi, ma non Alpine
+
+64-bit ARM. Tried with Android 11 and 15
+ARM a 64 bit. Provato con Android 11 e 15
+
+The packages take Qt from the system, along with its security updates. The AppImage brings its own.
+I pacchetti usano le Qt del sistema, con i loro aggiornamenti di sicurezza. L’AppImage porta le proprie.
+
+Each file will come with a checksum and a signature, and this page will say how to check them.
+Ogni file avrà una somma di controllo e una firma, e questa pagina dirà come verificarle.
+
+Kothawoc's own source is under the MIT licence. You may use, change and pass it on, also as a part of programs under other licences such as the GPL, as long as you keep the copyright notice.
+Il codice sorgente proprio di Kothawoc ha licenza MIT. Puoi usarlo, modificarlo e distribuirlo, anche come parte di programmi con altre licenze come la GPL, purché tu mantenga l’avviso di copyright.
+
+Some packages also have libraries by others in them, under their own licences:
+Alcuni pacchetti contengono anche librerie di altri, con le rispettive licenze:
+
+Package
+Pacchetto
+
+Has in it
+Contiene
+
+Packages for a distribution, and the command alone
+I pacchetti per una distribuzione, e il comando da solo
+
+Only parts with permissive licences, and a few files under the MPL-2.0. Qt is not in them
+Solo parti con licenze permissive, e alcuni file con la MPL-2.0. Qt non c’è
+
+Also Qt, under the LGPL-3.0, as separate shared libraries
+Anche Qt, con la LGPL-3.0, come librerie condivise separate
+
+Also Qt (LGPL-3.0) and FFmpeg (LGPL-2.1 or later), as separate shared libraries
+Anche Qt (LGPL-3.0) e FFmpeg (LGPL-2.1 o successiva), come librerie condivise separate
+
+For the last two, the complete source of Qt and FFmpeg will be offered next to the download. You may put your own builds of them into the package, and the source comes with the steps for that. All licence texts are in the application: **Settings**, **Licences**.
+Per gli ultimi due, il codice sorgente completo di Qt e FFmpeg sarà offerto accanto al download. Puoi mettere nel pacchetto le tue versioni, e il codice sorgente riporta i passaggi per farlo. Tutti i testi delle licenze sono nell’applicazione: **Settings**, **Licences**.
+
+Found a problem, or missing something?
+Hai trovato un problema, o manca qualcosa?
+
+Please [report what does not work](1). It helps to say what you did, what you expected, and which version, desktop or phone you have. Ideas are welcome there as well. This is a small project, so not every wish comes true.
+Per favore [segnala che cosa non funziona](1). Aiuta dire che cosa hai fatto, che cosa ti aspettavi, e quale versione, desktop o telefono hai. Anche le idee sono benvenute lì. È un piccolo progetto, quindi non ogni desiderio si avvera.
+
+Reports are public. Leave out names, mail addresses, keys and pairing codes, and look through a log before you add it.
+Le segnalazioni sono pubbliche. Lascia fuori nomi, indirizzi di posta, chiavi e codici di abbinamento, e rileggi un registro prima di aggiungerlo.
+
+For a weakness in security, use [a private report](1).
+Per una falla di sicurezza, usa [una segnalazione privata](1).
+
+Each explains one thing, step by step. Words in **bold** are what the window says.
+Ognuna spiega una cosa, passo per passo. Le parole in **grassetto** sono quelle della finestra.
+
+[Pair your devices](1): start here
+[Abbinare i tuoi dispositivi](1): comincia qui
+
+[Mail](1): fetch it from your accounts, send it, and read it in a mail program
+[Posta](1): prenderla dai tuoi account, inviarla e leggerla in un programma di posta
+
+[Calendars and contacts](1): in the phone's own apps, Thunderbird and others
+[Calendari e contatti](1): nelle app del telefono, in Thunderbird e altri
+
+[Contacts through LDAP](1): for programs that know nothing else
+[Contatti tramite LDAP](1): per programmi che non conoscono altro
+
+[Newsreaders](1): the groups in a program such as Thunderbird
+[Newsreader](1): i gruppi in un programma come Thunderbird
+
+[Matrix and XMPP programs](1): conversations and groups in a chat program
+[Programmi per Matrix e XMPP](1): conversazioni e gruppi in un programma di chat
+
+[Remote control](1): a phone as touchpad, or one mouse for several computers
+[Telecomando](1): un telefono come touchpad, o un mouse per più computer
+
+[Screen sharing](1): help a friend, or reach your own computer
+[Condivisione dello schermo](1): aiutare un amico, o raggiungere il proprio computer
+
+[Tunnels](1): use a program or server that another device can reach
+[Tunnel](1): usare un programma o un server che un altro dispositivo può raggiungere
+
+Connecting other programs
+Collegare altri programmi
+
+Programs on the same device can use your mail, calendars, contacts and groups. What they need is in **Settings**, under **Connect other programs**: the address, the user name, and **Show password**. One password is for all of them. It is another one on each device.
+I programmi sullo stesso dispositivo possono usare posta, calendari, contatti e gruppi. Ciò che serve loro è in **Settings**, sotto **Connect other programs**: l’indirizzo, il nome utente e **Show password**. Una sola password vale per tutti. È diversa su ogni dispositivo.
+
+Protocol
+Protocollo
+
+Port
+Porta
+
+Port with encryption
+Porta con cifratura
+
+Incoming mail
+Posta in arrivo
+
+Outgoing mail
+Posta in uscita
+
+Calendars, notes, contacts
+Calendari, note, contatti
+
+Looking up contacts
+Ricerca di contatti
+
+Groups
+Gruppi
+
+Chat
+Chat
+
+The server is always `127.0.0.1`, which is the device itself. Nothing else can connect, so choose no encryption in the program.
+Il server è sempre `127.0.0.1`, cioè il dispositivo stesso. Nient’altro può collegarsi, quindi nel programma scegli nessuna cifratura.
+
+If a program insists on encryption, switch on **Encryption for programs that insist on it**. Choose SSL/TLS there, not STARTTLS. The program then has to trust Kothawoc's own certificate: `kothawoc tls` shows it, and how.
+Se un programma pretende la cifratura, attiva **Encryption for programs that insist on it**. Lì scegli SSL/TLS, non STARTTLS. Il programma deve poi fidarsi del certificato di Kothawoc: `kothawoc tls` lo mostra, e spiega come.
+
+If another program already uses a port, choose others with **Change the ports**.
+Se un altro programma usa già una porta, scegline altre con **Change the ports**.
+
+If a program cannot connect, see whether that service is on, under **What this device does**.
+Se un programma non riesce a collegarsi, guarda se quel servizio è attivo, sotto **What this device does**.
+
+Calendars and contacts
+Calendari e contatti
+
+Calendars (with tasks and notes) and address books are the same on all your devices. Make and name them under **Settings**, **Calendars and address books**, **Show them**. To see and change what is in them, use the phone's apps, or a program on the computer.
+I calendari (con attività e note) e le rubriche sono uguali su tutti i tuoi dispositivi. Creali e dai loro un nome in **Settings**, **Calendars and address books**, **Show them**. Per vedere e modificare ciò che contengono, usa le app del telefono o un programma sul computer.
+
+On an Android phone
+Su un telefono Android
+
+Open **Settings**, and choose **Show them** under **Calendars and address books**.
+Apri **Settings**, e scegli **Show them** sotto **Calendars and address books**.
+
+Tick **Show them in the phone's apps**, and allow what Android asks for.
+Spunta **Show them in the phone's apps**, e consenti ciò che chiede Android.
+
+In the phone's calendar app, look for the account "Kothawoc" in the list of calendars, and tick its calendars.
+Nell’app calendario del telefono, cerca l’account «Kothawoc» nell’elenco dei calendari, e spunta i suoi calendari.
+
+Entries can then be added and changed there. New contacts belong to Kothawoc if you choose that account when you save one. Tasks and notes do not appear, as Android has no place for them.
+Lì si possono poi aggiungere e modificare voci. I nuovi contatti appartengono a Kothawoc se scegli quell’account quando li salvi. Attività e note non compaiono, perché Android non ha un posto per loro.
+
+To take over contacts that are in another account on the phone, use **Copy contacts from other accounts** on the same page.
+Per portare qui i contatti di un altro account del telefono, usa **Copy contacts from other accounts** nella stessa pagina.
+
+In Thunderbird
+In Thunderbird
+
+The address, user name and password are in **Settings**, under **Connect other programs**.
+Indirizzo, nome utente e password sono in **Settings**, sotto **Connect other programs**.
+
+For calendars:
+Per i calendari:
+
+Choose New Calendar, and then On the Network.
+Scegli «Nuovo calendario» e poi «Sulla rete».
+
+Enter the user name, and the address `http://127.0.0.1:5233`.
+Inserisci il nome utente, e l’indirizzo `http://127.0.0.1:5233`.
+
+Enter the password, and tick the calendars that you want.
+Inserisci la password, e spunta i calendari che vuoi.
+
+For contacts:
+Per i contatti:
+
+In the address book, choose New Address Book, and then Add CardDAV Address Book.
+Nella rubrica, scegli «Nuova rubrica» e poi «Aggiungi rubrica CardDAV».
+
+Enter the same user name, address and password, and tick the address books.
+Inserisci gli stessi nome utente, indirizzo e password, e spunta le rubriche.
+
+In Evolution
+In Evolution
+
+Choose New and then Calendar, Task List or Memo List, with the type CalDAV, and enter the address and the user name. Evolution shows the notes too. So far only notes were tried there.
+Scegli «Nuovo» e poi calendario, elenco attività o elenco memo, con il tipo CalDAV, e inserisci l’indirizzo e il nome utente. Evolution mostra anche le note. Finora lì sono state provate solo le note.
+
+Any that knows CalDAV or CardDAV should do. Most find everything from the address above. Programs that insist on `https://` need encryption switched on, see [Connecting other programs](1).
+Dovrebbe andare bene qualsiasi programma che conosca CalDAV o CardDAV. La maggior parte trova tutto dall’indirizzo qui sopra. I programmi che pretendono `https://` hanno bisogno della cifratura attiva, vedi [Collegare altri programmi](1).
+
+Share a calendar
+Condividere un calendario
+
+Open the page about a person, under **People**, and look for **What you share**. For each calendar, choose **only when I am busy**, **to read**, or **to read and change**. The first one shows times and nothing else. You have to be connected directly. To share with all members of a private group, do the same on the page of that group.
+Apri la pagina di una persona, sotto **People**, e cerca **What you share**. Per ogni calendario scegli **only when I am busy**, **to read** o **to read and change**. Il primo mostra gli orari e nient’altro. Dovete essere collegati direttamente. Per condividere con tutti i membri di un gruppo privato, fai lo stesso nella pagina di quel gruppo.
+
+If something was changed twice
+Se qualcosa è stato modificato due volte
+
+Different changes to one entry on two devices are combined. If both changed the same detail, the later one wins, and the other version is kept in the folder `.conflicts` among the synced files. Deleted entries can be brought back for 30 days, with **Deleted and changed files…** in **Settings**.
+Modifiche diverse alla stessa voce su due dispositivi vengono unite. Se entrambi hanno cambiato lo stesso dettaglio, vale l’ultimo, e l’altra versione si conserva nella cartella `.conflicts` tra i file sincronizzati. Le voci eliminate si possono recuperare per 30 giorni, con **Deleted and changed files…** in **Settings**.
+
+Matrix and XMPP programs
+Programmi per Matrix e XMPP
+
+Conversations with friends, and groups, can also be used from a chat program on the same device. Kothawoc is the server for it. It does **not** connect to matrix.org, or to any other server: only your friends from **People** are there.
+Le conversazioni con gli amici, e i gruppi, si possono usare anche da un programma di chat sullo stesso dispositivo. Kothawoc ne è il server. **Non** si collega a matrix.org né ad altri server: lì ci sono solo i tuoi amici di **People**.
+
+Under **What this device does** in **Settings**, **Conversations and groups for Matrix programs** or **The same for XMPP (Jabber) programs** has to be on.
+Sotto **What this device does** in **Settings** deve essere attivo **Conversations and groups for Matrix programs** oppure **The same for XMPP (Jabber) programs**.
+
+Matrix, with Element on the computer
+Matrix, con Element sul computer
+
+Choose to sign in, and change the homeserver to `http://127.0.0.1:8008`.
+Scegli di accedere, e cambia l’homeserver in `http://127.0.0.1:8008`.
+
+Enter the user name that **Connect other programs** shows, and the password.
+Inserisci il nome utente che **Connect other programs** mostra, e la password.
+
+You can read, write, reply, delete, and send files. Not possible there: making or leaving groups, adding people, reactions, changing a message, and calls. Element X does not work.
+Puoi leggere, scrivere, rispondere, eliminare e inviare file. Lì non si può: creare o lasciare gruppi, aggiungere persone, reagire, modificare un messaggio e chiamare. Element X non funziona.
+
+The rooms are not encrypted by Element. They do not have to be, as Element and Kothawoc are on one device. Between devices everything is encrypted.
+Le stanze non sono cifrate da Element. Non serve, perché Element e Kothawoc sono sullo stesso dispositivo. Tra dispositivi è tutto cifrato.
+
+XMPP, with Dino or Profanity
+XMPP, con Dino o Profanity
+
+Field
+Campo
+
+Value
+Valore
+
+Address (JID)
+Indirizzo (JID)
+
+Password
+Password
+
+with **Show password**
+con **Show password**
+
+Server
+Server
+
+`127.0.0.1`, port 5222
+`127.0.0.1`, porta 5222
+
+Dino insists on encryption: switch on **Encryption for programs that insist on it**, and let the system trust the certificate that `kothawoc tls` shows. Then switch off OMEMO in each conversation.
+Dino pretende la cifratura: attiva **Encryption for programs that insist on it**, e fai in modo che il sistema si fidi del certificato che `kothawoc tls` mostra. Poi disattiva OMEMO in ogni conversazione.
+
+Profanity connects without it, once told so:
+Profanity si collega senza, se glielo si dice:
+
+Friends are in the contact list. Groups are bookmarks, which programs enter by themselves.
+Gli amici sono nell’elenco dei contatti. I gruppi sono segnalibri, in cui i programmi entrano da soli.
+
+Contacts through LDAP
+Contatti tramite LDAP
+
+LDAP is how many programs look up addresses at a company, and some devices such as office telephones know nothing else. Use [CardDAV](1) where a program has both, as it can do more.
+Con LDAP molti programmi cercano indirizzi in azienda, e alcuni apparecchi come i telefoni da ufficio non conoscono altro. Usa [CardDAV](1) se un programma ha entrambi, perché può fare di più.
+
+Kothawoc answers programs on the same device only. For a telephone or a printer in your network, it cannot be used so far.
+Kothawoc risponde solo ai programmi sullo stesso dispositivo. Per un telefono o una stampante nella tua rete non si può ancora usare.
+
+Open **Settings**. Under **What this device does**, **Looking up contacts with LDAP** has to be on.
+Apri **Settings**. Sotto **What this device does** deve essere attivo **Looking up contacts with LDAP**.
+
+Look under **Connect other programs** for **LDAP** and **LDAP user**.
+Cerca sotto **Connect other programs** le righe **LDAP** e **LDAP user**.
+
+Enter in the program:
+Inserisci nel programma:
+
+Encryption
+Cifratura
+
+None
+Nessuna
+
+Base DN
+DN di base
+
+as `kothawoc apps` shows
+ciò che mostra `kothawoc apps`
+
+Bind DN, or user
+DN di bind, o utente
+
+what stands at **LDAP user**
+ciò che c’è accanto a **LDAP user**
+
+In Thunderbird: open the address book, choose New Address Book, and then Add LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
+In Thunderbird: apri la rubrica, scegli «Nuova rubrica» e poi «Aggiungi rubrica LDAP». Chiede la password alla prima ricerca. Thunderbird con LDAP cerca soltanto i contatti. Non mostra nulla finché non cerchi.
+
+Other programs can also add, change and delete contacts this way, if they know how.
+Altri programmi possono anche aggiungere, modificare ed eliminare contatti in questo modo, se ne sono capaci.
+
+Mail
+Posta
+
+Kothawoc copies the mail of your accounts to all your devices. You read and write it with a mail program, which connects to Kothawoc on the same device.
+Kothawoc copia la posta dei tuoi account su tutti i tuoi dispositivi. La leggi e la scrivi con un programma di posta, che si collega a Kothawoc sullo stesso dispositivo.
+
+So far this was only tried with test servers, not with real providers. Keep your mail at the provider, too.
+Finora è stato provato solo con server di prova, non con fornitori veri. Lascia la posta anche presso il fornitore.
+
+1. Add your account
+1. Aggiungi il tuo account
+
+You need the names of your provider's servers, which are in its help pages. Many want an *app password*, which you make in your account there. Providers that only allow their own login page (OAuth), such as Outlook.com, do not work yet.
+Ti servono i nomi dei server del tuo fornitore, che si trovano nelle sue pagine di aiuto. Molti vogliono una *password per app*, che crei nel tuo account presso di loro. I fornitori che consentono solo la propria pagina di accesso (OAuth), come Outlook.com, non funzionano ancora.
+
+Open **Settings**, and choose **Add account** under **Mail accounts**.
+Apri **Settings**, e scegli **Add account** sotto **Mail accounts**.
+
+Enter a short name such as "work", the user name (often the mail address), and the password.
+Inserisci un nome breve come «lavoro», il nome utente (spesso l’indirizzo di posta) e la password.
+
+Choose **IMAP** if the provider has it, or **POP3**, and enter the server for incoming mail.
+Scegli **IMAP** se il fornitore ce l’ha, oppure **POP3**, e inserisci il server per la posta in arrivo.
+
+Enter the SMTP server if you also want to send from this account.
+Inserisci il server SMTP se vuoi anche inviare da questo account.
+
+Choose **Add**. It logs in once, to see whether everything is right.
+Scegli **Add**. Accede una volta, per vedere se è tutto giusto.
+
+Choice
+Scelta
+
+What it means
+Che cosa significa
+
+**Fetch all mail**, or only the last days
+**Fetch all mail**, o solo gli ultimi giorni
+
+With a lot of mail, begin with **Only of the last 30 days**
+Con molta posta, comincia con **Only of the last 30 days**
+
+The provider does not learn your internet address
+Il fornitore non viene a sapere il tuo indirizzo internet
+
+Only this device fetches and sends. The others get the mail from it
+Solo questo dispositivo riceve e invia. Gli altri ottengono la posta da lui
+
+Nothing changes at the provider. To have what you read, move and delete done there too, tick **Read, move and delete at the provider too** under the account. That needs IMAP.
+Presso il fornitore non cambia nulla. Perché ciò che leggi, sposti ed elimini avvenga anche lì, spunta **Read, move and delete at the provider too** sotto l’account. Serve IMAP.
+
+2. Connect your mail program
+2. Collega il tuo programma di posta
+
+In Thunderbird, add a mail account and choose to configure it by hand:
+In Thunderbird, aggiungi un account di posta e scegli la configurazione manuale:
+
+Incoming
+In arrivo
+
+Outgoing
+In uscita
+
+Login
+Autenticazione
+
+Normal password
+Password normale
+
+The user name and the password are in **Settings**, under **Connect other programs**. Only Thunderbird was tried, but others that know IMAP and SMTP should do. Thunderbird warns that the connection is not encrypted. That is all right here, as it never leaves the device.
+Nome utente e password sono in **Settings**, sotto **Connect other programs**. È stato provato solo Thunderbird, ma altri che conoscono IMAP e SMTP dovrebbero andare bene. Thunderbird avverte che la connessione non è cifrata. Qui va bene così, perché non lascia mai il dispositivo.
+
+3. Send
+3. Invia
+
+The address that you send from decides which of your accounts is used. If none fits, or several do, the message waits under **Mail**, until you choose with **Send with…**.
+L’indirizzo da cui invii decide quale dei tuoi account si usa. Se nessuno va bene, o più di uno, il messaggio aspetta sotto **Mail**, finché scegli con **Send with…**.
+
+Mail is normally sent by the device it was written on. To have it always leave from one, such as a computer at home, choose that device under **Send from**, for the account. Mail from elsewhere waits until it is online.
+Di norma la posta la invia il dispositivo su cui è stata scritta. Perché parta sempre da uno solo, come un computer a casa, scegli quel dispositivo sotto **Send from**, per l’account. La posta scritta altrove aspetta finché è in linea.
+
+Mail to a friend whom you are connected to goes straight to their devices. This can be changed on the page about them, under **Mail to them**.
+La posta a un amico con cui sei collegato va direttamente ai suoi dispositivi. Si può cambiare nella pagina di quella persona, sotto **Mail to them**.
+
+Mail is signed with the key of the device. Whoever gets mail from two of your addresses could see that they belong together. To avoid that, add the account with `kothawoc mail add -unsigned`.
+La posta è firmata con la chiave del dispositivo. Chi riceve posta da due tuoi indirizzi potrebbe vedere che appartengono alla stessa persona. Per evitarlo, aggiungi l’account con `kothawoc mail add -unsigned`.
+
+Newsreaders
+Newsreader
+
+The groups of Kothawoc work like newsgroups, so a newsreader can show them, and post. Thunderbird was tried.
+I gruppi di Kothawoc funzionano come i newsgroup, quindi un newsreader può mostrarli e pubblicarci. È stato provato Thunderbird.
+
+In Kothawoc, open **Feed** and then **Groups**, and subscribe to what you want to read. Only groups that are on this device appear in the newsreader. Those that were removed by their owner do not.
+In Kothawoc, apri **Feed** e poi **Groups**, e iscriviti a ciò che vuoi leggere. Nel newsreader compaiono solo i gruppi presenti su questo dispositivo, e non quelli che il proprietario ha rimosso.
+
+In Thunderbird, open Account Settings, and choose Add Newsgroup Account under Account Actions.
+In Thunderbird, apri le impostazioni degli account, e scegli «Aggiungi account gruppi di discussione» tra le azioni account.
+
+Enter any name and mail address. They are not passed on: your posts carry the name of your card.
+Inserisci un nome e un indirizzo di posta qualsiasi. Non vengono trasmessi: i tuoi post portano il nome della tua scheda.
+
+Enter the server `127.0.0.1`.
+Inserisci il server `127.0.0.1`.
+
+Open the settings of that server. Set the port to 1119, and tick "Always request authentication".
+Apri le impostazioni di quel server. Imposta la porta 1119, e spunta «Richiedi sempre l’autenticazione».
+
+Subscribe to the groups there. The user is `me`, and the password is in **Settings**, with **Show password**.
+Iscriviti lì ai gruppi. L’utente è `me`, e la password è in **Settings**, con **Show password**.
+
+Good to know:
+Buono a sapersi:
+
+Posts are written in Markdown in Kothawoc. The newsreader gets them as plain text and as formatted text, and shows the one you prefer.
+In Kothawoc i post si scrivono in Markdown. Il newsreader li riceve come testo semplice e come testo formattato, e mostra quello che preferisci.
+
+Write plain text. A post that is only HTML is refused, and so is one to several groups at once.
+Scrivi testo semplice. Un post solo in HTML viene rifiutato, e così uno a più gruppi insieme.
+
+Your replies appear in the same thread for everyone. You can delete your own posts, for everybody.
+Le tue risposte compaiono nella stessa discussione per tutti. Puoi eliminare i tuoi post, per tutti.
+
+A post that you open there counts as read in Kothawoc, too, but not the other way round.
+Un post che apri lì risulta letto anche in Kothawoc, ma non viceversa.
+
+The list shows the long names of groups. Their titles are in the description.
+L’elenco mostra i nomi lunghi dei gruppi. I titoli sono nella descrizione.
+
+Pair your devices
+Abbinare i tuoi dispositivi
+
+Paired devices are all equal, and keep your mail, calendars, contacts and files the same. Use this only for devices that are your own. For other people, see the end of this page.
+I dispositivi abbinati sono tutti pari, e mantengono uguali posta, calendari, contatti e file. Fallo solo con dispositivi tuoi. Per le altre persone, vedi la fine di questa pagina.
+
+Start Kothawoc on both devices.
+Avvia Kothawoc su entrambi i dispositivi.
+
+On one, open **Devices** and choose **Show code**.
+Su uno, apri **Devices** e scegli **Show code**.
+
+On the other, choose **Read code** and point its camera at the code. Without a camera, use **Copy as text** on the first one, and paste it on the other.
+Sull’altro, scegli **Read code** e punta la fotocamera sul codice. Senza fotocamera, usa **Copy as text** sul primo, e incolla il testo sull’altro.
+
+Wait for "Paired with …". Over Tor this often takes 30 seconds or more, and the very first start can take several minutes. Two devices on the same local network find a faster way by themselves.
+Aspetta «Abbinato con …». Attraverso Tor ci vogliono spesso 30 secondi o più, e il primissimo avvio può richiedere diversi minuti. Due dispositivi nella stessa rete locale trovano da soli una via più veloce.
+
+A code works once, for five minutes. Whoever reads it gets access to everything, so do not send it to anybody.
+Un codice vale una volta, per cinque minuti. Chi lo legge ottiene l’accesso a tutto, quindi non mandarlo a nessuno.
+
+Any further device needs to be paired with only one of them. The others learn about it by themselves.
+Ogni altro dispositivo va abbinato con uno solo di loro. Gli altri lo vengono a sapere da soli.
+
+If you are asked about joining groups
+Se ti viene chiesto di unire degli insiemi
+
+Both devices then belong to a group of devices already. If all of them are yours, tick **Both groups are mine** and choose **Join the groups**. If not, or if you are not sure, choose **REJECT**: all devices of both groups would share everything.
+In tal caso entrambi i dispositivi appartengono già a un insieme di dispositivi. Se sono tutti tuoi, spunta **Both groups are mine** e scegli **Join the groups**. Se no, o se hai dubbi, scegli **REJECT**: tutti i dispositivi dei due insiemi condividerebbero tutto.
+
+If a device is lost
+Se si perde un dispositivo
+
+On another device, choose ⋮ on its card, and then **Remove device**. None of your devices then connects to it any longer. It keeps what it already has, so also change the passwords of your mail accounts at the provider.
+Su un altro dispositivo, scegli ⋮ sulla sua scheda, e poi **Remove device**. Da allora nessuno dei tuoi dispositivi si collega più a esso. Conserva ciò che ha già, quindi cambia anche le password dei tuoi account di posta presso il fornitore.
+
+Before that happens, look under **Protection** in **Settings**. It encrypts what is stored on a device. Write down the recovery code, and keep it away from the device.
+Prima che succeda, guarda **Protection** in **Settings**. Cifra ciò che è salvato su un dispositivo. Scrivi il codice di recupero, e tienilo lontano dal dispositivo.
+
+Without a screen
+Senza schermo
+
+shows a code
+mostra un codice
+
+reads one
+ne legge uno
+
+Connect with other people
+Collegarsi con altre persone
+
+This is something else: a friend gets none of your files, calendars or mail, unless you share something later.
+Questa è un’altra cosa: un amico non riceve nulla dei tuoi file, calendari o posta, a meno che tu non condivida qualcosa più tardi.
+
+Open **People**. The first time, enter your name and choose **Make my card**.
+Apri **People**. La prima volta, inserisci il tuo nome e scegli **Make my card**.
+
+Choose **Show code** there, and let your friend read it with **Read code** in their **People**. A code for a friend can also be sent as text.
+Lì scegli **Show code**, e fallo leggere al tuo amico con **Read code** nella sua pagina **People**. Un codice per un amico si può anche mandare come testo.
+
+Both of you are asked. Agree only if you know that the code came from them, as anyone can use any name.
+Viene chiesto a entrambi. Accetta solo se sai che il codice veniva da quella persona, perché chiunque può usare qualsiasi nome.
+
+Both devices have to be online for this. You can then talk, make groups, and share calendars.
+Per questo entrambi i dispositivi devono essere in linea. Poi potete parlare, creare gruppi e condividere calendari.
+
+Remote control
+Telecomando
+
+A phone as touchpad and keyboard
+Un telefono come touchpad e tastiera
+
+On the computer, choose ⋮ on the phone's card, and tick **Let it control this computer**.
+Sul computer, scegli ⋮ sulla scheda del telefono, e spunta **Let it control this computer**.
+
+On the phone, choose **Remote control** on the computer's card. A Wayland desktop, such as KDE or GNOME, asks for permission the first time.
+Sul telefono, scegli **Remote control** sulla scheda del computer. Un desktop Wayland, come KDE o GNOME, chiede il permesso la prima volta.
+
+Tap to click, with two fingers for the right button, and move two fingers to scroll. There are also keys, and buttons for slides.
+Tocca per fare clic, con due dita per il tasto destro, e muovi due dita per scorrere. Ci sono anche dei tasti, e pulsanti per le presentazioni.
+
+Another computer can do the same. The computer that is controlled shows a notification, and has a button to stop it.
+Un altro computer può fare lo stesso. Il computer comandato mostra una notifica, e ha un pulsante per interrompere.
+
+Control a phone
+Comandare un telefono
+
+On the phone, choose ⋮ on the computer's card, and tick **Let it control this phone**.
+Sul telefono, scegli ⋮ sulla scheda del computer, e spunta **Let it control this phone**.
+
+Android has to allow it too: choose **Open these settings**, then Kothawoc, and switch it on.
+Anche Android deve consentirlo: scegli **Open these settings**, poi Kothawoc, e attivalo.
+
+If Android calls that a *restricted setting*, choose **Open the page about the app**. There, open the menu with the three dots, allow restricted settings, and try again.
+Se Android la chiama *impostazione con restrizioni*, scegli **Open the page about the app**. Lì apri il menu con i tre puntini, consenti le impostazioni con restrizioni, e riprova.
+
+With a mouse, the left button is a finger, the right one goes back, and the middle one goes to the home screen.
+Con un mouse, il tasto sinistro è un dito, il destro torna indietro, e quello centrale va alla schermata iniziale.
+
+One mouse and keyboard for several computers
+Un mouse e una tastiera per più computer
+
+On the second computer, tick **Let it control this computer** for the first one.
+Sul secondo computer, spunta **Let it control this computer** per il primo.
+
+On the first one, choose ⋮ on the second one's card. Under **Use this mouse and keyboard there too**, choose where its screen is.
+Sul primo, scegli ⋮ sulla scheda del secondo. Sotto **Use this mouse and keyboard there too**, scegli dove si trova il suo schermo.
+
+Push the pointer over that edge. Mouse and keyboard now work there, until you push it back over the same edge.
+Spingi il puntatore oltre quel bordo. Ora mouse e tastiera agiscono lì, finché non lo spingi indietro oltre lo stesso bordo.
+
+If the pointer ever gets stuck, press Super+Shift+Esc. A phone can be put beside the screen in the same way.
+Se il puntatore resta bloccato, premi Super+Maiusc+Esc. Allo stesso modo si può mettere un telefono accanto allo schermo.
+
+Both computers should have the same keyboard layout.
+I due computer dovrebbero avere la stessa disposizione della tastiera.
+
+On Wayland the first computer needs KDE 6.1 or GNOME 45, or later. GNOME has not been tried.
+Con Wayland il primo computer ha bisogno di KDE 6.1 o GNOME 45, o successivi. GNOME non è stato provato.
+
+Desktops like sway cannot be controlled on Wayland so far.
+I desktop come sway con Wayland non si possono ancora comandare.
+
+Screen sharing
+Condivisione dello schermo
+
+Help a friend
+Aiutare un amico
+
+You have to be connected under **People** first, see [Pair your devices](1).
+Prima dovete essere collegati sotto **People**, vedi [Abbinare i tuoi dispositivi](1).
+
+Your friend opens the page about you, and chooses **Show them this screen**. You have a minute to accept.
+Il tuo amico apre la pagina su di te, e sceglie **Show them this screen**. Hai un minuto per accettare.
+
+To help, tick **Use the mouse and keyboard there** below the picture. Your friend is asked about that separately, and about **Sound** as well.
+Per aiutare, spunta **Use the mouse and keyboard there** sotto l’immagine. Al tuo amico questo viene chiesto a parte, e così anche per **Sound**.
+
+As long as you see it, there is a line at the top of their window, with a button to stop.
+Finché lo vedi, c’è una riga in cima alla sua finestra, con un pulsante per interrompere.
+
+You can also ask first, with **Ask to see their screen**. That only works if your friend ticked **They may ask to see this screen** on the page about you. They still have to agree each time.
+Puoi anche chiedere tu per primo, con **Ask to see their screen**. Funziona solo se il tuo amico ha spuntato **They may ask to see this screen** nella pagina su di te. Deve comunque accettare ogni volta.
+
+Only let somebody use your mouse and keyboard if you trust them and have just talked to them. They can do anything that you can.
+Lascia usare mouse e tastiera solo a qualcuno di cui ti fidi e con cui hai appena parlato. Può fare tutto ciò che puoi fare tu.
+
+Reach your own computer
+Raggiungere il proprio computer
+
+At that computer, choose ⋮ on the card of your other device, and tick **Let it see this screen at any time**.
+A quel computer, scegli ⋮ sulla scheda dell’altro tuo dispositivo, e spunta **Let it see this screen at any time**.
+
+To also use it, tick **Let it control this computer**.
+Per usarlo anche, spunta **Let it control this computer**.
+
+On Wayland, the desktop asks as well. Tick its box to remember that, and try everything once while you are still there.
+Con Wayland chiede anche il desktop. Spunta la sua casella perché se ne ricordi, e prova tutto una volta mentre sei ancora lì.
+
+From elsewhere, choose ⋮ on the computer's card, and then **See its screen**.
+Da altrove, scegli ⋮ sulla scheda del computer, e poi **See its screen**.
+
+Without the first step, somebody has to agree at the computer each time. An Android phone always asks.
+Senza il primo passo, qualcuno al computer deve accettare ogni volta. Un telefono Android chiede sempre.
+
+On a phone
+Su un telefono
+
+Two fingers enlarge the picture, and one moves it. With **Control it**, tap to click, and hold for the right button. To drag, tap, then touch again and move.
+Due dita ingrandiscono l’immagine, e una la sposta. Con **Control it**, tocca per fare clic, e tieni premuto per il tasto destro. Per trascinare, tocca, poi tocca di nuovo e muovi.
+
+If it is slow
+Se è lento
+
+Devices in the same network connect directly. From elsewhere the picture goes through Tor, which is slower, and half a second late or more.
+I dispositivi nella stessa rete si collegano direttamente. Da altrove l’immagine passa da Tor, che è più lento, con mezzo secondo di ritardo o più.
+
+Tick **Look for a direct path when there is only Tor** in **Settings**, on both devices. It does not always find one. Each device, and the public servers that help, then learn your internet address. With **Own servers…** you can enter your own STUN and TURN servers.
+Spunta **Look for a direct path when there is only Tor** in **Settings**, su entrambi i dispositivi. Non sempre ne trova uno. Ogni dispositivo, e i server pubblici che aiutano, vengono così a sapere il tuo indirizzo internet. Con **Own servers…** puoi inserire i tuoi server STUN e TURN.
+
+Tunnels
+Tunnel
+
+A tunnel lets one of your devices use a program or server that only another one can reach. For example, the web page of your router or a printer at home, from a laptop elsewhere.
+Un tunnel permette a uno dei tuoi dispositivi di usare un programma o un server che solo un altro può raggiungere. Per esempio, la pagina web del router o una stampante di casa, da un portatile altrove.
+
+First, on the device that can reach it (the desktop, say):
+Prima, sul dispositivo che può raggiungerlo (diciamo il fisso):
+
+Open **Settings**, and choose **Set up** under **Tunnels**.
+Apri **Settings**, e scegli **Set up** sotto **Tunnels**.
+
+Under **Others may reach, through this device**, enter what is allowed, and for which device.
+Sotto **Others may reach, through this device**, inserisci che cosa è consentito, e per quale dispositivo.
+
+Then, on the device that wants to use it (the laptop):
+Poi, sul dispositivo che vuole usarlo (il portatile):
+
+Open the same page. Under **From other devices, available here**, choose the desktop.
+Apri la stessa pagina. Sotto **From other devices, available here**, scegli il fisso.
+
+Enter the same port or address as there, and any free port here, such as 9000.
+Inserisci la stessa porta o lo stesso indirizzo di là, e qui una porta libera qualsiasi, come 9000.
+
+Open `http://127.0.0.1:9000`, or give that address to the program.
+Apri `http://127.0.0.1:9000`, o dai quell’indirizzo al programma.
+
+To reach
+Per raggiungere
+
+Enter
+Inserisci
+
+A program on that device, port 8080
+Un programma su quel dispositivo, porta 8080
+
+A printer in its network
+Una stampante nella sua rete
+
+UDP, such as for DNS
+UDP, per esempio per DNS
+
+Without the window, this is the same:
+Senza la finestra, è lo stesso così:
+
+on the desktop
+sul fisso
+
+on the laptop
+sul portatile
+
+Nothing is allowed unless you enter it. The list is not synced, so a device cannot give itself access to another.
+Nulla è consentito se non lo inserisci tu. L’elenco non è sincronizzato, quindi un dispositivo non può darsi da solo l’accesso a un altro.
+
+Whoever controls an allowed device can use that program as if they sat at yours. All programs on the device with the tunnel can use it, too.
+Chi controlla un dispositivo consentito può usare quel programma come se sedesse davanti al tuo. Possono usarlo anche tutti i programmi del dispositivo con il tunnel.
+
+To end it, choose **Forbid** on the one side, or **Remove** on the other.
+Per terminarlo, scegli **Forbid** da una parte, o **Remove** dall’altra.
+
+Through Tor it is slow for anything large. In the same network there is no such limit.
+Attraverso Tor è lento per qualsiasi cosa grande. Nella stessa rete questo limite non c’è.
+
+Guides
+Guide

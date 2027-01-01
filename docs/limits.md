@@ -80,11 +80,11 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - Of a computer, the loudspeaker can be chosen and its volume set from other devices. Louder than 100 % is shown as 100. Headphones that
   share a plug with the loudspeaker are switched by the computer itself, and are not listed on their own. Tried with PulseAudio only.
 - Pictures on the clipboard are only sent by hand, up to 10 MB.
-- Which loudspeaker plays the sound of another device is chosen in the desktop's volume control, where PersonalSync is listed while it plays.
+- Which loudspeaker plays the sound of another device is chosen in the desktop's volume control, where Kothawoc is listed while it plays.
 - Of text messages with pictures or for several people (MMS), a computer shows text and pictures, but only the names of videos and other files. It
   cannot write such messages, nor reply to a group: Android only lets the phone's own app for messages do that. Nor does it show those that the phone has not fetched yet. A list has the threads of the last
   5,000 messages.
-- A phone remembers up to 20 missed calls for a computer that is away, until PersonalSync is restarted there.
+- A phone remembers up to 20 missed calls for a computer that is away, until Kothawoc is restarted there.
 - Phone as webcam: programs that ask PipeWire or the camera portal see it. Those that only know V4L2 (`/dev/video…`) do not; some of them work
   when started with `pw-v4l2`. The picture is always 1280x720 at 25 a second, with black bars beside an upright one. It was tried with GStreamer
   and the emulator's camera, over Tor, not with a real phone or a browser.
@@ -101,7 +101,7 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - Matrix programs: tried with Element on the desktop. The address is `http://127.0.0.1:8008`, for programs on the same device. They can read, write, reply,
   delete, send and save files, and see up to 2000 older messages of each room. Making or leaving groups, adding people, changing a message, reactions
   and calls are not possible there. Chats have no threads, so all posts of a group are in one row, and the subject is on top of the first of a thread.
-  Nothing is encrypted between the program and PersonalSync, which are on one device. Programs that only accept `https://` need the certificate (`-tls`).
+  Nothing is encrypted between the program and Kothawoc, which are on one device. Programs that only accept `https://` need the certificate (`-tls`).
   Element X needs "sliding sync", which is missing.
 - XMPP programs: tried with Profanity and Dino. The user is `me@localhost`, the port 5222. Without `-tls` (or the switch for encryption) the connection is
   plain, which Profanity needs told (`tls disable`) and Dino refuses; with it they must trust the certificate. Friends are in the contact list and groups are
@@ -123,3 +123,10 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - Android 11 in the emulator: linking, files, notifications, clipboard, contacts, calendars, controlling it and seeing its screen. With the emulator's
   older graphics (`-gpu swiftshader_indirect`) half of each shape is missing there; with `-gpu guest` all is right.
 - Remote control with KDE and X11. STUN servers: 40 of the list were asked on 2026-12-31, all answered.
+
+## The earlier name
+
+Until 2027-01-01 this was called PersonalSync. That name stays where a change would lose data or the connection with devices that have an older version: the folders
+(`~/.local/share/personalsync` and the others), the entry in the key store, the app's identity on Android (`personalsync.app`), the services between devices
+(`...@personalsync.v1`), the fields in cards, posts and mail, `dc=personalsync` in LDAP, and the user name for IMAP. The Go module and its library also keep it. Pairing codes start with
+`KOTHAWOC:` now. Older versions cannot read those, but the new one reads both.

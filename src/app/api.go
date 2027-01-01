@@ -303,7 +303,7 @@ func (a *App) Call(r Request) (any, error) {
 		return a.State()
 	case "show":
 		if a.o.Show == nil {
-			return nil, errors.New("it runs without a window, as \"personalsync run\"")
+			return nil, errors.New("it runs without a window, as \"kothawoc run\"")
 		}
 		a.o.Show(clean(r.Number, 40, false))
 		return nil, nil

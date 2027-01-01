@@ -89,7 +89,7 @@ func (a *App) setActive(c *controller, by identity.ID, yes bool) {
 		a.holdSharing()
 	}
 	if tell && a.o.Notify != nil {
-		a.o.Notify(Note{ID: "control", From: a.nameOf(by), Title: "Controls this computer", Text: "The PersonalSync window has a button to stop it."})
+		a.o.Notify(Note{ID: "control", From: a.nameOf(by), Title: "Controls this computer", Text: "The Kothawoc window has a button to stop it."})
 	}
 	a.changed()
 }

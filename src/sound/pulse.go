@@ -14,10 +14,10 @@ import (
 // The sound servers of Linux desktops are PipeWire and PulseAudio. Both speak the
 // protocol of the latter.
 
-const name = "PersonalSync"
+const name = "Kothawoc"
 
 func connect() (*pulse.Client, error) {
-	c, err := pulse.NewClient(pulse.ClientApplicationName(name), pulse.ClientApplicationIconName("personalsync"), pulse.ClientTimeout(5*time.Second))
+	c, err := pulse.NewClient(pulse.ClientApplicationName(name), pulse.ClientApplicationIconName("kothawoc"), pulse.ClientTimeout(5*time.Second))
 	if err != nil {
 		return nil, errors.New("there is no sound server here")
 	}

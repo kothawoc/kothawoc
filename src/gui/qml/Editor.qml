@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import PersonalSync
+import Kothawoc
 
 // A place to write text with formatting, which looks as others will see it. What it
 // gives is Markdown.

@@ -3,7 +3,7 @@
 LDAP is how many programs look up addresses at a company, and some devices such as office telephones know nothing else. Use
 [CardDAV](calendars.md) where a program has both, as it can do more.
 
-PersonalSync answers programs on the same device only. For a telephone or a printer in your network, it cannot be used so far.
+Kothawoc answers programs on the same device only. For a telephone or a printer in your network, it cannot be used so far.
 
 1. Open **Settings**. Under **What this device does**, **Looking up contacts with LDAP** has to be on.
 2. Look under **Connect other programs** for **LDAP** and **LDAP user**.
@@ -14,7 +14,7 @@ PersonalSync answers programs on the same device only. For a telephone or a prin
 | Server | `127.0.0.1` |
 | Port | 5389 |
 | Encryption | None |
-| Base DN | as `personalsync apps` shows |
+| Base DN | as `kothawoc apps` shows |
 | Bind DN, or user | what stands at **LDAP user** |
 | Password | with **Show password** |
 

@@ -2,13 +2,16 @@
 // in docs/guides. They are plain files that need nothing else, for GitHub Pages
 // or any other server.
 //
-//	website -name PersonalSync -shots PICTURES OUT
+//	website -shots PICTURES OUT
+//
+// With -missing de it lists what that language does not have yet.
 package main
 
 import (
 	"bytes"
 	"embed"
 	"flag"
+	"fmt"
 	"html/template"
 	"log"
 	"os"
@@ -26,98 +29,155 @@ import (
 var own embed.FS
 
 var (
-	links = regexp.MustCompile(`href="([a-z-]+|README)\.md(#[^"]*)?"`)
-	first = regexp.MustCompile(`(?m)^# (.+)$`)
+	links   = regexp.MustCompile(`href="([a-z-]+|README)\.md(#[^"]*)?"`)
+	heading = regexp.MustCompile(`<h[1-6] id="[^"]*"`)
+	first   = regexp.MustCompile(`(?m)^# (.+)$`)
 )
 
 type page struct {
-	Title, Name, Up string // Up leads to the front page
-	Source          string
+	Title           string
+	Up, Root        string // lead to the front page in this language, and to the one in English
+	Source, Reports string
+	Path            string // below the folder of the language
 	Guide           bool
+	Language        language
 	Languages       []language
 	Body            template.HTML
 }
 
-// A language can be chosen once its pages are there.
-type language struct {
-	Code, Name string
-	Ready      bool
+type language struct{ Code, Name string }
+
+// Folder is where its pages are.
+func (l language) Folder() string {
+	if l.Code == "en" {
+		return ""
+	}
+	return l.Code + "/"
+}
+
+func (l language) Dir() string {
+	if l.Code == "ar" {
+		return "rtl"
+	}
+	return "ltr"
 }
 
 var languages = []language{
-	{"en", "English", true}, {"de", "Deutsch", false}, {"es", "Español", false}, {"fr", "Français", false}, {"it", "Italiano", false},
-	{"nl", "Nederlands", false}, {"ru", "Русский", false}, {"zh", "简体中文", false}, {"ar", "العربية", false}}
+	{"en", "English"}, {"de", "Deutsch"}, {"es", "Español"}, {"fr", "Français"}, {"it", "Italiano"},
+	{"nl", "Nederlands"}, {"ru", "Русский"}, {"zh", "简体中文"}, {"ar", "العربية"}}
 
 type options struct {
-	name, source, shots, guides, credits string
+	source, reports, shots, root string
 }
 
 func main() {
 	log.SetFlags(0)
 	var o options
-	flag.StringVar(&o.name, "name", "PersonalSync", "what the application is called")
-	flag.StringVar(&o.source, "source", "https://github.com/kothawoc/personalsync", "where its source is")
+	flag.StringVar(&o.source, "source", "https://github.com/kothawoc", "where the icon of the source leads")
+	flag.StringVar(&o.reports, "reports", "https://github.com/kothawoc/kothawoc.github.io", "the repository that takes reports")
 	flag.StringVar(&o.shots, "shots", "", "folder with the pictures of screenshots.sh")
-	root := flag.String("root", ".", "folder of the repository")
+	flag.StringVar(&o.root, "root", ".", "folder of the repository")
+	missing := flag.String("missing", "", "code of a language")
 	flag.Parse()
 	if flag.NArg() != 1 || o.shots == "" {
 		flag.Usage()
 		os.Exit(2)
 	}
-	o.guides, o.credits = *root+"/docs/guides", *root+"/docs/CREDITS.md"
-	if err := build(o, flag.Arg(0)); err != nil {
+	for _, l := range languages {
+		w, err := newWords(l.Code, o.root+"/src/gui/i18n")
+		if err == nil {
+			err = build(o, l, w, flag.Arg(0))
+		}
+		if err != nil {
+			log.Fatal(err)
+		}
+		if l.Code == *missing {
+			fmt.Println(strings.Join(w.missing, "\n"))
+		} else if len(w.missing) > 0 {
+			log.Printf("%s: %d texts are in English", l.Code, len(w.missing))
+		}
+	}
+	if err := files(o, flag.Arg(0)); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func build(o options, out string) error {
-	layout, err := template.ParseFS(own, "page.html")
+// build makes the pages in one language.
+func build(o options, in language, w *words, out string) error {
+	b, err := own.ReadFile("page.html")
+	if err != nil {
+		return err
+	}
+	layout, err := template.New("").Parse(w.tags(string(b)))
 	if err != nil {
 		return err
 	}
 	md := goldmark.New(goldmark.WithExtensions(extension.GFM), goldmark.WithParserOptions(parser.WithAutoHeadingID()), goldmark.WithRendererOptions(html.WithUnsafe()))
-	// Programs and folders have the name in small letters.
-	named := strings.NewReplacer("PersonalSync", o.name, "personalsync", strings.ToLower(o.name))
-	source := named.Replace(o.source)
 	write := func(to, title, up, body string, guide bool) error {
 		var b bytes.Buffer
-		if err := layout.Execute(&b, page{title, o.name, up, source, guide, languages, template.HTML(named.Replace(both(body)))}); err != nil {
+		root := up
+		if in.Code != "en" {
+			root += "../"
+		}
+		if err := layout.Execute(&b, page{title, up, root, o.source, o.reports, to, guide, in, languages, template.HTML(both(body, root))}); err != nil {
 			return err
 		}
-		to = filepath.Join(out, to)
+		to = filepath.Join(out, in.Folder(), to)
 		if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 			return err
 		}
 		return os.WriteFile(to, b.Bytes(), 0o644)
 	}
+	render := func(s string) (string, error) {
+		var b bytes.Buffer
+		err := md.Convert([]byte(strings.ReplaceAll(s, "](REPORTS", "]("+o.reports)), &b)
+		return b.String(), err
+	}
 	markdown := func(to, up string, b []byte, guide bool) error {
-		title := ""
-		if m := first.FindSubmatch(b); m != nil {
-			title = string(m[1])
-		}
-		var body bytes.Buffer
-		// "SOURCE" in the address of a link
-		b = bytes.ReplaceAll(b, []byte("](SOURCE"), []byte("]("+source))
-		if err := md.Convert(b, &body); err != nil {
+		html, err := render(w.markdown(string(b)))
+		if err != nil {
 			return err
 		}
-		s := links.ReplaceAllStringFunc(body.String(), func(l string) string {
+		title := ""
+		if m := first.FindStringSubmatch(w.markdown(string(b))); m != nil {
+			title = m[1]
+		}
+		attributes := ""
+		if in.Code != "en" {
+			// Links within the pages use the names that the headings have in English.
+			english, err := render(string(b))
+			if err != nil {
+				return err
+			}
+			ids := heading.FindAllString(english, -1)
+			html = heading.ReplaceAllStringFunc(html, func(string) string {
+				id := ids[0]
+				ids = ids[1:]
+				return id
+			})
+			if to == "credits.html" {
+				attributes = ` lang="en" dir="ltr"`
+			}
+		}
+		s := links.ReplaceAllStringFunc(html, func(l string) string {
 			return strings.Replace(strings.Replace(l, "README.md", "index.md", 1), ".md", ".html", 1)
 		})
-		return write(to, title, up, `<div class="text">`+s+`</div>`, guide)
+		return write(to, title, up, `<div class="text"`+attributes+`>`+s+`</div>`, guide)
 	}
 
-	b, err := own.ReadFile("index.html")
-	if err != nil {
+	if b, err = own.ReadFile("index.html"); err != nil {
 		return err
 	}
-	if err := write("index.html", "", "", string(b), false); err != nil {
+	if err := write("index.html", "", "", w.blocks(string(b)), false); err != nil {
 		return err
 	}
-	if b, err = os.ReadFile(o.credits); err != nil {
+	if b, err = os.ReadFile(o.root + "/docs/CREDITS.md"); err != nil {
 		return err
 	}
-	if err := markdown("credits.html", "", b, false); err != nil {
+	nobody := w
+	w = &words{} // these stay in English
+	err = markdown("credits.html", "", b, false)
+	if w = nobody; err != nil {
 		return err
 	}
 	for _, n := range []string{"technical", "downloads"} {
@@ -128,7 +188,7 @@ func build(o options, out string) error {
 			return err
 		}
 	}
-	l, err := filepath.Glob(filepath.Join(o.guides, "*.md"))
+	l, err := filepath.Glob(filepath.Join(o.root, "docs/guides/*.md"))
 	if err != nil {
 		return err
 	}
@@ -145,8 +205,14 @@ func build(o options, out string) error {
 			return err
 		}
 	}
+	return nil
+}
+
+// files adds what all languages share.
+func files(o options, out string) error {
 	for _, n := range []string{"style.css", "theme.js"} {
-		if b, err = own.ReadFile(n); err != nil {
+		b, err := own.ReadFile(n)
+		if err != nil {
 			return err
 		}
 		if err := os.WriteFile(filepath.Join(out, n), b, 0o644); err != nil {
@@ -160,7 +226,7 @@ func build(o options, out string) error {
 	if err := os.MkdirAll(filepath.Join(out, "shots"), 0o755); err != nil {
 		return err
 	}
-	l, err = filepath.Glob(filepath.Join(o.shots, "*.png"))
+	l, err := filepath.Glob(filepath.Join(o.shots, "*.png"))
 	if err != nil {
 		return err
 	}
@@ -181,6 +247,6 @@ var (
 )
 
 // both adds the picture in dark colours to each. The style shows one of them.
-func both(body string) string {
-	return image.ReplaceAllString(body, `<img class="shot light$1" src="shots/$2.png"$3><img class="shot dark$1" src="shots/$2-dark.png"$3>`)
+func both(body, root string) string {
+	return image.ReplaceAllString(body, `<img class="shot light$1" src="`+root+`shots/$2.png"$3><img class="shot dark$1" src="`+root+`shots/$2-dark.png"$3>`)
 }

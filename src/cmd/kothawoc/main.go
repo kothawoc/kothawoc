@@ -1,4 +1,4 @@
-// Command personalsync links devices that trust each other and keeps the
+// Command kothawoc links devices that trust each other and keeps the
 // files in their "self" folders the same.
 package main
 
@@ -35,7 +35,7 @@ import (
 	"personalsync/xmpp"
 )
 
-const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
+const usage = `usage: kothawoc [-profile DIR] [-key-file FILE] COMMAND
 
   id                     show this device's public key and onion address
   name [NAME]            show or change what other devices call this one
@@ -248,21 +248,21 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
       -connect NAME=HOST:PORT
                          also reach a device directly over TCP (repeatable)
 
-(*) needs the application or "personalsync run" to be running on this device
+(*) needs the application or "kothawoc run" to be running on this device
 `
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "personalsync:", err)
+		fmt.Fprintln(os.Stderr, "kothawoc:", err)
 		os.Exit(1)
 	}
 }
 
 func run(args []string) error {
-	top := flag.NewFlagSet("personalsync", flag.ExitOnError)
+	top := flag.NewFlagSet("kothawoc", flag.ExitOnError)
 	top.Usage = func() { fmt.Fprint(os.Stderr, usage) }
 	dir := top.String("profile", "", "keep everything in this folder")
-	keyFile := top.String("key-file", os.Getenv("PERSONALSYNC_KEY_FILE"), "file with the recovery code")
+	keyFile := top.String("key-file", os.Getenv("KOTHAWOC_KEY_FILE"), "file with the recovery code")
 	top.Parse(args)
 	args = top.Args()
 	if len(args) == 0 {
@@ -378,8 +378,8 @@ The same, for XMPP (Jabber) programs
   server     %s
 The addresses may differ if run was given -imap, -smtp, -dav, -ldap, -nntp,
 -matrix or -xmpp.
-For programs that insist on encryption, start run with -tls. "personalsync port"
-lists the ports for that. Use SSL/TLS (not STARTTLS), https:// or ldaps://. See personalsync tls.
+For programs that insist on encryption, start run with -tls. "kothawoc port"
+lists the ports for that. Use SSL/TLS (not STARTTLS), https:// or ldaps://. See kothawoc tls.
 
 password     %s
 `, at("imap"), at("smtp"), moxserver.User, at("dav"), dav.User, at("ldap"), ldap.Base, ldap.User, at("nntp"), nntp.User, at("matrix"), chat.User, chat.User, xmpp.Domain, at("xmpp"), pass)
@@ -547,7 +547,7 @@ func pairAs(p *profile.Profile, args []string, kind string) error {
 				if err != nil {
 					return err
 				}
-				fmt.Printf("%s\nScan this with the other device, or type there:\n\n  personalsync %s %s\n\nIt can be used once, until %s.\n",
+				fmt.Printf("%s\nScan this with the other device, or type there:\n\n  kothawoc %s %s\n\nIt can be used once, until %s.\n",
 					q.ToSmallString(false), command, shown, s.Pair.Expires.Local().Format("15:04"))
 				if s.UseTor && !s.Tor.Ready {
 					fmt.Println("Tor is still starting. Until it is ready, only devices on the same network can use it.")
@@ -605,7 +605,7 @@ Programs may ask whether to accept it: compare the fingerprint. For those that
 do not ask, add the file "to trust" in their settings under authorities. Or let
 the whole system trust it, on Debian and Ubuntu with:
 
-  sudo cp '%[3]s' /usr/local/share/ca-certificates/personalsync.crt
+  sudo cp '%[3]s' /usr/local/share/ca-certificates/kothawoc.crt
   sudo update-ca-certificates
 
 To undo that, delete the copy and run the second command again.

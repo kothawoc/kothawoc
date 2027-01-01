@@ -22,7 +22,10 @@ func TestCode(t *testing.T) {
 	if err != nil || got.ID != c.ID || got.Secret != c.Secret || len(got.Addrs) != 2 || got.Addrs[1] != c.Addrs[1] {
 		t.Errorf("%+v %v", got, err)
 	}
-	for _, bad := range []string{"", "x", "PERSONALSYNC:1:", "PERSONALSYNC:2:" + s[12:], s[:80], strings.Replace(s, s[20:22], "77", 1), "https://example.org"} {
+	if old, err := Parse("PersonalSync:1:" + s[len(prefix):]); err != nil || old.ID != c.ID {
+		t.Error("a code from before the new name:", err)
+	}
+	for _, bad := range []string{"", "x", "KOTHAWOC:1:", "KOTHAWOC:2:" + s[len(prefix):], s[:80], strings.Replace(s, s[20:22], "77", 1), "https://example.org"} {
 		if _, err := Parse(bad); err == nil {
 			t.Errorf("accepted %q", bad)
 		}

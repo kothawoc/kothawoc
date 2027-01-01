@@ -102,7 +102,7 @@ func (a *App) receiveAutoClip(from identity.ID, m autoClip) error {
 	if ask {
 		n = Note{
 			ID: n.ID, From: DeviceName(a.Profile, from), Title: "Share the clipboard automatically?",
-			Text:    "Text that you copy on one of the two devices then goes to the other at once. You can answer in PersonalSync.",
+			Text:    "Text that you copy on one of the two devices then goes to the other at once. You can answer in Kothawoc.",
 			Buttons: []Button{{"yes", "Yes"}, {"no", "No"}},
 			Act: func(key string) {
 				if key != "yes" && key != "no" {

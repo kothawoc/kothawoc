@@ -169,7 +169,7 @@ func (e *eiClient) handle(id uint64, op uint32, a *args) error {
 	case "ei_handshake":
 		switch op {
 		case 0:
-			err := errors.Join(e.send(0, 0, uint32(1)), e.send(0, 2, uint32(1)), e.send(0, 3, "PersonalSync")) // 1: to receive
+			err := errors.Join(e.send(0, 0, uint32(1)), e.send(0, 2, uint32(1)), e.send(0, 3, "Kothawoc")) // 1: to receive
 			for _, k := range []string{"ei_connection", "ei_callback", "ei_pingpong", "ei_seat", "ei_device", "ei_pointer", "ei_scroll", "ei_button", "ei_keyboard"} {
 				err = errors.Join(err, e.send(0, 4, k, uint32(1)))
 			}

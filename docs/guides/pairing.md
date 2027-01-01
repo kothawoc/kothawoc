@@ -3,7 +3,7 @@
 Paired devices are all equal, and keep your mail, calendars, contacts and files the same. Use this only for devices that are your own. For
 other people, see the end of this page.
 
-1. Start PersonalSync on both devices.
+1. Start Kothawoc on both devices.
 2. On one, open **Devices** and choose **Show code**.
 3. On the other, choose **Read code** and point its camera at the code. Without a camera, use **Copy as text** on the first one, and paste it on the other.
 4. Wait for "Paired with …". Over Tor this often takes 30 seconds or more, and the very first start can take several minutes. Two devices on the same
@@ -28,8 +28,8 @@ keep it away from the device.
 
 ## Without a screen
 
-    personalsync pair                          # shows a code
-    personalsync pair PERSONALSYNC:1:...       # reads one
+    kothawoc pair                        # shows a code
+    kothawoc pair KOTHAWOC:1:...         # reads one
 
 ## Connect with other people
 

@@ -109,7 +109,7 @@ class Screen {
         leave = p;
         DisplayMetrics m = size(c);
         try {
-            shown = p.createVirtualDisplay("PersonalSync", width, height, m.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+            shown = p.createVirtualDisplay("Kothawoc", width, height, m.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
                     surface(width, height), null, null);
         } catch (RuntimeException e) {
             stop();

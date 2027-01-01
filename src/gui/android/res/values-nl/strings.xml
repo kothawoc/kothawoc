@@ -23,5 +23,5 @@
     <string name="screen_wanted">Een apparaat wil dit scherm zien</string>
     <string name="screen_touch">Tik hier als je het wilt toestaan.</string>
     <string name="sound_refused">Zonder deze toestemming geeft Android het geluid van apps niet. De microfoon wordt niet gebruikt.</string>
-    <string name="hands">Laat de apparaten die je in PersonalSync kiest deze telefoon met hun muis en toetsenbord gebruiken. Wat op het scherm staat wordt niet gelezen, behalve het veld waarin je typt.</string>
+    <string name="hands">Laat de apparaten die je in Kothawoc kiest deze telefoon met hun muis en toetsenbord gebruiken. Wat op het scherm staat wordt niet gelezen, behalve het veld waarin je typt.</string>
 </resources>

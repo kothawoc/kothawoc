@@ -313,7 +313,7 @@ func TestAskAndAnswerElsewhere(t *testing.T) {
 	a.account("work", q, "none", nil, "ann@work.example")
 	ok(t, a.submit("info@work.example", "hello", "x@x.example"))
 	until(t, "asked", func() bool { return len(a.inbox()) == 1 })
-	if s := a.inbox()[0]; !strings.Contains(s, "personalsync mail send "+a.one().ID+" work\r\n") || strings.Contains(s, " home\r\n") {
+	if s := a.inbox()[0]; !strings.Contains(s, "kothawoc mail send "+a.one().ID+" work\r\n") || strings.Contains(s, " home\r\n") {
 		t.Errorf("notice:\n%s", s)
 	}
 	time.Sleep(200 * time.Millisecond)

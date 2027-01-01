@@ -25,13 +25,12 @@ nav a:hover { text-decoration: underline; }
 .tools .moon { display: var(--on-light); }
 .tools .sun { display: var(--on-dark); }
 #languages { position: relative; }
-#languages ul { position: absolute; right: 0; top: 2.8rem; z-index: 1; margin: 0; padding: .5rem; min-width: 13rem; list-style: none; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / .18); }
+#languages ul { position: absolute; inset-inline-end: 0; top: 2.8rem; z-index: 1; margin: 0; padding: .5rem; min-width: 13rem; list-style: none; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / .18); }
 #languages li { margin: 0; }
-#languages li a, #languages li span { display: block; width: auto; height: auto; padding: .3rem .7rem; }
-#languages li a { font-weight: 600; }
-#languages li span { color: var(--soft); }
-#languages .note { border-top: 1px solid var(--line); margin-top: .4rem; padding: .5rem .7rem .2rem; }
-nav .name { font-weight: 700; margin-right: auto; }
+#languages li a { display: block; width: auto; height: auto; padding: .3rem .7rem; }
+#languages li a { text-decoration: none; text-align: start; place-items: unset; }
+#languages li a[aria-current] { font-weight: 600; }
+nav .name { font-weight: 700; margin-inline-end: auto; }
 main { max-width: 68rem; margin: auto; padding: 0 1.25rem 4rem; }
 h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
 h1 { font-size: clamp(2rem, 5vw, 3.1rem); letter-spacing: -.02em; margin: 0 0 1.2rem; }
@@ -47,7 +46,7 @@ h2 { font-size: 1.6rem; margin: 0 0 .8rem; }
 .light { display: var(--on-light); }
 .shot.dark { display: var(--on-dark); }
 .short { aspect-ratio: 1; object-fit: cover; object-position: top; }
-.button { display: inline-block; background: var(--accent); color: var(--back); padding: .6rem 1.2rem; border-radius: 8px; text-decoration: none; margin-right: 1rem; font-weight: 600; }
+.button { display: inline-block; background: var(--accent); color: var(--back); padding: .6rem 1.2rem; border-radius: 8px; text-decoration: none; margin-inline-end: 1rem; font-weight: 600; }
 .text { max-width: 44rem; margin: 3rem auto 0; }
 /* A wide table, as in the credits, gets the whole page. */
 .text:has(th:nth-child(5)) { max-width: none; }
@@ -57,14 +56,14 @@ h2 { font-size: 1.6rem; margin: 0 0 .8rem; }
 section.text { border-top: 1px solid var(--line); padding-top: 1rem; max-width: none; }
 section.text ul { max-width: 44rem; }
 summary { cursor: pointer; }
-.warning { border: 1px solid var(--warn); border-left-width: 5px; border-radius: 8px; padding: .7rem 1rem; background: var(--raised); }
+.warning { border: 1px solid var(--warn); border-inline-start-width: 5px; border-radius: 8px; padding: .7rem 1rem; background: var(--raised); }
 .up { margin-bottom: -2rem; }
 li { margin: .3rem 0; }
 code { font: .9em/1.5 ui-monospace, "DejaVu Sans Mono", monospace; background: var(--area); padding: .1em .35em; border-radius: 4px; }
 pre { background: var(--area); padding: 1rem; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
 table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1.2rem 0; }
-th, td { text-align: left; vertical-align: top; padding: .5rem 1.2rem .5rem 0; border-bottom: 1px solid var(--line); }
+th, td { text-align: start; vertical-align: top; padding-block: .5rem; padding-inline: 0 1.2rem; border-bottom: 1px solid var(--line); }
 figure { margin: 2rem 0; }
 svg { width: 100%; height: auto; }
 svg .area { fill: none; stroke: var(--accent); stroke-dasharray: 2 5; }
@@ -83,3 +82,7 @@ footer { border-top: 1px solid var(--line); color: var(--soft); font-size: .9rem
   .turned .shot { order: 0; }
   .shot { max-width: 21rem; margin: auto; }
 }
+/* In languages from right to left, these stay as they are. */
+code, pre { direction: ltr; unicode-bidi: isolate; }
+figure svg { direction: ltr; }
+[dir=rtl] pre { text-align: left; }

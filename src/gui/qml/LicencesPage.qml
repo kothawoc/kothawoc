@@ -19,7 +19,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.margins: 12
         visible: !page.shown
-        text: qsTr("PersonalSync has the MIT licence and no warranty. It contains parts by many others, whose licences are here.")
+        text: qsTr("Kothawoc has the MIT licence and no warranty. It contains parts by many others, whose licences are here.")
     }
     Button { Layout.margins: 12; visible: page.shown; text: qsTr("All licences"); onClicked: page.shown = "" }
     ListView {
