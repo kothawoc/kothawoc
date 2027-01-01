@@ -28,5 +28,8 @@ How things are and will stay for now is in `limits.md`.
 
 ## Before a release
 
+- [ ] Decide on the name (perhaps Kothawoc), then change the executable and what the app calls itself; the rest of the code can keep the old one
+- [ ] Website on GitHub Pages, in a repository of its own: features with screenshots (made-up data, taken by a script), and a technical page
+- [ ] Guides on it: pairing, mail (IMAP, SMTP), calendars and contacts (CalDAV, CardDAV), LDAP, newsreaders, Matrix and XMPP, remote control, screen sharing, tunnels
 - [ ] Somebody who speaks them should read the texts in the other eight languages
 - [ ] Run `make sources`, and publish what it makes beside the Android package
