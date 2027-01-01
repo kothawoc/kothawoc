@@ -54,7 +54,7 @@ func captureX() (_ Capture, err error) {
 	}()
 	s := xproto.Setup(c).DefaultScreen(c)
 	p := &xCapture{c: c, root: s.Root, done: make(chan struct{}), wake: make(chan struct{}, 1), held: map[xproto.Keycode]bool{}}
-	if err := randr.Init(c); err == nil {
+	if err := extension(c, "RANDR"); err == nil {
 		v, err := randr.QueryVersion(c, 1, 5).Reply()
 		p.randr = err == nil && (v.MajorVersion > 1 || v.MinorVersion >= 5)
 	}

@@ -15,10 +15,13 @@ MouseArea {
         send({ place: [(m.x - (width - w) / 2) / Math.max(1, w), (m.y - (height - h) / 2) / Math.max(1, h)] })
     }
     onPositionChanged: m => place(m)
-    onPressed: m => { forceActiveFocus(); place(m); send({ button: names[m.button], down: true }) }
+    function held(m) {
+        return [[Qt.ControlModifier, "ctrl"], [Qt.ShiftModifier, "shift"], [Qt.AltModifier, "alt"]].filter(l => m & l[0]).map(l => l[1])
+    }
+    onPressed: m => { forceActiveFocus(); place(m); send({ button: names[m.button], down: true, mods: held(m.modifiers) }) }
     onReleased: m => { place(m); send({ button: names[m.button], up: true }) }
     onCanceled: send({ release: true })
-    onWheel: w => send({ scroll: [-w.angleDelta.x / 8, -w.angleDelta.y / 8] })
+    onWheel: w => send({ scroll: [-w.angleDelta.x / 8, -w.angleDelta.y / 8], mods: held(w.modifiers) })
 
     readonly property var keys: ({
         [Qt.Key_Return]: "enter", [Qt.Key_Enter]: "enter", [Qt.Key_Backspace]: "backspace", [Qt.Key_Tab]: "tab", [Qt.Key_Backtab]: "tab",

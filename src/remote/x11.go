@@ -2,6 +2,7 @@ package remote
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"sync"
 	"time"
@@ -44,7 +45,7 @@ func openX() (_ Device, err error) {
 			c.Close()
 		}
 	}()
-	if err := xtest.Init(c); err != nil {
+	if err := extension(c, "XTEST"); err != nil {
 		return nil, err
 	}
 	s := xproto.Setup(c)
@@ -195,5 +196,22 @@ func (d *xdisplay) Close() error {
 		xproto.ChangeKeyboardMappingChecked(d.c, 1, d.spare, 1, []xproto.Keysym{0}).Check()
 	}
 	d.c.Close()
+	return nil
+}
+
+// extension gets one of X11 ready for a connection. The Init functions of xgb also
+// write into tables that all connections read at any time, which can crash; those
+// are for events of the extension, and we ask for none.
+func extension(c *xgb.Conn, name string) error {
+	r, err := xproto.QueryExtension(c, uint16(len(name)), name).Reply()
+	if err != nil {
+		return err
+	}
+	if !r.Present {
+		return fmt.Errorf("this X server has no %s", name)
+	}
+	c.ExtLock.Lock()
+	c.Extensions[name] = r.MajorOpcode
+	c.ExtLock.Unlock()
 	return nil
 }

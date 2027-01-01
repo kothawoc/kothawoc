@@ -420,7 +420,7 @@ func (c *controlling) add(e remote.Event) {
 			last.Move = []float64{last.Move[0] + e.Move[0], last.Move[1] + e.Move[1]}
 			return
 		}
-		if len(e.Scroll) == 2 && len(last.Scroll) == 2 {
+		if len(e.Scroll) == 2 && len(last.Scroll) == 2 && slices.Equal(e.Mods, last.Mods) {
 			last.Scroll = []float64{last.Scroll[0] + e.Scroll[0], last.Scroll[1] + e.Scroll[1]}
 			return
 		}

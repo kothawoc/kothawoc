@@ -52,7 +52,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   linked through Tor. After sleep (suspend), links and mail are checked within 20 seconds; that was
   not tried with a real one.
 - Controlling a phone: typing works in the field that has the cursor. Below Android 13 the whole text of a field is written again, passwords
-  cannot be typed, and this was not tried. When the pointer comes from the edge of a computer's screen, its layout counts. One finger only, so no zooming.
+  cannot be typed, and this was not tried. When the pointer comes from the edge of a computer's screen, its layout counts. Ctrl and the wheel zoom;
+  other gestures with several fingers are not possible.
 - KDE before 6.4 or so types only characters of the keyboard layout. Its wrong scroll direction is corrected in `remote/portal.go`.
 - On Wayland, the pointer is put in place by way of a corner of the screen when it has rested, as the portal does not tell where it is.
 - On KDE, the portal shows the screen again without a question, also after a restart, if the user has ticked "allow restoring" and the same screen is

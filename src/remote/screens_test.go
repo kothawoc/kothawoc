@@ -92,7 +92,7 @@ func TestCaptureX11Screens(t *testing.T) {
 	}
 	ok(err)
 	defer x.Close()
-	ok(randr.Init(x))
+	ok(extension(x, "RANDR"))
 	_, err = randr.QueryVersion(x, 1, 5).Reply()
 	ok(err)
 	s := xproto.Setup(x).DefaultScreen(x)

@@ -83,7 +83,7 @@ Item {
                 width: mouse.enabled ? Math.min(parent.width, mouse.far.width * mouse.scale) - 30 : parent.width - 40
                 horizontalAlignment: Text.AlignHCenter
                 minor: true
-                text: !core.desktop ? tap : page.touch ? qsTr("Move, click and type here. The right button goes back, the middle one to the home screen.") : qsTr("Move, click and type here.")
+                text: !core.desktop ? tap : page.touch ? qsTr("Move, click and type here. The right button goes back, the middle one to the home screen. Ctrl and the wheel zoom.") : qsTr("Move, click and type here.")
                 readonly property string tap: qsTr("Tap to click, with two fingers for the right button. Two fingers scroll. Tap, then touch again and move, to drag.")
             }
             Rectangle {

@@ -9,7 +9,7 @@ import (
 // Touch is something for a phone to do. It has no pointer or keyboard of its
 // own, so a service there makes gestures and types.
 type Touch struct {
-	// Do is "move", "place" or "scroll", with X and Y; "press" or "release", with
+	// Do is "move", "place", "scroll" or "zoom", with X and Y; "press" or "release", with
 	// Button; "key", with either Key or Text, and Mods; or "end".
 	Do     string
 	X, Y   float64
@@ -54,9 +54,19 @@ func (t *touch) send(x Touch) error {
 	return err
 }
 
-func (t *touch) Move(x, y float64) error   { return t.send(Touch{Do: "move", X: x, Y: y}) }
-func (t *touch) Scroll(x, y float64) error { return t.send(Touch{Do: "scroll", X: x, Y: y}) }
-func (t *touch) Place(x, y float64) error  { return t.send(Touch{Do: "place", X: x, Y: y}) }
+func (t *touch) Move(x, y float64) error  { return t.send(Touch{Do: "move", X: x, Y: y}) }
+func (t *touch) Place(x, y float64) error { return t.send(Touch{Do: "place", X: x, Y: y}) }
+
+// Scroll with Ctrl zooms, as on a computer.
+func (t *touch) Scroll(x, y float64) error {
+	t.mu.Lock()
+	ctrl := t.mods&modCtrl != 0
+	t.mu.Unlock()
+	if ctrl {
+		return t.send(Touch{Do: "zoom", X: x, Y: y})
+	}
+	return t.send(Touch{Do: "scroll", X: x, Y: y})
+}
 
 func (t *touch) Button(b Button, down bool) error {
 	if down {

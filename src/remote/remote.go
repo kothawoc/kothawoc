@@ -26,7 +26,7 @@ type Event struct {
 	Up   bool     `json:"up,omitempty"`
 	Text string   `json:"text,omitempty"` // to type
 	Key  string   `json:"key,omitempty"`  // one of keys, or a character
-	Mods []string `json:"mods,omitempty"` // for Key: ctrl, alt, shift, super
+	Mods []string `json:"mods,omitempty"` // for Key, Button and Scroll: ctrl, alt, shift, super
 
 	// What follows is for sharing the mouse and keyboard of another computer.
 
@@ -151,13 +151,14 @@ type Hand struct {
 	Device
 	held map[Button]bool
 	keys map[uint16]bool
+	with map[uint32]bool // keys that are held as long as a button is
 	// Pause is between pressing a key and letting go, as some desktops mix up
 	// the order otherwise.
 	Pause time.Duration
 }
 
 func NewHand(d Device) *Hand {
-	return &Hand{Device: d, held: map[Button]bool{}, keys: map[uint16]bool{}, Pause: 4 * time.Millisecond}
+	return &Hand{Device: d, held: map[Button]bool{}, keys: map[uint16]bool{}, with: map[uint32]bool{}, Pause: 4 * time.Millisecond}
 }
 
 // Do carries out one event. An event that makes no sense is an error, but not
@@ -175,7 +176,11 @@ func (h *Hand) Do(e Event) error {
 		if err != nil {
 			return err
 		}
-		return h.Scroll(x, y)
+		with, err := modsOf(e.Mods)
+		if err != nil {
+			return err
+		}
+		return h.holding(with, func() error { return h.Scroll(x, y) })
 	case e.Place != nil:
 		x, y, err := two(e.Place)
 		if err != nil {
@@ -210,8 +215,21 @@ func (h *Hand) Do(e Event) error {
 		if !ok {
 			return fmt.Errorf("no button %q", e.Button)
 		}
+		with, err := modsOf(e.Mods)
+		if err != nil {
+			return err
+		}
 		if !e.Up {
 			h.held[b] = true
+			for _, m := range with { // until a button is let go, for dragging
+				if h.with[m] {
+					continue
+				}
+				h.with[m] = true
+				if err := h.Key(m, true); err != nil {
+					return err
+				}
+			}
 			if err := h.Button(b, true); err != nil {
 				return err
 			}
@@ -220,7 +238,7 @@ func (h *Hand) Do(e Event) error {
 			return nil
 		}
 		delete(h.held, b)
-		return h.Button(b, false)
+		return errors.Join(h.Button(b, false), h.without())
 	case e.Text != "":
 		if !utf8.ValidString(e.Text) || utf8.RuneCountInString(e.Text) > mostText {
 			return errors.New("not usable as text")
@@ -242,32 +260,54 @@ func (h *Hand) Do(e Event) error {
 		if sym == 0 {
 			return fmt.Errorf("no key %q", e.Key)
 		}
-		var with []uint32
-		for _, m := range e.Mods {
-			s, ok := mods[m]
-			if !ok {
-				return fmt.Errorf("no key %q", m)
-			}
-			with = append(with, s)
+		with, err := modsOf(e.Mods)
+		if err != nil {
+			return err
 		}
 		return h.press(sym, with)
 	}
 	return errors.New("nothing to do")
 }
 
-// press always lets go of what it has pressed.
-func (h *Hand) press(sym uint32, with []uint32) (err error) {
+func modsOf(names []string) (l []uint32, err error) {
+	for _, m := range names {
+		s, ok := mods[m]
+		if !ok {
+			return nil, fmt.Errorf("no key %q", m)
+		}
+		l = append(l, s)
+	}
+	return l, nil
+}
+
+// holding does something with keys held, and always lets go of them.
+func (h *Hand) holding(with []uint32, do func() error) (err error) {
 	for _, m := range with {
 		defer func() { err = errors.Join(err, h.Key(m, false)) }()
 		if err := h.Key(m, true); err != nil {
 			return err
 		}
 	}
-	err = h.Key(sym, true)
-	time.Sleep(h.Pause)
-	err = errors.Join(err, h.Key(sym, false))
-	time.Sleep(h.Pause)
+	return do()
+}
+
+// without lets go of the keys that were held for a button.
+func (h *Hand) without() (err error) {
+	for m := range h.with {
+		err = errors.Join(err, h.Key(m, false))
+	}
+	clear(h.with)
 	return err
+}
+
+func (h *Hand) press(sym uint32, with []uint32) error {
+	return h.holding(with, func() error {
+		err := h.Key(sym, true)
+		time.Sleep(h.Pause)
+		err = errors.Join(err, h.Key(sym, false))
+		time.Sleep(h.Pause)
+		return err
+	})
 }
 
 // Close lets go of everything.
@@ -285,7 +325,7 @@ func (h *Hand) release() (err error) {
 	}
 	clear(h.held)
 	clear(h.keys)
-	return err
+	return errors.Join(err, h.without())
 }
 
 func two(l []float64) (x, y float64, err error) {

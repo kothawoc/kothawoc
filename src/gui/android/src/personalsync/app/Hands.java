@@ -52,6 +52,7 @@ public class Hands extends AccessibilityService {
     private GestureDescription.StrokeDescription finger; // the last piece, if it goes on
     private float atX, atY;                              // where it ended
     private float scrollX, scrollY;
+    private double zoom; // the logarithm of how much, still to do
     private int mods;                                    // of KeyEvent
 
     static boolean allowed(Context c) {
@@ -107,6 +108,9 @@ public class Hands extends AccessibilityService {
             break;
         case "scroll":
             main.post(() -> h.scroll((float) x, (float) y));
+            break;
+        case "zoom":
+            main.post(() -> h.zoom((float) y));
             break;
         case "press":
         case "release":
@@ -265,9 +269,13 @@ public class Hands extends AccessibilityService {
     private float lastX, lastY;
     private boolean nudge;
 
-    private void send(GestureDescription.StrokeDescription s) {
+    private void send(GestureDescription.StrokeDescription... strokes) {
+        GestureDescription.StrokeDescription s = strokes[0];
         boolean goesOn = s.willContinue();
-        busy = dispatchGesture(new GestureDescription.Builder().addStroke(s).build(), new GestureResultCallback() {
+        GestureDescription.Builder all = new GestureDescription.Builder();
+        for (GestureDescription.StrokeDescription x : strokes)
+            all.addStroke(x);
+        busy = dispatchGesture(all.build(), new GestureResultCallback() {
             @Override
             public void onCompleted(GestureDescription g) {
                 busy = false;
@@ -280,6 +288,7 @@ public class Hands extends AccessibilityService {
                 busy = false;
                 finger = null;
                 scrollX = scrollY = 0;
+                zoom = 0;
                 next();
             }
         }, main);
@@ -291,6 +300,41 @@ public class Hands extends AccessibilityService {
         step();
         if (!busy)
             swipe();
+        if (!busy)
+            pinch();
+    }
+
+    private void zoom(float dy) {
+        zoom -= dy / 15 * Math.log(1.2); // a turn of the wheel is 15
+        pinch();
+    }
+
+    /** Zooming is two fingers that go apart or together, above and below the pointer, or beside it on a wide screen. */
+    private void pinch() {
+        if (busy || down || Math.abs(zoom) < 0.05)
+            return;
+        if (x < 0)
+            to(0, 0);
+        DisplayMetrics m = metrics();
+        boolean across = m.widthPixels > m.heightPixels;
+        float size = across ? m.widthPixels : m.heightPixels, edge = 60 * m.density;
+        // Android only takes fingers that are 27 mm apart for zooming, and begins after a small way.
+        float near = 15 * m.xdpi / 25.4f, slop = 8 * m.density, most = size / 2 - edge;
+        near = Math.min(Math.max(near, 90 * m.density), most / 2);
+        double now = Math.min(Math.abs(zoom), Math.log((most - slop) / near));
+        float far = (float) (near * Math.exp(now)) + slop;
+        boolean in = zoom > 0;
+        zoom = in ? zoom - now : zoom + now;
+        float middle = Math.max(edge + far, Math.min(size - edge - far, across ? x : y));
+        GestureDescription.StrokeDescription[] l = new GestureDescription.StrokeDescription[2];
+        for (int i = 0; i < 2; i++) {
+            float a = middle + (i == 0 ? -1 : 1) * (in ? near : far), b = middle + (i == 0 ? -1 : 1) * (in ? far : near);
+            Path p = new Path();
+            p.moveTo(across ? a : x, across ? y : a);
+            p.lineTo(across ? b : x, across ? y : b);
+            l[i] = new GestureDescription.StrokeDescription(p, 0, 160, false);
+        }
+        send(l);
     }
 
     private void scroll(float dx, float dy) {
@@ -330,6 +374,7 @@ public class Hands extends AccessibilityService {
     private void end() {
         mods = 0;
         scrollX = scrollY = 0;
+        zoom = 0;
         if (down)
             button(0, false);
         hide();

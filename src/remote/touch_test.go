@@ -65,6 +65,11 @@ func TestTouch(t *testing.T) {
 		{Event{Code: 40, Down: true, Dead: true}, ""},
 		{Event{Code: 29, Down: true}, ""},
 		{Event{Code: 46, Down: true, Text: "\u0441"}, "key C 3000 code"},
+		{Event{Scroll: []float64{0, -15}}, "zoom 0 -15"},
+		{Event{Code: 29, Up: true}, ""},
+		{Event{Scroll: []float64{0, -15}}, "scroll 0 -15"},
+		{Event{Scroll: []float64{0, 15}, Mods: []string{"ctrl"}}, "zoom 0 15"},
+		{Event{Scroll: []float64{0, 15}}, "scroll 0 15"},
 	} {
 		did = nil
 		if err := h.Do(c.e); err != nil {

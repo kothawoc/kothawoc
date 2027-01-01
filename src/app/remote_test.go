@@ -61,17 +61,20 @@ func TestRemoteControl(t *testing.T) {
 	}
 	for _, e := range []remote.Event{
 		{Move: []float64{1, 2}}, {Button: "left"}, {Text: "a\u00e9\u20ac"}, {Key: "C", Mods: []string{"ctrl"}}, {Key: "nonsense"},
-		{Move: []float64{1e9, 0}}, {}, {Scroll: []float64{0, -3}}, {Button: "right", Down: true},
+		{Move: []float64{1e9, 0}}, {}, {Scroll: []float64{0, -3}},
+		{Scroll: []float64{0, 3}, Mods: []string{"ctrl"}}, {Button: "left", Down: true, Mods: []string{"shift"}}, {Button: "left", Up: true},
+		{Button: "right", Down: true, Mods: []string{"ctrl"}},
 	} {
 		a.Input(b.id(), e)
 	}
 	want := "move 1 2 button 0 true button 0 false key 61 true key 61 false key e9 true key e9 false key 20ac true key 20ac false " +
-		"key ffe3 true key 63 true key 63 false key ffe3 false scroll 0 -3 button 2 true"
+		"key ffe3 true key 63 true key 63 false key ffe3 false scroll 0 -3 " +
+		"key ffe3 true scroll 0 3 key ffe3 false key ffe1 true button 0 true button 0 false key ffe1 false key ffe3 true button 2 true"
 	until(t, "done", func() bool { return k.all() == want })
 	// Taking it back ends it at once, and lets go of the button.
 	ok(t, b.allowControl(a.id(), false))
 	until(t, "ended", func() bool {
-		return k.all() == want+" button 2 false closed" && !b.state().Devices[0].Controls && !a.state().Devices[0].Controlled
+		return k.all() == want+" button 2 false key ffe3 false closed" && !b.state().Devices[0].Controls && !a.state().Devices[0].Controlled
 	})
 	a.Input(b.id(), remote.Event{Text: "x"})
 
