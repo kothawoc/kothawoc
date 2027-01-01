@@ -83,7 +83,7 @@ type Options struct {
 	SetPicture func([]byte) error
 	GetPicture func() ([]byte, error)
 	// Remote, if set, lets other devices control this one, if the user allows it.
-	Remote func(context.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error)
+	Remote func(context.Context, remote.Tokens, func() []remote.Screen) (remote.Device, error)
 	Touch  bool // it is made for fingers, such as a phone
 	// Calls, if set, does something about calls: "answer", "reject", "mute", "end"
 	// or "dial", which has a number.
@@ -252,7 +252,7 @@ type App struct {
 	rejected     bool // by another device
 	phones       map[string]*phoneOf
 	lastControl  map[string]time.Time // when that began or ended, by device
-	screen       [2]float64
+	screens      []remote.Screen
 	// For newsreader.go: posts that were opened just now.
 	openedPosts             []*news.Entry
 	openedFirst, openedLast time.Time

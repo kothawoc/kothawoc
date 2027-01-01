@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -47,8 +48,15 @@ type session struct {
 
 type portal struct {
 	*session
-	screen func() (w, h float64)
-	flips  bool
+	screens func() []Screen
+	flips   bool
+	holds   holding
+	last    struct {
+		l     []Screen
+		on    int
+		moves [][2]float64
+		at    spot
+	}
 	at     [2]float64 // where Place has put the pointer, and when
 	placed time.Time
 }
@@ -114,12 +122,14 @@ func newSession(ctx context.Context, iface string, o map[string]dbus.Variant, ot
 	return p, version, r, nil
 }
 
-func openPortal(ctx context.Context, t Tokens, screen func() (w, h float64)) (_ Device, err error) {
+func openPortal(ctx context.Context, t Tokens, screens func() []Screen) (_ Device, err error) {
 	s, version, _, err := newSession(ctx, desktopCall, map[string]dbus.Variant{}, nil)
 	if err != nil {
 		return nil, err
 	}
-	p := &portal{session: s, screen: screen, flips: flips(ctx, s.c)}
+	p := &portal{session: s, screens: screens}
+	info := kwin(ctx, s.c)
+	p.flips, p.holds = flipsVersion(info), holds(info)
 	defer func() {
 		if err != nil {
 			p.Close()
@@ -241,17 +251,27 @@ func (p *portal) Scroll(x, y float64) error {
 	return p.call("NotifyPointerAxis", x, y)
 }
 
-// flips tells whether this is a KDE that scrolls up when it is told to scroll
-// down. Its portal does so up to at least 6.8.4, for NotifyPointerAxis only. The
-// code for what comes next does not.
-func flips(ctx context.Context, c *dbus.Conn) bool {
-	var info string
-	if err := c.Object("org.kde.KWin", "/KWin").CallWithContext(ctx, "org.kde.KWin.supportInformation", dbus.FlagNoAutoStart).Store(&info); err != nil {
-		return false
-	}
-	return flipsVersion(info)
+// kwin gives what KDE tells about itself, if it is there.
+func kwin(ctx context.Context, c *dbus.Conn) (info string) {
+	c.Object("org.kde.KWin", "/KWin").CallWithContext(ctx, "org.kde.KWin.supportInformation", dbus.FlagNoAutoStart).Store(&info)
+	return info
 }
 
+func holds(info string) (h holding) {
+	if _, _, h.kwin = strings.Cut(info, "KWin version: "); !h.kwin {
+		return h
+	}
+	// Versions before there was such a thing do not have them.
+	_, v, _ := strings.Cut(info, "\nedgeBarrier: ")
+	fmt.Sscan(v, &h.edge)
+	_, v, _ = strings.Cut(info, "\ncornerBarrier: ")
+	h.corner = strings.HasPrefix(v, "1") || strings.HasPrefix(v, "true")
+	return h
+}
+
+// flipsVersion tells whether this is a KDE that scrolls up when it is told to scroll
+// down. Its portal does so up to at least 6.8.4, for NotifyPointerAxis only. The
+// code for what comes next does not.
 func flipsVersion(info string) bool {
 	_, v, found := strings.Cut(info, "KWin version: ")
 	var major, minor int
@@ -277,30 +297,55 @@ func (p *portal) Code(code uint16, down bool) error {
 }
 
 // Place goes by way of a corner, as nobody tells where the pointer is. The lower
-// right one is where desktops are least likely to react to that.
+// right one is where desktops are least likely to react to that. x and y count from
+// the upper left corner of all screens together.
 // While it goes on moving, its place is known.
 func (p *portal) Place(x, y float64) error {
+	l := p.known()
+	all := together(l)
+	x, y = onScreen(l, all.X+x, all.Y+y)
+	on := index(l, x, y)
 	old, since := p.at, time.Since(p.placed)
 	p.at, p.placed = [2]float64{x, y}, time.Now()
-	if since < 700*time.Millisecond {
+	if since < 700*time.Millisecond && index(l, old[0], old[1]) == on {
 		return p.call("NotifyPointerMotion", x-old[0], y-old[1])
 	}
-	w, h := p.Size()
-	for range 2 {
-		if err := p.call("NotifyPointerMotion", float64(mostMove), float64(mostMove)); err != nil {
+	moves, at := p.way(l, on)
+	for _, m := range moves {
+		if err := p.call("NotifyPointerMotion", m[0], m[1]); err != nil {
 			return err
 		}
 	}
-	return p.call("NotifyPointerMotion", min(0, x-w+1), min(0, y-h+1))
+	return p.call("NotifyPointerMotion", x-at.x, y-at.y)
+}
+
+// way keeps the last one that was found, as the screens seldom change.
+func (p *portal) way(l []Screen, on int) ([][2]float64, spot) {
+	w := &p.last
+	if !slices.Equal(l, w.l) || on != w.on {
+		moves, at, ok := p.holds.way(l, on)
+		if !ok {
+			// Some odd layouts. It may end on another screen then.
+			moves, at = [][2]float64{long}, spot{x: l[on].X + l[on].W - 1, y: l[on].Y + l[on].H - 1}
+		}
+		w.l, w.on, w.moves, w.at = slices.Clone(l), on, moves, at
+	}
+	return w.moves, w.at
+}
+
+// known are the screens, or a guess.
+func (p *portal) known() []Screen {
+	if p.screens != nil {
+		if l := p.screens(); len(l) > 0 {
+			return l
+		}
+	}
+	return []Screen{{W: 1920, H: 1080}}
 }
 
 func (p *portal) Size() (w, h float64) {
-	if p.screen != nil {
-		if w, h = p.screen(); w > 0 && h > 0 {
-			return w, h
-		}
-	}
-	return 1920, 1080
+	all := together(p.known())
+	return all.W, all.H
 }
 
 func (p *session) Done() <-chan struct{} { return p.done }

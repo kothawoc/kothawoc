@@ -58,7 +58,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   still there. For the mouse and keyboard it does so without a box. (Read in the source of 6.3.5; tried with a stand-in only.)
 - KDE's input capture portal (6.3.5) enables the edges when asked to disable them, so the pointer was lost at an edge that was switched off. We
   take the edges away instead (`remote/capture_portal.go`). Meta+Shift+Esc always brings the pointer back.
-- With several screens of different sizes, the place where the pointer arrives is not exact, but always on a screen.
+- With several screens, the pointer arrives at the exact place. This was tried with up to three of different sizes in KWin 6.3.6. For GNOME it
+  follows Mutter's code, and was not tried. In a few odd layouts, such as screens that only touch at a corner, it can arrive on another screen.
 - Seeing a screen: at most 1920 points on the longer side, and 25 pictures a second. Simulated, with a whole page of moving text: at 60 kB/s, like
   Tor, 9 to 18 pictures a second, half a second old; at 20 kB/s about one a second, 1.5 s old.
 - A phone shows its screen only after a question by Android, each time: an app cannot keep that permission. After a lost link it goes on for

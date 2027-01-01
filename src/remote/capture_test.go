@@ -137,7 +137,7 @@ func TestRealCapture(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	d, err := openPortal(ctx, &kept{}, func() (float64, float64) { return 1000, 700 })
+	d, err := openPortal(ctx, &kept{}, func() []Screen { return []Screen{{W: 1000, H: 700}} })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func TestRealCaptureOff(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
-	d, err := openPortal(ctx, &kept{}, func() (float64, float64) { return 1000, 700 })
+	d, err := openPortal(ctx, &kept{}, func() []Screen { return []Screen{{W: 1000, H: 700}} })
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -27,6 +27,7 @@ import (
 	"personalsync/mail/sign"
 	"personalsync/nntp"
 	"personalsync/phone"
+	"personalsync/remote"
 )
 
 // Service is something that programs on this device can connect to.
@@ -250,9 +251,8 @@ type Request struct {
 	Key   string    `json:"key"`
 	Notes []AppNote `json:"notes"`
 
-	// For "screen": all of them together, in the units of the pointer.
-	Width  float64 `json:"width"`
-	Height float64 `json:"height"`
+	// For "screens": left, top, width and height of each, in the units of the pointer.
+	Screens [][4]float64 `json:"screens"`
 
 	Files []string `json:"files"` // for "file.send", with whole paths
 	List  []string `json:"list"`  // of devices, or of fields of a contact
@@ -379,9 +379,15 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.Control(r.ID)
 	case "share": // the mouse and keyboard
 		return nil, a.setBeside(r.ID, r.Side)
-	case "screen":
+	case "screens":
+		var l []remote.Screen
+		for _, s := range r.Screens {
+			if s[2] >= 1 && s[3] >= 1 {
+				l = append(l, remote.Screen{X: s[0], Y: s[1], W: s[2], H: s[3]})
+			}
+		}
 		a.mu.Lock()
-		a.screen = [2]float64{r.Width, r.Height}
+		a.screens = l
 		a.mu.Unlock()
 		return nil, nil
 	case "find":

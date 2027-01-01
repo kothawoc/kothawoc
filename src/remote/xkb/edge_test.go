@@ -40,7 +40,7 @@ func TestEdge(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
-	d, err := remote.Open(ctx, none{}, func() (w, h float64) { return 1000, 700 })
+	d, err := remote.Open(ctx, none{}, func() []remote.Screen { return []remote.Screen{{W: 1000, H: 700}} })
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jezek/xgb"
+	"github.com/jezek/xgb/randr"
 	"github.com/jezek/xgb/xproto"
 )
 
@@ -16,7 +17,6 @@ import (
 type xCapture struct {
 	c      *xgb.Conn
 	root   xproto.Window
-	w, h   int16
 	hidden xproto.Cursor
 	q      *queue
 	done   chan struct{}
@@ -24,6 +24,9 @@ type xCapture struct {
 	wake   chan struct{}
 
 	mu     sync.Mutex
+	randr  bool // tells where the screens are
+	zones  []zone
+	home   zone // where the hidden pointer is kept
 	sides  []string
 	away   bool
 	side   string
@@ -36,6 +39,7 @@ type xCapture struct {
 const (
 	xLook  = 25 * time.Millisecond
 	xSleep = 200 * time.Millisecond // when the mouse is not used
+	xZones = 5 * time.Second        // for screens that are added or moved
 )
 
 func captureX() (_ Capture, err error) {
@@ -49,7 +53,14 @@ func captureX() (_ Capture, err error) {
 		}
 	}()
 	s := xproto.Setup(c).DefaultScreen(c)
-	p := &xCapture{c: c, root: s.Root, w: int16(s.WidthInPixels), h: int16(s.HeightInPixels), done: make(chan struct{}), wake: make(chan struct{}, 1), held: map[xproto.Keycode]bool{}}
+	p := &xCapture{c: c, root: s.Root, done: make(chan struct{}), wake: make(chan struct{}, 1), held: map[xproto.Keycode]bool{}}
+	if err := randr.Init(c); err == nil {
+		v, err := randr.QueryVersion(c, 1, 5).Reply()
+		p.randr = err == nil && (v.MajorVersion > 1 || v.MinorVersion >= 5)
+	}
+	if err := p.readZones(); err != nil {
+		return nil, err
+	}
 	pix, err := xproto.NewPixmapId(c)
 	if err != nil {
 		return nil, err
@@ -94,10 +105,35 @@ func (p *xCapture) Watch(_ context.Context, sides []string) error {
 	return nil
 }
 
+// readZones asks where the screens are. Without the extension they are one.
+func (p *xCapture) readZones() error {
+	var l []zone
+	if p.randr {
+		if r, err := randr.GetMonitors(p.c, p.root, true).Reply(); err == nil {
+			for _, m := range r.Monitors {
+				if m.Width > 0 && m.Height > 0 {
+					l = append(l, zone{uint32(m.Width), uint32(m.Height), int32(m.X), int32(m.Y)})
+				}
+			}
+		}
+	}
+	if len(l) == 0 {
+		g, err := xproto.GetGeometry(p.c, xproto.Drawable(p.root)).Reply()
+		if err != nil {
+			return err
+		}
+		l = []zone{{uint32(g.Width), uint32(g.Height), 0, 0}}
+	}
+	p.mu.Lock()
+	p.zones = l
+	p.mu.Unlock()
+	return nil
+}
+
 // look waits for the pointer to reach an edge.
 func (p *xCapture) look() {
 	var x, y int16
-	moved := time.Now()
+	moved, asked := time.Now(), time.Now()
 	for {
 		p.mu.Lock()
 		on := len(p.sides) > 0 && !p.away
@@ -116,6 +152,10 @@ func (p *xCapture) look() {
 			moved = time.Now()
 			continue
 		case <-time.After(wait):
+		}
+		if time.Since(asked) > xZones {
+			p.readZones() // if it fails, so does what follows
+			asked = time.Now()
 		}
 		r, err := xproto.QueryPointer(p.c, p.root).Reply()
 		if err != nil {
@@ -138,8 +178,9 @@ func (p *xCapture) look() {
 
 // edge tells which of the wanted edges the pointer is at.
 func (p *xCapture) edge(x, y int16) string {
+	left, top, right, bottom := bounds(p.zones)
 	for _, s := range p.sides {
-		if s == SideLeft && x <= 0 || s == SideRight && x >= p.w-1 || s == SideAbove && y <= 0 || s == SideBelow && y >= p.h-1 {
+		if s == SideLeft && int32(x) <= left || s == SideRight && int32(x) >= right-1 || s == SideAbove && int32(y) <= top || s == SideBelow && int32(y) >= bottom-1 {
 			return s
 		}
 	}
@@ -161,17 +202,30 @@ func (p *xCapture) leave(side string, x, y int16) {
 	p.away, p.side = true, side
 	clear(p.held)
 	p.lx, p.ly = x, y
+	p.home = p.zones[0]
+	for _, z := range p.zones {
+		if int32(x) >= z.X && int32(y) >= z.Y && int32(x) < z.X+int32(z.W) && int32(y) < z.Y+int32(z.H) {
+			p.home = z
+		}
+	}
 	p.centre()
-	at := float64(y) / float64(max(1, p.h-1))
+	left, top, right, bottom := bounds(p.zones)
+	at := float64(int32(y)-top) / float64(max(1, bottom-top-1))
 	if side == SideAbove || side == SideBelow {
-		at = float64(x) / float64(max(1, p.w-1))
+		at = float64(int32(x)-left) / float64(max(1, right-left-1))
 	}
 	p.q.put(p.done, Captured{Side: side, At: at})
 }
 
-// centre keeps the hidden pointer away from the edges, where it could not move.
+// centre keeps the hidden pointer away from the edges, where it could not move. It is
+// the middle of one screen, as that of all of them may be on none.
 func (p *xCapture) centre() {
-	xproto.WarpPointer(p.c, 0, p.root, 0, 0, 0, 0, p.w/2, p.h/2)
+	x, y := p.middle()
+	xproto.WarpPointer(p.c, 0, p.root, 0, 0, 0, 0, x, y)
+}
+
+func (p *xCapture) middle() (x, y int16) {
+	return int16(p.home.X + int32(p.home.W/2)), int16(p.home.Y + int32(p.home.H/2))
 }
 
 func (p *xCapture) Release(at float64) error {
@@ -186,18 +240,8 @@ func (p *xCapture) back(at float64) {
 		return
 	}
 	p.away, p.armed = false, false
-	x, y := int16(at*float64(p.w-1)), int16(at*float64(p.h-1))
-	switch p.side {
-	case SideLeft:
-		x = inside
-	case SideRight:
-		x = p.w - 1 - inside
-	case SideAbove:
-		y = inside
-	case SideBelow:
-		y = p.h - 1 - inside
-	}
-	xproto.WarpPointer(p.c, 0, p.root, 0, 0, 0, 0, x, y)
+	x, y := entry(p.zones, p.side, at)
+	xproto.WarpPointer(p.c, 0, p.root, 0, 0, 0, 0, int16(x), int16(y))
 	xproto.UngrabKeyboard(p.c, 0)
 	xproto.UngrabPointerChecked(p.c, 0).Check()
 	select {
@@ -273,11 +317,11 @@ func (p *xCapture) event(e xgb.Event) (out Captured, ok bool) {
 	case xproto.MotionNotifyEvent:
 		dx, dy := e.RootX-p.lx, e.RootY-p.ly
 		p.lx, p.ly = e.RootX, e.RootY
-		cx, cy := p.w/2, p.h/2
+		cx, cy := p.middle()
 		if e.RootX == cx && e.RootY == cy {
 			return out, false // put there by centre
 		}
-		if math.Abs(float64(e.RootX-cx)) > float64(p.w)/4 || math.Abs(float64(e.RootY-cy)) > float64(p.h)/4 {
+		if math.Abs(float64(e.RootX-cx)) > float64(p.home.W)/4 || math.Abs(float64(e.RootY-cy)) > float64(p.home.H)/4 {
 			p.centre()
 		}
 		return Captured{Event: Event{Move: []float64{float64(dx), float64(dy)}}}, dx != 0 || dy != 0

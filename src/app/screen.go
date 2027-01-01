@@ -132,7 +132,7 @@ func (a *App) askAhead(file string) {
 		if file == screenFile {
 			c, err = a.o.Screen(ctx, t)
 		} else {
-			c, err = a.o.Remote(ctx, t, a.screenSize)
+			c, err = a.o.Remote(ctx, t, a.allScreens)
 		}
 		if err == nil {
 			c.Close()

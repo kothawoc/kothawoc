@@ -211,7 +211,7 @@ func TestShareEarly(t *testing.T) {
 	b.hand = k
 	a.start(p)
 	b.start(q)
-	b.o.Remote = func(context.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error) {
+	b.o.Remote = func(context.Context, remote.Tokens, func() []remote.Screen) (remote.Device, error) {
 		<-ready
 		return k, nil
 	}

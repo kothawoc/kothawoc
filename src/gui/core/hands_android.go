@@ -7,7 +7,7 @@ import (
 )
 
 // openHands lets another device use this phone. Hands.java does it.
-func openHands(stdctx.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error) {
+func openHands(stdctx.Context, remote.Tokens, func() []remote.Screen) (remote.Device, error) {
 	size := func() (w, h float64, err error) {
 		a, err := androidData{}.call(phoneRequest{Do: "hands", Action: "size"})
 		return a.W, a.H, err

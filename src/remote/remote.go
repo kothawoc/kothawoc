@@ -309,15 +309,15 @@ type Tokens interface {
 	Save(string)
 }
 
-// Open gets ready to control this desktop. The user may be asked first. Screen
-// tells the size of all screens together, for desktops that do not.
-func Open(ctx context.Context, t Tokens, screen func() (w, h float64)) (Device, error) {
+// Open gets ready to control this desktop. The user may be asked first. Screens
+// tells where they are, for desktops that do not.
+func Open(ctx context.Context, t Tokens, screens func() []Screen) (Device, error) {
 	if os.Getenv("WAYLAND_DISPLAY") == "" && os.Getenv("DISPLAY") != "" {
 		if d, err := openX(); err == nil {
 			return d, nil
 		}
 	}
-	return openPortal(ctx, t, screen)
+	return openPortal(ctx, t, screens)
 }
 
 // Possible tells whether there is a desktop at all.

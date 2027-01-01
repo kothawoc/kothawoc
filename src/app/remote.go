@@ -105,11 +105,11 @@ func (a *App) beingControlled() bool {
 	return false
 }
 
-// screenSize is that of all screens together, as the window knows it.
-func (a *App) screenSize() (w, h float64) {
+// allScreens are those of this computer, as the window knows them.
+func (a *App) allScreens() []remote.Screen {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.screen[0], a.screen[1]
+	return a.screens
 }
 
 // stopControl ends what a device does here now, or all of them if id is empty.
@@ -188,7 +188,7 @@ func (a *App) receiveControl(l *link.Link, ch link.Channel, extra []byte) {
 		return
 	}
 	asking, enough := context.WithTimeout(ctx, askTime)
-	d, err := a.o.Remote(asking, remoteTokens{a, remoteFile}, a.screenSize)
+	d, err := a.o.Remote(asking, remoteTokens{a, remoteFile}, a.allScreens)
 	enough()
 	if err != nil {
 		a.log.Warn("remote control", "device", l.Peer.Fingerprint(), "err", err)

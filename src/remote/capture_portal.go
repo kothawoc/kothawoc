@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math"
 	"os"
 	"sync"
 	"time"
@@ -344,15 +343,11 @@ func entry(zones []zone, side string, at float64) (x, y float64) {
 	case SideBelow:
 		y = float64(bottom - inside)
 	}
-	bestX, bestY, best := x, y, math.Inf(1)
+	var l []Screen
 	for _, z := range zones {
-		zx := min(max(x, float64(z.X)), float64(z.X+int32(z.W)-1))
-		zy := min(max(y, float64(z.Y)), float64(z.Y+int32(z.H)-1))
-		if d := math.Hypot(zx-x, zy-y); d < best {
-			bestX, bestY, best = zx, zy, d
-		}
+		l = append(l, Screen{float64(z.X), float64(z.Y), float64(z.W), float64(z.H)})
 	}
-	return bestX, bestY
+	return onScreen(l, x, y)
 }
 
 func (p *portalCapture) Release(at float64) error {

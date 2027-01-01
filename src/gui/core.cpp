@@ -11,6 +11,7 @@
 #include <QGuiApplication>
 #include <QScreen>
 #include <QJSEngine>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
@@ -84,16 +85,19 @@ void Core::watchClipboard() {
 void Core::watchScreens() {
 #ifndef Q_OS_ANDROID
     const auto tell = [this] {
-        if (const QScreen *s = QGuiApplication::primaryScreen())
-            call("screen", {{"width", s->virtualSize().width()}, {"height", s->virtualSize().height()}});
+        QJsonArray all;
+        for (const QScreen *s : QGuiApplication::screens()) {
+            const QRect g = s->geometry();
+            all.append(QJsonArray{g.x(), g.y(), g.width(), g.height()});
+        }
+        call("screens", {{"screens", all}});
     };
-    const auto watch = [this, tell](QScreen *s) {
-        if (s)
-            connect(s, &QScreen::virtualGeometryChanged, this, tell);
-        tell();
-    };
-    connect(qApp, &QGuiApplication::primaryScreenChanged, this, watch);
-    watch(QGuiApplication::primaryScreen());
+    const auto watch = [this, tell](QScreen *s) { connect(s, &QScreen::geometryChanged, this, tell); };
+    connect(qApp, &QGuiApplication::screenAdded, this, [watch, tell](QScreen *s) { watch(s); tell(); });
+    connect(qApp, &QGuiApplication::screenRemoved, this, tell, Qt::QueuedConnection); // once it is gone from the list
+    for (QScreen *s : QGuiApplication::screens())
+        watch(s);
+    tell();
 #endif
 }
 

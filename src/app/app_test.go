@@ -64,9 +64,11 @@ func (d *dev) start(p *profile.Profile) {
 	if d.clips != nil {
 		set = func(s string) error { d.clips <- s; return nil }
 	}
-	var control func(context.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error)
+	var control func(context.Context, remote.Tokens, func() []remote.Screen) (remote.Device, error)
 	if d.hand != nil {
-		control = func(context.Context, remote.Tokens, func() (w, h float64)) (remote.Device, error) { return d.hand, nil }
+		control = func(context.Context, remote.Tokens, func() []remote.Screen) (remote.Device, error) {
+			return d.hand, nil
+		}
 	}
 	a, err := Start(p, Options{
 		Remote: control, DesktopAsks: d.asks,
