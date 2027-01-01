@@ -28,10 +28,21 @@ Page {
                 core.call("group.read", { id: group, list: unread })
         })
     }
+    property bool sending: false
     function send() {
-        if (text.finished().trim() === "" && added.files.length === 0)
+        if (sending || posts.length === 0 || text.finished().trim() === "" && added.files.length === 0)
             return
-        window.ask("group.post", { id: group, text: text.text, key: (answering || posts[0]).key, files: added.paths }, () => { text.clear(); added.clear(); answering = null })
+        sending = true // large files take a moment
+        core.call("group.post", { id: group, text: text.text, key: (answering || posts[0]).key, files: added.paths }, (r, error) => {
+            sending = false
+            if (error) {
+                window.say(error)
+                return
+            }
+            text.clear()
+            added.clear()
+            answering = null
+        })
     }
     // Again when it is looked at, to note as read what came meanwhile.
     readonly property bool seen: visible && window.active
@@ -72,7 +83,7 @@ Page {
                 Layout.margins: 6
                 ToolButton { Layout.alignment: Qt.AlignBottom; text: "+"; Accessible.name: qsTr("Add pictures or files"); ToolTip.visible: hovered; ToolTip.text: Accessible.name; onClicked: added.choose() }
                 Editor { id: text; Layout.fillWidth: true; small: true; most: 140; placeholder: qsTr("Answer") }
-                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Post"); highlighted: true; enabled: !text.empty || added.files.length > 0; onClicked: page.send() }
+                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Post"); highlighted: true; enabled: !page.sending && (!text.empty || added.files.length > 0); onClicked: page.send() }
             }
         }
     }

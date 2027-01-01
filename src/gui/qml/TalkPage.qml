@@ -28,10 +28,17 @@ Page {
         if (seen && person.unread > 0)
             core.call("talk.read", { id: personId })
     }
+    property bool sending: false
     function send() {
-        if (text.finished().trim() === "" && added.files.length === 0)
+        if (sending || text.finished().trim() === "" && added.files.length === 0)
             return
-        window.ask("talk.say", { id: personId, text: text.text, key: answering ? answering.key : "", files: added.paths }, () => {
+        sending = true // large files take a moment
+        core.call("talk.say", { id: personId, text: text.text, key: answering ? answering.key : "", files: added.paths }, (r, error) => {
+            sending = false
+            if (error) {
+                window.say(error)
+                return
+            }
             text.clear()
             added.clear()
             answering = null
@@ -227,7 +234,7 @@ Page {
                     placeholder: area.enabled ? qsTr("Message") : qsTr("Not connected directly")
                     onSubmit: page.send()
                 }
-                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Send"); highlighted: true; enabled: !text.empty || added.files.length > 0; onClicked: page.send() }
+                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Send"); highlighted: true; enabled: !page.sending && (!text.empty || added.files.length > 0); onClicked: page.send() }
             }
         }
     }
