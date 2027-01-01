@@ -270,20 +270,16 @@ func (p *Profile) Trust(peer Peer) error {
 			return fmt.Errorf("%w as %q", ErrTrusted, q.Name)
 		}
 	}
-	f, err := os.OpenFile(p.path(peersFile), os.O_APPEND|os.O_CREATE|os.O_RDWR, 0o600)
-	if err != nil {
+	b, err := os.ReadFile(p.path(peersFile))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	line := strings.TrimSpace(peer.ID.String()+" "+peer.Name) + "\n"
 	// A hand-edited file may lack a final newline.
-	if st, serr := f.Stat(); serr == nil && st.Size() > 0 {
-		last := make([]byte, 1)
-		if _, rerr := f.ReadAt(last, st.Size()-1); rerr == nil && last[0] != '\n' {
-			line = "\n" + line
-		}
+	if len(b) > 0 && b[len(b)-1] != '\n' {
+		b = append(b, '\n')
 	}
-	_, err = f.WriteString(line)
-	err = errors.Join(err, f.Close())
+	// All at once: with half a line, no device would be trusted any more.
+	err = p.replace(peersFile, string(b)+strings.TrimSpace(peer.ID.String()+" "+peer.Name)+"\n")
 	p.peers.tell()
 	return err
 }
