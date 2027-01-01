@@ -5,7 +5,9 @@ import (
 	"image"
 	"image/png"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestClipPicture(t *testing.T) {
@@ -45,5 +47,39 @@ func TestClipPicture(t *testing.T) {
 	}
 	if len(b.pictures)+len(b.clips) > 0 {
 		t.Error("something arrived")
+	}
+}
+
+// What was copied last counts, also if the one before takes long to arrive.
+func TestClipboardOrder(t *testing.T) {
+	a, b := linked(t)
+	ok(t, a.shareClip(b.id(), true))
+	ok(t, b.shareClip(a.id(), true))
+	until(t, "both", func() bool {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.autoClips[b.id()]
+	})
+	first, slow := make(chan bool), make(chan bool)
+	var mu sync.Mutex
+	var got []string
+	b.o.SetClipboard = func(s string) error {
+		if s == "one" {
+			close(first)
+			<-slow
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		got = append(got, s)
+		return nil
+	}
+	a.ClipChanged("one")
+	<-first
+	a.ClipChanged("two")
+	time.Sleep(300 * time.Millisecond)
+	close(slow)
+	until(t, "the last one", func() bool { mu.Lock(); defer mu.Unlock(); return len(got) == 2 })
+	if got[1] != "two" {
+		t.Error(got)
 	}
 }

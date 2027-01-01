@@ -3,10 +3,12 @@ package app
 import (
 	"context"
 	"encoding/binary"
+	"io"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"personalsync/direct"
 	"personalsync/remote"
@@ -236,6 +238,30 @@ func TestHandsOnScreen(t *testing.T) {
 	}
 }
 
+// What was agreed to ends if the screen is not seen again in time.
+func TestHandsEndWithoutScreen(t *testing.T) {
+	old := agreedFor
+	agreedFor = 2 * time.Second
+	t.Cleanup(func() { agreedFor = old })
+	anna, ben := somebody(t, "Anna"), somebody(t, "Ben")
+	anna.hand = &desk{done: make(chan struct{})}
+	anna.withScreen()
+	befriended(t, anna, ben)
+	anna.call(Request{Do: "screen.offer", ID: ben.id()})
+	ch, err := ben.node.Friends()[0].Open(controlService, []byte(withSize))
+	ok(t, err)
+	until(t, "asked", func() bool { return len(anna.state().ScreenAsks) == 1 })
+	anna.call(Request{Do: "screen.answer", ID: ben.id(), Kind: "control", Yes: true})
+	until(t, "controls", anna.beingControlled)
+	until(t, "ended", func() bool { return !anna.beingControlled() })
+	ch.Close()
+	anna.mu.Lock()
+	defer anna.mu.Unlock()
+	if len(anna.hands) != 0 {
+		t.Error("the yes counts for the next time too")
+	}
+}
+
 func TestScreenDirect(t *testing.T) {
 	anna, ben := somebody(t, "Anna"), somebody(t, "Ben")
 	p := anna.Profile
@@ -351,5 +377,31 @@ func TestAskAhead(t *testing.T) {
 	until(t, "quiet", func() bool { a.mu.Lock(); defer a.mu.Unlock(); return a.doing["ask "+screenFile] == nil })
 	if asked.Load() != 2 {
 		t.Error("asked", asked.Load())
+	}
+}
+
+// The user stops it while the desktop still opens the screen for a new link.
+func TestScreenStoppedWhileOpening(t *testing.T) {
+	anna, ben := somebody(t, "Anna"), somebody(t, "Ben")
+	opening, open := make(chan bool, 1), make(chan bool)
+	p := anna.Profile
+	ok(t, anna.Stop())
+	anna.screen = func(context.Context, remote.Tokens) (screen.Source, error) {
+		opening <- true
+		<-open
+		return &wall{done: make(chan struct{})}, nil
+	}
+	anna.start(p)
+	befriended(t, anna, ben)
+	anna.call(Request{Do: "screen.offer", ID: ben.id()})
+	ch, err := ben.node.Friends()[0].Open(screenService, []byte(`{"do":"again"}`))
+	ok(t, err)
+	defer ch.Close()
+	<-opening
+	anna.stopWatchers(ben.id())
+	close(open)
+	first := make([]byte, 1)
+	if _, err := io.ReadFull(ch, first); err == nil && first[0] == 0 {
+		t.Error("the screen is shown after all")
 	}
 }

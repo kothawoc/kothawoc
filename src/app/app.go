@@ -256,7 +256,7 @@ type App struct {
 	screenOffers map[string]ScreenUser // whose screen can be seen now
 	offerTime    map[string]time.Time
 	watching     *watched                      // the screen that is seen here
-	offered      map[string]bool               // to whom
+	offered      map[string]time.Time          // to whom, and since when that waits for them
 	doing        map[string]*again             // for soon
 	mirrored     map[string]map[string]AppNote // on others
 	call         Call
@@ -274,12 +274,13 @@ type App struct {
 	shareWake    chan struct{}
 	shareHold    chan chan struct{}
 	shareProblem string
-	shareAgain   bool            // the user wants another try
-	clip         [32]byte        // hash of the last text on the clipboard
-	autoClips    map[string]bool // devices that have sharing it switched on
-	askedClip    map[string]bool // whether the user was asked about that since the start
-	freshClip    map[string]bool // devices to ask again
-	look         chan struct{}   // for inPhone to look for changes
+	shareAgain   bool              // the user wants another try
+	clip         [32]byte          // hash of the last text on the clipboard
+	clipNext     map[string]string // what goes to a device next
+	autoClips    map[string]bool   // devices that have sharing it switched on
+	askedClip    map[string]bool   // whether the user was asked about that since the start
+	freshClip    map[string]bool   // devices to ask again
+	look         chan struct{}     // for inPhone to look for changes
 }
 
 // Start runs a profile until Stop.
@@ -287,7 +288,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, ports: map[string]Port{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, missed: map[string][]missedCall{}, missedShown: map[string][]missedCall{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, speakersOf: map[string][]sound.Speaker{}, mediaAt: map[string]time.Time{}, seen: map[string][]byte{}, leftAt: map[identity.ID]time.Time{}, commands: map[string][]string{}, offered: map[string]bool{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, hearers: map[string]*hearer{}, watchers: map[string]*watcher{}, screenAsks: map[string]*screenAsked{}, agreed: map[string]time.Time{}, hands: map[string]bool{}, screenSound: map[string]bool{}, noDirect: map[string]time.Time{}, screenOffers: map[string]ScreenUser{}, offerTime: map[string]time.Time{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), friendGone: make(chan struct{}, 1), woken: make(chan struct{}), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, sentIDs: map[string]time.Time{}, takenBack: map[string]taken{}, mailQuota: map[person.ID]quota{}, space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, ports: map[string]Port{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, missed: map[string][]missedCall{}, missedShown: map[string][]missedCall{}, statuses: map[string]status{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, speakersOf: map[string][]sound.Speaker{}, mediaAt: map[string]time.Time{}, seen: map[string][]byte{}, leftAt: map[identity.ID]time.Time{}, commands: map[string][]string{}, offered: map[string]time.Time{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, clipNext: map[string]string{}, hearers: map[string]*hearer{}, watchers: map[string]*watcher{}, screenAsks: map[string]*screenAsked{}, agreed: map[string]time.Time{}, hands: map[string]bool{}, screenSound: map[string]bool{}, noDirect: map[string]time.Time{}, screenOffers: map[string]ScreenUser{}, offerTime: map[string]time.Time{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), friendGone: make(chan struct{}, 1), woken: make(chan struct{}), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, sentIDs: map[string]time.Time{}, takenBack: map[string]taken{}, mailQuota: map[person.ID]quota{}, space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
