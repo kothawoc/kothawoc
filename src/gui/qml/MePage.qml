@@ -45,7 +45,7 @@ ScrollView {
                     id: row
                     required property var modelData
                     required property int index
-                    CheckBox {
+                    Tick {
                         id: key
                         Layout.fillWidth: true
                         text: window.plain(row.modelData.name)
@@ -71,7 +71,7 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; text: qsTr("Your name and the names of your devices. If you like, also what your contact has under:") }
             Repeater {
                 model: Object.keys(page.names)
-                CheckBox {
+                Tick {
                     required property string modelData
                     Layout.fillWidth: true
                     text: page.names[modelData]
@@ -85,14 +85,14 @@ ScrollView {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
             Note { font.bold: true; text: qsTr("Signed mail") }
-            CheckBox {
+            Tick {
                 Layout.fillWidth: true
                 text: qsTr("Say in my mail who I am")
                 checked: page.me.tells === true
                 onToggled: { window.ask("me.mail", { kind: "tell", yes: checked }); checked = Qt.binding(() => page.me.tells === true) }
             }
             Note { Layout.fillWidth: true; minor: true; text: qsTr("Others who have this app can then add you without a code. Everybody you write to could see that your devices belong to one person.") }
-            CheckBox {
+            Tick {
                 Layout.fillWidth: true
                 text: qsTr("Remember who writes to me")
                 checked: page.me.learns === true
@@ -124,7 +124,7 @@ ScrollView {
             Layout.bottomMargin: 12
             Note { Layout.fillWidth: true; font.bold: true; text: qsTr("Another of your devices has a card of its own") }
             Note { Layout.fillWidth: true; text: qsTr("If you made two by mistake, this device can use the other one. People who know you by this one then have to add you again.") }
-            CheckBox { id: sure; Layout.fillWidth: true; text: qsTr("I made both cards") }
+            Tick { id: sure; Layout.fillWidth: true; text: qsTr("I made both cards") }
             Button { enabled: sure.checked; text: qsTr("Use the other card here"); onClicked: window.ask("me.leave", {}, () => { sure.checked = false; window.back() }) }
         }
     }

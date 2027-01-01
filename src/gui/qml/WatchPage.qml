@@ -55,14 +55,14 @@ Item {
         id: bar
         visible: page.begun
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6 }
-        CheckBox {
+        Tick {
             Layout.fillWidth: true
             enabled: !page.asking
             text: page.asking ? qsTr("To be allowed there") : core.desktop ? qsTr("Use the mouse and keyboard there") : qsTr("Control it")
             checked: page.hands
             onToggled: { page.takeHands(checked); checked = Qt.binding(() => page.hands) }
         }
-        CheckBox {
+        Tick {
             visible: core.state.hasSpeaker === true
             enabled: !page.askingSound
             text: page.askingSound ? qsTr("To be allowed there") : qsTr("Sound")

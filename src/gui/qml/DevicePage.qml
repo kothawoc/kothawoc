@@ -16,7 +16,7 @@ ScrollView {
     StackView.onActivated: deviceChanged()
 
     component Section: Card { Layout.fillWidth: true; Layout.leftMargin: 12; Layout.rightMargin: 12 }
-    component Switch2: CheckBox {
+    component Switch2: Tick {
         id: box
         property bool on
         signal changed(bool yes)

@@ -32,7 +32,7 @@ ScrollView {
         Card {
             Layout.margins: 12
             Layout.bottomMargin: 0
-            CheckBox {
+            Tick {
                 Layout.fillWidth: true
                 text: qsTr("Connect directly")
                 checked: page.person.trusted === true
@@ -44,7 +44,7 @@ ScrollView {
         Card {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
-            CheckBox {
+            Tick {
                 Layout.fillWidth: true
                 text: qsTr("Do not show their posts in groups")
                 checked: page.person.ignored === true
@@ -76,7 +76,7 @@ ScrollView {
                     onClicked: window.offerScreen(modelData.id, page.title)
                 }
             }
-            CheckBox {
+            Tick {
                 visible: core.state.hasScreen === true
                 Layout.fillWidth: true
                 text: qsTr("They may ask to see this screen")
@@ -110,7 +110,7 @@ ScrollView {
                     readonly property var modelData: (page.person.emails || [])[index] || ({ address: "" })
                     Layout.fillWidth: true
                     spacing: 0
-                    CheckBox {
+                    Tick {
                         Layout.fillWidth: true
                         visible: address.modelData.claimed === true
                         text: window.plain(address.modelData.address)
@@ -161,7 +161,7 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; text: qsTr("Those with a tick are among your calendars and address books, on all your devices.") }
             Repeater {
                 model: (page.person.gets || []).length // by number, as a new list would replace the row that is being clicked
-                CheckBox {
+                Tick {
                     id: got
                     required property int index
                     readonly property var modelData: (page.person.gets || [])[index] || ({ name: "", level: "read" })

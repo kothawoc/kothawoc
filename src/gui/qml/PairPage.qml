@@ -111,7 +111,7 @@ ScrollView {
                 text: qsTr("REJECT")
                 onClicked: window.ask("pair.answer", { yes: false })
             }
-            CheckBox { id: sure; Layout.fillWidth: true; text: qsTr("Both groups are mine") }
+            Tick { id: sure; Layout.fillWidth: true; text: qsTr("Both groups are mine") }
             Button {
                 Layout.alignment: Qt.AlignRight
                 flat: true

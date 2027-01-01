@@ -38,8 +38,8 @@ ScrollView {
             TextArea { id: description; Layout.fillWidth: true; wrapMode: TextEdit.Wrap; placeholderText: qsTr("What it is about"); Accessible.name: placeholderText; text: page.group ? page.group.description : "" }
             ColumnLayout {
                 visible: page.group === null
-                RadioButton { id: closed; checked: true; text: qsTr("Private, for people that I choose") }
-                RadioButton { text: qsTr("Public, for friends and friends of friends") }
+                RadioButton { id: closed; Layout.fillWidth: true; checked: true; text: qsTr("Private, for people that I choose") }
+                RadioButton { Layout.fillWidth: true; text: qsTr("Public, for friends and friends of friends"); Component.onCompleted: if (contentItem.wrapMode !== undefined) contentItem.wrapMode = Text.Wrap }
                 Note { Layout.fillWidth: true; minor: true; text: qsTr("This cannot be changed later.") }
             }
             Note { text: qsTr("Who can post") }
@@ -60,7 +60,7 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; visible: page.all.length === 0; text: qsTr("There is nobody in your address book who has this app.") }
             Repeater {
                 model: page.all
-                CheckBox {
+                Tick {
                     required property var modelData
                     Layout.fillWidth: true
                     text: window.plain(modelData.name)

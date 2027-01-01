@@ -18,13 +18,13 @@ ScrollView {
             Layout.fillWidth: true
             Layout.margins: 16
             columns: 1
-            Label { text: qsTr("Short name, such as \"work\"") }
-            TextField { id: name; Layout.fillWidth: true; inputMethodHints: Qt.ImhLowercaseOnly | Qt.ImhNoPredictiveText }
-            Label { text: qsTr("User name, often the mail address") }
-            TextField { id: user; Layout.fillWidth: true; inputMethodHints: Qt.ImhEmailCharactersOnly | Qt.ImhNoAutoUppercase }
-            Label { text: qsTr("Password") }
-            TextField { id: password; Layout.fillWidth: true; echoMode: TextInput.Password; inputMethodHints: Qt.ImhSensitiveData }
-            Label { text: qsTr("Incoming mail") }
+            Note { Layout.fillWidth: true; text: qsTr("Short name, such as \"work\"") }
+            TextField { id: name; Layout.fillWidth: true; Accessible.name: qsTr("Short name"); inputMethodHints: Qt.ImhLowercaseOnly | Qt.ImhNoPredictiveText }
+            Note { Layout.fillWidth: true; text: qsTr("User name, often the mail address") }
+            TextField { id: user; Layout.fillWidth: true; Accessible.name: qsTr("User name"); inputMethodHints: Qt.ImhEmailCharactersOnly | Qt.ImhNoAutoUppercase }
+            Note { Layout.fillWidth: true; text: qsTr("Password") }
+            TextField { id: password; Layout.fillWidth: true; Accessible.name: qsTr("Password"); echoMode: TextInput.Password; inputMethodHints: Qt.ImhSensitiveData }
+            Note { Layout.fillWidth: true; text: qsTr("Incoming mail") }
             ComboBox {
                 id: kind
                 Layout.fillWidth: true
@@ -41,12 +41,12 @@ ScrollView {
                 visible: fetch.text !== ""
                 Accessible.name: qsTr("How much mail to fetch")
             }
-            Label { text: qsTr("Outgoing mail (SMTP server)") }
-            TextField { id: send; Layout.fillWidth: true; placeholderText: "smtp.example.org"; inputMethodHints: Qt.ImhUrlCharactersOnly }
-            Label { text: qsTr("Addresses to send from, if other than the user name") }
-            TextField { id: addresses; Layout.fillWidth: true; placeholderText: "ann@example.org, *@ann.example"; inputMethodHints: Qt.ImhEmailCharactersOnly }
-            CheckBox { id: tor; text: qsTr("Connect only through Tor (some providers refuse that)") }
-            CheckBox { id: only; text: qsTr("Keep the password on this device") }
+            Note { Layout.fillWidth: true; text: qsTr("Outgoing mail (SMTP server)") }
+            TextField { id: send; Layout.fillWidth: true; Accessible.name: qsTr("Server for outgoing mail"); placeholderText: "smtp.example.org"; inputMethodHints: Qt.ImhUrlCharactersOnly }
+            Note { Layout.fillWidth: true; text: qsTr("Addresses to send from, if other than the user name") }
+            TextField { id: addresses; Layout.fillWidth: true; Accessible.name: qsTr("Addresses to send from"); placeholderText: "ann@example.org, *@ann.example"; inputMethodHints: Qt.ImhEmailCharactersOnly }
+            Tick { id: tor; Layout.fillWidth: true; text: qsTr("Connect only through Tor (some providers refuse that)") }
+            Tick { id: only; Layout.fillWidth: true; text: qsTr("Keep the password on this device") }
         }
         Note { Layout.fillWidth: true; Layout.margins: 16; Layout.topMargin: 0; minor: true; text: only.checked ? qsTr("Only this device then fetches and sends mail for the account. The others get the mail from it.") : qsTr("The password is synced to all your devices.") }
         RowLayout {
