@@ -20,6 +20,7 @@ How things are and will stay for now is in `limits.md`.
 
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
 - [ ] Links over Bluetooth (later)
+- [ ] Syncthing's relay protocol, so that Syncthing can reach its other devices through Kothawoc
 
 ## Notes
 

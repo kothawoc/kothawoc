@@ -45,6 +45,9 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 
 - Notes were tried with the calendar service of Evolution 3.56: finding the list, writing, changing and deleting there, and changes from elsewhere. Its
   windows were not, nor were its events, todos and contacts.
+- Notes with jtx Board 2.17 and DAVx⁵ 4.5 (Android 15 in the emulator, Kothawoc on the computer): found by itself, notes came and went, Markdown is
+  shown. If a note changed in Kothawoc since DAVx⁵ last looked, a change to it on the phone is dropped by DAVx⁵ without a word, as the older version
+  is refused.
 - Android: todos and notes have no place in its own apps. New contacts go to one address book ("personal", if there is one). Phonetic names and
   alarms after the start of an event are not shown. Events with an unknown time zone are left out, with a line in the log. Contacts of a book that is
   only to be read can be changed, and are then changed back.
