@@ -87,13 +87,14 @@ func gather(ref string, own []post.File, load func(n int) (post.File, error), fo
 	}
 	at := map[string]int{}
 	for _, f := range follow {
-		i, known := at[f.file.Sum]
+		k := f.file.Sum + f.file.Name // one file can be there under two names
+		i, known := at[k]
 		if !known {
 			if len(out) >= 2*post.MostFiles {
 				continue
 			}
 			i = len(out)
-			at[f.file.Sum] = i
+			at[k] = i
 			add(f.file, f.file.Parts)
 		}
 		if x := &out[i]; f.file.Parts == x.Parts && x.parts[f.file.Part-1] == nil {
@@ -393,6 +394,8 @@ func attachment(name string, b []byte) post.File {
 	if small, ext, ok := tidyPhoto(b); ok {
 		b, name = small, strings.TrimSuffix(name, filepath.Ext(name))+ext
 		kind = map[string]string{".jpg": "image/jpeg", ".png": "image/png"}[ext]
+	} else {
+		forgetCamera(b) // as it is too large, or of a rare kind
 	}
 	forgetPlace(b) // if it is such a video
 	return post.File{Name: name, Kind: kind, Data: b}
