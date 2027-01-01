@@ -11,11 +11,11 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
-	"personalsync/post"
 	"strings"
 	"testing"
 
 	"personalsync/nntp"
+	"personalsync/post"
 )
 
 // photo is w by h, red on its left side, with what a camera writes into it.

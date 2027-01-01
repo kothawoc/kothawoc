@@ -4,13 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/rand/v2"
-	"personalsync/link"
-	"personalsync/news"
-	"personalsync/post"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"personalsync/link"
+	"personalsync/news"
+	"personalsync/post"
 )
 
 func (d *dev) call(r Request) any {
