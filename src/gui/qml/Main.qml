@@ -97,6 +97,7 @@ ApplicationWindow {
                 Layout.margins: 10
                 elide: Text.ElideRight
                 font.bold: true
+                textFormat: Text.PlainText // others choose the names of groups
                 text: stack.depth > 1 ? (stack.currentItem.title || "") : (window.s.name || "PersonalSync")
             }
         }
