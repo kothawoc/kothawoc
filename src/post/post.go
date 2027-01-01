@@ -35,8 +35,8 @@ const (
 	// Domain is that of the addresses in From. It is reserved for addresses that
 	// never work, so an answer sent there by mistake reaches nobody.
 	Domain = "personalsync.invalid"
-	// Most is the size of the largest post, in bytes.
-	Most = 256 << 10
+	// Most is the size of the largest post, in bytes. Larger files are split.
+	Most = 32 << 20
 	// mostReferences is how many are kept; the first one, and the last ones.
 	mostReferences = 20
 	longestID      = 250 // RFC 5536
@@ -53,12 +53,14 @@ type Post struct {
 	Name       string // that the author gave
 	Text       string
 	Card       string // a vCard with a contact, if one was sent; Text says the same
+	Files      []File
 
 	Author    person.ID
 	Device    identity.ID
 	Statement person.Statement
 
-	Raw []byte // as it is stored and passed on
+	Raw  []byte // as it is stored and passed on
+	hash string // if Raw was left out
 }
 
 // New makes and signs a post. It uses what the first group of fields has, and
@@ -72,8 +74,11 @@ func New(p Post, key ed25519.PrivateKey, s person.Statement) (Post, error) {
 		// put in order. Date has no fractions.
 		p.ID = fmt.Sprintf("%011s.%s@%s", strconv.FormatInt(p.Date.UnixMicro(), 36), strings.ToLower(rand.Text()), s.Person)
 	}
-	if strings.TrimSpace(p.Text) == "" && p.Control == "" {
+	if strings.TrimSpace(p.Text) == "" && p.Control == "" && len(p.Files) == 0 {
 		return p, errors.New("there is nothing in it")
+	}
+	if len(p.Text) > MostText {
+		return p, errors.New("the text is too long")
 	}
 	if n := len(p.References); n > mostReferences {
 		p.References = append(p.References[:1:1], p.References[n-mostReferences+1:]...)
@@ -94,10 +99,11 @@ func New(p Post, key ed25519.PrivateKey, s person.Statement) (Post, error) {
 	}
 	field("Control", p.Control)
 	field("MIME-Version", "1.0")
+	several := p.Card != "" || len(p.Files) > 0
 	part := func(kind, text string) {
 		field("Content-Type", kind+"; charset=utf-8")
 		field("Content-Transfer-Encoding", "quoted-printable")
-		if kind == "text/plain" && p.Card == "" {
+		if kind == "text/plain" && !several {
 			field(sign.StatementField, s.String())
 		}
 		b.WriteString("\r\n")
@@ -106,7 +112,7 @@ func New(p Post, key ed25519.PrivateKey, s person.Statement) (Post, error) {
 		q.Close()
 		b.WriteString("\r\n")
 	}
-	if p.Card == "" {
+	if !several {
 		part("text/plain", p.Text)
 	} else {
 		between := rand.Text()
@@ -114,8 +120,14 @@ func New(p Post, key ed25519.PrivateKey, s person.Statement) (Post, error) {
 		field(sign.StatementField, s.String())
 		b.WriteString("\r\n--" + between + "\r\n")
 		part("text/plain", p.Text)
-		b.WriteString("--" + between + "\r\n")
-		part("text/vcard", p.Card)
+		if p.Card != "" {
+			b.WriteString("--" + between + "\r\n")
+			part("text/vcard", p.Card)
+		}
+		for _, f := range p.Files {
+			b.WriteString("--" + between + "\r\n")
+			f.write(&b)
+		}
 		b.WriteString("--" + between + "--\r\n")
 	}
 	raw, err := sign.SignPost(b.Bytes(), key)
@@ -221,31 +233,37 @@ func Parse(raw []byte) (p Post, err error) {
 		p.Subject = h.Get("Subject")
 	}
 	p.Subject = line(p.Subject)
-	p.Text, p.Card = textOf(e)
+	p.contents(e)
 	return p, nil
 }
 
-// textOf finds what to show: the first plain text, and a contact.
-func textOf(e *message.Entity) (text, card string) {
+// contents finds what to show: the first plain text, a contact, and files.
+func (p *Post) contents(e *message.Entity) {
 	found := false
 	e.Walk(func(_ []int, x *message.Entity, err error) error {
 		if x == nil {
 			return nil
 		}
-		switch t, _, _ := x.Header.ContentType(); {
-		case card == "" && t == "text/vcard":
-			b, _ := io.ReadAll(io.LimitReader(x.Body, Most))
-			card = strings.ToValidUTF8(string(b), "\ufffd")
-		case !found && (t == "text/plain" || t == "text/markdown"):
-			b, _ := io.ReadAll(io.LimitReader(x.Body, Most))
-			text, found = lines(strings.ToValidUTF8(string(b), "\ufffd")), true
+		t, params, _ := x.Header.ContentType()
+		_, how, _ := x.Header.ContentDisposition()
+		named := how["filename"] != "" || params["name"] != ""
+		switch {
+		case !named && p.Card == "" && t == "text/vcard":
+			b, _ := io.ReadAll(io.LimitReader(x.Body, MostText))
+			p.Card = strings.ToValidUTF8(string(b), "\ufffd")
+		case !named && !found && (t == "text/plain" || t == "text/markdown"):
+			b, _ := io.ReadAll(io.LimitReader(x.Body, MostText))
+			p.Text, found = lines(strings.ToValidUTF8(string(b), "\ufffd")), true
+		case len(p.Files) < MostFiles:
+			if f, ok := readFile(x); ok {
+				p.Files = append(p.Files, f)
+			}
 		}
 		return nil
 	})
-	if !found {
-		text = "(This has no text that can be shown.)"
+	if !found && len(p.Files) == 0 {
+		p.Text = "(This has no text that can be shown.)"
 	}
-	return text, card
 }
 
 // MessageIDs reads IDs in angle brackets.
@@ -282,6 +300,9 @@ func (p Post) Cancels() (id string, ok bool) {
 
 // Hash names a post by its content, so that one name is never for two posts.
 func (p Post) Hash() string {
+	if p.hash != "" {
+		return p.hash
+	}
 	h := sha256.Sum256(p.Raw)
 	return hex.EncodeToString(h[:16])
 }

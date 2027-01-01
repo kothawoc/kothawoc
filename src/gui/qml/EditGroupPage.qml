@@ -17,11 +17,12 @@ ScrollView {
         return l.concat(strangers.map(id => ({ id: id, name: qsTr("Somebody unknown: %1").arg(id.substring(0, 8)) })))
     }
     readonly property var days: [30, 365, 3650, -1]
+    readonly property var sizes: [250000, 5000000, 32 << 20]
     readonly property var rules: ["everyone", "replies", "named", "owner"]
     contentWidth: availableWidth
 
     function save() {
-        const r = { name: name.text, text: description.text, days: days[keep.currentIndex], posting: rules[posting.currentIndex], list: page.people }
+        const r = { name: name.text, text: description.text, days: days[keep.currentIndex], posting: rules[posting.currentIndex], list: page.people, larger: sizes[largest.currentIndex] }
         if (group)
             window.ask("group.change", Object.assign(r, { id: group.id }), window.back)
         else
@@ -47,6 +48,9 @@ ScrollView {
             Note { text: qsTr("Posts are kept") }
             ComboBox { id: keep; Layout.fillWidth: true; Accessible.name: qsTr("Posts are kept"); model: [qsTr("A month"), qsTr("A year"), qsTr("Ten years"), qsTr("For good")]; currentIndex: page.group ? Math.max(0, page.days.indexOf(page.group.days)) : 1 }
             Note { Layout.fillWidth: true; minor: true; text: qsTr("Others can keep them for longer.") }
+            Note { text: qsTr("Largest post") }
+            ComboBox { id: largest; Layout.fillWidth: true; Accessible.name: qsTr("Largest post"); model: [qsTr("250 kB, for text"), qsTr("5 MB, for pictures"), qsTr("32 MB, for videos")]; currentIndex: page.group ? page.sizes.findIndex((s, i) => page.group.most <= s || i === 2) : 2 }
+            Note { Layout.fillWidth: true; minor: true; text: qsTr("Files that are larger go in several posts.") }
         }
         Card {
             visible: page.choose

@@ -164,7 +164,8 @@ func (a *App) sayCard(to person.ID, id string) error {
 		return err
 	}
 	// The text is for programs that do not show the card.
-	return a.writeTalk(to, post.Post{Text: strings.Join(append([]string{"Contact: " + i.Name}, i.Lines...), "\n"), Card: text})
+	_, err = a.writeTalk(to, post.Post{Text: strings.Join(append([]string{"Contact: " + i.Name}, i.Lines...), "\n"), Card: text})
+	return err
 }
 
 func keptCard(p stored) string { return path.Join("contacts/personal", "card-"+p.Hash()+".vcf") }

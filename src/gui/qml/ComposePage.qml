@@ -11,9 +11,22 @@ ScrollView {
     property bool posted: false
     contentWidth: availableWidth
     // What was not posted yet is there again the next time.
-    Component.onCompleted: { subject.text = window.draft.subject || ""; text.text = window.draft.text || "" }
-    Component.onDestruction: window.draft = posted ? {} : { subject: subject.text, text: text.finished() }
+    Component.onCompleted: { subject.text = window.draft.subject || ""; text.text = window.draft.text || ""; added.files = window.draft.files || [] }
+    Component.onDestruction: window.draft = posted ? {} : { subject: subject.text, text: text.finished(), files: added.files }
     readonly property var chosen: groups[where.currentIndex] || ({})
+    property bool sending: false
+    function send() {
+        sending = true // large files take a moment
+        core.call("group.post", { id: page.chosen.id, name: subject.text, text: text.finished(), files: added.paths }, (r, error) => {
+            page.sending = false
+            if (error) {
+                window.say(error)
+                return
+            }
+            page.posted = true
+            window.back()
+        })
+    }
 
     ColumnLayout {
         width: page.availableWidth
@@ -31,7 +44,10 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; text: page.chosen.kind === "private" ? qsTr("Only the members of this group get it.") : qsTr("This group is public: friends of friends can read it, and see which devices it came through.") }
             TextField { id: subject; Layout.fillWidth: true; maximumLength: 150; placeholderText: qsTr("Subject"); Accessible.name: placeholderText }
             Editor { id: text; Layout.fillWidth: true; least: 180; placeholder: qsTr("Text") }
-            Button { text: qsTr("Post"); highlighted: true; enabled: !!page.chosen.id && !text.empty; onClicked: window.ask("group.post", { id: page.chosen.id, name: subject.text, text: text.finished() }, () => { page.posted = true; window.back() }) }
+            Chosen { id: added; Layout.fillWidth: true }
+            Note { Layout.fillWidth: true; minor: true; visible: added.files.length > 0; text: qsTr("Photos are made smaller, and lose what the camera wrote about the place.") }
+            Button { text: qsTr("Add pictures or files"); onClicked: added.choose() }
+            Button { text: qsTr("Post"); highlighted: true; enabled: !page.sending && !!page.chosen.id && (!text.empty || added.files.length > 0); onClicked: page.send() }
         }
     }
 }

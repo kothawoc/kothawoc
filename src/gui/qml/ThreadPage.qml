@@ -27,9 +27,9 @@ Page {
         })
     }
     function send() {
-        if (text.finished().trim() === "")
+        if (text.finished().trim() === "" && added.files.length === 0)
             return
-        window.ask("group.post", { id: group, text: text.text, key: (answering || posts[0]).key }, () => { text.clear(); answering = null })
+        window.ask("group.post", { id: group, text: text.text, key: (answering || posts[0]).key, files: added.paths }, () => { text.clear(); added.clear(); answering = null })
     }
     Component.onCompleted: load()
     Timer { id: soon; interval: 200; onTriggered: page.load() }
@@ -61,10 +61,12 @@ Page {
                 Note { Layout.fillWidth: true; minor: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: page.answering ? qsTr("To %1: %2").arg(page.answering.authorName).arg(page.answering.text.split("\n")[0]) : "" }
                 ToolButton { text: "\u2715"; Accessible.name: qsTr("Answer the first post instead"); onClicked: page.answering = null }
             }
+            Chosen { id: added; Layout.fillWidth: true; Layout.margins: 6 }
             RowLayout {
                 Layout.margins: 6
+                ToolButton { Layout.alignment: Qt.AlignBottom; text: "+"; Accessible.name: qsTr("Add pictures or files"); ToolTip.visible: hovered; ToolTip.text: Accessible.name; onClicked: added.choose() }
                 Editor { id: text; Layout.fillWidth: true; small: true; most: 140; placeholder: qsTr("Answer") }
-                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Post"); highlighted: true; enabled: !text.empty; onClicked: page.send() }
+                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Post"); highlighted: true; enabled: !text.empty || added.files.length > 0; onClicked: page.send() }
             }
         }
     }

@@ -360,6 +360,42 @@ ApplicationWindow {
     function control(device) { stack.push(remotePage, { device: device }) }
     function tunnels() { stack.push(tunnelPage) }
     property var draft: ({}) // of a post
+    function size(b) {
+        return b >= 1e9 ? qsTr("%1 GB").arg((b / 1e9).toFixed(1)) : b >= 1e6 ? qsTr("%1 MB").arg((b / 1e6).toFixed(1)) : qsTr("%1 kB").arg(Math.ceil(b / 1000))
+    }
+    // Pictures in posts, so that they do not come again with each change.
+    property var pictures: ({})
+    function remember(ref, data) {
+        if (Object.keys(pictures).length >= 40)
+            pictures = {}
+        pictures[ref] = data
+    }
+    function keepFile(ref) { ask("file.keep", { key: ref }, () => say(qsTr("It is with your downloads."))) }
+    function picture(file, source) { pictureDialog.file = file; pictureDialog.source = source; pictureDialog.open() }
+    Dialog {
+        id: pictureDialog
+        property var file: ({})
+        property alias source: large.source
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: parent.width - 16
+        height: parent.height - 16
+        modal: true
+        padding: 8
+        contentItem: Image {
+            id: large
+            fillMode: Image.PreserveAspectFit
+            Accessible.role: Accessible.Graphic
+            Accessible.name: pictureDialog.file.name || ""
+            TapHandler { onTapped: pictureDialog.close() }
+        }
+        footer: DialogButtonBox {
+            Button { text: qsTr("Save"); DialogButtonBox.buttonRole: DialogButtonBox.ActionRole; onClicked: window.keepFile(pictureDialog.file.ref) }
+            Button { text: qsTr("Close"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole }
+        }
+    }
+    Loader { id: picker; active: !core.desktop; Component.onCompleted: if (active) setSource("PhonePicker.qml") }
+    Connections { target: core; function onWantsFiles() { if (picker.item) picker.item.open() } }
     function licences() { stack.push(licencesPage) }
     function elsewhere(folder) { stack.push(elsewherePage, { folder: folder || "" }) }
     function deleted() { stack.push(deletedPage) }

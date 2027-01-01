@@ -33,7 +33,7 @@ func TestGroupSpace(t *testing.T) {
 	g := anna.create(Request{Name: "G", Kind: "public"})
 	big := strings.Repeat(strings.Repeat("x", 70)+"\n", 3000) // 0.2 MB
 	for range 60 {
-		anna.App.write(g, "", big, "")
+		anna.App.write(g, "", big, "", nil)
 	}
 	if n := anna.state().GroupSpace.Used; n < 12 {
 		t.Fatal(n)

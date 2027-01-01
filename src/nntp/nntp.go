@@ -28,7 +28,7 @@ const User = "me"
 const (
 	idle  = 30 * time.Minute
 	login = time.Minute
-	most  = 1 << 20 // bytes for one command, with what is posted
+	most  = 2 * post.Most // bytes for one command, with what is posted
 )
 
 // Server answers newsreaders.

@@ -1,6 +1,7 @@
 package nntp
 
 import (
+	"mime"
 	"mime/quotedprintable"
 	"strings"
 
@@ -20,20 +21,35 @@ func dress(raw []byte) []byte {
 		return raw
 	}
 	rich, _ := markdown.Render(p.Text)
-	head, _, ok := strings.Cut(string(raw), "\r\n\r\n")
+	head, body, ok := strings.Cut(string(raw), "\r\n\r\n")
 	if rich == "" || !ok {
 		return raw
 	}
 	var b strings.Builder
-	skip := false
+	skip, kind := false, ""
 	for l := range strings.SplitSeq(head, "\r\n") {
 		if l == "" || l[0] != ' ' && l[0] != '\t' { // else it goes on with the line before
 			name, _, _ := strings.Cut(strings.ToLower(l), ":")
 			skip = name == "content-type" || name == "content-transfer-encoding"
+			if _, v, _ := strings.Cut(l, ":"); name == "content-type" {
+				kind = strings.TrimSpace(v)
+			}
 		}
 		if !skip {
 			b.WriteString(l + "\r\n")
 		}
+	}
+	// With files, the text is the first of several parts, and only that one changes.
+	before, after := "", ""
+	if _, params, _ := mime.ParseMediaType(kind); len(p.Files) > 0 || p.Card != "" {
+		mark := "--" + params["boundary"] + "\r\n"
+		front, rest, ok := strings.Cut(body, mark)
+		_, others, found := strings.Cut(rest, mark)
+		if !ok || !found {
+			return raw
+		}
+		before, after = front+mark, mark+others
+		b.WriteString("Content-Type: " + kind + "\r\n\r\n" + before)
 	}
 	b.WriteString("Content-Type: multipart/alternative; boundary=\"" + boundary + "\"\r\n\r\n")
 	part := func(kind, s string) {
@@ -46,6 +62,6 @@ func dress(raw []byte) []byte {
 	part("text/plain; charset=utf-8", markdown.Text(p.Text))
 	part("text/markdown; charset=utf-8", p.Text) // as it was written
 	part("text/html; charset=utf-8", "<!DOCTYPE html>\n<html><body>"+rich+"</body></html>\n")
-	b.WriteString("--" + boundary + "--\r\n")
+	b.WriteString("--" + boundary + "--\r\n" + after)
 	return []byte(b.String())
 }

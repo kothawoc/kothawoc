@@ -952,7 +952,13 @@ func init() {
 			}
 			return a.messages(id), nil
 		},
-		"talk.say":     about(func(a *App, id person.ID, r Request) error { return a.say(id, r.Text, r.Key) }),
+		"talk.say": about(func(a *App, id person.ID, r Request) error {
+			files, err := a.attach(r.Files)
+			if err != nil {
+				return err
+			}
+			return a.say(id, r.Text, r.Key, files)
+		}),
 		"talk.contact": about(func(a *App, id person.ID, r Request) error { return a.sayCard(id, r.Key) }),
 		"talk.keep":    about(func(a *App, id person.ID, r Request) error { return a.keepContact(id, r.Key) }),
 		"contacts":     func(a *App, r Request) (any, error) { return a.findCards(r.Text), nil },

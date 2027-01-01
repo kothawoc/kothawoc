@@ -52,6 +52,7 @@ Card {
         elide: card.opens ? Text.ElideRight : Text.ElideNone
         text: (card.opens && card.post.plain) || card.post.text || ""
     }
+    FileList { Layout.fillWidth: true; files: card.post.files || []; small: card.opens; tall: card.opens ? 180 : 420 }
     RowLayout {
         Button {
             visible: card.opens && card.post.here !== false

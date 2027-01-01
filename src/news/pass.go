@@ -10,6 +10,7 @@ import (
 	"personalsync/identity"
 	"personalsync/link"
 	"personalsync/person"
+	"personalsync/post"
 )
 
 // A device asks another for the groups it carries. The other one offers what it
@@ -36,14 +37,16 @@ type wants struct {
 }
 
 type content struct {
-	Post []byte `json:"post"` // empty if it was deleted meanwhile
+	Post []byte `json:"post"`           // empty if it was deleted meanwhile
+	More bool   `json:"more,omitempty"` // the rest follows
 }
 
 const (
 	mostGroups = 5000
 	mostGone   = 500
-	// mostMessage is for one post, or a list of some.
+	// mostMessage is for a piece of a post, or a list of some.
 	mostMessage = 4 << 20
+	onePiece    = 1 << 20
 )
 
 // Passer passes posts on between devices.
@@ -138,8 +141,13 @@ func (p *Passer) Serve(peer identity.ID, ch io.ReadWriteCloser) error {
 				if err != nil {
 					b = nil
 				}
-				if err := out.Encode(content{b}); err != nil {
-					return err
+				for more := true; more; {
+					n := min(len(b), onePiece)
+					more = n < len(b)
+					if err := out.Encode(content{b[:n], more}); err != nil {
+						return err
+					}
+					b = b[n:]
 				}
 			}
 			r.Groups[g] = last
@@ -220,14 +228,21 @@ func (p *Passer) pull(peer identity.ID, ch io.ReadWriter, epoch string, wanted m
 			return err
 		}
 		for range w.Keys {
-			var x content
-			if err := in.Decode(&x); err != nil {
-				return err
+			var b []byte
+			for more := true; more; {
+				var x content
+				if err := in.Decode(&x); err != nil {
+					return err
+				}
+				if len(b)+len(x.Post) > post.Most+mostHops*100 {
+					return errors.New("the post is too large")
+				}
+				b, more = append(b, x.Post...), x.More && len(x.Post) > 0
 			}
-			if len(x.Post) == 0 {
+			if len(b) == 0 {
 				continue
 			}
-			if _, err := s.Accept(x.Post, from); err != nil {
+			if _, err := s.Accept(b, from); err != nil {
 				p.Log.Debug("post not taken", "group", o.Group, "err", err)
 			}
 		}

@@ -20,6 +20,7 @@ type Message struct {
 	Group      string
 	Subject    string
 	Text       string
+	Files      []post.File
 	ID         string // that the program gave, or ""
 	References []string
 	Control    []string // the words of a control message
@@ -64,10 +65,13 @@ func read(h textproto.MIMEHeader, body []byte) (m Message, err error) {
 		if strings.HasPrefix(t, "multipart/") {
 			return nil
 		}
-		how, _, _ := x.Header.ContentDisposition()
+		if f, ok := post.ReadFile(x); ok {
+			m.Files = append(m.Files, f)
+			return nil
+		}
 		switch {
-		case strings.EqualFold(how, "attachment") || t != "text/plain" && t != "text/markdown" && t != "text/html" && t != "":
-			return errors.New("only text can be posted, without attachments")
+		case t != "text/plain" && t != "text/markdown" && t != "text/html" && t != "":
+			return errors.New("that kind of text cannot be posted")
 		case t == "text/html":
 			html = true
 		case found:

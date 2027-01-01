@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/emersion/go-message"
+
 	"personalsync/identity"
 	"personalsync/person"
 	"personalsync/post"
@@ -84,6 +86,30 @@ func TestDress(t *testing.T) {
 	}
 	if h := bodies[2]; !strings.Contains(h, "<b>steep</b>") || strings.Contains(h, "<script") || strings.Contains(h, "<img") {
 		t.Error(h)
+	}
+	// Files stay as they are, and the text is still in three forms.
+	p, err := post.New(post.Post{Group: "a.b", Text: "a **b**", Files: []post.File{{Name: "x.jpg", Kind: "image/jpeg", Data: []byte("picture")}, {Name: "y.txt", Kind: "text/plain", Data: []byte("plain")}}}, key, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := ""
+	e, err := message.Read(bytes.NewReader(dress(p.Raw)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.Walk(func(_ []int, x *message.Entity, _ error) error {
+		k, _, _ := x.Header.ContentType()
+		seen += k + " "
+		if strings.HasPrefix(k, "multipart/") {
+			return nil
+		}
+		if b, _ := io.ReadAll(x.Body); k == "image/jpeg" && string(b) != "picture" || k == "text/html" && !strings.Contains(string(b), "<b>b</b>") {
+			t.Errorf("%s: %q", k, b)
+		}
+		return nil
+	})
+	if seen != "multipart/mixed multipart/alternative text/plain text/markdown text/html image/jpeg text/plain " {
+		t.Error(seen)
 	}
 	a, err := split(got)
 	if err != nil || a.Header.Get("Subject") == "" {

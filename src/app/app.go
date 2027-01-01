@@ -41,16 +41,18 @@ const (
 	DefaultDAV  = "127.0.0.1:5233"
 	DefaultLDAP = "127.0.0.1:5389"
 	DefaultNNTP = "127.0.0.1:1119"
-	DefaultIMAP = "127.0.0.1:5143"
-	DefaultSMTP = "127.0.0.1:5587"
-	TLSOffset   = 10000 // from the port without encryption
+	// As other Matrix servers have it. Programs in a browser only reach this address.
+	DefaultMatrix = "127.0.0.1:8008"
+	DefaultIMAP   = "127.0.0.1:5143"
+	DefaultSMTP   = "127.0.0.1:5587"
+	TLSOffset     = 10000 // from the port without encryption
 )
 
 // Options say what to run.
 type Options struct {
 	Tor, LAN, TLS, Fetch bool
 	// Addresses for programs on this device. Empty means none.
-	DAV, LDAP, NNTP, IMAP, SMTP string
+	DAV, LDAP, NNTP, Matrix, IMAP, SMTP string
 	// Must has the services, such as "imap", that must work. Others are left
 	// out with a warning if their address is in use.
 	// Those in it also go before what the user has switched on or off.
@@ -151,7 +153,7 @@ type Options struct {
 
 // Defaults has everything on.
 func Defaults() Options {
-	return Options{Tor: true, LAN: true, Fetch: true, DAV: DefaultDAV, LDAP: DefaultLDAP, NNTP: DefaultNNTP, IMAP: DefaultIMAP, SMTP: DefaultSMTP}
+	return Options{Tor: true, LAN: true, Fetch: true, DAV: DefaultDAV, LDAP: DefaultLDAP, NNTP: DefaultNNTP, Matrix: DefaultMatrix, IMAP: DefaultIMAP, SMTP: DefaultSMTP}
 }
 
 // App is a running program.
@@ -229,9 +231,11 @@ type App struct {
 	takeMu       sync.Mutex
 	takenBack    map[string]taken // by person and file
 	asksMu       sync.Mutex
-	askCount     map[string]int    // requests passed on, by device and day
-	newsMu       sync.Mutex        // for the files about groups
-	seenNews     uint64            // for notifications
+	askCount     map[string]int // requests passed on, by device and day
+	newsMu       sync.Mutex     // for the files about groups
+	seenNews     uint64         // for notifications
+	light        lightPosts
+	looking      sync.Mutex        // at pictures
 	found        map[string]*found // groups that others have, by name
 	book         book              // for people.go
 	persons      *people.Directory

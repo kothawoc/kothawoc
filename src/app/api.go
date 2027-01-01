@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"personalsync/chat"
 	"personalsync/dav"
 	"personalsync/disk"
 	"personalsync/identity"
@@ -492,7 +493,7 @@ func (a *App) Call(r Request) (any, error) {
 	case "programs":
 		pass, err := a.Profile.AppPassword()
 		return map[string]string{
-			"password": pass, "mailUser": moxserver.User, "davUser": dav.User, "ldapUser": ldap.User, "ldapBase": ldap.Base, "newsUser": nntp.User,
+			"password": pass, "mailUser": moxserver.User, "davUser": dav.User, "ldapUser": ldap.User, "ldapBase": ldap.Base, "newsUser": nntp.User, "chatUser": chat.User,
 		}, err
 	case "outbox":
 		return a.outbox(), nil

@@ -28,15 +28,16 @@ Page {
             core.call("talk.read", { id: personId })
     }
     function send() {
-        if (text.finished().trim() === "")
+        if (text.finished().trim() === "" && added.files.length === 0)
             return
-        window.ask("talk.say", { id: personId, text: text.text, key: answering ? answering.key : "" }, () => {
+        window.ask("talk.say", { id: personId, text: text.text, key: answering ? answering.key : "", files: added.paths }, () => {
             text.clear()
+            added.clear()
             answering = null
             list.positionViewAtEnd()
         })
     }
-    function quote(m) { return (m.mine ? qsTr("You") : page.title) + ": " + m.text.split("\n")[0].substring(0, 80) }
+    function quote(m) { return (m.mine ? qsTr("You") : page.title) + ": " + (m.text || m.files.map(f => f.name).join(", ")).split("\n")[0].substring(0, 80) }
 
     Component.onCompleted: load()
     onSeenChanged: look()
@@ -83,7 +84,7 @@ Page {
                         y: 7
                         spacing: 3
                         readonly property real most: list.width * 0.8 - 44
-                        width: Math.min(most, Math.max(body.visible ? body.implicitWidth : 0, foot.implicitWidth, card.visible ? Math.max(card.implicitWidth, 160) : 0, quoted.visible ? quoted.implicitWidth : 0))
+                        width: Math.min(most, Math.max(body.visible ? body.implicitWidth : 0, foot.implicitWidth, card.visible ? Math.max(card.implicitWidth, 160) : 0, quoted.visible ? quoted.implicitWidth : 0, files.visible ? most : 0))
                         Note { id: quoted; visible: !!item.answered; width: parent.width; minor: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; font.italic: true; textFormat: Text.PlainText; text: item.answered ? page.quote(item.answered) : "" }
                         ColumnLayout {
                             id: card
@@ -101,7 +102,8 @@ Page {
                                 onClicked: window.ask("talk.keep", { id: page.personId, key: item.modelData.key })
                             }
                         }
-                        Note { id: body; visible: !card.visible; width: parent.width; textFormat: item.modelData.rich ? Text.RichText : Text.PlainText; wrapMode: Text.Wrap; text: item.modelData.rich || item.modelData.text; linkColor: palette.link; onLinkActivated: link => window.follow(link) }
+                        FileList { id: files; width: parent.width; files: item.modelData.files || []; tall: 300 }
+                        Note { id: body; visible: !card.visible && text !== ""; width: parent.width; textFormat: item.modelData.rich ? Text.RichText : Text.PlainText; wrapMode: Text.Wrap; text: item.modelData.rich || item.modelData.text; linkColor: palette.link; onLinkActivated: link => window.follow(link) }
                         Note {
                             id: foot
                             minor: true
@@ -196,9 +198,16 @@ Page {
                 Note { Layout.fillWidth: true; minor: true; wrapMode: Text.NoWrap; elide: Text.ElideRight; textFormat: Text.PlainText; text: page.answering ? page.quote(page.answering) : "" }
                 ToolButton { text: "\u2715"; Accessible.name: qsTr("Do not answer this one"); onClicked: page.answering = null }
             }
+            Chosen { id: added; Layout.fillWidth: true; Layout.margins: 6 }
             RowLayout {
                 Layout.margins: 6
-                ToolButton { Layout.alignment: Qt.AlignBottom; text: "+"; enabled: page.person.trusted === true; Accessible.name: qsTr("Send a contact"); ToolTip.visible: hovered; ToolTip.text: Accessible.name; onClicked: chooser.open() }
+                ToolButton { Layout.alignment: Qt.AlignBottom; text: "+"; enabled: page.person.trusted === true; Accessible.name: qsTr("Send a file or a contact"); ToolTip.visible: hovered; ToolTip.text: Accessible.name; onClicked: more.popup()
+                    Menu {
+                        id: more
+                        MenuItem { text: qsTr("Pictures or files\u2026"); onTriggered: added.choose() }
+                        MenuItem { text: qsTr("A contact\u2026"); onTriggered: chooser.open() }
+                    }
+                }
                 Editor {
                     id: text
                     Layout.fillWidth: true
@@ -209,7 +218,7 @@ Page {
                     placeholder: area.enabled ? qsTr("Message") : qsTr("Not connected directly")
                     onSubmit: page.send()
                 }
-                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Send"); highlighted: true; enabled: !text.empty; onClicked: page.send() }
+                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Send"); highlighted: true; enabled: !text.empty || added.files.length > 0; onClicked: page.send() }
             }
         }
     }

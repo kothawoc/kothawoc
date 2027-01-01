@@ -66,6 +66,7 @@ type Entry struct {
 	Date    time.Time   `json:"date"`
 	Size    int64       `json:"size"`
 	Control string      `json:"control,omitempty"`
+	Follows bool        `json:"follows,omitempty"` // see post.Post
 	Path    []string    `json:"path"`
 	Num     int64       `json:"num,omitempty"` // in its group, for newsreaders
 }
@@ -318,7 +319,7 @@ func (s *Store) tidy() {
 func entryOf(p post.Post, hops []string, size int) *Entry {
 	return &Entry{
 		Group: p.Group, Key: KeyOf(p), ID: p.ID, Refs: p.References, Author: p.Author, Device: p.Device,
-		Name: p.Name, Subject: p.Subject, Date: p.Date, Size: int64(size), Control: p.Control, Path: hops,
+		Name: p.Name, Subject: p.Subject, Date: p.Date, Size: int64(size), Control: p.Control, Follows: p.Follows(), Path: hops,
 	}
 }
 

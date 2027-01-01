@@ -117,7 +117,10 @@ func (a *App) takeFromProgram(m nntp.Message) error {
 	if g, here := a.news.Group(m.Group); !here || !g.Known || g.Removed {
 		return errors.New("there is no such group here")
 	}
-	_, err := a.publish(post.Post{Group: m.Group, Subject: clean(m.Subject, 200, false), Text: m.Text, References: m.References})
+	for i, f := range m.Files {
+		m.Files[i] = attachment(f.Name, f.Data)
+	}
+	_, err := a.publishAll(post.Post{Group: m.Group, Subject: clean(m.Subject, 200, false), Text: m.Text, References: m.References, Files: m.Files})
 	return err
 }
 

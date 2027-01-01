@@ -19,6 +19,7 @@ import (
 	"github.com/skip2/go-qrcode"
 
 	"personalsync/app"
+	"personalsync/chat"
 	"personalsync/clipboard"
 	"personalsync/dav"
 	"personalsync/ldap"
@@ -138,7 +139,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   tunnel remove PORT     (*)
   feature                list what this device does, and what is switched off
   feature NAME... on|off switch features, now and for later starts. For a server
-                         that only stores files: feature imap smtp dav ldap nntp fetch off
+                         that only stores files: feature imap smtp dav ldap nntp
+                         matrix fetch off
   skip                   show the synced folders and what is left out here (*)
   skip add FOLDER...     do not keep these folders on this device. Files that are
                          here are removed once another device has them (*)
@@ -228,6 +230,8 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
                          device only (default 127.0.0.1:5233, "" for none)
       -nntp HOST:PORT    where newsreaders can read and write in groups, on this
                          device only
+      -matrix HOST:PORT  where Matrix programs can read and write in conversations
+                         and groups, on this device only
       -ldap HOST:PORT    where programs can look up contacts with LDAP, on this
                          device only (default 127.0.0.1:5389, "" for none)
       -imap HOST:PORT    where mail programs connect, on this device only
@@ -354,12 +358,16 @@ Contacts, to look up or delete (LDAP)
 Groups, for newsreaders (NNTP)
   server     %s
   user       %s
-The addresses may differ if run was given -imap, -smtp, -dav, -ldap or -nntp.
+Conversations and groups, for chat programs (Matrix)
+  homeserver http://%s
+  user       %s
+The addresses may differ if run was given -imap, -smtp, -dav, -ldap, -nntp or
+-matrix.
 For programs that insist on encryption, start run with -tls and add 10000 to
 the port. Use SSL/TLS (not STARTTLS), https:// or ldaps://. See personalsync tls.
 
 password     %s
-`, app.DefaultIMAP, app.DefaultSMTP, moxserver.User, app.DefaultDAV, dav.User, app.DefaultLDAP, ldap.Base, ldap.User, app.DefaultNNTP, nntp.User, pass)
+`, app.DefaultIMAP, app.DefaultSMTP, moxserver.User, app.DefaultDAV, dav.User, app.DefaultLDAP, ldap.Base, ldap.User, app.DefaultNNTP, nntp.User, app.DefaultMatrix, chat.User, pass)
 	case "tls":
 		return showCertificate(p)
 	case "mail":
@@ -432,6 +440,7 @@ func daemon(p *profile.Profile, args []string) error {
 	fs.StringVar(&o.DAV, "dav", o.DAV, "local address for calendar and contact programs")
 	fs.StringVar(&o.LDAP, "ldap", o.LDAP, "local address for looking up contacts")
 	fs.StringVar(&o.NNTP, "nntp", o.NNTP, "local address for newsreaders")
+	fs.StringVar(&o.Matrix, "matrix", o.Matrix, "local address for Matrix programs")
 	fs.StringVar(&o.IMAP, "imap", o.IMAP, "local address for mail programs")
 	fs.StringVar(&o.SMTP, "smtp", o.SMTP, "local address for sending mail")
 	fs.BoolVar(&o.TLS, "tls", false, "also accept encrypted connections from programs")

@@ -30,10 +30,10 @@ const featuresFile = "features.json"
 
 // Features can be switched on and off while the program runs. "phone" is only
 // for Android, and off until the user wants it.
-var Features = []string{"imap", "smtp", "dav", "ldap", "nntp", "tls", "fetch", "lan", "tor", "phone"}
+var Features = []string{"imap", "smtp", "dav", "ldap", "nntp", "matrix", "tls", "fetch", "lan", "tor", "phone"}
 
 // forPrograms are the ones that programs on this device connect to.
-var forPrograms = []string{"smtp", "dav", "ldap", "nntp", "imap"}
+var forPrograms = []string{"smtp", "dav", "ldap", "nntp", "matrix", "imap"}
 
 // part is a feature that is on.
 type part struct {
@@ -69,7 +69,7 @@ func (a *App) wanted(name string) bool {
 }
 
 func (a *App) addr(name string) *string {
-	return map[string]*string{"imap": &a.o.IMAP, "smtp": &a.o.SMTP, "dav": &a.o.DAV, "ldap": &a.o.LDAP, "nntp": &a.o.NNTP}[name]
+	return map[string]*string{"imap": &a.o.IMAP, "smtp": &a.o.SMTP, "dav": &a.o.DAV, "ldap": &a.o.LDAP, "nntp": &a.o.NNTP, "matrix": &a.o.Matrix}[name]
 }
 
 func (a *App) startFeatures() (err error) {
@@ -93,7 +93,7 @@ func (a *App) startFeatures() (err error) {
 		}
 	}
 	// Encryption first, as the others look whether it is on.
-	for _, name := range []string{"tls", "smtp", "dav", "ldap", "nntp", "imap", "fetch", "lan", "tor", "phone"} {
+	for _, name := range []string{"tls", "smtp", "dav", "ldap", "nntp", "matrix", "imap", "fetch", "lan", "tor", "phone"} {
 		if a.wanted(name) {
 			if err := a.startPart(name); err != nil {
 				return err
@@ -241,6 +241,12 @@ func (a *App) runPart(name string, p *part) error {
 		return a.serve(p, name, func(ln net.Listener) {
 			if err := a.serveNews(p, ln); err != nil {
 				a.log.Error("newsreaders cannot connect any more", "err", err)
+			}
+		})
+	case "matrix":
+		return a.serve(p, name, func(ln net.Listener) {
+			if err := a.serveMatrix(p, ln); err != nil {
+				a.log.Error("Matrix programs cannot connect any more", "err", err)
 			}
 		})
 	case "imap":

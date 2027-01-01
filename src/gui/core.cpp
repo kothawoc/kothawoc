@@ -5,7 +5,10 @@
 #include <QImage>
 #include <QCoreApplication>
 #include <QDesktopServices>
+#include <QDateTime>
 #include <QDir>
+#include <QThread>
+#include <QUuid>
 #include <QFile>
 #include <QMimeData>
 #include <QGuiApplication>
@@ -126,6 +129,78 @@ void Core::sendFiles(const QString &device, const QList<QUrl> &files) {
     call("file.send", {{"id", device}, {"files", paths}});
     m_sending.insert(id);
 }
+
+void Core::giveChosen(const QStringList &paths) {
+    QJsonArray out;
+    for (const QString &p : paths) {
+        const QFileInfo i(p);
+        out << QJsonObject{{"path", p}, {"name", i.fileName()}, {"size", i.size()}};
+    }
+    const QJSValue r = m_chosen.call({qjsEngine(this)->toScriptValue(out)});
+    if (r.isError())
+        qWarning() << "choosing files:" << r.toString();
+}
+
+#ifdef Q_OS_ANDROID
+// What other apps give can only be read here, and only for a while, so it is copied.
+void Core::chosen(const QList<QUrl> &files) {
+    QDir folder(QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/chosen");
+    for (const auto &old : folder.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
+        if (old.lastModified().secsTo(QDateTime::currentDateTime()) > 24 * 3600)
+            QDir(old.filePath()).removeRecursively();
+    auto *t = QThread::create([this, files, folder] {
+        QStringList paths;
+        bool good = true;
+        for (const QUrl &u : files) {
+            const QString name = QFileInfo(u.toString()).fileName().section('/', -1);
+            const QString to = folder.filePath(QUuid::createUuid().toString(QUuid::Id128));
+            QFile in(u.toString()), out(to + "/" + (name.isEmpty() || name.startsWith('.') ? QString("file") : name));
+            bool done = QDir().mkpath(to) && in.open(QIODevice::ReadOnly) && in.size() <= (100 << 20) && out.open(QIODevice::WriteOnly);
+            qint64 n = 0;
+            while (done && !in.atEnd()) {
+                const QByteArray b = in.read(1 << 20);
+                n += b.size();
+                done = !b.isEmpty() && n <= (100 << 20) && out.write(b) == b.size();
+            }
+            if (done)
+                paths << out.fileName();
+            good = good && done;
+        }
+        QMetaObject::invokeMethod(this, [this, paths, good] {
+            if (!good)
+                emit said(tr("Some files could not be read, or are larger than 100 MB."));
+            if (m_chosen.isCallable())
+                giveChosen(paths);
+            m_chosen = QJSValue();
+        });
+    });
+    connect(t, &QThread::finished, t, &QObject::deleteLater);
+    t->start();
+}
+void Core::chooseFiles(const QJSValue &done) {
+    m_chosen = done;
+    emit wantsFiles();
+}
+#else
+void Core::chosen(const QList<QUrl> &files) {
+    QStringList paths;
+    for (const QUrl &u : files)
+        if (u.isLocalFile())
+            paths << u.toLocalFile();
+    if (m_chosen.isCallable() && !paths.isEmpty())
+        giveChosen(paths);
+    m_chosen = QJSValue();
+}
+void Core::chooseFiles(const QJSValue &done) {
+    m_chosen = done;
+    auto *d = new QFileDialog(nullptr, tr("Add files"));
+    d->setAttribute(Qt::WA_DeleteOnClose);
+    d->setFileMode(QFileDialog::ExistingFiles);
+    // Qt's own dialog has no urlsSelected, unlike those of the desktops.
+    connect(d, &QDialog::accepted, this, [this, d] { chosen(d->selectedUrls()); });
+    d->open();
+}
+#endif
 
 void Core::setProblem(const QString &error) {
     m_locked = error.startsWith("locked:");
@@ -333,7 +408,7 @@ void Core::pickFiles(const QString &device) {
     auto *d = new QFileDialog(nullptr, tr("Send files"));
     d->setAttribute(Qt::WA_DeleteOnClose);
     d->setFileMode(QFileDialog::ExistingFiles);
-    connect(d, &QFileDialog::urlsSelected, this, [this, device](const QList<QUrl> &files) { sendFiles(device, files); });
+    connect(d, &QDialog::accepted, this, [this, d, device] { sendFiles(device, d->selectedUrls()); });
     d->open();
 }
 void Core::openFolder(const QString &path) { QDesktopServices::openUrl(QUrl::fromLocalFile(path)); }

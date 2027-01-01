@@ -87,6 +87,16 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - Newsreaders get posts written in Markdown as plain text and as HTML together; one that knows no MIME shows both, with their headers.
 - A post opened in a newsreader counts as read in the app, but not the other way round: NNTP has no way to say so. A program that fetches many
   posts at once is taken to store them only, not to show them. One that fetches just a few new ones for later makes them count as read.
+- Files in posts: up to 20 in one, each up to 100 MB. They count against the space for groups, and for a conversation (200 MB from each person).
+  WebP and HEIC pictures are sent and saved, but not shown, and what the camera wrote into those stays. Somebody who looks into a group without
+  subscribing sees only the names of files.
+- Videos in posts are played without the help of the graphics card, as some drivers crash there. Newsreaders do not put the parts of a large file
+  together unless they are made for binaries.
+- Matrix programs: tried with Element on the desktop. The address is `http://127.0.0.1:8008`, for programs on the same device. They can read, write, answer,
+  delete, send and save files, and see up to 2000 older messages of each room. Making or leaving groups, adding people, changing a message, reactions
+  and calls are not possible there. Chats have no threads, so all posts of a group are in one row, and the subject is on top of the first of a thread.
+  Nothing is encrypted between the program and PersonalSync, which are on one device. Programs that only accept `https://` need the certificate (`-tls`).
+  Element X needs "sliding sync", which is missing.
 - Newsreaders show the long names of groups; the title is only in the description.
 - Notifications do not say whether one that waited was shown in the end.
 

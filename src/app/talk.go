@@ -50,6 +50,7 @@ type TalkMessage struct {
 	Arrived bool         `json:"arrived"`           // of the user's own: on a device of the other one
 	Answers string       `json:"answers,omitempty"` // the key of the message that this is an answer to
 	Contact *ContactCard `json:"contact,omitempty"` // that was sent; Text says the same
+	Files   []FileInfo   `json:"files"`
 }
 
 // readUpTo is until when the user has read a conversation.
@@ -77,17 +78,19 @@ type talks struct {
 type talk struct {
 	list      []stored // in order, without what was deleted
 	arrived   map[string]bool
-	cancelled map[string]bool // Message-IDs by their author, see cancelKey
-	leftovers []string        // files to delete, because of a cancel
-	unsent    []stored        // the user's own, with cancels
+	cancelled map[string]bool     // Message-IDs by their author, see cancelKey
+	leftovers []string            // files to delete, because of a cancel
+	unsent    []stored            // the user's own, with cancels
+	follow    map[string][]stored // those that only bring files, by cancelKey of the message
 	until     readUpTo
 	theirs    int
 	bytes     int64
 }
 
 type stored struct {
-	*post.Post
-	path string
+	*post.Post // without its files and Raw
+	path       string
+	size       int64
 }
 
 func cancelKey(who person.ID, id string) string { return who.String() + " " + id }
@@ -156,7 +159,7 @@ func (a *App) readTalks() {
 				}
 				// Files can come from programs too.
 				if q, err := post.Parse(b); err == nil && talkFile(id, q) == r.Path && q.Group == post.Conversation(me, id) && (q.Author == me || q.Author == id) {
-					p = &q
+					p = new(q.Light())
 				}
 			}
 			posts[r.Path] = p
@@ -170,7 +173,7 @@ func (a *App) readTalks() {
 			if x, ok := p.Cancels(); ok {
 				c.cancelled[cancelKey(p.Author, x)] = true
 			}
-			c.list = append(c.list, stored{p, r.Path})
+			c.list = append(c.list, stored{p, r.Path, r.Size})
 		}
 	}
 	t.posts = posts
@@ -191,6 +194,16 @@ func (a *App) readTalks() {
 			}
 			twice := seen[k] // an author can make two posts with one ID
 			seen[k] = true
+			if p.Follows() && p.Control == "" && !twice {
+				if n := len(p.References); n > 0 {
+					first := cancelKey(p.Author, p.References[n-1])
+					if c.follow == nil {
+						c.follow = map[string][]stored{}
+					}
+					c.follow[first] = append(c.follow[first], p)
+				}
+				return true
+			}
 			return p.Control != "" || twice
 		})
 	}
@@ -270,44 +283,55 @@ func (a *App) talksChanged() {
 			title = fmt.Sprintf("%s (%d)", title, n.n)
 		}
 		a.o.Notify(Note{
-			ID: "talk " + n.id.String(), Title: title, Text: clean(markdown.Plain(n.p.Text), 300, true),
-			Reply: a.answers(a.personName(n.id), func(text string) error { return errors.Join(a.say(n.id, text, ""), a.haveRead(n.id)) }),
+			ID: "talk " + n.id.String(), Title: title, Text: clean(brief(n.p.Post), 300, true),
+			Reply: a.answers(a.personName(n.id), func(text string) error { return errors.Join(a.say(n.id, text, "", nil), a.haveRead(n.id)) }),
 		})
 	}
 }
 
 // deliver sends a friend's device what has not arrived at any of theirs.
 func (a *App) deliver(l *link.Link) {
-	a.soon("talk "+l.Peer.Onion(), func() {
-		id, ok := a.friendOf(l.Peer)
-		if !ok {
+	// Text does not wait for a video.
+	a.soon("talk "+l.Peer.Onion(), func() { a.deliverThose(l, false) })
+	a.soon("talk large "+l.Peer.Onion(), func() { a.deliverThose(l, true) })
+}
+
+func (a *App) deliverThose(l *link.Link, large bool) {
+	id, ok := a.friendOf(l.Peer)
+	if !ok {
+		return
+	}
+	for _, p := range a.conversation(id).unsent {
+		if p.size > smallMessage != large {
+			continue
+		}
+		a.talk.mu.Lock()
+		wait := time.Since(a.talk.refused[p.path]) < retryRefused
+		a.talk.mu.Unlock()
+		if wait || a.arrived(id, p) {
+			continue
+		}
+		raw, _, err := a.files.Read(p.path)
+		if err != nil {
+			continue // deleted just now
+		}
+		err = a.handOver(l, raw)
+		if errors.Is(err, errAway) {
+			return // it waits for the next link
+		}
+		if err != nil {
+			a.log.Info("a friend did not take a message", "err", err)
+			a.talk.mu.Lock()
+			a.talk.refused[p.path] = time.Now()
+			a.talk.mu.Unlock()
+			continue
+		}
+		// Several own devices may find out, and then have the same file.
+		if _, err := a.files.Import(path.Join(talkFolder(id), "arrived", p.Hash()), []byte("ok\n"), p.Date); err != nil {
+			a.log.Warn("cannot note that a message arrived", "err", err)
 			return
 		}
-		for _, p := range a.conversation(id).unsent {
-			a.talk.mu.Lock()
-			wait := time.Since(a.talk.refused[p.path]) < retryRefused
-			a.talk.mu.Unlock()
-			if wait || a.arrived(id, p) {
-				continue
-			}
-			err := a.handOver(l, p.Raw)
-			if errors.Is(err, errAway) {
-				return // it waits for the next link
-			}
-			if err != nil {
-				a.log.Info("a friend did not take a message", "err", err)
-				a.talk.mu.Lock()
-				a.talk.refused[p.path] = time.Now()
-				a.talk.mu.Unlock()
-				continue
-			}
-			// Several own devices may find out, and then have the same file.
-			if _, err := a.files.Import(path.Join(talkFolder(id), "arrived", p.Hash()), []byte("ok\n"), p.Date); err != nil {
-				a.log.Warn("cannot note that a message arrived", "err", err)
-				return
-			}
-		}
-	})
+	}
 }
 
 func (a *App) arrived(id person.ID, p stored) bool {
@@ -324,8 +348,9 @@ func (a *App) handOver(l *link.Link, raw []byte) error {
 		return errAway
 	}
 	defer ch.Close()
-	defer time.AfterFunc(2*time.Minute, func() { ch.Close() }).Stop()
-	if _, err := ch.Write(raw); err != nil {
+	slow := beingPatient(ch)
+	defer slow.t.Stop()
+	if _, err := slow.Write(raw); err != nil {
 		return errAway
 	}
 	ch.CloseWrite()
@@ -340,8 +365,9 @@ func (a *App) handOver(l *link.Link, raw []byte) error {
 }
 
 func (a *App) receiveTalk(l *link.Link, ch link.Channel, _ []byte) {
-	defer time.AfterFunc(2*time.Minute, func() { ch.Close() }).Stop()
-	raw, err := readAll(ch, post.Most)
+	slow := beingPatient(ch)
+	defer slow.t.Stop()
+	raw, err := readAll(slow, post.Most)
 	if err == nil {
 		err = a.takeMessage(l, []byte(raw))
 	}
@@ -389,25 +415,25 @@ func (a *App) takeMessage(l *link.Link, raw []byte) error {
 }
 
 // write makes a post in a conversation and has it delivered.
-func (a *App) writeTalk(id person.ID, p post.Post) error {
+func (a *App) writeTalk(id person.ID, p post.Post) (post.Post, error) {
 	me, ok := a.group.Me()
 	if !ok || !a.group.Certified() {
-		return errNoCard
+		return p, errNoCard
 	}
 	if _, ok := a.trustedPerson(id); !ok {
-		return errors.New("tick \"Connect directly\" for that person first")
+		return p, errors.New("tick \"Connect directly\" for that person first")
 	}
 	p.Group, p.Name = post.Conversation(me.ID, id), a.contacts()[me.ID].name
 	p.Subject = cmp.Or(p.Subject, "Conversation")
 	q, err := post.New(p, a.Profile.Key, me.Statements[a.Profile.ID])
 	if err != nil {
-		return err
+		return q, err
 	}
 	if _, err := a.files.Import(talkFile(id, q), q.Raw, q.Date); err != nil {
-		return err
+		return q, err
 	}
 	a.changed()
-	return nil
+	return q, nil
 }
 
 func (a *App) find(id person.ID, key string) (stored, error) {
@@ -419,16 +445,33 @@ func (a *App) find(id person.ID, key string) (stored, error) {
 	return stored{}, errors.New("that message is gone")
 }
 
-func (a *App) say(id person.ID, text, answers string) error {
-	p := post.Post{Text: text}
+func (a *App) say(id person.ID, text, answers string, files []post.File) error {
+	_, err := a.sayTo(id, text, answers, files)
+	return err
+}
+
+func (a *App) sayTo(id person.ID, text, answers string, files []post.File) (key string, err error) {
+	p := post.Post{Text: text, Files: files}
 	if answers != "" {
 		to, err := a.find(id, answers)
 		if err != nil {
-			return err
+			return "", err
 		}
 		p.References = append(slices.Clone(to.References), to.ID)
 	}
-	return a.writeTalk(id, p)
+	first, more, err := post.Spread(p, post.Most)
+	if err != nil {
+		return "", err
+	}
+	q, err := a.writeTalk(id, first)
+	for _, x := range more {
+		if err != nil {
+			return "", err
+		}
+		x.References = append(slices.Clone(q.References), q.ID)
+		_, err = a.writeTalk(id, x)
+	}
+	return q.Hash(), err
 }
 
 // unsay deletes one of the user's own messages, on both sides.
@@ -440,7 +483,12 @@ func (a *App) unsay(id person.ID, key string) error {
 	if me, _ := a.group.Person(); p.Author != me {
 		return errors.New("only who wrote a message can delete it")
 	}
-	return a.writeTalk(id, post.Post{Control: "cancel <" + p.ID + ">", Subject: "cmsg cancel <" + p.ID + ">"})
+	for _, x := range append(slices.Clone(a.conversation(id).follow[cancelKey(p.Author, p.ID)]), p) {
+		if _, err := a.writeTalk(id, post.Post{Control: "cancel <" + x.ID + ">", Subject: "cmsg cancel <" + x.ID + ">"}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (a *App) haveRead(id person.ID) error {
@@ -464,7 +512,11 @@ func (a *App) haveRead(id person.ID) error {
 
 func (c *talk) message(p stored, id person.ID) TalkMessage {
 	rich, _ := markdown.Render(p.Text)
-	return TalkMessage{Key: p.Hash(), Mine: p.Author != id, Text: p.Text, Rich: rich, Time: p.Date, Arrived: c.arrived[p.Hash()]}
+	arrived := c.arrived[p.Hash()]
+	for _, x := range c.follow[cancelKey(p.Author, p.ID)] {
+		arrived = arrived && c.arrived[x.Hash()]
+	}
+	return TalkMessage{Key: p.Hash(), Mine: p.Author != id, Text: p.Text, Rich: rich, Time: p.Date, Arrived: arrived}
 }
 
 // messages are the newest ones, in order.
@@ -478,7 +530,7 @@ func (a *App) messages(id person.ID) []TalkMessage {
 			continue
 		}
 		m := c.message(p, id)
-		m.Contact = a.cardIn(p)
+		m.Contact, m.Files = a.cardIn(p), infos(a.filesIn(id, c, p))
 		if n := len(p.References); n > 0 {
 			m.Answers = keys[p.References[n-1]]
 		}
@@ -496,7 +548,7 @@ func (a *App) talkState(id person.ID) (unread int, last *TalkMessage) {
 	}
 	if n := len(c.list); n > 0 {
 		m := c.message(c.list[n-1], id)
-		m.Text, m.Rich = clean(markdown.Plain(m.Text), 100, false), ""
+		m.Text, m.Rich = clean(brief(c.list[n-1].Post), 100, false), ""
 		last = &m
 	}
 	return unread, last

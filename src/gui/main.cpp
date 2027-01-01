@@ -55,6 +55,13 @@ static QIcon icon() {
 }
 
 int main(int argc, char **argv) {
+#ifndef Q_OS_ANDROID
+    // Drivers for video can crash the program, as on computers with AMD's own packages
+    // beside Mesa. Videos in posts are small enough to do without.
+    for (const char *what : {"QT_FFMPEG_DECODING_HW_DEVICE_TYPES", "QT_FFMPEG_ENCODING_HW_DEVICE_TYPES"})
+        if (!qEnvironmentVariableIsSet(what))
+            qputenv(what, ",");
+#endif
     Application app(argc, argv);
     app.setApplicationName("personalsync");
     app.setApplicationDisplayName("PersonalSync");

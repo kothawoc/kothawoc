@@ -76,6 +76,10 @@ public:
     Q_INVOKABLE void input(const QString &device, const QVariantMap &event);
     // Lets the user choose files for a device.
     Q_INVOKABLE void pickFiles(const QString &device);
+    // Lets the user choose files to go with a post. done gets their path, name and size.
+    Q_INVOKABLE void chooseFiles(const QJSValue &done);
+    Q_INVOKABLE void chosen(const QList<QUrl> &files);
+    Q_INVOKABLE QUrl fileUrl(const QString &path) const { return QUrl::fromLocalFile(path); }
     Q_INVOKABLE void sendFiles(const QString &device, const QList<QUrl> &files);
 
 signals:
@@ -88,9 +92,12 @@ signals:
     void dial(const QString &number); // the user may want to call that
     void picture(); // there is a new one of another device's screen
     void said(const QString &text); // for the user
+    void wantsFiles(); // the window opens Android's choice
     void note(const QString &from, const QString &title, const QString &text);
 
 private:
+    QJSValue m_chosen;
+    void giveChosen(const QStringList &paths);
     static void receive(void *self, const char *json);
     void handle(const QByteArray &json);
     void refresh();

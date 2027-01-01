@@ -216,6 +216,12 @@ tell others who reads. An editor with buttons later.
 Writing is graphical (`gui/qml/Editor.qml`): people see the formatted text, and never the signs. `gui/rich.cpp` changes the formats and gives the text as Markdown, with signs that people typed themselves marked as text. A test compares the look of each letter in random texts with what `markdown/` makes of them. As built, `markdown/` turns the text into a few harmless tags for Qt. HTML in a post stays text, a picture becomes a link, and before any link is opened the app shows
 the real address. Posts stay `text/plain`, so newsreaders show the marks as written. Conversations do the same. Texts over 20 kB are shown without formatting.
 
+**Files** (`post/file.go`, `app/attach.go`). Pictures, videos and others are parts of the post (`multipart/mixed`, base64), so newsreaders show and save them too. A post is at
+most 32 MB, or less if the owner of the group says so. A file that does not fit goes in posts of its own, in several parts if it is larger than one: they answer the post they
+belong to, their subject is `name (2/5)`, as in groups for binaries, and `PersonalSync-Part: 2/5 <size> <SHA-256>` says the same for the app. That shows them as one file with the
+first post, checks the sum, and neither counts nor lists them as answers. Deleting the post deletes them. Photos are made smaller (2560 points), which also leaves out the place;
+in MP4 and MOV files the fields with the place are blanked. The window only gets pictures that the core has made again. Conversations work the same.
+
 ## 7. Passing on
 
 - Posts pass between linked devices that both carry the group. Each device numbers what arrives; another asks for "everything in these groups after number n" and
@@ -318,7 +324,7 @@ The server signs what a program posts. It accepts `cancel` and `newgroup` from t
 
 As built: log in as `me` with the password that `personalsync apps` and the settings show. Only groups that this device carries are listed. Posts of ignored people are left
 out. Numbers count up in each group and are never used twice. What the program says about the user (address, name, program, Message-ID) is not passed on, and broken lines are
-joined. Only plain text is taken; attachments, HTML alone, and posts to several groups are refused. `newgroup` makes a public group with the user's identity in front of the
+joined. Text and files are taken; HTML alone, and posts to several groups, are refused. `newgroup` makes a public group with the user's identity in front of the
 name; a "moderated" one is where only the owner begins and everyone may answer. Tried with Thunderbird 153 and slrn's `slrnpull`.
 
 **Matrix and XMPP** come later, as gateways. Conversations and people are kept apart from how they are shown, so that a gateway needs no change to the rest.

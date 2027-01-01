@@ -82,6 +82,7 @@ type GroupInfo struct {
 	Kind        string            `json:"kind"`
 	Posting     string            `json:"posting"`
 	Days        int               `json:"days"` // -1 for good
+	Most        int               `json:"most"` // bytes in a post
 	Members     []string          `json:"members"`
 	Posters     []string          `json:"posters"`
 	Subscribed  bool              `json:"subscribed"`
@@ -188,6 +189,8 @@ func (a *App) startNews(st profile.Storage) error {
 	for _, s := range []map[string]link.Handler{a.node.Services, a.node.FriendServices} {
 		s[postsService], s[groupsService], s[newestService] = serve, a.sendGroups, a.sendNewest
 	}
+	os.RemoveAll(a.playDir()) // left from when the computer was stopped
+	a.closer = append(a.closer, func() { os.RemoveAll(a.playDir()) })
 	a.carryGroups()
 	_, a.seenNews = a.news.After(0) // what is there already is no news
 	a.wg.Go(a.watchNews)
@@ -501,7 +504,7 @@ func (a *App) groupInfo(g news.Group) GroupInfo {
 		}
 	}
 	for _, e := range a.news.Entries(g.Name) {
-		if e.Author != me && !m.hasRead(e) && !a.persons.Get(e.Author).Link.Ignored {
+		if e.Author != me && !e.Follows && !m.hasRead(e) && !a.persons.Get(e.Author).Link.Ignored {
 			i.Unread++
 		}
 	}
@@ -599,7 +602,7 @@ func (a *App) createGroup(r Request) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	s := news.Settings{Kind: r.Kind, Title: r.Name, Description: r.Text, Posting: r.Posting, Days: r.Days, Members: members}
+	s := news.Settings{Kind: r.Kind, Title: r.Name, Description: r.Text, Posting: r.Posting, Days: r.Days, Most: int(r.Larger), Members: members}
 	if _, err := s.Text(); err != nil {
 		return "", err
 	}
@@ -659,6 +662,9 @@ func (a *App) changeGroup(r Request) error {
 	if r.Days != 0 {
 		s.Days = r.Days
 	}
+	if r.Larger != 0 {
+		s.Most = int(r.Larger)
+	}
 	if s.Kind == news.Private {
 		if s.Members, err = persons(r.List); err != nil {
 			return err
@@ -717,9 +723,13 @@ func (a *App) sendNewest(l *link.Link, ch link.Channel, extra []byte) {
 	out := json.NewEncoder(ch)
 	size := int64(0)
 	for i, e := range list {
-		if size += e.Size; i >= mostNewest || size > newestBytes {
+		if i >= mostNewest {
 			return
 		}
+		if e.Follows || size+e.Size > newestBytes {
+			continue // a smaller one may still fit
+		}
+		size += e.Size
 		if x, err := a.news.Post(e.Key); err == nil && out.Encode(x.Raw) != nil {
 			return
 		}

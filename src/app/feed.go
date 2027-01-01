@@ -21,22 +21,23 @@ const mostThreads = 100
 
 // PostInfo is a post in a thread.
 type PostInfo struct {
-	Key        string    `json:"key"`
-	Group      string    `json:"group"`
-	GroupTitle string    `json:"groupTitle"`
-	Author     string    `json:"author"`
-	AuthorName string    `json:"authorName"`
-	Known      bool      `json:"known"` // the author is in the address book, or the user
-	Mine       bool      `json:"mine"`
-	Subject    string    `json:"subject"`
-	Text       string    `json:"text"`
-	Rich       string    `json:"rich,omitempty"`  // with formatting for Qt, if there is any
-	Plain      string    `json:"plain,omitempty"` // then also without its marks
-	Time       time.Time `json:"time"`
-	Depth      int       `json:"depth"` // 0 for the first of a thread
-	Read       bool      `json:"read"`
-	MayDelete  bool      `json:"mayDelete"`
-	Way        []string  `json:"way"` // devices that it came through, the last one first
+	Key        string     `json:"key"`
+	Group      string     `json:"group"`
+	GroupTitle string     `json:"groupTitle"`
+	Author     string     `json:"author"`
+	AuthorName string     `json:"authorName"`
+	Known      bool       `json:"known"` // the author is in the address book, or the user
+	Mine       bool       `json:"mine"`
+	Subject    string     `json:"subject"`
+	Text       string     `json:"text"`
+	Rich       string     `json:"rich,omitempty"`  // with formatting for Qt, if there is any
+	Plain      string     `json:"plain,omitempty"` // then also without its marks
+	Time       time.Time  `json:"time"`
+	Depth      int        `json:"depth"` // 0 for the first of a thread
+	Read       bool       `json:"read"`
+	MayDelete  bool       `json:"mayDelete"`
+	Way        []string   `json:"way"` // devices that it came through, the last one first
+	Files      []FileInfo `json:"files"`
 }
 
 // Thread is a post with how much there is below it.
@@ -62,14 +63,22 @@ func (a *App) ignores(id person.ID) bool { return a.persons.Get(id).Link.Ignored
 type tree struct {
 	byKey    map[string]*news.Entry
 	children map[string][]*news.Entry // by key; "" for the first ones
+	follow   map[string][]*news.Entry // those that only bring files, by the post they belong to
 }
 
 func (a *App) treeOf(list []*news.Entry) tree {
-	t := tree{byKey: map[string]*news.Entry{}, children: map[string][]*news.Entry{}}
+	t := tree{byKey: map[string]*news.Entry{}, children: map[string][]*news.Entry{}, follow: map[string][]*news.Entry{}}
 	byID := map[string]*news.Entry{}
 	slices.SortStableFunc(list, func(x, y *news.Entry) int { return cmp.Or(x.Date.Compare(y.Date), cmp.Compare(x.ID, y.ID)) })
 	for _, e := range list {
 		if a.ignores(e.Author) {
+			continue
+		}
+		if e.Follows {
+			if n := len(e.Refs); n > 0 {
+				k := cancelKey(e.Author, e.Refs[n-1])
+				t.follow[k] = append(t.follow[k], e)
+			}
 			continue
 		}
 		t.byKey[e.Key] = e
@@ -115,13 +124,13 @@ func (a *App) hop(s string) string {
 	return s[:8]
 }
 
-func (a *App) postInfo(e *news.Entry, text string, g news.Group, m mine, depth int) PostInfo {
+func (a *App) postInfo(e *news.Entry, text string, files []attached, g news.Group, m mine, depth int) PostInfo {
 	me, _ := a.group.Person()
 	_, known := a.contacts()[e.Author]
 	p := PostInfo{
 		Key: e.Key, Group: e.Group, GroupTitle: cmp.Or(clean(g.Settings.Title, 100, false), e.Group), Author: e.Author.String(), AuthorName: a.authorName(e.Author, e.Name),
 		Known: known, Mine: e.Author == me, Subject: e.Subject, Text: text, Time: e.Date, Depth: depth,
-		Read: e.Author == me || m.hasRead(e), MayDelete: e.Author == me || g.Owner == me, Way: []string{},
+		Read: e.Author == me || m.hasRead(e), MayDelete: e.Author == me || g.Owner == me, Way: []string{}, Files: infos(files),
 	}
 	p.Rich, p.Plain = markdown.Render(text)
 	for _, h := range e.Path {
@@ -132,14 +141,6 @@ func (a *App) postInfo(e *news.Entry, text string, g news.Group, m mine, depth i
 	return p
 }
 
-func (a *App) textOf(e *news.Entry) string {
-	p, err := a.news.Post(e.Key)
-	if err != nil {
-		return ""
-	}
-	return p.Text
-}
-
 // threads are the newest ones of some groups.
 func (a *App) threads(groups []news.Group) []Thread {
 	type thread struct {
@@ -147,6 +148,7 @@ func (a *App) threads(groups []news.Group) []Thread {
 		g               news.Group
 		m               mine
 		answers, unread int
+		follow          []*news.Entry
 		last            time.Time
 	}
 	me, _ := a.group.Person()
@@ -155,7 +157,7 @@ func (a *App) threads(groups []news.Group) []Thread {
 		m := a.mineOf(g.Name)
 		t := a.treeOf(a.news.Entries(g.Name))
 		for _, e := range t.children[""] {
-			x := thread{first: e, g: g, m: m, answers: -1}
+			x := thread{first: e, g: g, m: m, answers: -1, follow: t.follow[cancelKey(e.Author, e.ID)]}
 			t.walk(e, 0, func(e *news.Entry, _ int) {
 				x.answers++
 				if e.Author != me && !m.hasRead(e) {
@@ -171,7 +173,7 @@ func (a *App) threads(groups []news.Group) []Thread {
 	slices.SortFunc(all, func(x, y thread) int { return cmp.Or(y.last.Compare(x.last), cmp.Compare(x.first.Key, y.first.Key)) })
 	out := []Thread{}
 	for _, x := range all[:min(len(all), mostThreads)] {
-		out = append(out, Thread{PostInfo: a.postInfo(x.first, clean(a.textOf(x.first), 500, true), x.g, x.m, 0), Answers: x.answers, Unread: x.unread, Last: x.last})
+		out = append(out, Thread{PostInfo: a.postInfo(x.first, clean(a.lightPost(x.first.Key).Text, 500, true), a.filesOf(x.first, x.follow), x.g, x.m, 0), Answers: x.answers, Unread: x.unread, Last: x.last})
 	}
 	return out
 }
@@ -201,7 +203,11 @@ func (a *App) groupThreads(name string) ([]Thread, error) {
 			continue
 		}
 		e := &news.Entry{Group: p.Group, Key: news.KeyOf(p), ID: p.ID, Author: p.Author, Name: p.Name, Subject: p.Subject, Date: p.Date}
-		i := a.postInfo(e, p.Text, f.Group, mine{}, 0)
+		files := gather("", p.Files, nil, nil)
+		for n := range files {
+			files[n].Ref, files[n].Have = "", 0 // only for who has the group
+		}
+		i := a.postInfo(e, p.Text, files, f.Group, mine{}, 0)
 		i.MayDelete, i.Read = false, true
 		out = append(out, Thread{PostInfo: i, Last: p.Date})
 	}
@@ -218,13 +224,15 @@ func (a *App) thread(name, key string) ([]PostInfo, error) {
 	}
 	m := a.mineOf(name)
 	out := []PostInfo{}
-	t.walk(e, 0, func(e *news.Entry, depth int) { out = append(out, a.postInfo(e, a.textOf(e), g, m, depth)) })
+	t.walk(e, 0, func(e *news.Entry, depth int) {
+		out = append(out, a.postInfo(e, a.lightPost(e.Key).Text, a.filesOf(e, t.follow[cancelKey(e.Author, e.ID)]), g, m, depth))
+	})
 	return out, nil
 }
 
 // write posts in a group. answers is the key of a post, or "".
-func (a *App) write(group, subject, text, answers string) (string, error) {
-	p := post.Post{Group: group, Subject: clean(subject, 200, false), Text: text}
+func (a *App) write(group, subject, text, answers string, files []post.File) (string, error) {
+	p := post.Post{Group: group, Subject: clean(subject, 200, false), Text: text, Files: files}
 	if _, here := a.news.Group(group); !here {
 		return "", errors.New("subscribe to the group first")
 	}
@@ -242,10 +250,35 @@ func (a *App) write(group, subject, text, answers string) (string, error) {
 		}
 	}
 	if p.Subject == "" {
-		first, _, _ := strings.Cut(strings.TrimSpace(markdown.Plain(text)), "\n")
+		first, _, _ := strings.Cut(brief(&p), "\n")
 		p.Subject = clean(first, 70, false)
 	}
-	return a.publish(p)
+	return a.publishAll(p)
+}
+
+// publishAll posts what may need several posts, because of its files.
+func (a *App) publishAll(p post.Post) (string, error) {
+	g, _ := a.news.Group(p.Group)
+	first, more, err := post.Spread(p, g.Settings.Most)
+	if err != nil {
+		return "", err
+	}
+	key, err := a.publish(first)
+	if err != nil || len(more) == 0 {
+		return key, err
+	}
+	e, ok := a.news.Get(key)
+	for _, x := range more {
+		if !ok {
+			return "", errors.New("the post is gone")
+		}
+		x.References = append(slices.Clone(e.Refs), e.ID)
+		if _, err := a.publish(x); err != nil {
+			a.deletePost(p.Group, key) // half of it is of no use
+			return "", err
+		}
+	}
+	return key, nil
 }
 
 func (a *App) deletePost(group, key string) error {
@@ -257,8 +290,12 @@ func (a *App) deletePost(group, key string) error {
 	if me, _ := a.group.Person(); e.Author != me && g.Owner != me {
 		return errors.New("only who wrote a post, or the owner of the group, can delete it")
 	}
-	_, err := a.publish(post.Post{Group: group, Control: "cancel <" + e.ID + ">", Subject: "cmsg cancel <" + e.ID + ">"})
-	return err
+	var errs []error
+	for _, x := range append(a.followers(e), e) {
+		_, err := a.publish(post.Post{Group: group, Control: "cancel <" + x.ID + ">", Subject: "cmsg cancel <" + x.ID + ">"})
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
 }
 
 // readPosts notes posts as read, or all of a group.
@@ -298,7 +335,7 @@ func (a *App) tellNews() {
 	me, _ := a.group.Person()
 	for _, e := range list {
 		m := a.mineOf(e.Group)
-		if e.Author == me || !m.Subscribed || m.hasRead(e) || a.ignores(e.Author) || time.Since(e.Date) > 7*24*time.Hour {
+		if e.Author == me || e.Follows || !m.Subscribed || m.hasRead(e) || a.ignores(e.Author) || time.Since(e.Date) > 7*24*time.Hour {
 			continue
 		}
 		answer := len(e.Refs) > 0 && slices.ContainsFunc(a.news.Find(e.Group, e.Refs[len(e.Refs)-1]), func(x *news.Entry) bool { return x.Author == me })
@@ -307,19 +344,25 @@ func (a *App) tellNews() {
 		}
 		g, _ := a.news.Group(e.Group)
 		title := fmt.Sprintf("%s in %s", a.authorName(e.Author, e.Name), clean(g.Settings.Title, 60, false))
-		a.o.Notify(Note{ID: "post " + e.Group, Title: title, Text: clean(markdown.Plain(a.textOf(e)), 300, true)})
+		a.o.Notify(Note{ID: "post " + e.Group, Title: title, Text: clean(brief(new(a.lightPost(e.Key))), 300, true)})
 	}
 }
 
 func init() {
 	key := func(k string, err error) (any, error) { return map[string]string{"id": k}, err }
 	for name, f := range map[string]func(*App, Request) (any, error){
-		"feed":            func(a *App, r Request) (any, error) { return a.feed(), nil },
-		"group.browse":    func(a *App, r Request) (any, error) { return a.browse(), nil },
-		"group.posts":     func(a *App, r Request) (any, error) { return a.groupThreads(r.ID) },
-		"group.thread":    func(a *App, r Request) (any, error) { return a.thread(r.ID, r.Key) },
-		"group.create":    func(a *App, r Request) (any, error) { return key(a.createGroup(r)) },
-		"group.post":      func(a *App, r Request) (any, error) { return key(a.write(r.ID, r.Name, r.Text, r.Key)) },
+		"feed":         func(a *App, r Request) (any, error) { return a.feed(), nil },
+		"group.browse": func(a *App, r Request) (any, error) { return a.browse(), nil },
+		"group.posts":  func(a *App, r Request) (any, error) { return a.groupThreads(r.ID) },
+		"group.thread": func(a *App, r Request) (any, error) { return a.thread(r.ID, r.Key) },
+		"group.create": func(a *App, r Request) (any, error) { return key(a.createGroup(r)) },
+		"group.post": func(a *App, r Request) (any, error) {
+			files, err := a.attach(r.Files)
+			if err != nil {
+				return nil, err
+			}
+			return key(a.write(r.ID, r.Name, r.Text, r.Key, files))
+		},
 		"group.change":    does(func(a *App, r Request) error { return a.changeGroup(r) }),
 		"group.remove":    does(func(a *App, r Request) error { return a.removeGroup(r.ID) }),
 		"group.delete":    does(func(a *App, r Request) error { return a.deletePost(r.ID, r.Key) }),

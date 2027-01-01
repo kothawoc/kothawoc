@@ -224,7 +224,7 @@ func (a *App) receiveFile(l *link.Link, ch link.Channel, extra []byte) {
 }
 
 // saveFile shows a file under its name only when it is complete.
-func (a *App) saveFile(r io.Reader, m *moving, name string, size int64) (_ string, err error) {
+func (a *App) saveFile(r io.Reader, m io.Writer, name string, size int64) (_ string, err error) {
 	f, err := os.CreateTemp(a.o.Inbox, ".personalsync-*.part")
 	if err != nil {
 		return "", err

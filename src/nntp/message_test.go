@@ -49,10 +49,12 @@ func TestRead(t *testing.T) {
 	if m, err = parse(t, alt); err != nil || strings.TrimSpace(m.Text) != "hello" {
 		t.Errorf("%+v %v", m, err)
 	}
+	if m, err = parse(t, strings.Replace(alt, "text/html", "image/png; name=\"a.png\"\nContent-Disposition: inline; filename=\"a.png\"\nPersonalSync-Part: 1/2 5 "+strings.Repeat("0", 64), 1)); err != nil || strings.TrimSpace(m.Text) != "hello" || len(m.Files) != 1 || m.Files[0].Name != "a.png" || m.Files[0].Part != 0 || !strings.Contains(string(m.Files[0].Data), "hello") {
+		t.Errorf("%+v %v", m, err)
+	}
 	for _, bad := range []string{
 		"Newsgroups: a,b\n\nx\n", "Subject: x\n\nx\n", "Newsgroups: a\nSupersedes: <a@b>\n\nx\n", "Newsgroups: a\nReferences: nonsense\n\nx\n",
-		"Newsgroups: a\nContent-Type: text/html\n\n<b>x</b>\n", "Newsgroups: a\nContent-Type: image/png\n\nx\n",
-		strings.Replace(alt, "text/html", "application/pdf", 1),
+		"Newsgroups: a\nContent-Type: text/html\n\n<b>x</b>\n", strings.Replace(alt, "text/html", "text/calendar", 1),
 	} {
 		if m, err := parse(t, bad); err == nil {
 			t.Errorf("took %q: %+v", bad, m)
