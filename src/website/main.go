@@ -25,7 +25,7 @@ import (
 	"github.com/yuin/goldmark/renderer/html"
 )
 
-//go:embed page.html index.html technical.md downloads.md style.css theme.js
+//go:embed page.html index.html technical.md downloads.md style.css theme.js icon.png
 var own embed.FS
 
 var (
@@ -210,7 +210,7 @@ func build(o options, in language, w *words, out string) error {
 
 // files adds what all languages share.
 func files(o options, out string) error {
-	for _, n := range []string{"style.css", "theme.js"} {
+	for _, n := range []string{"style.css", "theme.js", "icon.png"} {
 		b, err := own.ReadFile(n)
 		if err != nil {
 			return err
@@ -218,6 +218,13 @@ func files(o options, out string) error {
 		if err := os.WriteFile(filepath.Join(out, n), b, 0o644); err != nil {
 			return err
 		}
+	}
+	b, err := os.ReadFile(filepath.Join(o.root, "src/packaging/kothawoc.svg"))
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(out, "icon.svg"), b, 0o644); err != nil {
+		return err
 	}
 	// GitHub is not to change anything.
 	if err := os.WriteFile(filepath.Join(out, ".nojekyll"), nil, 0o644); err != nil {
