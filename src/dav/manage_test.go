@@ -1,6 +1,9 @@
 package dav
 
 import (
+	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"personalsync/identity"
@@ -68,5 +71,21 @@ func TestManage(t *testing.T) {
 	must(Change(f, "contacts/personal", "Friends", ""))
 	if got := names(Contacts); got != "contacts/personal=Friends;" {
 		t.Error(got)
+	}
+}
+
+// Another program, or another device, can delete a file while the collection is deleted.
+func TestDeleteWithMissingFile(t *testing.T) {
+	e := start(t)
+	const dir = "/me/calendars/personal/"
+	for _, n := range []string{"a", "b", "c"} {
+		e.want(http.StatusCreated, "PUT", dir+n+".ics", item("VEVENT", n, "DTSTART:20260110T100000Z"), ics...)
+	}
+	if err := os.Remove(filepath.Join(e.store.Folder(), "calendars", "personal", "a.ics")); err != nil {
+		t.Fatal(err)
+	}
+	e.want(http.StatusNoContent, "DELETE", dir, "")
+	if l := e.store.List("calendars"); len(l) != 0 {
+		t.Errorf("%d files are left", len(l))
 	}
 }

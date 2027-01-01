@@ -4,7 +4,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/emersion/go-ical"
 	"github.com/emersion/go-vcard"
+	"github.com/emersion/go-webdav/caldav"
 	"github.com/emersion/go-webdav/carddav"
 )
 
@@ -67,4 +69,63 @@ func matchText(m carddav.TextMatch, value string) bool {
 		ok = strings.Contains(value, text)
 	}
 	return ok != m.NegateCondition
+}
+
+// For calendars, the library's search takes "is not defined" for the opposite, minds
+// capitals, and only looks at the first of several categories. This follows RFC
+// 4791, section 9.7, and leaves only the dates of events to it.
+
+func matchComp(f caldav.CompFilter, c *ical.Component) bool {
+	if !strings.EqualFold(f.Name, c.Name) {
+		return false
+	}
+	if !f.Start.IsZero() {
+		// If it cannot tell, for example because of an unusual time zone, let
+		// the program decide.
+		dates := caldav.CompFilter{Name: c.Name, Start: f.Start, End: f.End}
+		if ok, err := caldav.Match(dates, &caldav.CalendarObject{Data: &ical.Calendar{Component: c}}); !ok && err == nil {
+			return false
+		}
+	}
+	for _, x := range f.Comps {
+		if x.IsNotDefined {
+			if slices.ContainsFunc(c.Children, func(d *ical.Component) bool { return strings.EqualFold(d.Name, x.Name) }) {
+				return false
+			}
+		} else if !slices.ContainsFunc(c.Children, func(d *ical.Component) bool { return matchComp(x, d) }) {
+			return false
+		}
+	}
+	return !slices.ContainsFunc(f.Props, func(x caldav.PropFilter) bool { return !matchProp(x, c) })
+}
+
+func matchProp(f caldav.PropFilter, c *ical.Component) bool {
+	props := c.Props[strings.ToUpper(f.Name)]
+	if f.IsNotDefined {
+		return len(props) == 0
+	}
+	return slices.ContainsFunc(props, func(p ical.Prop) bool {
+		return inTime(f, p) && (f.TextMatch == nil || hasText(*f.TextMatch, p.Value)) &&
+			!slices.ContainsFunc(f.ParamFilter, func(x caldav.ParamFilter) bool { return !matchParam(x, p) })
+	})
+}
+
+// inTime is a day wider, as in widen.
+func inTime(f caldav.PropFilter, p ical.Prop) bool {
+	t, err := p.DateTime(nil)
+	return err != nil || (f.Start.IsZero() || !t.Before(f.Start.AddDate(0, 0, -1))) && (f.End.IsZero() || t.Before(f.End.AddDate(0, 0, 1)))
+}
+
+func matchParam(f caldav.ParamFilter, p ical.Prop) bool {
+	values := p.Params[strings.ToUpper(f.Name)]
+	if f.IsNotDefined || len(values) == 0 {
+		return f.IsNotDefined && len(values) == 0
+	}
+	return f.TextMatch == nil || slices.ContainsFunc(values, func(v string) bool { return hasText(*f.TextMatch, v) })
+}
+
+var plainText = strings.NewReplacer(`\\`, `\`, `\,`, ",", `\;`, ";", `\n`, "\n", `\N`, "\n")
+
+func hasText(m caldav.TextMatch, value string) bool {
+	return strings.Contains(strings.ToLower(plainText.Replace(value)), strings.ToLower(m.Text)) != m.NegateCondition
 }

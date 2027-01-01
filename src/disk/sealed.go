@@ -156,7 +156,8 @@ func (s sealed) place(name string) (string, error) {
 	if long == "" {
 		return p, nil
 	}
-	if _, err := s.FS.Lstat(p + nameFile); err == nil {
+	// A crash or a full disk may have left only a part of it.
+	if b, err := ReadFile(s.FS, p+nameFile); err == nil && string(b) == long {
 		return p, nil
 	}
 	f, err := s.FS.Create(p + nameFile)

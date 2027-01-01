@@ -84,6 +84,9 @@ func formatLine(key string, field *Field) string {
 }
 
 func formatParam(k, v string) string {
+	if strings.ContainsAny(v, ";:") { // or the value would seem to begin there
+		return k + `="` + strings.NewReplacer(`"`, "'", "\\", "\\\\", "\n", `\n`).Replace(v) + `"`
+	}
 	return k + "=" + formatValue(v)
 }
 

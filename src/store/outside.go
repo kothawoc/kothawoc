@@ -204,3 +204,18 @@ func (s *Store) combine(cur Record, seen int64, b []byte) ([]byte, error) {
 	}
 	return b, s.keep(cur.Path, cur)
 }
+
+// Aside keeps the present version of a file in .conflicts, before it is replaced by
+// one that does not have all of it.
+func (s *Store) Aside(r Record) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cur, err := s.prepare(r.Path, nil)
+	if err != nil {
+		return err
+	}
+	if cur == nil || cur.Hash != r.Hash {
+		return nil // whoever replaces it will notice
+	}
+	return s.keep(r.Path, *cur)
+}

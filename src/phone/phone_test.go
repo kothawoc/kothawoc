@@ -142,6 +142,51 @@ func TestContacts(t *testing.T) {
 	}
 }
 
+// The same detail changed here and elsewhere: the other one is not lost.
+func TestClashIsKept(t *testing.T) {
+	e := start(t)
+	const p = "contacts/personal/ann.vcf"
+	e.write(p, ann)
+	e.sync()
+	e.write(p, strings.Replace(e.read(p), "TITLE:Boss", "TITLE:Chief", 1))
+	e.row("data", "mimetype", workKind)["data4"] = "Queen"
+	e.row("raw_contacts", "sourceid", p)["dirty"] = "1"
+	e.sync()
+	e.has(e.read(p), "TITLE:Queen")
+	l := e.s.Store.List(".conflicts")
+	if len(l) != 1 {
+		t.Fatal(len(l), "kept aside")
+	}
+	e.has(e.read(l[0].Path), "TITLE:Chief")
+}
+
+// The copies are deleted when encryption is switched.
+func TestEditWithoutCopy(t *testing.T) {
+	e := start(t)
+	const p = "contacts/personal/ann.vcf"
+	e.write(p, ann)
+	e.sync()
+	l, err := e.s.Copies.ReadDir(".")
+	if err != nil || len(l) == 0 {
+		t.Fatal(len(l), err)
+	}
+	for _, f := range l {
+		if err := e.s.Copies.Remove(f.Name()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.write(p, strings.Replace(e.read(p), "TITLE:Boss", "TITLE:Chief", 1))
+	e.row("data", "mimetype", noteKind)["data1"] = "new note"
+	e.row("raw_contacts", "sourceid", p)["dirty"] = "1"
+	e.sync()
+	e.has(e.read(p), "NOTE:new note")
+	kept := e.s.Store.List(".conflicts")
+	if len(kept) != 1 {
+		t.Fatal(len(kept), "kept aside")
+	}
+	e.has(e.read(kept[0].Path), "TITLE:Chief")
+}
+
 func sorted(s string) string {
 	l := strings.Split(s, "\n")
 	for i := range l {

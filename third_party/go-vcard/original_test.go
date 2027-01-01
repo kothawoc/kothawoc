@@ -69,3 +69,50 @@ func TestList(t *testing.T) {
 		t.Error(f.List())
 	}
 }
+
+func TestUnusualParams(t *testing.T) {
+	for line, want := range map[string]struct {
+		value string
+		types []string
+	}{
+		`TEL;TYPE="home","cell":1`:        {"1", []string{"home", "cell"}},
+		`TEL;TYPE="home,cell",pref:1`:     {"1", []string{"home", "cell", "pref"}},
+		`TEL;X="a\, \"b\" c:\d";TYPE=x:1`: {"1", []string{"x"}},
+		`TEL;CELL:1`:                      {"1", nil},
+		`TEL;X="no end;TYPE=x:1`:          {"1", []string{"x"}},
+		`TEL;TYPE=:1`:                     {"1", []string{""}},
+	} {
+		c, err := NewDecoder(strings.NewReader("BEGIN:VCARD\r\nVERSION:3.0\r\n" + line + "\r\nEND:VCARD\r\n")).Decode()
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := c.Get(FieldTelephone)
+		if f == nil {
+			t.Errorf("%s was lost", line)
+		} else if f.Value != want.value || !slices.Equal(f.Params[ParamType], want.types) {
+			t.Errorf("%s: %q %q", line, f.Value, f.Params)
+		}
+	}
+}
+
+// A changed field is written with its parameters so that they can be read again.
+func TestParamsOfChangedField(t *testing.T) {
+	const in = "BEGIN:VCARD\r\nVERSION:4.0\r\nADR;LABEL=\"1 High St; Town: UK\\nEarth\";TYPE=home:;;1 High St;Town;;;UK\r\nEND:VCARD\r\n"
+	c, err := NewDecoder(strings.NewReader(in)).Decode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := c.Get(FieldAddress)
+	want.Value = ";;2 High St;Town;;;UK"
+	var b bytes.Buffer
+	if err := NewEncoder(&b).Encode(c); err != nil {
+		t.Fatal(err)
+	}
+	if c, err = NewDecoder(&b).Decode(); err != nil {
+		t.Fatal(err)
+	}
+	got := c.Get(FieldAddress)
+	if got.Value != want.Value || got.Params.Get("LABEL") != want.Params.Get("LABEL") || got.Params.Get(ParamType) != "home" {
+		t.Errorf("got %q %q", got.Value, got.Params)
+	}
+}

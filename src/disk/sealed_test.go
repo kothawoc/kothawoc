@@ -214,3 +214,21 @@ func TestSealedOnly(t *testing.T) {
 		t.Error("short key accepted")
 	}
 }
+
+// A full disk or a crash can leave the small file with a long name half written.
+func TestLongNameHalfWritten(t *testing.T) {
+	dir, long := t.TempDir(), strings.Repeat("long ", 45)
+	d := open(t, Sealed{Key: key}, dir)
+	write(t, d, long, []byte("first"))
+	names, err := filepath.Glob(filepath.Join(dir, "*"+nameFile))
+	if err != nil || len(names) != 1 {
+		t.Fatal(names, err)
+	}
+	ok(t, os.Truncate(names[0], 0))
+	write(t, d, "other", nil)
+	ok(t, d.Rename("other", long))
+	list, err := d.ReadDir(".")
+	if err != nil || len(list) != 1 || list[0].Name() != long {
+		t.Errorf("%d files, %v", len(list), err)
+	}
+}
