@@ -1,6 +1,6 @@
 # Downloads
 
-The alpha releases are on [GitHub](REPORTS/releases). So far there are files for Debian 13, for Linux without a screen and for Android. The others are planned.
+The alpha releases are on [GitHub](REPORTS/releases), under “Assets”. The file names say which system they are for.
 
 | For | File | Needs |
 |---|---|---|

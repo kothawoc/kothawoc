@@ -310,8 +310,8 @@ La idea, las decisiones y las pruebas en dispositivos reales son de [kothawoc](1
 [Everything that is in it, or helped to make it](1)
 [Todo lo que contiene o ha ayudado a hacerlo](1)
 
-The alpha releases are on [GitHub](1). So far there are files for Debian 13, for Linux without a screen and for Android. The others are planned.
-Las versiones alfa están en [GitHub](1). Por ahora hay archivos para Debian 13, para Linux sin pantalla y para Android. Los demás están previstos.
+The alpha releases are on [GitHub](1), under “Assets”. The file names say which system they are for.
+Las versiones alfa están en [GitHub](1), en «Assets». Los nombres de los archivos dicen para qué sistema son.
 
 For
 Para
