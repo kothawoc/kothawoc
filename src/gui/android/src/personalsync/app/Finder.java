@@ -84,7 +84,12 @@ public class Finder extends BroadcastReceiver {
                 k.edit().putInt("volume", a.getStreamVolume(AudioManager.STREAM_ALARM)).commit();
             a.setStreamVolume(AudioManager.STREAM_ALARM, a.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0);
         } else if (old >= 0) {
-            a.setStreamVolume(AudioManager.STREAM_ALARM, old, 0);
+            try {
+                a.setStreamVolume(AudioManager.STREAM_ALARM, old, 0);
+            } catch (SecurityException e) { // Android may refuse it while "do not disturb" is on
+                android.util.Log.w("personalsync", "still loud", e);
+                return; // the next start tries again
+            }
             k.edit().remove("volume").apply();
         }
     }

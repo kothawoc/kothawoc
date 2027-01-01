@@ -115,7 +115,6 @@ public class SyncService extends Service {
         if (started)
             return;
         started = true;
-        context = c;
         File data = new File(c.getFilesDir(), "profile");
         data.mkdirs();
         String options;
@@ -138,6 +137,7 @@ public class SyncService extends Service {
             throw new RuntimeException(e);
         }
         System.loadLibrary("personalsync");
+        context = c; // others take it as a sign that they can call the core
         Calls.watch(c);
         c.registerReceiver(new Unplugged(), new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
         Finder.loudness(c, false);
@@ -285,8 +285,13 @@ public class SyncService extends Service {
                 t.finishAndRemoveTask();
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
+            // It may not start again for long, and nothing else would put these back.
+            Finder.stop(this);
+            Calls.loud(this);
+            boolean running = started;
             new Thread(() -> {
-                stopCore();
+                if (running) // or this process is only here to be told
+                    stopCore();
                 Process.killProcess(Process.myPid());
             }).start();
             return START_NOT_STICKY;
@@ -355,10 +360,14 @@ public class SyncService extends Service {
                         PendingIntent.getService(this, 0, new Intent(this, SyncService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)).build())
                 .setOngoing(true)
                 .build();
-        if (Build.VERSION.SDK_INT >= 29)
-            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE | (soundGiven || screenGiven ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0));
-        else
-            startForeground(1, n);
+        try {
+            if (Build.VERSION.SDK_INT >= 29)
+                startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE | (soundGiven || screenGiven ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0));
+            else
+                startForeground(1, n);
+        } catch (IllegalStateException e) { // since Android 12, if it was made again in the background
+            Log.w("personalsync", "not in the foreground", e);
+        }
     }
 
     @Override
