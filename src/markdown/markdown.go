@@ -82,6 +82,12 @@ func Render(s string) (rich, plain string) {
 	return rich, plain
 }
 
+// Preview is the text with tags while it is being written. Unlike with Render, it is not kept.
+func Preview(s string) string {
+	rich, _ := render(s)
+	return rich
+}
+
 func marks(s string) (n int) {
 	for i := range len(s) {
 		switch s[i] {
@@ -195,7 +201,9 @@ func (w *writer) node(n ast.Node, depth int) {
 	}
 	switch n := n.(type) {
 	case *ast.Paragraph:
-		w.line()
+		if n.PreviousSibling() != nil || n.Parent().Kind() != ast.KindListItem { // else it goes on after the "- "
+			w.line()
+		}
 		w.tag("<p>")
 		w.children(n, depth+1)
 		w.tag("</p>")

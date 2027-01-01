@@ -113,7 +113,7 @@ Page {
                     TapHandler { onLongPressed: menu.popup() }
                     Menu {
                         id: menu
-                        MenuItem { text: qsTr("Answer"); onTriggered: { page.answering = item.modelData; text.forceActiveFocus() } }
+                        MenuItem { text: qsTr("Answer"); onTriggered: { page.answering = item.modelData; text.area.forceActiveFocus() } }
                         MenuItem { text: qsTr("Copy"); onTriggered: core.copy(item.modelData.text) }
                         MenuItem { text: qsTr("Delete on both sides"); enabled: item.modelData.mine; onTriggered: window.ask("talk.delete", { id: page.personId, key: item.modelData.key }) }
                     }
@@ -198,21 +198,18 @@ Page {
             }
             RowLayout {
                 Layout.margins: 6
-                ToolButton { text: "+"; enabled: page.person.trusted === true; Accessible.name: qsTr("Send a contact"); ToolTip.visible: hovered; ToolTip.text: Accessible.name; onClicked: chooser.open() }
-                ScrollView {
+                ToolButton { Layout.alignment: Qt.AlignBottom; text: "+"; enabled: page.person.trusted === true; Accessible.name: qsTr("Send a contact"); ToolTip.visible: hovered; ToolTip.text: Accessible.name; onClicked: chooser.open() }
+                Editor {
+                    id: text
                     Layout.fillWidth: true
-                    Layout.maximumHeight: 120
-                    TextArea {
-                        id: text
-                        enabled: page.person.trusted === true
-                        wrapMode: TextEdit.Wrap
-                        placeholderText: enabled ? qsTr("Message") : qsTr("Not connected directly")
-                        Accessible.name: qsTr("Message")
-                        // On a phone, Enter makes a new line.
-                        Keys.onReturnPressed: event => { if (core.desktop && !(event.modifiers & Qt.ShiftModifier)) page.send(); else event.accepted = false }
-                    }
+                    small: true
+                    enterSends: true
+                    most: 120
+                    area.enabled: page.person.trusted === true
+                    placeholder: area.enabled ? qsTr("Message") : qsTr("Not connected directly")
+                    onSubmit: page.send()
                 }
-                Button { text: qsTr("Send"); highlighted: true; enabled: text.text.trim() !== ""; onClicked: page.send() }
+                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Send"); highlighted: true; enabled: text.text.trim() !== ""; onClicked: page.send() }
             }
         }
     }

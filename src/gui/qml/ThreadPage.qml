@@ -45,7 +45,7 @@ Page {
             Item { Layout.preferredHeight: 4 }
             Repeater {
                 model: page.posts
-                PostCard { required property var modelData; post: modelData; onAnswer: { page.answering = modelData; text.forceActiveFocus() } }
+                PostCard { required property var modelData; post: modelData; onAnswer: { page.answering = modelData; text.area.forceActiveFocus() } }
             }
             Item { Layout.preferredHeight: 4 }
         }
@@ -63,12 +63,8 @@ Page {
             }
             RowLayout {
                 Layout.margins: 6
-                ScrollView {
-                    Layout.fillWidth: true
-                    Layout.maximumHeight: 140
-                    TextArea { id: text; wrapMode: TextEdit.Wrap; placeholderText: qsTr("Answer"); Accessible.name: placeholderText }
-                }
-                Button { text: qsTr("Post"); highlighted: true; enabled: text.text.trim() !== ""; onClicked: page.send() }
+                Editor { id: text; Layout.fillWidth: true; small: true; most: 140; placeholder: qsTr("Answer") }
+                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Post"); highlighted: true; enabled: text.text.trim() !== ""; onClicked: page.send() }
             }
         }
     }

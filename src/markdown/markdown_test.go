@@ -111,3 +111,12 @@ func TestQuick(t *testing.T) {
 		}
 	}
 }
+
+func TestLooseList(t *testing.T) {
+	if _, p := Render("- one\n\n- **two**\n\n  more"); p != "- one\n- two\nmore" {
+		t.Errorf("%q", p)
+	}
+	if Preview("plain") != "" || Preview("*a*") != "<p><i>a</i></p>" {
+		t.Error(Preview("*a*"))
+	}
+}

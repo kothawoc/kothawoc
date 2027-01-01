@@ -19,7 +19,7 @@ How things are and will stay for now is in `limits.md`.
 
 ## Friends and groups
 
-- [ ] Editor for Markdown; Matrix and XMPP gateways (later)
+- [ ] Matrix and XMPP gateways (later)
 
 ## Files and encryption
 

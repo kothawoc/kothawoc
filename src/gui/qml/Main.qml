@@ -357,6 +357,7 @@ ApplicationWindow {
     function watch(id: string, name: string) { stack.push(watchPage, { deviceId: id, name: name }) }
     function control(device) { stack.push(remotePage, { device: device }) }
     function tunnels() { stack.push(tunnelPage) }
+    property var draft: ({}) // of a post
     function licences() { stack.push(licencesPage) }
     function elsewhere(folder) { stack.push(elsewherePage, { folder: folder || "" }) }
     function deleted() { stack.push(deletedPage) }
