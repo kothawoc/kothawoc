@@ -8,6 +8,7 @@ import (
 	"log/slog"
 
 	"personalsync/identity"
+	"personalsync/link"
 	"personalsync/person"
 )
 
@@ -41,6 +42,8 @@ type content struct {
 const (
 	mostGroups = 5000
 	mostGone   = 500
+	// mostMessage is for one post, or a list of some.
+	mostMessage = 4 << 20
 )
 
 // Passer passes posts on between devices.
@@ -56,7 +59,7 @@ type Passer struct {
 // Serve answers a device that wants posts, until the connection ends.
 func (p *Passer) Serve(peer identity.ID, ch io.ReadWriteCloser) error {
 	defer ch.Close()
-	in, out := json.NewDecoder(io.LimitReader(ch, 1<<40)), json.NewEncoder(ch)
+	in, out := link.NewMessages(ch, mostMessage), json.NewEncoder(ch)
 	var r request
 	if err := in.Decode(&r); err != nil {
 		return err
@@ -182,7 +185,7 @@ func (p *Passer) Pull(ctx context.Context, peer identity.ID, ch io.ReadWriteClos
 
 func (p *Passer) pull(peer identity.ID, ch io.ReadWriter, epoch string, wanted map[string]uint64, again <-chan struct{}) error {
 	s := p.Store
-	in, out := json.NewDecoder(ch), json.NewEncoder(ch)
+	in, out := link.NewMessages(ch, mostMessage), json.NewEncoder(ch)
 	if err := out.Encode(request{epoch, wanted}); err != nil {
 		return err
 	}

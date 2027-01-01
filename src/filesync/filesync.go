@@ -329,7 +329,7 @@ func (s *Service) pull(ctx context.Context, l *link.Link, log *slog.Logger, ok f
 	}
 	defer ch.Close()
 	defer context.AfterFunc(ctx, func() { ch.Close() })()
-	in := json.NewDecoder(ch)
+	in := link.NewMessages(ch, 4<<20)
 	var hello item
 	if err := in.Decode(&hello); err != nil {
 		return err

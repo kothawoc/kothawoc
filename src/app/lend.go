@@ -793,7 +793,7 @@ func (a *App) fetchItems(peer identity.ID, dir string, x borrowed, sent map[stri
 		return err
 	}
 	defer stop()
-	in := json.NewDecoder(ch)
+	in := link.NewMessages(ch, 2*mostItem)
 	var bad error
 	for range mostItems {
 		var i lentItem
