@@ -31,6 +31,12 @@ func (c busy) Read(b []byte) (int, error) {
 	return c.Conn.Read(b)
 }
 
+// lost tells a broken connection from an answer that says no.
+func lost(err error) bool {
+	var n net.Error
+	return errors.As(err, &n) || errors.Is(err, io.EOF) || strings.Contains(err.Error(), "unknown response")
+}
+
 func (f *Fetcher) connectPOP3(ctx context.Context, a account.Account) (*pop3.Conn, net.Conn, error) {
 	conn, _, err := f.dial(ctx, a)
 	if err != nil {
@@ -44,8 +50,7 @@ func (f *Fetcher) connectPOP3(ctx context.Context, a account.Account) (*pop3.Con
 	}
 	if err := c.Auth(a.User, a.Password); err != nil {
 		conn.Close()
-		var lost net.Error
-		if !errors.As(err, &lost) && !errors.Is(err, io.EOF) && !strings.Contains(err.Error(), "[IN-USE]") {
+		if !lost(err) && !strings.Contains(err.Error(), "[IN-USE]") {
 			err = fmt.Errorf("%w: %w", errLogin, err)
 		}
 		return nil, nil, err
@@ -91,8 +96,11 @@ func (f *Fetcher) pop3(ctx context.Context, a account.Account, p *progress, log 
 		}
 		if sizes[m.ID] > largest {
 			log.Warn("message too large, left on the server", "bytes", sizes[m.ID])
-		} else if ok, err := f.popMessage(c, a, m.ID); err != nil {
-			return err
+		} else if ok, err := f.popMessage(c, a, m.ID); errors.Is(err, errNotGiven) {
+			log.Warn("one message cannot be fetched now", "id", m.UID, "err", err)
+			continue
+		} else if err != nil {
+			return errors.Join(err, f.save(a, p))
 		} else if ok {
 			added++
 		}
@@ -111,6 +119,8 @@ func (f *Fetcher) pop3(ctx context.Context, a account.Account, p *progress, log 
 	return c.Quit() // nothing was marked for deletion
 }
 
+var errNotGiven = errors.New("the server did not give it")
+
 func (f *Fetcher) popMessage(c *pop3.Conn, a account.Account, id int) (bool, error) {
 	get := func(cmd string, args ...any) ([]byte, error) {
 		b, err := c.Cmd(cmd, true, args...)
@@ -127,6 +137,9 @@ func (f *Fetcher) popMessage(c *pop3.Conn, a account.Account, id int) (bool, err
 		return false, nil
 	}
 	b, err := get("RETR", id)
+	if err != nil && !lost(err) {
+		return false, fmt.Errorf("%w: %w", errNotGiven, err)
+	}
 	if err != nil {
 		return false, err
 	}

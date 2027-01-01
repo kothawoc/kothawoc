@@ -3,12 +3,16 @@ package fetch
 import (
 	"bufio"
 	"context"
+	"fmt"
 	"io"
 	"net"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"personalsync/mail/account"
+	"personalsync/mail/mailtest"
 )
 
 // oddPOP3 is a server whose answers a test decides. An empty answer closes the
@@ -39,6 +43,88 @@ func oddPOP3(t *testing.T, answer func(cmd string) string) account.Account {
 		}
 	}()
 	return account.Account{Name: "pop", Protocol: "pop3", Server: ln.Addr().String(), Security: "none", User: "ann", Password: "secret"}
+}
+
+// answerPOP3 has the usual answers for messages, each with an ID. TOP is not known.
+func answerPOP3(cmd string, ids []string, msgs []string) string {
+	var n int
+	name, arg, _ := strings.Cut(cmd, " ")
+	fmt.Sscan(arg, &n)
+	s := "+OK"
+	switch name {
+	case "STAT":
+		return fmt.Sprintf("+OK %d 1000", len(msgs))
+	case "UIDL":
+		for i, id := range ids {
+			s += fmt.Sprintf("\r\n%d %s", i+1, id)
+		}
+		return s + "\r\n."
+	case "LIST":
+		for i, m := range msgs {
+			s += fmt.Sprintf("\r\n%d %d", i+1, len(m))
+		}
+		return s + "\r\n."
+	case "TOP":
+		return "-ERR unknown command"
+	case "RETR":
+		return "+OK\r\n" + strings.ReplaceAll(msgs[n-1], "\r\n.", "\r\n..") + "."
+	}
+	return s
+}
+
+func TestPOP3OneBroken(t *testing.T) {
+	msgs := []string{mailtest.Text("one"), mailtest.Text("two"), mailtest.Text("three")}
+	var mu sync.Mutex
+	broken := true
+	acc := oddPOP3(t, func(cmd string) string {
+		mu.Lock()
+		defer mu.Unlock()
+		if broken && cmd == "RETR 2" {
+			return "-ERR cannot open message"
+		}
+		return answerPOP3(cmd, []string{"a", "b", "c"}, msgs)
+	})
+	d, f := newDevice(t, 1, nil)
+	ok(t, f.once(t, acc))
+	if n := d.Count("state"); n != 2 {
+		t.Fatal(n, "messages, one broken one keeps the others away")
+	}
+	mu.Lock()
+	broken = false
+	mu.Unlock()
+	ok(t, f.once(t, acc))
+	if n := d.Count("state"); n != 3 {
+		t.Fatal(n, "messages when it can be read again")
+	}
+}
+
+// A lost link must not make everything before it be fetched again.
+func TestPOP3Lost(t *testing.T) {
+	msgs := []string{mailtest.Text("one"), mailtest.Text("two")}
+	var mu sync.Mutex
+	down, first := true, 0
+	acc := oddPOP3(t, func(cmd string) string {
+		mu.Lock()
+		defer mu.Unlock()
+		if cmd == "RETR 1" {
+			first++
+		}
+		if down && cmd == "RETR 2" {
+			return ""
+		}
+		return answerPOP3(cmd, []string{"a", "b"}, msgs)
+	})
+	d, f := newDevice(t, 1, nil)
+	if err := f.once(t, acc); err == nil {
+		t.Fatal("no error")
+	}
+	mu.Lock()
+	down = false
+	mu.Unlock()
+	ok(t, f.once(t, acc))
+	if n := d.Count("state"); n != 2 || first != 1 {
+		t.Fatal(n, "messages, the first fetched", first, "times")
+	}
 }
 
 func TestPOP3Stops(t *testing.T) {
