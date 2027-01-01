@@ -916,8 +916,11 @@ Help a friend
 You have to be connected under **People** first, see [Pair your devices](1).
 你们必须先在 **People** 下建立连接，见[配对你的设备](1)。
 
-Your friend opens the page about you, and chooses **Show them this screen**. You have a minute to accept.
-朋友打开关于你的页面，并选择 **Show them this screen**。你有一分钟时间接受。
+Your friend opens **People**, chooses ⋮ beside your name, then **Show them this screen**, and confirms with **Show it**. If you have several devices, there is a button for each.
+你的朋友打开 **People**，选择你名字旁边的 ⋮，再选择 **Show them this screen**，并用 **Show it** 确认。如果你有多台设备，每台都有一个按钮。
+
+You have a minute to choose **See it** at the top of your window.
+你有一分钟时间在窗口顶部选择 **See it**。
 
 To help, tick **Use the mouse and keyboard there** below the picture. Your friend is asked about that separately, and about **Sound** as well.
 要提供帮助，请勾选画面下方的 **Use the mouse and keyboard there**。朋友会单独被询问是否同意，**Sound** 也一样。

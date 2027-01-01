@@ -916,8 +916,11 @@ Ayudar a un amigo
 You have to be connected under **People** first, see [Pair your devices](1).
 Primero tenéis que estar conectados en **People**, consulta [Emparejar tus dispositivos](1).
 
-Your friend opens the page about you, and chooses **Show them this screen**. You have a minute to accept.
-Tu amigo abre la página sobre ti y elige **Show them this screen**. Tienes un minuto para aceptar.
+Your friend opens **People**, chooses ⋮ beside your name, then **Show them this screen**, and confirms with **Show it**. If you have several devices, there is a button for each.
+Tu amigo abre **People**, elige ⋮ junto a tu nombre, luego **Show them this screen**, y confirma con **Show it**. Si tienes varios dispositivos, hay un botón para cada uno.
+
+You have a minute to choose **See it** at the top of your window.
+Tienes un minuto para elegir **See it** en la parte superior de tu ventana.
 
 To help, tick **Use the mouse and keyboard there** below the picture. Your friend is asked about that separately, and about **Sound** as well.
 Para ayudar, marca **Use the mouse and keyboard there** debajo de la imagen. A tu amigo se le pregunta eso por separado, y también por **Sound**.

@@ -132,6 +132,7 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - Android 11 in the emulator: linking, files, notifications, clipboard, contacts, calendars, controlling it and seeing its screen. With the emulator's
   older graphics (`-gpu swiftshader_indirect`) half of each shape is missing there; with `-gpu guest` all is right.
 - The steps of the guides for mail, calendars, contacts, LDAP and groups with Thunderbird 153, and for calendars, tasks and contacts with Evolution 3.56.
+- Those for tunnels, remote control and screen sharing, between computers with X11 on one machine. The parts about phones and Wayland were not gone through again.
 - Those for chat, with Thunderbird, Dino and Profanity. Thunderbird shows nothing from before it signed in, shows friends as offline with Matrix, and with XMPP
   does not enter groups by itself.
 - The clipboard with GNOME 48 and 50, without a screen in a container (`scripts/test-gnome.sh`), not yet on a real desktop.

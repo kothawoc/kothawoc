@@ -4,9 +4,11 @@
 
 You have to be connected under **People** first, see [Pair your devices](pairing.md#connect-with-other-people).
 
-1. Your friend opens the page about you, and chooses **Show them this screen**. You have a minute to accept.
-2. To help, tick **Use the mouse and keyboard there** below the picture. Your friend is asked about that separately, and about **Sound** as well.
-3. As long as you see it, there is a line at the top of their window, with a button to stop.
+1. Your friend opens **People**, chooses ⋮ beside your name, then **Show them this screen**, and confirms with **Show it**. If you have several devices,
+   there is a button for each.
+2. You have a minute to choose **See it** at the top of your window.
+3. To help, tick **Use the mouse and keyboard there** below the picture. Your friend is asked about that separately, and about **Sound** as well.
+4. As long as you see it, there is a line at the top of their window, with a button to stop.
 
 You can also ask first, with **Ask to see their screen**. That only works if your friend ticked **They may ask to see this screen** on the page about you. They still
 have to agree each time.

@@ -916,8 +916,11 @@ Help a friend
 You have to be connected under **People** first, see [Pair your devices](1).
 يجب أولًا أن تكونا متصلين تحت **People**، انظر [اقتران أجهزتك](1).
 
-Your friend opens the page about you, and chooses **Show them this screen**. You have a minute to accept.
-يفتح صديقك الصفحة الخاصة بك ويختار **Show them this screen**. ولديك دقيقة للقبول.
+Your friend opens **People**, chooses ⋮ beside your name, then **Show them this screen**, and confirms with **Show it**. If you have several devices, there is a button for each.
+يفتح صديقك **People**، ويختار ⋮ بجانب اسمك، ثم **Show them this screen**، ويؤكد عبر **Show it**. إن كانت لديك عدة أجهزة فلكل منها زر.
+
+You have a minute to choose **See it** at the top of your window.
+لديك دقيقة لاختيار **See it** في أعلى نافذتك.
 
 To help, tick **Use the mouse and keyboard there** below the picture. Your friend is asked about that separately, and about **Sound** as well.
 للمساعدة، ضع علامة على **Use the mouse and keyboard there** أسفل الصورة. ويُسأل صديقك عن ذلك على حدة، وعن **Sound** أيضًا.

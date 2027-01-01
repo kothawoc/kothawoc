@@ -916,8 +916,11 @@ Een vriend helpen
 You have to be connected under **People** first, see [Pair your devices](1).
 Jullie moeten eerst verbonden zijn onder **People**, zie [Je apparaten koppelen](1).
 
-Your friend opens the page about you, and chooses **Show them this screen**. You have a minute to accept.
-Je vriend opent de pagina over jou, en kiest **Show them this screen**. Je hebt een minuut om het aan te nemen.
+Your friend opens **People**, chooses ⋮ beside your name, then **Show them this screen**, and confirms with **Show it**. If you have several devices, there is a button for each.
+Je vriend opent **People**, kiest ⋮ naast je naam, dan **Show them this screen**, en bevestigt met **Show it**. Heb je meerdere apparaten, dan is er voor elk een knop.
+
+You have a minute to choose **See it** at the top of your window.
+Je hebt een minuut om bovenaan in je venster **See it** te kiezen.
 
 To help, tick **Use the mouse and keyboard there** below the picture. Your friend is asked about that separately, and about **Sound** as well.
 Om te helpen vink je **Use the mouse and keyboard there** aan onder het beeld. Je vriend krijgt daar apart een vraag over, en ook over **Sound**.

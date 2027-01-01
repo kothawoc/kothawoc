@@ -916,8 +916,11 @@ Help a friend
 You have to be connected under **People** first, see [Pair your devices](1).
 Сначала вы должны быть связаны в разделе **People**, см. [Сопряжение ваших устройств](1).
 
-Your friend opens the page about you, and chooses **Show them this screen**. You have a minute to accept.
-Друг открывает страницу о вас и выбирает **Show them this screen**. У вас есть минута, чтобы принять.
+Your friend opens **People**, chooses ⋮ beside your name, then **Show them this screen**, and confirms with **Show it**. If you have several devices, there is a button for each.
+Ваш друг открывает **People**, нажимает ⋮ рядом с вашим именем, затем **Show them this screen** и подтверждает кнопкой **Show it**. Если у вас несколько устройств, для каждого есть своя кнопка.
+
+You have a minute to choose **See it** at the top of your window.
+У вас есть минута, чтобы нажать **See it** в верхней части своего окна.
 
 To help, tick **Use the mouse and keyboard there** below the picture. Your friend is asked about that separately, and about **Sound** as well.
 Чтобы помочь, отметьте под изображением **Use the mouse and keyboard there**. Об этом друга спросят отдельно, как и про **Sound**.
