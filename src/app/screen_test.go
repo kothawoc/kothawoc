@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/binary"
+	"io"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -376,5 +377,31 @@ func TestAskAhead(t *testing.T) {
 	until(t, "quiet", func() bool { a.mu.Lock(); defer a.mu.Unlock(); return a.doing["ask "+screenFile] == nil })
 	if asked.Load() != 2 {
 		t.Error("asked", asked.Load())
+	}
+}
+
+// The user stops it while the desktop still opens the screen for a new link.
+func TestScreenStoppedWhileOpening(t *testing.T) {
+	anna, ben := somebody(t, "Anna"), somebody(t, "Ben")
+	opening, open := make(chan bool, 1), make(chan bool)
+	p := anna.Profile
+	ok(t, anna.Stop())
+	anna.screen = func(context.Context, remote.Tokens) (screen.Source, error) {
+		opening <- true
+		<-open
+		return &wall{done: make(chan struct{})}, nil
+	}
+	anna.start(p)
+	befriended(t, anna, ben)
+	anna.call(Request{Do: "screen.offer", ID: ben.id()})
+	ch, err := ben.node.Friends()[0].Open(screenService, []byte(`{"do":"again"}`))
+	ok(t, err)
+	defer ch.Close()
+	<-opening
+	anna.stopWatchers(ben.id())
+	close(open)
+	first := make([]byte, 1)
+	if _, err := io.ReadFull(ch, first); err == nil && first[0] == 0 {
+		t.Error("the screen is shown after all")
 	}
 }

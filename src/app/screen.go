@@ -415,6 +415,9 @@ func (a *App) receiveScreen(l *link.Link, ch link.Channel, extra []byte) {
 	always := !u.Friend && slices.Contains(a.rules.Screen, u.ID)
 	mayAsk := !u.Friend || slices.Contains(a.rules.ScreenAsk, friend.String())
 	agreed := a.goesOn(u.ID)
+	if since := a.agreed[u.ID]; agreed && m.Do == "again" && !since.IsZero() {
+		a.agreeUntil(u.ID, time.Now()) // it may take a while to open the screen
+	}
 	a.mu.Unlock()
 	switch {
 	case m.Do == "offer":
@@ -465,7 +468,14 @@ func (a *App) receiveScreen(l *link.Link, ch link.Channel, extra []byte) {
 	}
 	a.mu.Lock()
 	// It may have been taken back meanwhile.
-	if always && !slices.Contains(a.rules.Screen, u.ID) {
+	still := !always || slices.Contains(a.rules.Screen, u.ID)
+	if _, ok := a.agreed[u.ID]; m.Do == "again" && !ok {
+		still = false
+	}
+	if m.Do == "watch" && u.Friend && !slices.Contains(a.rules.ScreenAsk, friend.String()) {
+		still = false
+	}
+	if !still {
 		a.mu.Unlock()
 		src.Close()
 		return
