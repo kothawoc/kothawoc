@@ -29,6 +29,9 @@ const (
 	soundWait = time.Minute // for a link that was lost
 )
 
+// givenFor is how long a device may come back to sound that it was given.
+var givenFor = soundWait + 10*time.Second
+
 // heard is the sound of another device that plays here.
 type heard struct {
 	from identity.ID
@@ -79,6 +82,27 @@ func (a *App) recordOver() {
 	}
 }
 
+// offerLost forgets what was given to a device if it does not come back. a.mu is held.
+func (a *App) offerLost(id string) {
+	if _, ok := a.offered[id]; !ok {
+		return
+	}
+	since := time.Now()
+	a.offered[id] = since
+	a.wg.Go(func() {
+		sleep(a.ctx, givenFor)
+		a.mu.Lock()
+		old := a.hearers[id] == nil && a.offered[id].Equal(since)
+		if old {
+			delete(a.offered, id)
+		}
+		a.mu.Unlock()
+		if old {
+			a.recordOver()
+		}
+	})
+}
+
 func (a *App) stopHeard(id string) bool {
 	a.mu.Lock()
 	h := a.heard
@@ -99,7 +123,7 @@ func (a *App) giveSound(id string) error {
 		return errors.New("this device cannot give its sound to others")
 	}
 	a.mu.Lock()
-	a.offered[id] = true
+	a.offered[id] = time.Now()
 	a.mu.Unlock()
 	d, _ := identity.ParseOnion(id)
 	err := a.named(d, a.tell(d, soundService, soundMessage{Do: "offer"}))
@@ -135,7 +159,12 @@ func (a *App) playSound(ctx context.Context, from identity.ID) error {
 			err := a.playOnce(ctx, h, func() {
 				lost = time.Time{}
 				a.mu.Lock()
-				a.heard = h
+				if ctx.Err() == nil {
+					if old := a.heard; old != nil && old != h { // it began while this one waited for a yes
+						old.stop()
+					}
+					a.heard = h
+				}
 				a.mu.Unlock()
 				a.changed()
 				select {
@@ -227,7 +256,8 @@ func (a *App) receiveSound(l *link.Link, ch link.Channel, extra []byte) {
 		return
 	}
 	a.mu.Lock()
-	allowed := !u.Friend && (slices.Contains(a.rules.Sound, id) || a.offered[id])
+	_, offered := a.offered[id]
+	allowed := !u.Friend && (slices.Contains(a.rules.Sound, id) || offered)
 	seen := a.goesOn(id)
 	loop := a.heard != nil && a.heard.from == l.Peer
 	a.mu.Unlock()
@@ -282,6 +312,7 @@ func (a *App) receiveSound(l *link.Link, ch link.Channel, extra []byte) {
 		delete(a.hearers, id)
 		select {
 		case <-l.Done(): // it may come back
+			a.offerLost(id)
 		default:
 			delete(a.offered, id)
 		}

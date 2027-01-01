@@ -104,6 +104,80 @@ func TestSound(t *testing.T) {
 	}
 }
 
+// What was given to one device does not stay open for it after the link is lost.
+func TestSoundGivenThenLost(t *testing.T) {
+	old := givenFor
+	givenFor = time.Second
+	t.Cleanup(func() { givenFor = old })
+	a, b := linked(t)
+	p, q := a.Profile, b.Profile
+	ok(t, a.Stop())
+	ok(t, b.Stop())
+	a.record = func(ctx context.Context, _ func([]float32)) error { <-ctx.Done(); return ctx.Err() }
+	b.play = func(ctx context.Context, _ func([]float32)) error { <-ctx.Done(); return ctx.Err() }
+	a.start(p)
+	b.start(q)
+	relink(a, b)
+	ok(t, a.giveSound(b.id()))
+	for _, l := range a.node.Links() {
+		l.Close()
+	}
+	b.stopHeard("")
+	until(t, "forgotten", func() bool { a.mu.Lock(); defer a.mu.Unlock(); return len(a.offered) == 0 })
+	relink(a, b)
+	ok(t, a.giveSound(b.id()))
+	time.Sleep(1500 * time.Millisecond)
+	if !a.state().Devices[0].Hears {
+		t.Error("ended although the link is there")
+	}
+	for _, l := range a.node.Links() {
+		l.Close()
+	}
+	until(t, "forgotten again", func() bool { a.mu.Lock(); defer a.mu.Unlock(); return len(a.offered) == 0 })
+}
+
+// Only one device is heard at a time, also if the user of another says yes late.
+func TestSoundOfTwo(t *testing.T) {
+	a, b, c := newDev(t, "a"), newDev(t, "b"), newDev(t, "c")
+	var playing atomic.Int64
+	pa, pb, pc := a.Profile, b.Profile, c.Profile
+	for _, d := range []*dev{a, b, c} {
+		ok(t, d.Stop())
+	}
+	a.play = func(ctx context.Context, _ func([]float32)) error {
+		playing.Add(1)
+		defer playing.Add(-1)
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	b.record = func(ctx context.Context, _ func([]float32)) error { <-ctx.Done(); return ctx.Err() }
+	c.record, b.screen = b.record, openWall
+	a.start(pa)
+	b.start(pb)
+	c.start(pc)
+	pair(a, b)
+	a.phase("done")
+	b.phase("done")
+	pair(a, c)
+	a.phase("done")
+	c.phase("done")
+	until(t, "linked", func() bool { return len(a.linkedNow()) == 2 })
+	ok(t, b.allowScreen(a.id(), true))
+	ok(t, c.allowSound(a.id(), true))
+	ok(t, a.Watch(b.id()))
+	over := make(chan error, 1)
+	go func() { over <- a.hearScreen(b.id(), true) }()
+	until(t, "asked", func() bool { return len(b.state().ScreenAsks) == 1 })
+	ok(t, a.playSound(a.ctx, c.Profile.ID))
+	until(t, "plays", func() bool { return playing.Load() == 1 })
+	ok(t, b.answerScreen(a.id(), "sound", true))
+	ok(t, <-over)
+	time.Sleep(300 * time.Millisecond)
+	until(t, "only one", func() bool { return playing.Load() == 1 })
+	a.stopHeard("")
+	until(t, "silence", func() bool { return playing.Load() == 0 })
+}
+
 // A friend who sees the screen can also hear it, after a question of its own.
 func TestSoundOfScreen(t *testing.T) {
 	anna, ben := somebody(t, "Anna"), somebody(t, "Ben")
