@@ -79,5 +79,13 @@ The code has not been examined by independent experts.
 
 ## Built on the work of others
 
-It is written in Go, with a window in Qt. Among the many projects inside are Tor's own new implementation Arti, the mail server mox, emersion's libraries for
-mail and calendars, and Pion for WebRTC. The application lists all of them with their licences.
+It is written in [Go](https://go.dev), with a window in [Qt](https://www.qt.io). Tor is there through [Arti](https://gitlab.torproject.org/tpo/core/arti), its own new implementation, and
+[go-arti](https://github.com/bounce-chat/go-arti). The mail server inside is [mox](https://github.com/mjl-/mox). Much of the mail and calendars is the work of
+[emersion](https://github.com/emersion), and direct connections are that of [Pion](https://github.com/pion/webrtc).
+
+The idea, the decisions and the trials on real devices are by [kothawoc](https://github.com/kothawoc). The code that joins all of it, the window and these pages
+were written by [Claude](https://claude.com/product/claude-code), an AI model by [Anthropic](https://www.anthropic.com).
+
+Everything that is in it, or helped to make it:
+
+CREDITS

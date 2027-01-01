@@ -93,4 +93,4 @@ licenses:
 website: app
 	rm -rf bin/website bin/shots
 	sh src/website/shots/screenshots.sh bin/shots
-	cd src && go run ./website -name "$(or $(NAME),PersonalSync)" -guides ../docs/guides -shots ../bin/shots ../bin/website
+	cd src && go run ./website -name "$(or $(NAME),PersonalSync)" -root .. -shots ../bin/shots ../bin/website

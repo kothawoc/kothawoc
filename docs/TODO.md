@@ -25,7 +25,9 @@ How things are and will stay for now is in `limits.md`.
 ## Before a release
 
 - [ ] Decide on the name (perhaps Kothawoc), then change the executable and what the app calls itself; the rest of the code can keep the old one
-- [ ] Website: read the draft (`make website`), add pictures of a real phone, then a repository of its own for GitHub Pages
+- [ ] Website: the other changes, pictures of a real phone, then the translations, and a repository of its own for GitHub Pages
+- [ ] Downloads: decide what there is (an AppImage, the Debian package and the .apk are planned), and try the AppImage on Fedora, Ubuntu and others
+- [ ] Make the source public, as the website links to it, its issues and private security reports
 - [ ] Guides: try the steps in each program once more, and add pictures
 - [ ] Somebody who speaks them should read the texts in the other eight languages
-- [ ] Run `make sources`, and publish what it makes beside the Android package
+- [ ] Run `make sources`, and publish what it makes beside the Android package and the AppImage

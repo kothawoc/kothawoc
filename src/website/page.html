@@ -6,6 +6,7 @@
 <title>{{if .Title}}{{.Title}} – {{end}}{{.Name}}</title>
 <meta name="description" content="Mail, calendars, contacts, chat and remote control between your own devices and your friends, without a server in between.">
 <link rel="stylesheet" href="{{.Up}}style.css">
+<script src="{{.Up}}theme.js"></script>
 </head>
 <body>
 <header>
@@ -14,12 +15,27 @@
 <a href="{{.Up}}index.html#features">Features</a>
 <a href="{{.Up}}guides/index.html">Guides</a>
 <a href="{{.Up}}technical.html">How it works</a>
+<a href="{{.Up}}downloads.html">Downloads</a>
+<span class="tools">
+<a href="{{.Source}}" aria-label="Source on GitHub" title="Source on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5"/></svg></a>
+<details id="languages">
+<summary aria-label="Language" title="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.6 4 5.6 4 9s-1 6.400-4 9c-3-2.600-4-5.600-4-9s1-6.400 4-9z"/></svg></summary>
+<ul>
+{{range .Languages}}<li lang="{{.Code}}" dir="auto">{{if .Ready}}<a href="" aria-current="true">{{.Name}}</a>{{else}}<span aria-disabled="true">{{.Name}}</span>{{end}}</li>
+{{end}}<li class="note">The others are still to come.</li>
+</ul>
+</details>
+<button id="theme" type="button" hidden data-dark="Dark colours" data-light="Light colours"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300 7 7M17 17l1.700 1.700M18.700 5.300 17 7M7 17l-1.700 1.700"/></svg></button>
+</span>
 </nav>
 </header>
 <main>
 {{if .Guide}}<p class="text up"><a href="index.html">All guides</a></p>{{end}}
 {{.Body}}
 </main>
-<footer><p>{{.Name}} is free software under the MIT licence. This site has no cookies, no scripts and no trackers.</p></footer>
+<footer>
+<p><a href="{{.Source}}">Source on GitHub</a> · <a href="{{.Source}}/issues">Report a problem</a> · <a href="{{.Up}}downloads.html#licence">Licence</a> · <a href="{{.Up}}technical.html#built-on-the-work-of-others">Credits</a></p>
+<p>{{.Name}} is free software under the MIT licence. This site has no cookies or trackers, and loads nothing from elsewhere.</p>
+</footer>
 </body>
 </html>

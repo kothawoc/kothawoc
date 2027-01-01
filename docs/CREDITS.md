@@ -1,5 +1,11 @@
 # Credits and licence log
 
+## Who made this
+
+The idea, the decisions and the trials on real devices are by [kothawoc](https://github.com/kothawoc). The code that joins all the projects below, the window, the
+translations and the guides were written by [Claude](https://claude.com/product/claude-code), an AI model by [Anthropic](https://www.anthropic.com). Nearly all the hard parts are the work of the
+people listed here.
+
 **No third-party code has been copied into our own files. Several libraries are included with small
 changes (see the code log).** This lists what is used, what has been checked and how it is expected to be used. Licences were read from each project's own files on 2026-12-30.
 
@@ -43,17 +49,22 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [PipeWire](https://gitlab.freedesktop.org/pipewire/pipewire) | MIT (its ALSA plugins, not used here, LGPL-2.1+) | 2018 Wim Taymans and others | Pictures of the screen on Wayland (`screen/pipewire`), optional | from the system |
 | [always-online-stun](https://github.com/pradt2/always-online-stun) | MIT | 2021 pradt2 | The list of open STUN servers (`direct/stun.txt`) | 2026-12-31 |
 | [go-qrcode](https://github.com/skip2/go-qrcode) | MIT | 2014 Tom Harwood | Pairing codes (`app`, `cmd/personalsync`) | [da1b656868](https://github.com/skip2/go-qrcode/tree/da1b6568686e89143e94f980a98bc2dbd5537f13) |
-| [Qt 6](https://www.qt.io) | LGPL-3.0, as shared libraries. The Android package also has AndroidX (Apache-2.0) and FFmpeg (LGPL-2.1), which Qt uses | The Qt Company and others | The graphical application (`src/gui`) only. Not in the core or the command line | 6.8.2, from the system |
+| [Qt 6](https://www.qt.io) | LGPL-3.0, as shared libraries. The Android package also has [AndroidX](https://developer.android.com/jetpack/androidx) (Apache-2.0) and [FFmpeg](https://ffmpeg.org) (LGPL-2.1), which Qt uses, and [libc++](https://libcxx.llvm.org) (Apache-2.0 with the LLVM exception) | The Qt Company and others | The graphical application (`src/gui`) only. Not in the core or the command line | 6.8.2, from the system |
 | [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) | Apache-2.0 | ZXing authors; Nu-book Inc.; Axel Waggershauser and others | Reading QR codes (`src/gui/scanner.cpp`), optional | 2.3.0, from the system |
 | [golang.org/x/term](https://cs.opensource.google/go/x/term) | BSD-3-Clause | 2009 The Go Authors | Asking for a password | See `go.mod` |
 
-Indirect: [uuid](https://github.com/google/uuid) (BSD-3-Clause) and [anet](https://github.com/wlynxg/anet) (BSD-3-Clause), both through Pion, [go-shlex](https://github.com/anmitsu/go-shlex) (MIT, through gliderlabs/ssh), [rrule-go](https://github.com/teambition/rrule-go) (MIT, through go-ical), [asn1-ber](https://github.com/go-asn1-ber/asn1-ber) (MIT, through
-glauth/ldap) and
-`golang.org/x/sys` (BSD-3-Clause). go-imap and go-pop3 bring in go-message and go-sasl (MIT). mox brings in xxhash, perks,
-sconf and xfmt (MIT), adns, autocert, flate, `golang.org/x/text` and protobuf (BSD-3-Clause), and Prometheus client
-libraries and golang_protobuf_extensions (Apache-2.0). The only MPL-2.0 part of mox is the Public Suffix List, a data file used
-unchanged. go-arti also links Arti and about 400 Rust libraries. `LICENSES/rust.txt` lists them with their licences, all of them permissive but
-`option-ext` (see below). `make licenses` makes that file again and stops if one comes with a licence that is not known to be fine.
+Indirect: [uuid](https://github.com/google/uuid) (BSD-3-Clause) and [anet](https://github.com/wlynxg/anet) (BSD-3-Clause), both through Pion,
+[go-shlex](https://github.com/anmitsu/go-shlex) (MIT, through gliderlabs/ssh), [rrule-go](https://github.com/teambition/rrule-go) (MIT, through go-ical),
+[asn1-ber](https://github.com/go-asn1-ber/asn1-ber) (MIT, through glauth/ldap), and [golang.org/x/sys](https://cs.opensource.google/go/x/sys) and
+[golang.org/x/time](https://cs.opensource.google/go/x/time) (BSD-3-Clause). go-imap and go-pop3 bring in [go-message](https://github.com/emersion/go-message) and
+[go-sasl](https://github.com/emersion/go-sasl) (MIT). mox brings in [xxhash](https://github.com/cespare/xxhash), [perks](https://github.com/beorn7/perks),
+[sconf](https://github.com/mjl-/sconf) and [xfmt](https://github.com/mjl-/xfmt) (MIT), [adns](https://github.com/mjl-/adns),
+[autocert](https://github.com/mjl-/autocert), [flate](https://github.com/mjl-/flate), [golang.org/x/text](https://cs.opensource.google/go/x/text) and
+[protobuf](https://github.com/protocolbuffers/protobuf-go) (BSD-3-Clause), and the [Prometheus](https://github.com/prometheus/client_golang) client libraries and
+[golang_protobuf_extensions](https://github.com/matttproud/golang_protobuf_extensions) (Apache-2.0). The only MPL-2.0 part of mox is the
+[Public Suffix List](https://publicsuffix.org), a data file used unchanged. go-arti also links [Arti](https://gitlab.torproject.org/tpo/core/arti) and about 400 Rust
+libraries. `LICENSES/rust.txt` lists them with their licences, all of them permissive but [option-ext](https://github.com/soc/option-ext) (see below). `make licenses` makes that file
+again and stops if one comes with a licence that is not known to be fine.
 
 ## Expected to be used
 
@@ -104,8 +115,8 @@ unmodified, and tell people where to get their source in releases.
 
 | Dependency | Licence | Comes from |
 |---|---|---|
-| `option-ext` (Rust) | MPL-2.0 | go-arti, through Arti |
-| Public Suffix List | MPL-2.0 | mox: used by `imapserver`, `store`, `dkim` and `smtpserver` |
+| [option-ext](https://github.com/soc/option-ext) (Rust) | MPL-2.0 | go-arti, through Arti |
+| [Public Suffix List](https://publicsuffix.org) | MPL-2.0 | mox: used by `imapserver`, `store`, `dkim` and `smtpserver` |
 
 Indirect Go dependencies of the projects not yet in use have not all been checked.
 

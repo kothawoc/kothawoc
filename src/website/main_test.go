@@ -12,12 +12,14 @@ import (
 // Every link and picture is there, and the name can be changed.
 func TestBuild(t *testing.T) {
 	out, shots := t.TempDir(), t.TempDir()
-	for _, m := range regexp.MustCompile(`shots/([a-z]+\.png)`).FindAllStringSubmatch(read(t, "index.html"), -1) {
-		if err := os.WriteFile(filepath.Join(shots, m[1]), nil, 0o644); err != nil {
-			t.Fatal(err)
+	for _, m := range regexp.MustCompile(`shots/([a-z]+)\.png`).FindAllStringSubmatch(read(t, "index.html"), -1) {
+		for _, end := range []string{".png", "-dark.png"} {
+			if err := os.WriteFile(filepath.Join(shots, m[1]+end), nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
-	if err := build("Othername", shots, "../../docs/guides", out); err != nil {
+	if err := build(options{"Othername", "https://example.org/personalsync", shots, "../../docs/guides", "../../docs/CREDITS.md", "../../LICENSES/rust.txt"}, out); err != nil {
 		t.Fatal(err)
 	}
 	link, pages := regexp.MustCompile(`(?:href|src)="([^"]+)"`), 0
@@ -34,6 +36,9 @@ func TestBuild(t *testing.T) {
 		for _, m := range link.FindAllStringSubmatch(s, -1) {
 			file, part, _ := strings.Cut(m[1], "#")
 			to := p
+			if strings.Contains(file, "://") || m[1] == "" {
+				continue // somewhere else, or this page
+			}
 			if file != "" {
 				to = filepath.Join(filepath.Dir(p), file)
 			}
@@ -45,7 +50,20 @@ func TestBuild(t *testing.T) {
 		}
 		return nil
 	})
-	if err != nil || pages < 10 {
+	// Every project has a link, and the texts that stand for something are gone.
+	made := read(t, filepath.Join(out, "technical.html"))
+	for _, want := range []string{"https://github.com/mjl-/mox", "https://www.anthropic.com", "https://ffmpeg.org"} {
+		if !strings.Contains(made, `href="`+want) {
+			t.Error("no link to", want)
+		}
+	}
+	if n := strings.Count(made, "<li><a href=\"http"); n < 300 {
+		t.Error("only", n, "Rust libraries")
+	}
+	if strings.Contains(made, "CREDITS") || strings.Contains(read(t, filepath.Join(out, "downloads.html")), "SOURCE") {
+		t.Error("something was not filled in")
+	}
+	if err != nil || pages < 11 {
 		t.Fatal(pages, err)
 	}
 }

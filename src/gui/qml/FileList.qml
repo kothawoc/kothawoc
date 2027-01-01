@@ -51,10 +51,14 @@ ColumnLayout {
                 asynchronous: true
                 fillMode: Image.PreserveAspectFit
                 horizontalAlignment: Image.AlignLeft
-                readonly property real fit: pictureSize.width > 0 ? Math.min(1, list.width / pictureSize.width, list.tall / pictureSize.height) : 1
-                readonly property size pictureSize: Qt.size(implicitWidth, implicitHeight)
-                Layout.preferredWidth: pictureSize.width * fit
-                Layout.preferredHeight: pictureSize.height * fit
+                // As wide as there is room, without asking how wide the list is: that in turn
+                // depends on this, and both would stay at whatever came first.
+                readonly property size pictureSize: sourceSize
+                readonly property real most: pictureSize.height > 0 ? pictureSize.width * Math.min(1, list.tall / pictureSize.height) : 0
+                Layout.fillWidth: true
+                Layout.preferredWidth: most
+                Layout.maximumWidth: most
+                Layout.preferredHeight: pictureSize.width > 0 ? width * pictureSize.height / pictureSize.width : 0
                 Accessible.role: Accessible.Graphic
                 Accessible.name: row.modelData.name
                 TapHandler { onTapped: window.picture(row.modelData, image.source) }
