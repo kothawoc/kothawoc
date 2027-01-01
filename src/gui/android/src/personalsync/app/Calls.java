@@ -174,7 +174,12 @@ class Calls extends BroadcastReceiver {
     static void loud(Context c) {
         if (!kept(c).getBoolean(MUTED, false))
             return;
-        c.getSystemService(AudioManager.class).adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_UNMUTE, 0);
+        try {
+            c.getSystemService(AudioManager.class).adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_UNMUTE, 0);
+        } catch (SecurityException e) { // Android may refuse it while "do not disturb" is on
+            android.util.Log.w("personalsync", "still muted", e);
+            return; // the next call or start tries again
+        }
         kept(c).edit().remove(MUTED).apply();
     }
 }
