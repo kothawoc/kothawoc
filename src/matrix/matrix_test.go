@@ -1,0 +1,108 @@
+package matrix
+
+import (
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"strings"
+	"testing"
+
+	"personalsync/chat"
+	"personalsync/chat/chattest"
+)
+
+var (
+	ben    = chat.Person{ID: "ben", Name: "Ben"}
+	carla  = chat.Person{ID: "carla", Name: "Carla"}
+	garden = chat.Room{ID: "g-garden", Name: "Garden", People: []chat.Person{ben, carla}, MayWrite: true}
+)
+
+var gardenPath = "/client/v3/rooms/" + roomID(garden.ID)
+
+type client struct {
+	t     *testing.T
+	s     *Server
+	base  string
+	since string
+}
+
+func start(t *testing.T, h *chattest.House) *client {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, done, ended := &Server{Stream: chat.NewStream(h), Log: slog.New(slog.NewTextHandler(io.Discard, nil))}, make(chan struct{}), make(chan struct{})
+	c := &client{t: t, s: s, base: "http://" + ln.Addr().String() + "/_matrix"}
+	go func() { s.Serve(ln, "pass", done); close(ended) }()
+	t.Cleanup(func() { close(done); <-ended })
+	var v any
+	for c.do("GET", "/client/versions", "", &v) != 200 { // it has begun
+	}
+	return c
+}
+
+func (c *client) do(method, path, body string, out any) int {
+	r, err := http.NewRequest(method, c.base+path, strings.NewReader(body))
+	if err != nil {
+		c.t.Error(err)
+		return 0
+	}
+	r.Header.Set("Authorization", "Bearer "+(&Server{pass: "pass"}).sign("desk")+".desk")
+	a, err := http.DefaultClient.Do(r)
+	if err != nil {
+		c.t.Error(err)
+		return 0
+	}
+	defer a.Body.Close()
+	if err := json.NewDecoder(a.Body).Decode(out); err != nil {
+		c.t.Error(err)
+	}
+	return a.StatusCode
+}
+
+type event struct {
+	ID      string `json:"event_id"`
+	Type    string
+	Key     string `json:"state_key"`
+	Redacts string
+	Content map[string]any
+}
+
+type events struct{ Events []event }
+
+// sync returns what is new in the garden.
+func (c *client) sync() (state, timeline []event) {
+	c.t.Helper()
+	var a struct {
+		Next  string `json:"next_batch"`
+		Rooms struct {
+			Join map[string]struct{ State, Timeline events }
+		}
+	}
+	c.do("GET", "/client/v3/sync?since="+c.since, "", &a)
+	c.since = a.Next
+	r := a.Rooms.Join[roomID(garden.ID)]
+	return r.State.Events, r.Timeline.Events
+}
+
+// A message and its files are several for programs, and all of them have to go.
+func TestDeletedWithFiles(t *testing.T) {
+	h := chattest.New(garden)
+	key := h.Add(garden.ID, chat.Message{Author: ben, Text: "look", Files: []chat.File{{Ref: "1", Name: "a"}, {Ref: "2", Name: "b"}}})
+	c := start(t, h)
+	if _, l := c.sync(); len(l) != 3 {
+		t.Fatal(l)
+	}
+	h.Unsay(garden.ID, key)
+	c.s.Stream.Refresh()
+	gone, ids := map[string]bool{}, map[string]bool{}
+	_, l := c.sync()
+	for _, e := range l {
+		gone[e.Redacts], ids[e.ID] = true, true
+	}
+	if !gone["$"+key] || !gone["$"+key+"-0"] || !gone["$"+key+"-1"] || len(ids) != 3 {
+		t.Error(l)
+	}
+}

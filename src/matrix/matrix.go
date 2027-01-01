@@ -517,6 +517,8 @@ func (s *Server) joinedMembers(r request) (any, error) {
 
 func eventID(key string, what int) string { return "$" + chat.Name(key, what) }
 
+func goneID(key string, what int) string { return "$" + chat.GoneName(key, what) }
+
 func keyOf(event string) (key string, what int) {
 	return chat.ParseName(strings.TrimPrefix(event, "$"))
 }
@@ -529,17 +531,19 @@ func (s *Server) show(l *chat.Log, e chat.Event, device string) object {
 		return nil
 	}
 	id := eventID(e.Key, e.What)
+	if e.What == chat.Gone {
+		id = goneID(e.Key, e.Of)
+	}
 	out := object{"event_id": id, "room_id": roomID(l.ID), "sender": s.me(), "type": "m.room.message"}
 	if e.What == chat.Gone {
-		first, _ := l.First(e.Key)
-		of := eventID(e.Key, first)
+		of := eventID(e.Key, e.Of)
 		out["type"], out["redacts"], out["content"], out["origin_server_ts"] = "m.room.redaction", of, object{"redacts": of}, time.Now().UnixMilli()
 		return out
 	}
 	m, ok := s.Stream.House.Message(l.ID, e.Key)
 	if !ok || e.What >= len(m.Files) { // deleted
 		out["content"], out["origin_server_ts"] = object{}, 0
-		out["unsigned"] = object{"redacted_because": object{"type": "m.room.redaction", "sender": s.me(), "content": object{}, "event_id": eventID(e.Key, chat.Gone), "redacts": id, "origin_server_ts": 0}}
+		out["unsigned"] = object{"redacted_because": object{"type": "m.room.redaction", "sender": s.me(), "content": object{}, "event_id": goneID(e.Key, e.What), "redacts": id, "origin_server_ts": 0}}
 		return out
 	}
 	out["sender"], out["origin_server_ts"] = userID(m.Author.ID), m.Time.UnixMilli()
@@ -905,12 +909,12 @@ func (s *Server) redact(r request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	key, _ := keyOf(r.PathValue("event"))
+	key, what := keyOf(r.PathValue("event"))
 	if err := s.Stream.House.Unsay(l.ID, key); err != nil {
 		return nil, forbidden(err.Error())
 	}
 	s.Stream.Refresh()
-	return object{"event_id": eventID(key, chat.Gone)}, nil
+	return object{"event_id": goneID(key, what)}, nil
 }
 
 func (s *Server) receipt(r request) (any, error) { return s.read(r, r.PathValue("event")) }

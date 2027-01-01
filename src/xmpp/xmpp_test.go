@@ -105,3 +105,16 @@ func TestPrivateInRoom(t *testing.T) {
 		t.Error(l)
 	}
 }
+
+// A message and its files are several for programs, and all of them have to go.
+func TestDeletedWithFiles(t *testing.T) {
+	h := chattest.New(garden)
+	key := h.Add(garden.ID, chat.Message{Author: ben, Text: "look", Files: []chat.File{{Ref: "1", Name: "a"}, {Ref: "2", Name: "b"}}})
+	s, c := start(t, h)
+	c.enter("")
+	h.Unsay(garden.ID, key)
+	s.Stream.Refresh()
+	for _, id := range []string{key, key + "-0", key + "-1"} {
+		c.until("<retract [^>]*id='" + id + "'")
+	}
+}

@@ -438,9 +438,8 @@ func (x *session) show(l *chat.Log, e chat.Event, old bool) (string, time.Time) 
 		if old {
 			return "", time.Time{}
 		}
-		first, _ := l.First(e.Key)
-		id := chat.Name(e.Key, first)
-		return fmt.Sprintf("<message type='%s' from='%s' to='%s' id='%s'><retract xmlns='%s' id='%s'/></message>", kind, esc(room), esc(x.full()), chat.Name(e.Key, e.What), retractNS, esc(x.s.idOf(l, id))), time.Now()
+		id := chat.Name(e.Key, e.Of)
+		return fmt.Sprintf("<message type='%s' from='%s' to='%s' id='%s'><retract xmlns='%s' id='%s'/></message>", kind, esc(room), esc(x.full()), chat.GoneName(e.Key, e.Of), retractNS, esc(x.s.idOf(l, id))), time.Now()
 	}
 	m, ok := x.s.Stream.House.Message(l.ID, e.Key)
 	if !ok || e.What >= len(m.Files) {
@@ -539,6 +538,9 @@ func (x *session) news() error {
 			}
 		}
 		for _, e := range l.Events[from:] {
+			if e.What != chat.Text && e.What < 0 {
+				continue
+			}
 			k := l.ID + " " + chat.Name(e.Key, e.What)
 			x.s.mu.Lock()
 			had := x.s.given[k]

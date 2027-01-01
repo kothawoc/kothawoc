@@ -86,14 +86,14 @@ const (
 
 // Name is one for an event about a message, without spaces.
 func Name(key string, what int) string {
-	switch {
-	case what == Gone:
-		return "gone-" + key
-	case what >= 0:
+	if what >= 0 {
 		return key + "-" + strconv.Itoa(what)
 	}
 	return key
 }
+
+// GoneName is one for its deletion.
+func GoneName(key string, what int) string { return "gone-" + Name(key, what) }
 
 // ParseName is the reverse; key is "" if that is not one of a message.
 func ParseName(name string) (key string, what int) {
@@ -113,6 +113,7 @@ type Event struct {
 	Pos  int
 	Key  string
 	What int
+	Of   int // for Gone: the What of the event that it is about
 }
 
 // mostOld is how many messages of each room there are from before the start.
@@ -234,11 +235,14 @@ func (s *Stream) Refresh() {
 		if !fresh && len(l.seen) > len(now) {
 			for k := range l.seen {
 				if !now[k] {
+					if l.first[k] == Text {
+						s.addGone(l, k, Text)
+					}
+					for i := range l.files[k] {
+						s.addGone(l, k, i)
+					}
 					delete(l.seen, k)
 					delete(l.files, k)
-					if _, told := l.first[k]; told {
-						s.add(l, k, Gone)
-					}
 				}
 			}
 		}
@@ -275,10 +279,16 @@ func same(a, b Room) bool {
 
 func (s *Stream) add(l *Log, key string, what int) {
 	s.pos++
-	l.Events = append(l.Events, Event{s.pos, key, what})
+	l.Events = append(l.Events, Event{Pos: s.pos, Key: key, What: what})
 	if _, known := l.first[key]; !known && (what == Text || what >= 0) {
 		l.first[key] = what
 	}
+}
+
+// addGone tells that an event of a message is no more.
+func (s *Stream) addGone(l *Log, key string, of int) {
+	s.pos++
+	l.Events = append(l.Events, Event{Pos: s.pos, Key: key, What: Gone, Of: of})
 }
 
 // Look calls f with all rooms and the position, and returns a channel that is closed
