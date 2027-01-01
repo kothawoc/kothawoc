@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/http"
 	"regexp"
 	"strings"
 	"testing"
@@ -163,4 +164,39 @@ func TestPeopleInRoom(t *testing.T) {
 	s.Stream.Refresh()
 	c.until("/Anna' to='me@localhost/desk' type='unavailable'>.*nick='Anna anna'/><status code='303'/><status code='110'/>")
 	c.until("/Anna anna' to='me@localhost/desk'>.*<status code='110'/>")
+}
+
+func TestManyFiles(t *testing.T) {
+	h := chattest.New(talk)
+	_, c := start(t, h)
+	for range mostSlot + 2 {
+		c.send("<iq type='get' id='u' to='upload.localhost'><request xmlns='%s' filename='x' size='1'/></iq>", uploadNS)
+		s := c.until("id='u'.*?</iq>")
+		put := regexp.MustCompile("<put url='([^']*)'").FindStringSubmatch(s)
+		if put == nil {
+			t.Fatal(len(h.Said(talk.ID)), s)
+		}
+		r, _ := http.NewRequest("PUT", put[1], strings.NewReader("1"))
+		a, err := http.DefaultClient.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.Body.Close()
+		c.send("<message to='p-ben@localhost' type='chat' id='m'><body>%s</body></message><iq type='get' id='p'><ping xmlns='urn:xmpp:ping'/></iq>", put[1])
+		c.until("id='p'")
+	}
+	if n := len(h.Said(talk.ID)); n != mostSlot+2 {
+		t.Error(n)
+	}
+}
+
+// Programs ask this to find out whether they are still in a room (XEP-0410).
+func TestStillInRoom(t *testing.T) {
+	_, c := start(t, chattest.New(garden))
+	ping := "<iq type='get' id='p' to='" + gardenJID + "/Anna'><ping xmlns='urn:xmpp:ping'/></iq>"
+	c.send("%s", ping)
+	c.until("type='error' id='p'.*<not-acceptable ")
+	c.enter("")
+	c.send("%s", ping)
+	c.until("type='result' id='p'")
 }

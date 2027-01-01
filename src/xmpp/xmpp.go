@@ -99,7 +99,7 @@ func (x *session) query(n *node) (answer, problem string) {
 		return "", "bad-request"
 	}
 	q, set := &n.Nodes[0], n.attr("type") == "set"
-	local, domain, _ := split(n.attr("to"))
+	local, domain, nick := split(n.attr("to"))
 	server := domain == "" || domain == Domain && (local == "" || local == chat.User)
 	switch ns := q.XMLName.Space; {
 	case ns == "urn:ietf:params:xml:ns:xmpp-bind" && set:
@@ -113,6 +113,8 @@ func (x *session) query(n *node) (answer, problem string) {
 		return "<bind xmlns='" + ns + "'><jid>" + esc(x.full()) + "</jid></bind>", ""
 	case x.resource == "":
 		return "", "not-allowed"
+	case ns == "urn:xmpp:ping" && domain == groups && nick != "" && !x.in(local):
+		return "", "not-acceptable" // this is how programs ask whether they are still in a room
 	case ns == "urn:ietf:params:xml:ns:xmpp-session", ns == "urn:xmpp:ping":
 		return "", ""
 	case ns == infoNS && !set:
@@ -165,6 +167,13 @@ func (x *session) query(n *node) (answer, problem string) {
 		return fmt.Sprintf("<slot xmlns='%s'><put url='%s'/><get url='%s'/></slot>", uploadNS, esc(u), esc(u)), ""
 	}
 	return "", "service-unavailable"
+}
+
+func (x *session) in(room string) bool {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	_, in := x.rooms[room]
+	return in
 }
 
 func (x *session) about(to string, q *node) (answer, problem string) {
