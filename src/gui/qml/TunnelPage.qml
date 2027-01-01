@@ -43,7 +43,7 @@ ScrollView {
                     }
                 }
             }
-            TextField { id: target; Layout.fillWidth: true; placeholderText: qsTr("Port, such as 8080, or printer.lan:631"); inputMethodHints: Qt.ImhUrlCharactersOnly }
+            TextField { id: target; Layout.fillWidth: true; placeholderText: qsTr("Port, such as 8080, printer.lan:631, or udp:5353"); inputMethodHints: Qt.ImhUrlCharactersOnly }
             RowLayout {
                 ComboBox {
                     id: who
@@ -89,7 +89,7 @@ ScrollView {
                 currentIndex: -1
                 displayText: currentIndex < 0 ? qsTr("Which device?") : currentText
             }
-            TextField { id: there; Layout.fillWidth: true; placeholderText: qsTr("Port or address there, such as 8080"); inputMethodHints: Qt.ImhUrlCharactersOnly }
+            TextField { id: there; Layout.fillWidth: true; placeholderText: qsTr("Port or address there, such as 8080 or udp:5353"); inputMethodHints: Qt.ImhUrlCharactersOnly }
             RowLayout {
                 TextField { id: here; Layout.fillWidth: true; placeholderText: qsTr("Port here, such as 9000"); inputMethodHints: Qt.ImhDigitsOnly }
                 Button {

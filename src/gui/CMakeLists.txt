@@ -15,7 +15,7 @@ set_target_properties(core PROPERTIES
     IMPORTED_NO_SONAME TRUE
     INTERFACE_INCLUDE_DIRECTORIES "${CORE_DIR}")
 
-qt_add_executable(personalsync-app main.cpp core.cpp core.h screenview.cpp screenview.h rich.cpp rich.h theme.cpp theme.h)
+qt_add_executable(personalsync-app main.cpp core.cpp core.h coretexts.cpp coretexts.h screenview.cpp screenview.h rich.cpp rich.h theme.cpp theme.h)
 qt_add_qml_module(personalsync-app URI PersonalSync VERSION 1.0
     QML_FILES
         qml/Main.qml qml/DevicesPage.qml qml/PairPage.qml qml/MailPage.qml
@@ -71,4 +71,6 @@ endif()
 if(NOT ANDROID)
     qt_add_executable(editor-test EXCLUDE_FROM_ALL tests/editor.cpp rich.cpp rich.h)
     target_link_libraries(editor-test PRIVATE Qt6::Quick)
+    qt_add_executable(coretexts-test EXCLUDE_FROM_ALL tests/coretexts.cpp coretexts.cpp coretexts.h)
+    target_link_libraries(coretexts-test PRIVATE Qt6::Core)
 endif()

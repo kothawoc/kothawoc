@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"personalsync/disk"
 	"personalsync/mail"
 	"personalsync/mail/mailtest"
 )
@@ -171,5 +173,52 @@ func TestMerge(t *testing.T) {
 	}
 	if _, _, err := (mail.Merger{}).Merge(p, st("Inbox", ""), []byte("{}"), st("Inbox", "")); err == nil {
 		t.Error("damaged state accepted")
+	}
+}
+
+// A message whose content was lost, such as deleted by hand, and that is then
+// moved on another device must not keep all other mail from being synced.
+func TestLostAndMoved(t *testing.T) {
+	m := mailtest.NewMemory()
+	d := mailtest.NewDevice(t, 1, m, m)
+	for _, s := range []string{"one", "two"} {
+		if err := d.Append("Inbox", s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mailtest.Settle(t, d)
+	var state mail.Item
+	for _, it := range mail.List(d.Files, "Inbox") {
+		if b, _ := mail.Content(d.Files, it.Message); strings.Contains(string(b), "one") {
+			state = it
+		}
+	}
+	m.UseBodies(func(hash string) (disk.File, error) {
+		if hash == state.Message {
+			return nil, fs.ErrNotExist
+		}
+		return mail.OpenBodies(d.Files)(hash)
+	})
+	if err := os.Remove(filepath.Join(d.Files.Folder(), mail.Root, "messages", state.Message[:2], state.Message+".eml")); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Files.Scan(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	b, _, err := d.Files.Read(state.Key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Files.Write(state.Key, []byte(strings.Replace(string(b), `"Inbox"`, `"Work"`, 1)), nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Append("Inbox", "three"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Sync.Sync(); err != nil {
+		t.Fatal(err)
+	}
+	if n := d.Count("messages"); n != 2 {
+		t.Error(n, "messages")
 	}
 }

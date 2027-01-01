@@ -1,4 +1,4 @@
-// Package tunnel carries TCP connections between trusted devices, so that a
+// Package tunnel carries TCP connections and UDP datagrams between trusted devices, so that a
 // program on one can use a server that only the other can reach.
 //
 // Nothing can be reached unless the device it is reached through allows it.
@@ -37,10 +37,21 @@ const (
 	recheck     = time.Second
 )
 
-// Target checks an address like "8080", "localhost:8080" or "printer.lan:80",
+// Target checks an address like "8080", "localhost:8080" or "printer.lan:80", with
+// "udp:" in front for datagrams,
 // and always writes the same one in the same way.
 func Target(s string) (string, error) {
 	s = strings.ToLower(strings.TrimSpace(s))
+	if rest, ok := strings.CutPrefix(s, UDP); ok {
+		if strings.HasPrefix(rest, UDP) {
+			return "", fmt.Errorf("%q is not an address such as 8080 or printer.lan:80", s)
+		}
+		t, err := Target(rest)
+		if err != nil {
+			return "", err
+		}
+		return UDP + t, nil
+	}
 	if !strings.Contains(s, ":") {
 		s = "127.0.0.1:" + s
 	}
@@ -100,7 +111,8 @@ func Handler(ctx context.Context, allowed func(peer identity.ID, target string) 
 			}
 		}()
 		d := net.Dialer{Timeout: dialTimeout}
-		conn, err := d.DialContext(ctx, "tcp", target)
+		kind, addr := network(target)
+		conn, err := d.DialContext(ctx, kind, addr)
 		if err != nil {
 			refuse(err.Error())
 			return
@@ -124,7 +136,11 @@ func Handler(ctx context.Context, allowed func(peer identity.ID, target string) 
 			}
 			cancel()
 		}()
-		join(ctx, conn.(*net.TCPConn), ch, ch)
+		if c, ok := conn.(*net.TCPConn); ok {
+			join(ctx, c, ch, ch)
+		} else {
+			serveUDP(ctx, conn, ch)
+		}
 	}
 }
 

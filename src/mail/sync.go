@@ -532,6 +532,11 @@ func (s *Syncer) inState(tx Tx, p string, byKey map[string]*LocalFolder) (bool, 
 	if m.State.Folder != w.state.Folder {
 		// To mail programs a move is a removal and a new message.
 		b, err := tx.Content(m.ID)
+		if errors.Is(err, fs.ErrNotExist) {
+			// Lost, such as deleted by hand. It is new if it arrives again.
+			s.Log.Warn("the content of a message is lost", "path", p)
+			return true, errors.Join(tx.Remove(m.ID), tx.Unlink(p))
+		}
 		if err != nil {
 			return false, err
 		}

@@ -92,16 +92,20 @@ func (a *App) receiveStatus(from identity.ID, s status) error {
 	}
 	id := from.Onion()
 	a.mu.Lock()
-	old := a.statuses[id].Battery
 	a.statuses[id] = s
+	// It may not know yet, such as after it was started.
+	low := s.Battery != nil && s.Battery.Percent <= lowBattery && !s.Battery.Charging
+	same := s.Battery == nil || a.lowTold[id] == low
+	if !same {
+		a.lowTold[id] = low
+	}
 	a.mu.Unlock()
 	a.changed()
-	low := func(b *Battery) bool { return b != nil && b.Percent <= lowBattery && !b.Charging }
-	if a.o.Notify == nil || a.muted(from) || low(old) == low(s.Battery) {
+	if same || a.o.Notify == nil || a.muted(from) {
 		return nil
 	}
 	n := Note{ID: "battery " + id, From: DeviceName(a.Profile, from), Title: "Battery is low", Text: fmt.Sprintf("%d %% left.", s.Battery.Percent)}
-	if !low(s.Battery) {
+	if !low {
 		n = Note{ID: n.ID, Gone: true}
 	}
 	a.o.Notify(n)

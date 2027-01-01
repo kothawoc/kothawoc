@@ -68,11 +68,15 @@ public class ShareActivity extends Activity {
         }
         List<Uri> files = new ArrayList<>();
         if (Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) {
-            List<Uri> l = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            List<?> l = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
             if (l != null)
-                files.addAll(l);
-        } else if (i.getParcelableExtra(Intent.EXTRA_STREAM) != null) {
-            files.add(i.getParcelableExtra(Intent.EXTRA_STREAM));
+                for (Object one : l)
+                    if (one instanceof Uri)
+                        files.add((Uri) one);
+        } else {
+            Object one = i.getParcelableExtra(Intent.EXTRA_STREAM); // other apps can put anything there
+            if (one instanceof Uri)
+                files.add((Uri) one);
         }
         CharSequence text = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
         if (files.isEmpty() && text == null) {

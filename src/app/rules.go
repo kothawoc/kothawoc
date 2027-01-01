@@ -6,9 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net"
 	"slices"
+	"strings"
 
 	"personalsync/identity"
+	"personalsync/link"
 	"personalsync/tunnel"
 )
 
@@ -284,6 +287,11 @@ func (a *App) addTunnel(listen, device, target string) error {
 	if err := a.trusted(device); err != nil {
 		return err
 	}
+	if strings.HasPrefix(target, tunnel.UDP) && !strings.HasPrefix(listen, tunnel.UDP) {
+		listen = tunnel.UDP + listen
+	} else if strings.HasPrefix(listen, tunnel.UDP) && !strings.HasPrefix(target, tunnel.UDP) {
+		target = tunnel.UDP + target
+	}
 	t := Tunnel{Listen: listen, Device: device, Target: target}
 	a.mu.Lock()
 	used := a.open[listen] != nil
@@ -352,7 +360,7 @@ func (a *App) openTunnel(t Tunnel) error {
 			a.changed()
 		}
 	}
-	ln, err := listenLocal(t.Listen) // only for programs on this device
+	forward, err := listenTunnel(t.Listen)
 	if err != nil {
 		report(err)
 		close(o.done)
@@ -360,11 +368,40 @@ func (a *App) openTunnel(t Tunnel) error {
 	}
 	a.wg.Go(func() {
 		defer close(o.done)
-		if err := tunnel.Forward(ctx, ln, a.node, peer, t.Target, report); err != nil {
+		if err := forward(ctx, a.node, peer, t.Target, report); err != nil {
 			report(err)
 		}
 	})
 	return nil
+}
+
+type forwarder func(context.Context, *link.Node, identity.ID, string, func(error)) error
+
+// listenTunnel only accepts programs on this device.
+func listenTunnel(addr string) (forwarder, error) {
+	if at, ok := strings.CutPrefix(addr, tunnel.UDP); ok {
+		u, err := net.ResolveUDPAddr("udp", at)
+		if err != nil {
+			return nil, err
+		}
+		if !u.IP.IsLoopback() {
+			return nil, fmt.Errorf("%s can be reached by other devices, use 127.0.0.1", at)
+		}
+		c, err := net.ListenUDP("udp", u)
+		if err != nil {
+			return nil, err
+		}
+		return func(ctx context.Context, n *link.Node, peer identity.ID, target string, report func(error)) error {
+			return tunnel.ForwardUDP(ctx, c, n, peer, target, report)
+		}, nil
+	}
+	ln, err := listenLocal(addr)
+	if err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context, n *link.Node, peer identity.ID, target string, report func(error)) error {
+		return tunnel.Forward(ctx, ln, n, peer, target, report)
+	}, nil
 }
 
 func (a *App) closeTunnel(listen string) {

@@ -131,7 +131,7 @@ const usage = `usage: personalsync [-profile DIR] [-key-file FILE] COMMAND
   tunnel                 list tunnels, and what other devices may reach (*)
   tunnel allow ADDRESS DEVICE|all
                          let a device, or all of yours, reach an address through
-                         this one, such as 8080 here, or printer.lan:631 (*)
+                         this one, such as 8080 here, printer.lan:631 or udp:53 (*)
   tunnel deny ADDRESS [DEVICE]
                          take that back (*)
   tunnel add PORT DEVICE ADDRESS

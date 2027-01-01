@@ -107,3 +107,32 @@ func TestMirror(t *testing.T) {
 	until(t, "taken back", func() bool { return !d().Mirrors })
 	close(level) // so that it can stop
 }
+
+// A battery stays low over many short connections. That is told once.
+func TestLowBatteryOnce(t *testing.T) {
+	a, b := newDev(t, "a"), newDev(t, "b")
+	from := b.Profile.ID
+	low := status{Battery: &Battery{Percent: 9}}
+	ok(t, a.receiveStatus(from, low))
+	if n := <-a.notes; n.Title != "Battery is low" {
+		t.Error(n)
+	}
+	a.gone(from)
+	ok(t, a.receiveStatus(from, status{Ring: true})) // it does not know yet
+	ok(t, a.receiveStatus(from, low))
+	if len(a.notes) != 0 {
+		t.Error("told again", <-a.notes)
+	}
+	a.gone(from)
+	ok(t, a.receiveStatus(from, status{Battery: &Battery{Percent: 90}}))
+	if n := <-a.notes; !n.Gone {
+		t.Error(n)
+	}
+}
+
+// A phone that has just been restarted may not know its battery.
+func TestBatteryUnknown(t *testing.T) {
+	a, b := newDev(t, "a"), newDev(t, "b")
+	ok(t, a.receiveStatus(b.Profile.ID, status{Battery: &Battery{Percent: 9}}))
+	ok(t, a.receiveStatus(b.Profile.ID, status{Ring: true}))
+}

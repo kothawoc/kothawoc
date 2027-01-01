@@ -29,11 +29,10 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Remote control: wlroots desktops, dragging across
 - [ ] Clipboard: GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
-- [ ] Tunnels for UDP (not in the brief, only an idea; later)
 - [ ] Links over Bluetooth (later)
 - [ ] Phone as webcam (put off by the user)
 
 ## Before a release
 
-- [ ] Translations: a table for the core's texts is begun, untested (`_scratch/unfinished/texts.patch`)
+- [ ] Translations into other languages (all texts are ready for them)
 - [ ] Run `make sources`, and publish what it makes beside the Android package

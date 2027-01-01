@@ -119,7 +119,7 @@ A tunnel makes a program or server that one device can reach available on anothe
     bin/personalsync tunnel allow 8080 laptop        # on the desktop: port 8080 here, for laptop
     bin/personalsync tunnel add 9000 desktop 8080    # on the laptop: http://127.0.0.1:9000 is now that program
 
-`printer.lan:631` instead of a port allows an address in that device's network. `tunnel` lists everything, and `tunnel deny` takes it
+`udp:5353` is the same for UDP, such as for DNS or a game; through Tor that is slow. `printer.lan:631` instead of a port allows an address in that device's network. `tunnel` lists everything, and `tunnel deny` takes it
 back, also for connections that are open. All programs and users on the device with the tunnel can use it. The rules are not
 synced, so that a device cannot give itself access to another.
 

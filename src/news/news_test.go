@@ -828,3 +828,34 @@ func TestLargeDeletion(t *testing.T) {
 		}
 	}
 }
+
+// A device that was removed and then added again can write again.
+func TestDeviceIsBack(t *testing.T) {
+	w := &world{nodes: map[identity.ID]*node{}}
+	anna, ben := newHuman(t, "Anna"), newHuman(t, "Ben")
+	a, b := w.device(t, anna), w.device(t, ben)
+	g := nameOf(t, anna, "g")
+	a.carry(g)
+	a.govern(g, "newgroup", Settings{Kind: Public, Title: "G"})
+	give := func(text string) error {
+		_, err := a.st.Accept(WithPath([]string{Short(b.id)}, b.make(post.Post{Group: g, Text: text}).Raw), from(b))
+		return err
+	}
+	ok(t, give("first"))
+	gone := person.Sign(ben.key, b.id, true, time.Now().Add(-2*time.Minute))
+	a.st.Removed(gone)
+	if give("thief") == nil {
+		t.Error("took a post with the old statement")
+	}
+	b.s = person.Sign(ben.key, b.id, false, time.Now().Add(-time.Minute))
+	ok(t, give("back"))
+	a.st.Kick()
+	a.st.Close()
+	a.open()
+	a.st.gone = map[identity.ID]person.Statement{}
+	a.carry(g)
+	a.st.Removed(gone) // heard only now
+	if s := fmt.Sprint(a.has(g)); s != "[back]" {
+		t.Error(s)
+	}
+}

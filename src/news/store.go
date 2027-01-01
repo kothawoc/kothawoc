@@ -71,6 +71,8 @@ type Entry struct {
 	Follows bool        `json:"follows,omitempty"` // see post.Post
 	Path    []string    `json:"path"`
 	Num     int64       `json:"num,omitempty"` // in its group, for newsreaders
+
+	certified time.Time // see certifiedAt
 }
 
 func (e *Entry) newer(than *Entry) bool {
@@ -730,7 +732,7 @@ func (s *Store) take(raw []byte, from *Peer) (string, error) {
 	if p.Date.After(now.Add(tooEarly)) {
 		return "", errors.New("the post is from the future")
 	}
-	if st, ok := s.removed(p.Author, p.Device); ok && (p.Control != "" || !p.Date.Before(st.Time)) {
+	if st, ok := s.removed(p.Author, p.Device); ok && !p.Statement.Newer(st) && (p.Control != "" || !p.Date.Before(st.Time)) {
 		// A thief can still write with an old date, but that is all.
 		return "", errors.New("the post is from a device that its owner has removed")
 	}
@@ -917,7 +919,7 @@ func (s *Store) dropGone() {
 				at = st.Time
 				since[k] = at
 			}
-			if at.IsZero() || e == g.control || e.Date.Before(at) || s.drop(e) != nil {
+			if at.IsZero() || e == g.control || e.Date.Before(at) || s.certifiedAt(e).After(at) || s.drop(e) != nil {
 				continue
 			}
 			if id, ok := (post.Post{Control: e.Control}).Cancels(); ok {
@@ -930,6 +932,17 @@ func (s *Store) dropGone() {
 	if back {
 		s.startAgain()
 	}
+}
+
+// certifiedAt is when the author said that the device is theirs. That can be after it
+// was removed, if it was added again.
+func (s *Store) certifiedAt(e *Entry) time.Time {
+	if e.certified.IsZero() {
+		if p, err := s.parse(e.Key); err == nil {
+			e.certified = p.Statement.Time
+		}
+	}
+	return e.certified
 }
 
 // uncancel finds out again who deleted a post, after one that said so is gone.

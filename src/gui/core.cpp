@@ -1,4 +1,5 @@
 #include "core.h"
+#include "coretexts.h"
 
 #include <QBuffer>
 #include <QClipboard>
@@ -218,7 +219,7 @@ void Core::chooseFiles(const QJSValue &done) {
 
 void Core::setProblem(const QString &error) {
     m_locked = error.startsWith("locked:");
-    m_problem = m_locked ? error.mid(7) : error;
+    m_problem = coreText(m_locked ? error.mid(7) : error);
     emit problemChanged();
 }
 
@@ -257,7 +258,7 @@ void Core::handle(const QByteArray &json) {
         return;
     }
     if (event == "notify") {
-        emit note(o["from"].toString(), o["title"].toString(), o["text"].toString());
+        emit note(o["from"].toString(), coreNote(o["title"].toString()), coreNote(o["text"].toString()));
         return;
     }
     if (event == "clipboard") {
@@ -293,11 +294,11 @@ void Core::handle(const QByteArray &json) {
         return;
     }
     const int id = o["call"].toInt();
-    const QString error = o["error"].toString();
+    const QString error = coreText(o["error"].toString());
     if (id == 0) { // the answer to refresh
         m_asked = false;
         if (error.isEmpty()) {
-            m_state = o["result"].toObject().toVariantMap();
+            m_state = coreProblems(o["result"]).toObject().toVariantMap();
             emit stateChanged();
         }
         if (m_again)
@@ -315,7 +316,7 @@ void Core::handle(const QByteArray &json) {
     QJSEngine *engine = qjsEngine(this);
     if (!engine)
         return;
-    const QJSValue r = done.call({engine->toScriptValue(o["result"].toVariant()), QJSValue(error)});
+    const QJSValue r = done.call({engine->toScriptValue(coreProblems(o["result"]).toVariant()), QJSValue(error)});
     if (r.isError())
         qWarning() << "error in answer:" << r.toString();
 }
