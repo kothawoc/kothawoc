@@ -5,11 +5,13 @@ Kothawoc uses Qt under the GNU Lesser General Public License, version 3. Qt is
 not changed, and is not part of the program itself: it is in shared libraries of its
 own, which you may replace by your own ones. On Linux they come from the system. In
 the Android package they are in lib/, in version 6.8.3; change them there and sign
-the package again with your own key. Nothing forbids you to find out how the program
+the package again with your own key. In the AppImage they are in usr/lib, usr/plugins
+and usr/qml, in the same version: it unpacks itself with --appimage-extract, and then
+runs with AppRun. Nothing forbids you to find out how the program
 works in order to do so.
 
 Their source is at https://download.qt.io/archive/qt/6.8/6.8.3/submodules/
-(qtbase, qtdeclarative, qtmultimedia and qtsvg). It also names the parts by others in
+(qtbase, qtdeclarative, qtmultimedia, qtsvg and qtwayland). It also names the parts by others in
 Qt, and their licences; see https://doc.qt.io/qt-6.8/licenses-used-in-qt.html
 
 The LGPL adds to the GPL, so both follow.

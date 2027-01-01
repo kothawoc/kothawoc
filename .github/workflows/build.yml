@@ -64,6 +64,7 @@ jobs:
           - { image: 'ubuntu:26.04', script: package.sh }
           - { image: 'fedora:44', script: package.sh }
           - { image: 'archlinux:base', script: package.sh }
+          - { image: 'ubuntu:22.04', script: appimage.sh }
           - { image: 'almalinux:8', script: command.sh }
     steps:
       - if: matrix.image == 'almalinux:8' || matrix.image == 'fedora:44'

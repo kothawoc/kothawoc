@@ -1,14 +1,20 @@
-Source of Qt and FFmpeg for the Android package of Kothawoc
-===============================================================
+Source of Qt and FFmpeg for the Android package and the AppImage of Kothawoc
+============================================================================
 
-The package contains these libraries, unchanged, as The Qt Company builds them:
+Both contain these libraries, unchanged, as The Qt Company builds them:
 
-  Qt 6.8.3 (qtbase, qtdeclarative, qtsvg, qtmultimedia)   LGPL-3.0
+  Qt 6.8.3 (qtbase, qtdeclarative, qtsvg, qtmultimedia,
+  and in the AppImage qtwayland)                          LGPL-3.0
   FFmpeg 7.1, which Qt Multimedia uses                    LGPL-2.1 or later
 
-Their licences are in the package (Settings, Licences). They are shared libraries
-(lib/<architecture>/*.so), so you can put your own builds of them in their place:
-unpack the .apk, which is a zip file, replace the files, and align and sign it again
+Their licences are in the application (Settings, Licences). They are shared libraries,
+so you can put your own builds of them in their place.
+
+AppImage: unpack it with ./FILE --appimage-extract, replace the files in
+squashfs-root/usr (lib, plugins, qml), and start squashfs-root/AppRun. appimage.sh
+makes the whole file with the Qt in QT_ROOT.
+
+Android package (lib/<architecture>/*.so): unpack the .apk, which is a zip file, replace the files, and align and sign it again
 as at the end of android.sh. Or build the whole package with your Qt: android.sh, from
 the source of Kothawoc, takes the one in QT_ROOT.
 https://doc.qt.io/qt-6/android-building.html says how to build Qt for Android.

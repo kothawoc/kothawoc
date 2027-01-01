@@ -55,7 +55,7 @@ target_link_libraries(kothawoc-app PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::N
 if(NOT ANDROID)
     find_package(Qt6 REQUIRED COMPONENTS Widgets)
     target_link_libraries(kothawoc-app PRIVATE Qt6::Widgets)
-    set_target_properties(kothawoc-app PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib/kothawoc")
+    set_target_properties(kothawoc-app PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib/kothawoc;$ORIGIN/../lib")
 endif()
 
 if(ANDROID)

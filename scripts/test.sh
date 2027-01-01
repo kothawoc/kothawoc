@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 if [ "$(id -u)" = 0 ]; then
     export DEBIAN_FRONTEND=noninteractive
     apt-get -qq update
-    apt-get -qq install -y --no-install-recommends ca-certificates golang-go gcc libc6-dev make pkgconf libpipewire-0.3-dev \
+    apt-get -qq install -y --no-install-recommends ca-certificates golang-go gcc libc6-dev make pkgconf libpipewire-0.3-dev libvpx-dev libxkbcommon-dev \
         dbus dbus-daemon xvfb x11-xkb-utils libxkbcommon-tools pipewire pulseaudio procps >/dev/null
     useradd -m tester
     exec setpriv --reuid=tester --regid=tester --clear-groups env HOME=/home/tester "$0"

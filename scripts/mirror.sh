@@ -43,7 +43,7 @@ xargs -P 6 -L 1 bash -c 'mirror "$1" "$2"' - <"$list" || bad=1
 (cd third_party/go-arti/rust/arti-ffi && cargo vendor -q --locked --versioned-dirs "$OLDPWD/mirrors/crates" >"$OLDPWD/mirrors/crates.toml") &&
     echo "ok      $(ls mirrors/crates | wc -l) Rust crates" || { echo "FAILED  Rust crates"; bad=1; }
 
-# Who gets the Android package must be able to get the source of these, by their
+# Who gets the Android package or the AppImage must be able to get the source of these, by their
 # licence (LGPL). On other systems they come with the system.
 mkdir -p mirrors/qt-6.8.3
 keep() { # URL SHA256
@@ -56,5 +56,6 @@ keep $qt/qtbase-everywhere-src-6.8.3.tar.xz 56001b905601bb9023d399f3ba780d7fa940
 keep $qt/qtdeclarative-everywhere-src-6.8.3.tar.xz 1f03a2b8f5588b4face7da87926e9b2c1372b3a32157c52df07a75067a9db1af
 keep $qt/qtmultimedia-everywhere-src-6.8.3.tar.xz 32e82307d783172a3b984cc3c47c5e4e8b819cee3cbfc702c7012c47f15f6b01
 keep $qt/qtsvg-everywhere-src-6.8.3.tar.xz 35eb516460f00f264eb504baa253432384351cf23fb9980a5857190e8deef438
+keep $qt/qtwayland-everywhere-src-6.8.3.tar.xz 20fe385887d21190165a3180c17dcfc8b9a0e1da4ec76865b6334bdc709994b0
 keep https://ffmpeg.org/releases/ffmpeg-7.1.tar.xz 40973d44970dbc83ef302b0609f2e74982be2d85916dd2ee7472d30678a7abe6
 exit $bad

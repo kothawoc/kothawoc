@@ -493,7 +493,7 @@ void Core::setAutostart(bool on) {
     if (on) {
         QDir().mkpath(QFileInfo(autostartFile()).path());
         QFile f(autostartFile());
-        QString path = QCoreApplication::applicationFilePath();
+        QString path = qEnvironmentVariable("APPIMAGE", QCoreApplication::applicationFilePath());
         path.replace('\\', "\\\\\\\\").replace('"', "\\\\\"").replace('`', "\\\\`").replace('$', "\\\\$").replace('%', "%%");
         if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
             f.write("[Desktop Entry]\nType=Application\nName=Kothawoc\nExec=\"" + path.toUtf8() + "\" --hidden\n"

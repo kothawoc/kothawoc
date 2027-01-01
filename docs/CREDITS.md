@@ -51,6 +51,9 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [go-qrcode](https://github.com/skip2/go-qrcode) | MIT | 2014 Tom Harwood | Pairing codes (`app`, `cmd/kothawoc`) | [da1b656868](https://github.com/skip2/go-qrcode/tree/da1b6568686e89143e94f980a98bc2dbd5537f13) |
 | [Qt 6](https://www.qt.io) | LGPL-3.0, as shared libraries. The Android package also has [AndroidX](https://developer.android.com/jetpack/androidx) (Apache-2.0) and [FFmpeg](https://ffmpeg.org) (LGPL-2.1), which Qt uses, and [libc++](https://libcxx.llvm.org) (Apache-2.0 with the LLVM exception) | The Qt Company and others | The graphical application (`src/gui`) only. Not in the core or the command line | 6.8.2, from the system |
 | [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) | Apache-2.0 | ZXing authors; Nu-book Inc.; Axel Waggershauser and others | Reading QR codes (`src/gui/scanner.cpp`), optional | 2.3.0, from the system |
+| [AppImage's runtime](https://github.com/AppImage/type2-runtime) | MIT, with libfuse (LGPL-2.1), squashfuse, musl, zlib and zstd in it | 2004-23 probonopd | Starting the AppImage | 20251108 |
+| [ICU](https://icu.unicode.org) and [xcb-util](https://gitlab.freedesktop.org/xorg/lib) | Unicode licence; MIT (X11) | See `LICENSES/` | Used by Qt, in the AppImage only | 73.2; as in Ubuntu 22.04 |
+| [aqtinstall](https://github.com/miurahr/aqtinstall) | MIT | See the project | Fetching Qt while building the AppImage. Nothing of it is in there | 3.3.0 |
 | [golang.org/x/term](https://cs.opensource.google/go/x/term) | BSD-3-Clause | 2009 The Go Authors | Asking for a password | See `go.mod` |
 
 Indirect: [uuid](https://github.com/google/uuid) (BSD-3-Clause) and [anet](https://github.com/wlynxg/anet) (BSD-3-Clause), both through Pion,

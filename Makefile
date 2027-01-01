@@ -68,14 +68,14 @@ deb: build app
 mirror:
 	scripts/mirror.sh
 
-# What has to be offered beside the Android package, which has Qt and FFmpeg in it
+# What has to be offered beside the Android package and the AppImage, which have Qt and FFmpeg in them
 # (LGPL): their source, from "make mirror", and how the package is built.
-SOURCES := qt-ffmpeg-source-for-android
+SOURCES := qt-ffmpeg-source
 sources:
 	@cd mirrors/qt-6.8.3 && for f in *.tar.xz; do \
-	    case $$f in qt*) grep " $$f$$" md5sums.txt | md5sum -c --quiet - || exit 1;; esac; xz -t $$f || exit 1; done
+	    case $$f in qt*) grep -q " $$f$$" md5sums.txt || continue; grep " $$f$$" md5sums.txt | md5sum -c --quiet - || exit 1;; esac; xz -t $$f || exit 1; done
 	rm -rf bin/$(SOURCES) && mkdir -p bin/$(SOURCES)
-	cp mirrors/qt-6.8.3/*.tar.xz scripts/android.sh scripts/qt-source.txt bin/$(SOURCES)
+	cp mirrors/qt-6.8.3/*.tar.xz scripts/android.sh scripts/appimage.sh scripts/qt-source.txt bin/$(SOURCES)
 	mv bin/$(SOURCES)/qt-source.txt bin/$(SOURCES)/README.txt
 	tar -C bin -cf bin/$(SOURCES).tar $(SOURCES) && rm -r bin/$(SOURCES)
 	@ls -l bin/$(SOURCES).tar

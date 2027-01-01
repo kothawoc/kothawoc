@@ -29,6 +29,6 @@ mv "$(scripts/deb.sh)" "$out/kothawoc-$version-$ID$VERSION_ID-$(dpkg --print-arc
 rm -rf bin/android-arm64/build/android-build # or what is no longer used stays in it
 scripts/android.sh arm64 >"$out/android.log"
 mv bin/kothawoc-arm64.apk "$out/kothawoc-$version-android-arm64.apk"
-cp bin/qt-ffmpeg-source-for-android.tar "$out/"
+cp bin/qt-ffmpeg-source.tar "$out/"
 rm "$out/android.log"
 cd "$out" && sha256sum -- * >SHA256SUMS && cat SHA256SUMS
