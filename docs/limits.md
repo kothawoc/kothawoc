@@ -111,6 +111,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - Linking, conversations and groups over Tor between separate sessions on one laptop and a phone in the emulator (Android 15). Shared calendars,
   direct mail (1.4 MB in 4 to 24 s) and asking through a friend between sessions on the laptop only.
 - Controlling a phone: Android 15 in the emulator.
+- On Android (emulator): choosing pictures and a video from the phone for a post, playing the video, light and dark, and switching off while it may read
+  notifications. Android then starts an empty process for that permission; nothing runs in it.
 - Android 11 in the emulator: linking, files, notifications, clipboard, contacts, calendars, controlling it and seeing its screen. With the emulator's
   older graphics (`-gpu swiftshader_indirect`) half of each shape is missing there; with `-gpu guest` all is right.
 - Remote control with KDE and X11. STUN servers: 40 of the list were asked on 2026-12-31, all answered.

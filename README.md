@@ -68,7 +68,8 @@ that has the same signature, and removing the app removes its key and files, so 
 The Calendars page has "Show them in the phone's apps". With it, any calendar or contacts app on the phone shows and edits them, in an account
 named PersonalSync. Todos and notes are not included, as Android has no place for them.
 
-It goes on syncing when the window is swiped away, and after the phone restarts. Its notification has a Stop button. Settings can ask Android to let it
+It goes on syncing when the window is swiped away, and after the phone restarts. The Stop button of its notification, or "Switch off" at the end of the
+settings, ends it until you open it again, also over a restart of the phone. Settings can ask Android to let it
 work while the phone sleeps.
 
 The files are in the app's private storage. The Files app and the file pickers of other apps show them as "PersonalSync". The app
@@ -308,6 +309,13 @@ Start with `run -tls`. Everything then also listens with TLS on a port 10000 hig
 (`https://`) and 15389 (`ldaps://`). In mail programs choose SSL/TLS, not STARTTLS. `bin/personalsync tls` shows the certificate and how to
 make programs trust it. Leave this off if you do not need it: these connections never leave the device.
 
+If another program uses one of these ports, PersonalSync starts without that service and says so in the settings. "Change the
+ports" there, or this, sets others, for the one with TLS too:
+
+    personalsync port                     list them
+    personalsync port imap 6143 16143
+    personalsync port imap default
+
 ## Mail
 
 While `run` is going, mail programs on the same device can read and file mail through IMAP, and send through SMTP. `bin/personalsync apps` shows the
@@ -322,7 +330,7 @@ Only Thunderbird has been tried. A second profile needs its own address: `run -i
     bin/personalsync mail check work
 
 This asks for the password, then logs in and lists the folders without fetching anything. While `run` is going, all mail in the
-inbox is copied, and new mail as it arrives. Add folders with `-folder 'Sent Items=Sent'` (then also `-folder INBOX`). For POP3 add `-pop3`.
+inbox is copied, and new mail as it arrives. Add folders with `-folder 'Sent Items=Sent'` (then also `-folder INBOX`). For POP3 add `-pop3`, or choose it in the window.
 
 - **Nothing changes at the provider.** Mail is not deleted or marked as read there, and what you do with it here is not
   sent back. Some providers do their own thing after POP3 access; check their settings.
