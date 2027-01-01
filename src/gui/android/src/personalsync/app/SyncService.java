@@ -115,7 +115,6 @@ public class SyncService extends Service {
         if (started)
             return;
         started = true;
-        context = c;
         File data = new File(c.getFilesDir(), "profile");
         data.mkdirs();
         String options;
@@ -138,6 +137,7 @@ public class SyncService extends Service {
             throw new RuntimeException(e);
         }
         System.loadLibrary("personalsync");
+        context = c; // others take it as a sign that they can call the core
         Calls.watch(c);
         c.registerReceiver(new Unplugged(), new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
         Finder.loudness(c, false);
