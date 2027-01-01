@@ -1,7 +1,12 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
+	"math/rand/v2"
+	"personalsync/link"
+	"personalsync/news"
+	"personalsync/post"
 	"slices"
 	"strings"
 	"testing"
@@ -245,5 +250,50 @@ func TestReadElsewhere(t *testing.T) {
 	anna.call(Request{Do: "group.read", ID: g, List: []string{key}})
 	if l := anna.mineOf(g).Read; len(l) != mostReadKeys || l[len(l)-1] != key {
 		t.Error(len(l))
+	}
+}
+
+// Whoever only looks into a group sees the posts before a large file too.
+func TestLookPastLargeFile(t *testing.T) {
+	anna, ben := somebody(t, "Anna"), somebody(t, "Ben")
+	befriended(t, anna, ben)
+	g := anna.create(Request{Name: "Lakes", Kind: "public", Larger: 20000})
+	anna.post(g, "Hello", "")
+	time.Sleep(1100 * time.Millisecond) // dates have no fractions
+	b := make([]byte, 600_000)
+	rand.NewChaCha8([32]byte{}).Read(b)
+	_, err := anna.App.write(g, "", "a film", "", []post.File{{Name: "film.bin", Kind: "application/octet-stream", Data: b}})
+	ok(t, err)
+	if _, found := ben.sees("Lakes"); !found {
+		t.Fatal("not found")
+	}
+	if l := ben.call(Request{Do: "group.posts", ID: g}).([]Thread); len(l) != 2 {
+		t.Errorf("%d posts: %+v", len(l), l)
+	}
+}
+
+// A friend cannot show posts of strangers in a group where they may not write.
+func TestLookWithStrangers(t *testing.T) {
+	anna, ben, eve := somebody(t, "Anna"), somebody(t, "Ben"), somebody(t, "Eve")
+	var g string
+	serve := func(_ *link.Link, ch link.Channel, _ []byte) {
+		defer ch.Close()
+		for _, d := range []*dev{anna, eve} {
+			me, _ := d.group.Me()
+			p, err := post.New(post.Post{Group: g, Text: "by " + d.Profile.Name()}, d.Profile.Key, me.Statements[d.Profile.ID])
+			if err != nil {
+				t.Error(err)
+			}
+			json.NewEncoder(ch).Encode(p.Raw)
+		}
+	}
+	anna.node.FriendServices[newestService] = serve
+	befriended(t, anna, ben)
+	g = anna.create(Request{Name: "Lakes", Kind: "public", Posting: news.Named})
+	if _, found := ben.sees("Lakes"); !found {
+		t.Fatal("not found")
+	}
+	if l := ben.call(Request{Do: "group.posts", ID: g}).([]Thread); len(l) != 1 || l[0].Text != "by anna-laptop" {
+		t.Errorf("%+v", l)
 	}
 }

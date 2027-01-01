@@ -722,14 +722,16 @@ func (a *App) sendNewest(l *link.Link, ch link.Channel, extra []byte) {
 	slices.SortFunc(list, func(x, y *news.Entry) int { return y.Date.Compare(x.Date) })
 	out := json.NewEncoder(ch)
 	size := int64(0)
-	for i, e := range list {
-		if i >= mostNewest {
+	n := 0
+	for _, e := range list {
+		if n >= mostNewest {
 			return
 		}
 		if e.Follows || size+e.Size > newestBytes {
 			continue // a smaller one may still fit
 		}
 		size += e.Size
+		n++
 		if x, err := a.news.Post(e.Key); err == nil && out.Encode(x.Raw) != nil {
 			return
 		}
@@ -759,7 +761,7 @@ func (a *App) newest(group string) ([]post.Post, error) {
 			if in.Decode(&raw) != nil {
 				break
 			}
-			if p, err := post.Parse(raw); err == nil && p.Group == group && p.Control == "" {
+			if p, err := post.Parse(raw); err == nil && p.Group == group && p.Control == "" && f.MayHavePosted(p.Author) {
 				out = append(out, p)
 			}
 		}
