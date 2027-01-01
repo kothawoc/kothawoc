@@ -34,3 +34,10 @@ macOS 2 to 4 and 4 to 8. Testing by people comes on top, and is more.
 Unsigned programs bring up warnings. Apple's membership for signing costs about $99 a year. Without it, people have to allow the program in the system settings.
 
 Windows first, then macOS, once the versions for Linux and Android have had more real use.
+
+Package managers, as of January 2027:
+
+- Homebrew's official casks have to pass Apple's check, so they need the signature, and a project has to be well known. A tap of our own can have a cask
+  without it, but macOS still blocks the program at first. To be tried: a formula in our own tap, which builds the program on the user's Mac, or brings
+  it ready-made. Those should not be blocked.
+- On Windows, a Scoop bucket of our own or winget.
