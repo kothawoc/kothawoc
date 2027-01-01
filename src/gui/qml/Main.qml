@@ -12,6 +12,8 @@ ApplicationWindow {
     visible: false // main.cpp decides
 
     readonly property var s: core.state
+    readonly property color good: theme.dark ? "#4cc38a" : "#1e7d52"
+    readonly property color bad: theme.dark ? "#ff8a80" : "#c0392b"
     readonly property string phase: s.pair ? s.pair.phase : ""
 
     // Shows a problem for a while.

@@ -48,6 +48,18 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; text: qsTr("The new name is used for pairing from now on.") }
             Note { Layout.fillWidth: true; minor: true; wrapMode: Text.WrapAnywhere; text: page.s.fingerprint || "" }
             CheckBox { visible: core.desktop; text: qsTr("Start with the computer, in the tray"); checked: core.autostart; onToggled: core.autostart = checked }
+            RowLayout {
+                Note { text: qsTr("Colours") }
+                ComboBox {
+                    Layout.fillWidth: true
+                    Accessible.name: qsTr("Colours")
+                    textRole: "text"
+                    valueRole: "value"
+                    model: [{ value: "system", text: qsTr("As the system") }, { value: "light", text: qsTr("Light") }, { value: "dark", text: qsTr("Dark") }]
+                    currentIndex: Math.max(0, model.findIndex(m => m.value === theme.mode))
+                    onActivated: theme.mode = currentValue
+                }
+            }
             Button {
                 text: qsTr("Open the synced folder")
                 enabled: !page.guard.encrypted || page.service("dav").startsWith("127.")

@@ -18,7 +18,8 @@ How things are and will stay for now is in `limits.md`.
 
 ## Friends and groups
 
-- [ ] Matrix and XMPP gateways (later)
+- [ ] Pictures, video and other files in posts and conversations (multipart MIME, within the size limits)
+- [ ] Matrix and XMPP programs for conversations and groups: what works is enough
 
 ## Files and encryption
 

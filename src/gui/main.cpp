@@ -10,6 +10,7 @@
 #include <QUrl>
 
 #include "core.h"
+#include "theme.h"
 #ifdef HAVE_SCANNER
 #include "scanner.h"
 #endif
@@ -64,6 +65,7 @@ int main(int argc, char **argv) {
     bool hidden = false;
 #ifdef Q_OS_ANDROID
     QQuickStyle::setStyle("Material");
+    qputenv("QT_QUICK_CONTROLS_MATERIAL_THEME", "System"); // light otherwise
 #else
     QCommandLineParser cl;
     cl.addHelpOption();
@@ -90,11 +92,13 @@ int main(int argc, char **argv) {
     if (!core.start(options))
         return 0;
 
+    Theme theme;
     QQmlApplicationEngine engine;
 #ifdef HAVE_SCANNER
     qmlRegisterType<Scanner>("PersonalSync.Camera", 1, 0, "Scanner");
 #endif
     engine.rootContext()->setContextProperty("core", &core);
+    engine.rootContext()->setContextProperty("theme", &theme);
 #ifdef Q_OS_ANDROID
     engine.rootContext()->setContextProperty("hasTray", true); // SyncService shows notifications
 #else
@@ -105,6 +109,7 @@ int main(int argc, char **argv) {
     if (engine.rootObjects().isEmpty())
         return 1;
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    theme.paint(window);
     auto show = [window] {
         window->show();
         window->raise();

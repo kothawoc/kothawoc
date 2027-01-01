@@ -15,7 +15,7 @@ set_target_properties(core PROPERTIES
     IMPORTED_NO_SONAME TRUE
     INTERFACE_INCLUDE_DIRECTORIES "${CORE_DIR}")
 
-qt_add_executable(personalsync-app main.cpp core.cpp core.h screenview.cpp screenview.h rich.cpp rich.h)
+qt_add_executable(personalsync-app main.cpp core.cpp core.h screenview.cpp screenview.h rich.cpp rich.h theme.cpp theme.h)
 qt_add_qml_module(personalsync-app URI PersonalSync VERSION 1.0
     QML_FILES
         qml/Main.qml qml/DevicesPage.qml qml/PairPage.qml qml/MailPage.qml

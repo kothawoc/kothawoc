@@ -139,7 +139,7 @@ ScrollView {
                 Note {
                     Layout.fillWidth: true
                     textFormat: Text.PlainText
-                    color: writer.modelData.wrong || writer.modelData.several ? "#c0392b" : palette.text
+                    color: writer.modelData.wrong || writer.modelData.several ? window.bad : palette.text
                     text: writer.modelData.wrong ? qsTr("\u26a0 Mail with this address was signed by somebody else than the person you know. It may be a forgery, or they started anew. Ask them in another way.")
                         : writer.modelData.several ? qsTr("\u26a0 Different people have signed mail with this address. At most one of them is right. Ask them in another way.")
                         : qsTr("They write mail with this app. That does not prove who they are. If you add them and both of you tick \"Connect directly\", your devices connect.")

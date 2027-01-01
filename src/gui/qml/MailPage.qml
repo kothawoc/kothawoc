@@ -104,7 +104,7 @@ ScrollView {
                     Layout.fillWidth: true
                     visible: mail.modelData.signature !== "none"
                     textFormat: Text.PlainText
-                    color: ({ known: "#2e9e6b", changed: "#c0392b", other: "#c0392b" })[mail.modelData.signature] || palette.text
+                    color: ({ known: window.good, changed: window.bad, other: window.bad })[mail.modelData.signature] || palette.text
                     text: ({
                         known: (mail.modelData.direct ? qsTr("\u2713 Straight from %1, unchanged") : qsTr("\u2713 Signed by %1, unchanged")).arg(mail.modelData.by),
                         other: qsTr("\u26a0 Not signed by a device of %1, whose address it has").arg(mail.modelData.by),
