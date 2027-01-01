@@ -67,6 +67,7 @@ ScrollView {
             TextArea {
                 id: code
                 Layout.fillWidth: true
+                Accessible.name: qsTr("Code of the other device")
                 wrapMode: TextEdit.WrapAnywhere
                 inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhSensitiveData
                 placeholderText: page.friend ? "PERSONALSYNC:FRIEND1:\u2026" : "PERSONALSYNC:1:\u2026"
@@ -110,7 +111,7 @@ ScrollView {
                 text: qsTr("REJECT")
                 onClicked: window.ask("pair.answer", { yes: false })
             }
-            CheckBox { id: sure; Layout.fillWidth: true; text: qsTr("Both groups are mine") }
+            Tick { id: sure; Layout.fillWidth: true; text: qsTr("Both groups are mine") }
             Button {
                 Layout.alignment: Qt.AlignRight
                 flat: true

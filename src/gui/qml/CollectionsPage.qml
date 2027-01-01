@@ -68,7 +68,7 @@ ScrollView {
             Layout.bottomMargin: 0
             Note { font.bold: true; text: qsTr("On this phone") }
             Note { Layout.fillWidth: true; visible: !page.inPhone; text: qsTr("Your calendars and contacts can appear in the phone's own apps, where you can also add and change entries.") }
-            CheckBox {
+            Tick {
                 id: show
                 readonly property bool on: page.inPhone
                 Layout.fillWidth: true
@@ -83,7 +83,7 @@ ScrollView {
             }
             Note { Layout.fillWidth: true; visible: text !== ""; textFormat: Text.PlainText; text: page.s.phone || "" }
             Button { visible: !!page.s.phone; text: qsTr("Allow"); onClicked: core.askForPhone() }
-            CheckBox {
+            Tick {
                 readonly property bool on: page.s.answers === true
                 Layout.fillWidth: true
                 visible: page.inPhone

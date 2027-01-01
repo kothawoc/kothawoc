@@ -7,12 +7,15 @@ ColumnLayout {
     id: list
     property var files: []
     property int tall: 360
+    // The same files in a new list would stop a video.
+    property var shown: []
+    onFilesChanged: if (JSON.stringify(files) !== JSON.stringify(shown)) shown = files
     property bool small: false // only a look, where the post can be opened
     visible: files.length > 0
     spacing: 6
 
     Repeater {
-        model: list.files
+        model: list.shown
         ColumnLayout {
             id: row
             required property var modelData

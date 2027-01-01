@@ -18,7 +18,7 @@ RowLayout {
         Layout.fillWidth: true
         spacing: 0
         Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: give.together ? qsTr("All my calendars together") : give.collection.name }
-        Note { minor: true; text: give.together ? qsTr("Also those that you make later") : give.calendar ? qsTr("Calendar") : qsTr("Address book") }
+        Note { Layout.fillWidth: true; minor: true; text: give.together ? qsTr("Also those that you make later") : give.calendar ? qsTr("Calendar") : qsTr("Address book") }
     }
     ComboBox {
         Layout.preferredWidth: 190

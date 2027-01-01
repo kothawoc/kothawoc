@@ -43,8 +43,8 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; visible: !!page.now.days; text: page.now.days < 0 ? qsTr("Posts are kept for good.") : qsTr("Posts are kept for %1 days.").arg(page.now.days || 0) }
             Note { Layout.fillWidth: true; font.bold: true; visible: page.now.removed === true; text: qsTr("Its owner has removed this group.") }
             Note { Layout.fillWidth: true; visible: page.now.alone === true; text: qsTr("You are not connected to any other member, so nothing gets through. Connect with one under People.") }
-            CheckBox { text: qsTr("Subscribe"); checked: page.now.subscribed === true; onToggled: { window.ask("group.subscribe", { id: page.group.id, yes: checked }, page.load); checked = Qt.binding(() => page.now.subscribed === true) } }
-            CheckBox { text: qsTr("Notify me of each post"); visible: page.now.subscribed === true; checked: page.now.notify === true; onToggled: { window.ask("group.notify", { id: page.group.id, yes: checked }); checked = Qt.binding(() => page.now.notify === true) } }
+            Tick { Layout.fillWidth: true; text: qsTr("Subscribe"); checked: page.now.subscribed === true; onToggled: { window.ask("group.subscribe", { id: page.group.id, yes: checked }, page.load); checked = Qt.binding(() => page.now.subscribed === true) } }
+            Tick { Layout.fillWidth: true; text: qsTr("Notify me of each post"); visible: page.now.subscribed === true; checked: page.now.notify === true; onToggled: { window.ask("group.notify", { id: page.group.id, yes: checked }); checked = Qt.binding(() => page.now.notify === true) } }
         }
         RowLayout {
             Layout.leftMargin: 12
@@ -92,9 +92,9 @@ ScrollView {
                 RowLayout {
                     id: row
                     required property var modelData
-                    CheckBox {
+                    Tick {
                         Layout.fillWidth: true
-                        text: row.modelData.name
+                        text: window.plain(row.modelData.name)
                         checked: row.modelData.has
                         onToggled: { window.ask("group.carry", { id: page.group.id, key: row.modelData.id, yes: checked, days: 0 }); checked = Qt.binding(() => row.modelData.has) }
                     }

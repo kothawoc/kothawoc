@@ -9,7 +9,8 @@ ScrollView {
     readonly property var person: (core.state.people || []).find(p => p.id === personId) || ({ devices: [] })
     readonly property string title: person.name || ""
     contentWidth: availableWidth
-    onPersonChanged: if (!person.id && core.state.people) window.back()
+    onPersonChanged: if (!person.id && core.state.people) window.leave(page)
+    StackView.onActivated: personChanged()
 
     function first(id) {
         const l = page.person.devices.map(d => d.id).filter(d => d !== id)
@@ -31,7 +32,7 @@ ScrollView {
         Card {
             Layout.margins: 12
             Layout.bottomMargin: 0
-            CheckBox {
+            Tick {
                 Layout.fillWidth: true
                 text: qsTr("Connect directly")
                 checked: page.person.trusted === true
@@ -43,7 +44,7 @@ ScrollView {
         Card {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
-            CheckBox {
+            Tick {
                 Layout.fillWidth: true
                 text: qsTr("Do not show their posts in groups")
                 checked: page.person.ignored === true
@@ -62,7 +63,7 @@ ScrollView {
                 Button {
                     required property var modelData
                     Layout.fillWidth: true
-                    text: page.person.devices.length > 1 ? qsTr("Ask to see the screen of %1").arg(modelData.name) : qsTr("Ask to see their screen")
+                    text: page.person.devices.length > 1 ? qsTr("Ask to see the screen of %1").arg(window.plain(modelData.name)) : qsTr("Ask to see their screen")
                     onClicked: window.watch(modelData.id, page.title)
                 }
             }
@@ -71,11 +72,11 @@ ScrollView {
                 Button {
                     required property var modelData
                     Layout.fillWidth: true
-                    text: page.person.devices.length > 1 ? qsTr("Show them this screen, on %1").arg(modelData.name) : qsTr("Show them this screen")
+                    text: page.person.devices.length > 1 ? qsTr("Show them this screen, on %1").arg(window.plain(modelData.name)) : qsTr("Show them this screen")
                     onClicked: window.offerScreen(modelData.id, page.title)
                 }
             }
-            CheckBox {
+            Tick {
                 visible: core.state.hasScreen === true
                 Layout.fillWidth: true
                 text: qsTr("They may ask to see this screen")
@@ -109,10 +110,10 @@ ScrollView {
                     readonly property var modelData: (page.person.emails || [])[index] || ({ address: "" })
                     Layout.fillWidth: true
                     spacing: 0
-                    CheckBox {
+                    Tick {
                         Layout.fillWidth: true
                         visible: address.modelData.claimed === true
-                        text: address.modelData.address
+                        text: window.plain(address.modelData.address)
                         checked: address.modelData.confirmed === true
                         onToggled: { window.ask("person.email", { id: page.personId, key: address.modelData.address, yes: checked }); checked = Qt.binding(() => address.modelData.confirmed === true) }
                     }
@@ -160,12 +161,12 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; text: qsTr("Those with a tick are among your calendars and address books, on all your devices.") }
             Repeater {
                 model: (page.person.gets || []).length // by number, as a new list would replace the row that is being clicked
-                CheckBox {
+                Tick {
                     id: got
                     required property int index
                     readonly property var modelData: (page.person.gets || [])[index] || ({ name: "", level: "read" })
                     Layout.fillWidth: true
-                    text: modelData.name + " \u2013 " + ({ busy: qsTr("only when they are busy"), read: qsTr("to read"), full: qsTr("to read and change"), ended: qsTr("no longer shared") })[modelData.level]
+                    text: window.plain(modelData.name) + " \u2013 " + ({ busy: qsTr("only when they are busy"), read: qsTr("to read"), full: qsTr("to read and change"), ended: qsTr("no longer shared") })[modelData.level]
                     checked: modelData.shown === true
                     onToggled: { window.ask("person.show", { id: page.personId, key: modelData.id, yes: checked }); checked = Qt.binding(() => got.modelData.shown === true) }
                 }

@@ -18,6 +18,7 @@ Page {
                 return
             const end = list.atYEnd || messages.length === 0
             messages = r
+            rows.follow(r.map(m => m.key))
             if (end)
                 Qt.callLater(list.positionViewAtEnd)
             look()
@@ -27,10 +28,17 @@ Page {
         if (seen && person.unread > 0)
             core.call("talk.read", { id: personId })
     }
+    property bool sending: false
     function send() {
-        if (text.finished().trim() === "" && added.files.length === 0)
+        if (sending || text.finished().trim() === "" && added.files.length === 0)
             return
-        window.ask("talk.say", { id: personId, text: text.text, key: answering ? answering.key : "", files: added.paths }, () => {
+        sending = true // large files take a moment
+        core.call("talk.say", { id: personId, text: text.text, key: answering ? answering.key : "", files: added.paths }, (r, error) => {
+            sending = false
+            if (error) {
+                window.say(error)
+                return
+            }
             text.clear()
             added.clear()
             answering = null
@@ -49,15 +57,22 @@ Page {
         anchors.fill: parent
         clip: true
         spacing: 6
-        topMargin: 12
-        bottomMargin: 12
-        model: page.messages
+        // No margins: with one at the bottom, positionViewAtEnd stops short of atYEnd.
+        header: Item { implicitHeight: 12 }
+        footer: Item { implicitHeight: 12 }
+        model: Rows { id: rows }
         ScrollBar.vertical: ScrollBar {}
-        onHeightChanged: Qt.callLater(positionViewAtEnd) // the keyboard opened
+        // When the keyboard opens, the end stays in sight.
+        property real was: 0
+        onHeightChanged: {
+            if (contentY + was >= originY + contentHeight - 4)
+                Qt.callLater(positionViewAtEnd)
+            was = height
+        }
         delegate: Item {
             id: item
-            required property var modelData
             required property int index
+            readonly property var modelData: page.messages[index] || ({})
             readonly property var before: index > 0 ? page.messages[index - 1] : null
             readonly property date when: new Date(modelData.time)
             readonly property bool newDay: !before || new Date(before.time).toDateString() !== when.toDateString()
@@ -103,7 +118,7 @@ Page {
                             }
                         }
                         FileList { id: files; width: parent.width; files: item.modelData.files || []; tall: 300 }
-                        Note { id: body; visible: !card.visible && text !== ""; width: parent.width; textFormat: item.modelData.rich ? Text.RichText : Text.PlainText; wrapMode: Text.Wrap; text: item.modelData.rich || item.modelData.text; linkColor: palette.link; onLinkActivated: link => window.follow(link) }
+                        Note { id: body; visible: !card.visible && text !== ""; width: parent.width; textFormat: item.modelData.rich ? Text.RichText : Text.PlainText; wrapMode: Text.Wrap; text: item.modelData.rich || item.modelData.text || ""; linkColor: palette.link; onLinkActivated: link => window.follow(link) }
                         Note {
                             id: foot
                             minor: true
@@ -143,7 +158,7 @@ Page {
         width: Math.min(parent.width - 32, 420)
         height: Math.min(parent.height - 64, 520)
         modal: true
-        title: chosen ? qsTr("Send this contact to %1?").arg(page.title) : qsTr("Send a contact")
+        title: chosen ? qsTr("Send this contact to %1?").arg(window.plain(page.title)) : qsTr("Send a contact")
         onAboutToShow: { chosen = null; search.clear(); look() }
         ColumnLayout {
             anchors.fill: parent
@@ -219,7 +234,7 @@ Page {
                     placeholder: area.enabled ? qsTr("Message") : qsTr("Not connected directly")
                     onSubmit: page.send()
                 }
-                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Send"); highlighted: true; enabled: !text.empty || added.files.length > 0; onClicked: page.send() }
+                Button { Layout.alignment: Qt.AlignBottom; text: qsTr("Send"); highlighted: true; enabled: !page.sending && (!text.empty || added.files.length > 0); onClicked: page.send() }
             }
         }
     }

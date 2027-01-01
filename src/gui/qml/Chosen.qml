@@ -25,7 +25,7 @@ Flow {
             required property var modelData
             required property int index
             width: Math.min(implicitWidth, chosen.width)
-            text: modelData.name + " (" + window.size(modelData.size) + ")  \u00d7"
+            text: window.plain(modelData.name) + " (" + window.size(modelData.size) + ")  \u00d7"
             Accessible.name: qsTr("Leave out %1").arg(modelData.name)
             onClicked: chosen.files = chosen.files.filter((f, i) => i !== index)
         }

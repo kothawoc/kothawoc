@@ -7,6 +7,9 @@ ScrollView {
     id: page
     readonly property string title: qsTr("My card")
     readonly property var me: core.state.me || ({ id: "", name: "", devices: [], fields: [] })
+    // Only when it has changed, as each change of the state would undo what is typed.
+    readonly property string known: me.name
+    onKnownChanged: name.text = known
     readonly property var names: ({ PHOTO: qsTr("Picture"), NICKNAME: qsTr("Nickname"), TEL: qsTr("Telephone numbers"), EMAIL: qsTr("Mail addresses"), ADR: qsTr("Addresses"), BDAY: qsTr("Birthday"), URL: qsTr("Web pages"), ORG: qsTr("Organisation"), NOTE: qsTr("Notes") })
     property string backup: ""
     contentWidth: availableWidth
@@ -25,7 +28,7 @@ ScrollView {
             Layout.bottomMargin: 0
             Note { font.bold: true; text: qsTr("Name") }
             RowLayout {
-                TextField { id: name; Layout.fillWidth: true; maximumLength: 40; text: page.me.name; Accessible.name: qsTr("Name") }
+                TextField { id: name; Layout.fillWidth: true; maximumLength: 40; Accessible.name: qsTr("Name") }
                 Button { text: qsTr("Rename"); enabled: name.text.trim() !== "" && name.text !== page.me.name; onClicked: window.ask("me.rename", { name: name.text }) }
             }
             Note { Layout.fillWidth: true; minor: true; text: qsTr("The rest of the card is a contact in your address book. Any address book program can change it.") }
@@ -42,10 +45,10 @@ ScrollView {
                     id: row
                     required property var modelData
                     required property int index
-                    CheckBox {
+                    Tick {
                         id: key
                         Layout.fillWidth: true
-                        text: row.modelData.name
+                        text: window.plain(row.modelData.name)
                         checked: row.modelData.hasKey
                         enabled: page.me.hasKey && row.modelData.linked
                         Accessible.name: qsTr("%1 can add and remove my devices").arg(row.modelData.name)
@@ -68,7 +71,7 @@ ScrollView {
             Note { Layout.fillWidth: true; minor: true; text: qsTr("Your name and the names of your devices. If you like, also what your contact has under:") }
             Repeater {
                 model: Object.keys(page.names)
-                CheckBox {
+                Tick {
                     required property string modelData
                     Layout.fillWidth: true
                     text: page.names[modelData]
@@ -82,14 +85,14 @@ ScrollView {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
             Note { font.bold: true; text: qsTr("Signed mail") }
-            CheckBox {
+            Tick {
                 Layout.fillWidth: true
                 text: qsTr("Say in my mail who I am")
                 checked: page.me.tells === true
                 onToggled: { window.ask("me.mail", { kind: "tell", yes: checked }); checked = Qt.binding(() => page.me.tells === true) }
             }
             Note { Layout.fillWidth: true; minor: true; text: qsTr("Others who have this app can then add you without a code. Everybody you write to could see that your devices belong to one person.") }
-            CheckBox {
+            Tick {
                 Layout.fillWidth: true
                 text: qsTr("Remember who writes to me")
                 checked: page.me.learns === true
@@ -121,7 +124,7 @@ ScrollView {
             Layout.bottomMargin: 12
             Note { Layout.fillWidth: true; font.bold: true; text: qsTr("Another of your devices has a card of its own") }
             Note { Layout.fillWidth: true; text: qsTr("If you made two by mistake, this device can use the other one. People who know you by this one then have to add you again.") }
-            CheckBox { id: sure; Layout.fillWidth: true; text: qsTr("I made both cards") }
+            Tick { id: sure; Layout.fillWidth: true; text: qsTr("I made both cards") }
             Button { enabled: sure.checked; text: qsTr("Use the other card here"); onClicked: window.ask("me.leave", {}, () => { sure.checked = false; window.back() }) }
         }
     }

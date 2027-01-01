@@ -20,6 +20,7 @@ ApplicationWindow {
     function say(text) {
         message.text = text
         toast.open()
+        hide.restart() // also if one was open already
     }
 
     // Asks the core, and shows what goes wrong.
@@ -71,7 +72,7 @@ ApplicationWindow {
                 required property var modelData
                 Layout.leftMargin: 10
                 Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: (modelData.hands ? modelData.sound ? qsTr("%1 sees this screen, hears it, and can click and type") : qsTr("%1 sees this screen and can click and type") : modelData.sound ? qsTr("%1 sees and hears this screen") : qsTr("%1 sees this screen")).arg(modelData.name) }
-                Button { text: qsTr("Stop"); Accessible.name: qsTr("Stop showing the screen to %1").arg(modelData.name); onClicked: window.ask("screen.stop", { id: modelData.id }) }
+                Button { flat: !core.desktop; text: qsTr("Stop"); Accessible.name: qsTr("Stop showing the screen to %1").arg(modelData.name); onClicked: window.ask("screen.stop", { id: modelData.id }) }
             }
         }
         Repeater {
@@ -80,8 +81,8 @@ ApplicationWindow {
                 required property var modelData
                 Layout.leftMargin: 10
                 Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: qsTr("%1 shows you their screen").arg(modelData.name) }
-                Button { text: qsTr("See it"); onClicked: window.watch(modelData.id, modelData.name) }
-                Button { text: qsTr("No"); Accessible.name: qsTr("Do not look at the screen of %1").arg(modelData.name); onClicked: window.ask("screen.decline", { id: modelData.id }) }
+                Button { flat: !core.desktop; text: qsTr("See it"); onClicked: window.watch(modelData.id, modelData.name) }
+                Button { flat: !core.desktop; text: qsTr("No"); Accessible.name: qsTr("Do not look at the screen of %1").arg(modelData.name); onClicked: window.ask("screen.decline", { id: modelData.id }) }
             }
         }
         RowLayout {
@@ -96,6 +97,7 @@ ApplicationWindow {
                 Layout.margins: 10
                 elide: Text.ElideRight
                 font.bold: true
+                textFormat: Text.PlainText // others choose the names of groups
                 text: stack.depth > 1 ? (stack.currentItem.title || "") : (window.s.name || "PersonalSync")
             }
         }
@@ -252,7 +254,7 @@ ApplicationWindow {
                 Button {
                     required property var modelData
                     Layout.fillWidth: true
-                    text: qsTr("Call with %1").arg(modelData.name)
+                    text: qsTr("Call with %1").arg(window.plain(modelData.name))
                     onClicked: {
                         window.ask("call.do", { id: modelData.id, action: "dial", number: dialDialog.number })
                         dialDialog.close()
@@ -409,6 +411,16 @@ ApplicationWindow {
             ask("pair.show", { kind: friend ? "friend" : "" })
     }
     function back() { stack.goBack() }
+    // For buttons and the like, which cannot be told that a text is plain: a name such as
+    // "<img src=...>" would be taken for a picture on the net, and Qt crashes with that.
+    function plain(text) { return String(text || "").replace(/</g, "<\u200b") }
+    // For answers that come late, when the user may have gone on to another page.
+    function leave(page) {
+        if (stack.currentItem !== page)
+            return false
+        back()
+        return true
+    }
 
     Popup {
         id: toast
@@ -420,7 +432,6 @@ ApplicationWindow {
         padding: 14
         closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
         contentItem: Note { id: message; textFormat: Text.PlainText; TapHandler { onTapped: toast.close() } }
-        onOpened: hide.restart()
         Timer { id: hide; interval: 8000; onTriggered: toast.close() }
     }
 }

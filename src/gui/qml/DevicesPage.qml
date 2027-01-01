@@ -67,12 +67,14 @@ ScrollView {
 
         Item { visible: page.s.devices !== undefined && page.s.devices.length > 0 }
         Repeater {
-            model: page.s.devices
+            // By id, so that a slider being moved stays.
+            model: (page.s.devices || []).map(d => d.id)
             Card {
                 id: card
-                required property var modelData
-                readonly property bool linked: modelData.via.length > 0
-                readonly property var battery: modelData.battery
+                required property string modelData
+                readonly property var device: (page.s.devices || []).find(d => d.id === modelData) || ({ id: "", name: "", via: [] })
+                readonly property bool linked: device.via.length > 0
+                readonly property var battery: device.battery
                 Layout.leftMargin: 12
                 Layout.rightMargin: 12
                 DropArea {
@@ -80,33 +82,33 @@ ScrollView {
                     anchors.fill: parent
                     enabled: core.desktop && card.linked
                     onEntered: drag => drag.accepted = drag.hasUrls
-                    onDropped: drop => { drop.accept(Qt.CopyAction); core.sendFiles(card.modelData.id, drop.urls) }
+                    onDropped: drop => { drop.accept(Qt.CopyAction); core.sendFiles(card.device.id, drop.urls) }
                     Rectangle { anchors.fill: parent; visible: parent.containsDrag; color: "transparent"; border.width: 2; border.color: "#2e9e6b" }
                 }
                 RowLayout {
                     Layout.fillWidth: true
                     Rectangle {
                         implicitWidth: 12; implicitHeight: 12; radius: 6
-                        color: card.modelData.via.length > 0 ? "#2e9e6b" : "#999999"
+                        color: card.device.via.length > 0 ? "#2e9e6b" : "#999999"
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 0
-                        Note { Layout.fillWidth: true; font.bold: true; text: card.modelData.name; textFormat: Text.PlainText }
-                        Note { Layout.fillWidth: true; minor: true; text: page.how(card.modelData.via) + (card.battery ? "  \u00b7  " + (card.battery.charging ? qsTr("%1 %, charging") : qsTr("%1 %")).arg(card.battery.percent) : "") }
+                        Note { Layout.fillWidth: true; font.bold: true; text: card.device.name; textFormat: Text.PlainText }
+                        Note { Layout.fillWidth: true; minor: true; text: page.how(card.device.via) + (card.battery ? "  \u00b7  " + (card.battery.charging ? qsTr("%1 %, charging") : qsTr("%1 %")).arg(card.battery.percent) : "") }
                     }
                     ToolButton {
                         text: "\u22ee"
-                        Accessible.name: qsTr("More about %1").arg(card.modelData.name)
-                        onClicked: window.about(card.modelData)
+                        Accessible.name: qsTr("More about %1").arg(card.device.name)
+                        onClicked: window.about(card.device)
                     }
                 }
                 ColumnLayout {
                     id: phone
-                    readonly property var now: card.modelData.phone || { phase: "" }
+                    readonly property var now: card.device.phone || { phase: "" }
                     readonly property string who: now.name || now.number || qsTr("Unknown number")
                     visible: now.phase !== ""
-                    function tell(action) { window.ask("call.do", { id: card.modelData.id, action: action }) }
+                    function tell(action) { window.ask("call.do", { id: card.device.id, action: action }) }
                     Note { Layout.fillWidth: true; font.bold: true; textFormat: Text.PlainText; text: phone.now.phase === "ringing" ? qsTr("%1 is calling").arg(phone.who) : qsTr("On the phone: %1").arg(phone.who) }
                     Note { Layout.fillWidth: true; minor: true; text: qsTr("You speak on the phone itself.") }
                     RowLayout {
@@ -118,15 +120,15 @@ ScrollView {
                 }
                 Repeater {
                     // By name, so that a slider being moved stays.
-                    model: (card.modelData.players || []).map(p => p.id)
+                    model: (card.device.players || []).map(p => p.id)
                     ColumnLayout {
                         id: player
                         required property string modelData
-                        readonly property var now: (card.modelData.players || []).find(p => p.id === modelData) || ({})
-                        function tell(action, value) { window.ask("media.do", { id: card.modelData.id, key: modelData, action: action, value: value || 0 }) }
+                        readonly property var now: (card.device.players || []).find(p => p.id === modelData) || ({})
+                        function tell(action, value) { window.ask("media.do", { id: card.device.id, key: modelData, action: action, value: value || 0 }) }
                         RowLayout {
                             spacing: 8
-                            Thumb { Layout.preferredWidth: side; Layout.preferredHeight: side; device: card.modelData.id; key: player.now.cover || ""; Accessible.name: qsTr("Cover") }
+                            Thumb { Layout.preferredWidth: side; Layout.preferredHeight: side; device: card.device.id; key: player.now.cover || ""; Accessible.name: qsTr("Cover") }
                             Note { Layout.fillWidth: true; textFormat: Text.PlainText; text: [player.now.title, player.now.artist].filter(x => x).join("  \u00b7  ") || player.now.name || "" }
                         }
                         RowLayout {
@@ -181,17 +183,17 @@ ScrollView {
                 }
                 RowLayout {
                     id: speakers
-                    readonly property var all: card.modelData.speakers || []
+                    readonly property var all: card.device.speakers || []
                     readonly property var used: all.find(s => s.used) || ({})
                     readonly property string names: JSON.stringify(all.map(s => s.name))
                     visible: all.length > 0
-                    function tell(id, action, value) { window.ask("media.do", { id: card.modelData.id, key: id, action: action, value: value }) }
+                    function tell(id, action, value) { window.ask("media.do", { id: card.device.id, key: id, action: action, value: value }) }
                     ComboBox {
                         id: which
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Accessible.name: qsTr("Loudspeaker")
-                        model: JSON.parse(speakers.names)
+                        model: JSON.parse(speakers.names).map(window.plain)
                         onActivated: i => speakers.tell(speakers.all[i].id, "speaker", 0)
                         Binding on currentIndex { value: speakers.all.findIndex(s => s.used) }
                     }
@@ -213,62 +215,62 @@ ScrollView {
                     }
                 }
                 RowLayout {
-                    visible: card.modelData.heard === true || card.modelData.hears === true
-                    Note { Layout.fillWidth: true; text: card.modelData.heard ? qsTr("Its sound plays here.") : qsTr("The sound of this device plays there.") }
-                    Button { text: qsTr("Stop"); Accessible.name: qsTr("Stop the sound"); onClicked: window.ask("sound", { id: card.modelData.id, action: "stop" }) }
+                    visible: card.device.heard === true || card.device.hears === true
+                    Note { Layout.fillWidth: true; text: card.device.heard ? qsTr("Its sound plays here.") : qsTr("The sound of this device plays there.") }
+                    Button { text: qsTr("Stop"); Accessible.name: qsTr("Stop the sound"); onClicked: window.ask("sound", { id: card.device.id, action: "stop" }) }
                 }
                 ColumnLayout {
-                    visible: card.modelData.asksClip === true
+                    visible: card.device.asksClip === true
                     Note { Layout.fillWidth: true; font.bold: true; text: qsTr("Share the clipboard with it automatically?") }
                     Note { Layout.fillWidth: true; minor: true; text: core.desktop ? qsTr("It has switched that on. Text that you copy here then goes there at once.") : qsTr("It has switched that on. Text that you copy there then comes here at once.") }
                     RowLayout {
-                        Button { text: qsTr("Yes"); onClicked: window.ask("clipboard.share", { id: card.modelData.id, yes: true }) }
-                        Button { text: qsTr("No"); onClicked: window.ask("clipboard.share", { id: card.modelData.id }) }
+                        Button { text: qsTr("Yes"); onClicked: window.ask("clipboard.share", { id: card.device.id, yes: true }) }
+                        Button { text: qsTr("No"); onClicked: window.ask("clipboard.share", { id: card.device.id }) }
                     }
                 }
                 RowLayout {
-                    visible: card.modelData.controls === true
+                    visible: card.device.controls === true
                     Note { Layout.fillWidth: true; font.bold: true; text: core.desktop ? qsTr("It controls this computer now.") : qsTr("It controls this phone now.") }
-                    Button { text: qsTr("Stop"); onClicked: window.ask("control.stop", { id: card.modelData.id }) }
+                    Button { text: qsTr("Stop"); onClicked: window.ask("control.stop", { id: card.device.id }) }
                 }
                 RowLayout {
-                    visible: !!card.modelData.side && core.state.canShare === true
-                    Note { Layout.fillWidth: true; minor: true; text: ({ left: qsTr("Push the pointer over the left edge to go there."), right: qsTr("Push the pointer over the right edge to go there."), above: qsTr("Push the pointer over the upper edge to go there."), below: qsTr("Push the pointer over the lower edge to go there.") })[card.modelData.side] || "" }
-                    Button { text: qsTr("Stop"); Accessible.name: qsTr("Do not share the mouse with %1").arg(card.modelData.name); onClicked: window.ask("share", { id: card.modelData.id, side: "" }) }
+                    visible: !!card.device.side && core.state.canShare === true
+                    Note { Layout.fillWidth: true; minor: true; text: ({ left: qsTr("Push the pointer over the left edge to go there."), right: qsTr("Push the pointer over the right edge to go there."), above: qsTr("Push the pointer over the upper edge to go there."), below: qsTr("Push the pointer over the lower edge to go there.") })[card.device.side] || "" }
+                    Button { text: qsTr("Stop"); Accessible.name: qsTr("Do not share the mouse with %1").arg(card.device.name); onClicked: window.ask("share", { id: card.device.id, side: "" }) }
                 }
                 Flow {
                     Layout.fillWidth: true
                     spacing: 6
                     visible: card.linked
-                    Button { text: qsTr("Send files"); Accessible.name: qsTr("Send files to %1").arg(card.modelData.name); onClicked: core.pickFiles(card.modelData.id) }
+                    Button { text: qsTr("Send files"); Accessible.name: qsTr("Send files to %1").arg(card.device.name); onClicked: core.pickFiles(card.device.id) }
                     Button {
                         text: qsTr("Send clipboard")
-                        Accessible.name: qsTr("Send the clipboard to %1").arg(card.modelData.name)
-                        onClicked: window.giveClip(card.modelData.id, (r, error) => window.say(error || qsTr("Sent")))
+                        Accessible.name: qsTr("Send the clipboard to %1").arg(card.device.name)
+                        onClicked: window.giveClip(card.device.id, (r, error) => window.say(error || qsTr("Sent")))
                     }
                     Button {
-                        visible: card.modelData.mirrors === true
-                        text: card.modelData.notes && card.modelData.notes.length ? qsTr("Notifications (%1)").arg(card.modelData.notes.length) : qsTr("Notifications")
-                        onClicked: window.notes(card.modelData)
+                        visible: card.device.mirrors === true
+                        text: card.device.notes && card.device.notes.length ? qsTr("Notifications (%1)").arg(card.device.notes.length) : qsTr("Notifications")
+                        onClicked: window.notes(card.device)
                     }
                     Button {
-                        visible: (card.modelData.commands || []).length > 0
+                        visible: (card.device.commands || []).length > 0
                         text: qsTr("Commands")
                         onClicked: menu.open()
                         Menu {
                             id: menu
                             y: parent.height
                             Repeater {
-                                model: card.modelData.commands
+                                model: card.device.commands
                                 MenuItem {
                                     required property string modelData
-                                    text: modelData
-                                    onTriggered: window.ask("command.run", { id: card.modelData.id, name: modelData }, () => window.say(qsTr("Done: %1").arg(modelData)))
+                                    text: window.plain(modelData)
+                                    onTriggered: window.ask("command.run", { id: card.device.id, name: modelData }, () => window.say(qsTr("Done: %1").arg(modelData)))
                                 }
                             }
                         }
                     }
-                    Button { text: qsTr("Remote control"); Accessible.name: qsTr("Control %1").arg(card.modelData.name); onClicked: window.control(card.modelData) }
+                    Button { text: qsTr("Remote control"); Accessible.name: qsTr("Control %1").arg(card.device.name); onClicked: window.control(card.device) }
                 }
             }
         }
