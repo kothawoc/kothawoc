@@ -30,6 +30,9 @@ Wayland. They can be left out.
 On Debian and what is made from it, `make deb` then makes a package, `bin/kothawoc_VERSION_amd64.deb`, for `sudo apt install ./FILE`. It fits
 the release that it was made on.
 
+[The releases](https://github.com/kothawoc/kothawoc/releases) have packages for Debian, Ubuntu, Fedora and Arch, and an AppImage, a single file for other
+desktops. GitHub makes them for each change (`.github/workflows/build.yml`); `scripts/package.sh` and `scripts/appimage.sh` do the same in a container.
+
 Elsewhere, `make install` copies the programs to `~/.local`, with an entry in the desktop's menu. `make install PREFIX=/usr/local` (with sudo) does it for
 all users, and `make uninstall` removes them. Your files and settings stay.
 
@@ -141,8 +144,8 @@ has on Android, or with `clipboard DEVICE send`. If you want text to go to a dev
 it automatically" (or `clipboard DEVICE on`). The other device then asks whether you want that too, and nothing goes by itself before you say yes
 there. Android does not let apps see what you copy, so a phone always needs the button.
 
-The automatic way, and the tray on Wayland, work with KDE, sway, Hyprland and others that let clipboard managers in, but not with GNOME on
-Wayland. They leave out what password managers mark as secret.
+The automatic way, and the tray on Wayland, work with KDE, GNOME, sway, Hyprland and others that let clipboard managers in. They leave out what
+password managers mark as secret.
 
 ## Remote control
 

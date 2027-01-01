@@ -18,7 +18,6 @@ How things are and will stay for now is in `limits.md`.
 
 ## Device features
 
-- [ ] Clipboard: GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
 - [ ] Links over Bluetooth (later)
 

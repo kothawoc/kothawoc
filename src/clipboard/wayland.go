@@ -16,7 +16,7 @@ import (
 
 // This is as much of the Wayland protocol as is needed for the clipboard: data
 // control, which sway, Hyprland, KDE and others have for clipboard managers.
-// GNOME has not. It was written from wayland.xml and the two versions of data
+// GNOME has not, see x11.go. It was written from wayland.xml and the two versions of data
 // control, ext-data-control-v1 and wlr-data-control-unstable-v1, which differ
 // only in their names.
 
@@ -337,40 +337,57 @@ func (w *wayland) set(what string, mimes []string) error {
 	return errors.Join(err, w.send(w.device, 0, nil, s))
 }
 
+func (w *wayland) ended() <-chan struct{} { return w.done }
+
+// desktop is one way to the clipboard.
+type desktop interface {
+	get(mimes, not []string, most int64) (string, error)
+	set(what string, mimes []string) error
+	ended() <-chan struct{}
+}
+
 // open is the connection that is used, if there is one. It has to stay, as a
 // text is only there as long as its program.
 var open struct {
 	mu sync.Mutex
-	w  *wayland
+	d  desktop
 	on func()
 }
 
-func current() (*wayland, error) {
+func current() (desktop, error) {
 	open.mu.Lock()
 	defer open.mu.Unlock()
-	if open.w != nil {
+	if open.d != nil {
 		select {
-		case <-open.w.done:
-			open.w = nil
+		case <-open.d.ended():
+			open.d = nil
 		default:
-			return open.w, nil
+			return open.d, nil
 		}
 	}
-	w, err := openWayland(func() {
+	changed := func() {
 		open.mu.Lock()
 		f := open.on
 		open.mu.Unlock()
 		if f != nil {
 			f()
 		}
-	})
-	open.w = w
-	return w, err
+	}
+	if w, err := openWayland(changed); err == nil {
+		open.d = w
+		return w, nil
+	}
+	x, err := openX11(changed)
+	if err != nil {
+		return nil, err
+	}
+	open.d = x
+	return x, nil
 }
 
-// watchWayland waits until the connection ends, or ctx.
-func watchWayland(ctx context.Context, changed func()) {
-	w, err := current()
+// watchDesktop waits until the connection ends, or ctx.
+func watchDesktop(ctx context.Context, changed func()) {
+	d, err := current()
 	if err != nil {
 		return
 	}
@@ -379,7 +396,7 @@ func watchWayland(ctx context.Context, changed func()) {
 	open.mu.Unlock()
 	select {
 	case <-ctx.Done():
-	case <-w.done:
+	case <-d.ended():
 	}
 	open.mu.Lock()
 	open.on = nil

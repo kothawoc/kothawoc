@@ -80,6 +80,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - Of a computer, the loudspeaker can be chosen and its volume set from other devices. Louder than 100 % is shown as 100. Headphones that
   share a plug with the loudspeaker are switched by the computer itself, and are not listed on their own. Tried with PulseAudio only.
 - Pictures on the clipboard are only sent by hand, up to 10 MB.
+- GNOME on Wayland lets no clipboard managers in, so Kothawoc uses its clipboard there as a program for X11 would. GNOME needs Xwayland for that, which
+  takes about 60 MB of memory if nothing else uses it.
 - Which loudspeaker plays the sound of another device is chosen in the desktop's volume control, where Kothawoc is listed while it plays.
 - Of text messages with pictures or for several people (MMS), a computer shows text and pictures, but only the names of videos and other files. It
   cannot write such messages, nor reply to a group: Android only lets the phone's own app for messages do that. Nor does it show those that the phone has not fetched yet. A list has the threads of the last
@@ -122,6 +124,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   notifications. Android then starts an empty process for that permission; nothing runs in it.
 - Android 11 in the emulator: linking, files, notifications, clipboard, contacts, calendars, controlling it and seeing its screen. With the emulator's
   older graphics (`-gpu swiftshader_indirect`) half of each shape is missing there; with `-gpu guest` all is right.
+- The clipboard with GNOME 48 and 50, without a screen in a container (`scripts/test-gnome.sh`), not yet on a real desktop.
+- The packages and the AppImage: installed and started in containers with Debian 12 and 13, Ubuntu 24.04 and 26.04, Fedora 44 and Arch.
 - Remote control with KDE and X11. STUN servers: 40 of the list were asked on 2026-12-31, all answered.
 
 ## The earlier name

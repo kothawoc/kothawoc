@@ -1,9 +1,9 @@
 // Package clipboard uses the desktop's clipboard without a window in front, which
 // programs usually need for that on Wayland.
 //
-// On KDE this goes through its clipboard manager, Klipper, and on other Wayland
-// desktops through what they have for such managers. Both leave out what password
-// managers mark as secret.
+// On KDE this goes through its clipboard manager, Klipper, on GNOME as a program for
+// X11, and on other Wayland desktops through what they have for such managers. What
+// password managers mark as secret is left out.
 package clipboard
 
 import (
@@ -84,7 +84,7 @@ func Watch(ctx context.Context, changed func()) {
 	}
 	for ctx.Err() == nil {
 		if errors.Is(with(func(context.Context, dbus.BusObject) error { return nil }), ErrNone) {
-			watchWayland(ctx, changed)
+			watchDesktop(ctx, changed)
 		}
 		watch(ctx, changed)
 		select {

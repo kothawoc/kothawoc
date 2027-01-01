@@ -43,6 +43,26 @@ func TestWayland(t *testing.T) {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
+	env = append(env[:len(env)-1], "WAYLAND_DISPLAY=w")
+	try(t, env)
+}
+
+// It is run by hand in a container with GNOME, see docs/limits.md.
+func TestGNOME(t *testing.T) {
+	if os.Getenv("CLIPBOARD_TEST_GNOME") == "" {
+		t.Skip("only in a container with GNOME")
+	}
+	for _, v := range []string{"DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR"} {
+		t.Setenv(v, before[v])
+	}
+	if _, err := openWayland(nil); err != ErrNone {
+		t.Fatal("this is another way:", err)
+	}
+	try(t, os.Environ())
+}
+
+// try uses the clipboard of the desktop that env tells of.
+func try(t *testing.T, env []string) {
 	tool := func(name, in string, args ...string) string {
 		t.Helper()
 		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
