@@ -136,7 +136,12 @@ public class SyncedFiles extends DocumentsProvider {
 
     @Override
     public boolean isChildDocument(String parent, String id) {
-        return parent.equals("/") || id.startsWith(parent + "/");
+        try { // not by the text alone, as an app may ask for "/given/../other"
+            String p = file(parent).getPath();
+            return file(id).getPath().startsWith(p + "/");
+        } catch (FileNotFoundException e) {
+            return false;
+        }
     }
 
     @Override
