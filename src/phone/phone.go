@@ -273,9 +273,16 @@ func (s *Sync) save(p, mark string, edit func(base []byte) ([]byte, error)) erro
 			return err
 		}
 		if cur != nil && !bytes.Equal(base, cur) {
-			// If they cannot be merged, the phone's is taken, as it is newer.
-			if b, _, err := (pim.Merger{}).Merge(p, base, out, cur); err == nil {
+			// If they cannot be merged, the phone's is taken, as it is newer, and the
+			// other is kept aside.
+			b, exact, err := (pim.Merger{}).Merge(p, base, out, cur)
+			if err == nil {
 				out = b
+			}
+			if err != nil || !exact {
+				if err := s.Store.Aside(rec); err != nil {
+					return err
+				}
 			}
 		}
 		_, err = s.Store.Write(p, out, func(r *store.Record) error {
