@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -222,5 +223,27 @@ func TestShortName(t *testing.T) {
 		if got := shortName(s); got != want {
 			t.Errorf("%q: %q", s, got)
 		}
+	}
+}
+
+// What was read on a device that keeps more posts stays read.
+func TestReadElsewhere(t *testing.T) {
+	anna := somebody(t, "Anna")
+	g := anna.create(Request{Name: "Lakes", Kind: "public"})
+	key := anna.post(g, "Hello", "")
+	ok(t, anna.changeMine(g, func(m *mine) { m.Read = []string{"elsewhere"} }))
+	anna.call(Request{Do: "group.read", ID: g, List: []string{key}})
+	if l := anna.mineOf(g).Read; !slices.Equal(l, []string{"elsewhere", key}) {
+		t.Error(l)
+	}
+	// The list stays short all the same.
+	ok(t, anna.changeMine(g, func(m *mine) {
+		for i := range 2 * mostReadKeys {
+			m.Read = append(m.Read, fmt.Sprint(i))
+		}
+	}))
+	anna.call(Request{Do: "group.read", ID: g, List: []string{key}})
+	if l := anna.mineOf(g).Read; len(l) != mostReadKeys || l[len(l)-1] != key {
+		t.Error(len(l))
 	}
 }
