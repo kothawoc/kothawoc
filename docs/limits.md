@@ -43,6 +43,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 
 ## Calendars and contacts
 
+- Notes were tried with the calendar service of Evolution 3.56: finding the list, writing, changing and deleting there, and changes from elsewhere. Its
+  windows were not, nor were its events, todos and contacts.
 - Android: todos and notes have no place in its own apps. New contacts go to one address book ("personal", if there is one). Phonetic names and
   alarms after the start of an event are not shown. Events with an unknown time zone are left out, with a line in the log. Contacts of a book that is
   only to be read can be changed, and are then changed back.

@@ -20,10 +20,6 @@ How things are and will stay for now is in `limits.md`.
 
 - [ ] Protect against older copies being put back, and against changes to the mail index
 
-## Calendars and contacts
-
-- [ ] Try notes in a real program
-
 ## Device features
 
 - [ ] Remote control: wlroots desktops, dragging across

@@ -298,7 +298,8 @@ name and password:
     bin/personalsync apps
 
 In Thunderbird, choose New Calendar, On the Network, and enter that user name and address. For contacts, choose New
-Address Book, Add CardDAV Address Book. Other CalDAV and CardDAV programs should work too, but only Thunderbird has been tried.
+Address Book, Add CardDAV Address Book. In Evolution, choose New, Memo List (or Calendar), CalDAV,
+and enter the address and user name; that also shows notes, which Thunderbird does not. Only these two have been tried.
 
 Different changes to the same event or contact on two devices are combined. If both changed the same detail, the
 latest wins and the other version is saved in `self/.conflicts/`.
