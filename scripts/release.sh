@@ -24,7 +24,9 @@ cp LICENSE README.md "$out/$name/" && cp -r LICENSES "$out/$name/"
 tar -C "$out" --owner=0 --group=0 -czf "$out/$name.tar.gz" "$name"
 rm -r "$out/$name" "$out/old"
 
-mv "$(scripts/deb.sh)" "$out/"
+. /etc/os-release
+mv "$(scripts/deb.sh)" "$out/kothawoc-$version-$ID$VERSION_ID-$(dpkg --print-architecture).deb" # GitHub allows no ~ in a name
+rm -rf bin/android-arm64/build/android-build # or what is no longer used stays in it
 scripts/android.sh arm64 >"$out/android.log"
 mv bin/kothawoc-arm64.apk "$out/kothawoc-$version-android-arm64.apk"
 cp bin/qt-ffmpeg-source-for-android.tar "$out/"
