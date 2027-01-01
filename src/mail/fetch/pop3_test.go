@@ -3,6 +3,7 @@ package fetch
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -134,6 +135,35 @@ func TestPOP3Lost(t *testing.T) {
 	ok(t, f.once(t, acc))
 	if n := d.Count("state"); n != 2 || first != 1 {
 		t.Fatal(n, "messages, the first fetched", first, "times")
+	}
+}
+
+func TestPOP3Check(t *testing.T) {
+	var mu sync.Mutex
+	instead := map[string]string{}
+	set := func(cmd, s string) { mu.Lock(); defer mu.Unlock(); instead[cmd] = s }
+	acc := oddPOP3(t, func(cmd string) string {
+		mu.Lock()
+		defer mu.Unlock()
+		if s, ok := instead[cmd]; ok {
+			return s
+		}
+		return answerPOP3(cmd, nil, nil)
+	})
+	check := func() error { _, err := Check(t.Context(), acc, nil); return err }
+	set("QUIT", "")
+	if err := check(); err != nil {
+		t.Error("no answer to QUIT:", err)
+	}
+	set("UIDL", "-ERR unknown command")
+	if err := check(); !errors.Is(err, errUIDL) {
+		t.Error("without UIDL nothing could be fetched later:", err)
+	}
+	for s, login := range map[string]bool{"[IN-USE] locked": false, "[SYS/TEMP] try later": false, "[login-delay] too soon": false, "[AUTH] wrong": true} {
+		set("PASS secret", "-ERR "+s)
+		if err := check(); errors.Is(err, errLogin) != login || !strings.Contains(err.Error(), s) {
+			t.Error(s, err)
+		}
 	}
 }
 
