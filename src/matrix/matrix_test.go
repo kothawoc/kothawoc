@@ -69,6 +69,7 @@ type event struct {
 	ID      string `json:"event_id"`
 	Type    string
 	Key     string `json:"state_key"`
+	Sender  string
 	Redacts string
 	Content map[string]any
 }
@@ -104,6 +105,9 @@ func TestDeletedWithFiles(t *testing.T) {
 	_, l := c.sync()
 	for _, e := range l {
 		gone[e.Redacts], ids[e.ID] = true, true
+		if e.Sender != userID(ben.ID) {
+			t.Error("deleted by", e.Sender)
+		}
 	}
 	if !gone["$"+key] || !gone["$"+key+"-0"] || !gone["$"+key+"-1"] || len(ids) != 3 {
 		t.Error(l)

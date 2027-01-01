@@ -501,8 +501,8 @@ func (x *session) show(l *chat.Log, e chat.Event, old bool) (string, time.Time) 
 		if old {
 			return "", time.Time{}
 		}
-		id := chat.Name(e.Key, e.Of)
-		return fmt.Sprintf("<message type='%s' from='%s' to='%s' id='%s'><retract xmlns='%s' id='%s'/></message>", kind, esc(room), esc(x.full()), chat.GoneName(e.Key, e.Of), retractNS, esc(x.s.idOf(l, id))), time.Now()
+		from, to := x.between(l, e.By)
+		return fmt.Sprintf("<message xmlns='jabber:client' type='%s' from='%s' to='%s' id='%s'><retract xmlns='%s' id='%s'/></message>", kind, esc(from), esc(to), chat.GoneName(e.Key, e.Of), retractNS, esc(x.s.idOf(l, chat.Name(e.Key, e.Of)))), time.Now()
 	}
 	m, ok := x.s.Stream.House.Message(l.ID, e.Key)
 	if !ok || e.What >= len(m.Files) {
@@ -511,15 +511,7 @@ func (x *session) show(l *chat.Log, e chat.Event, old bool) (string, time.Time) 
 	// Times have no fractions of seconds, and some programs sort by them.
 	m.Time = m.Time.Add(time.Duration(e.Pos%1000) * time.Millisecond)
 	id := chat.Name(e.Key, e.What)
-	from, to := room, x.full()
-	switch {
-	case !l.Direct:
-		from = room + "/" + x.nick(l, m.Author)
-	case m.Mine:
-		from, to = x.full(), room
-	default:
-		from = room + "/personalsync"
-	}
+	from, to := x.between(l, m.Author)
 	by := x.me()
 	if !l.Direct {
 		by = room
@@ -548,6 +540,18 @@ func (x *session) show(l *chat.Log, e chat.Event, old bool) (string, time.Time) 
 		fmt.Fprintf(&b, "<delay xmlns='urn:xmpp:delay' from='%s' stamp='%s'/>", esc(by), stamp(m.Time))
 	}
 	return b.String() + "</message>", m.Time
+}
+
+// between are the addresses of a message: who wrote it, and who gets it.
+func (x *session) between(l *chat.Log, by chat.Person) (from, to string) {
+	room := jidOf(&l.Room)
+	switch {
+	case !l.Direct:
+		return room + "/" + x.nick(l, by), x.full()
+	case by.ID == x.myself().ID:
+		return x.full(), room
+	}
+	return room + "/personalsync", x.full()
 }
 
 func stamp(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000Z") }
@@ -726,11 +730,16 @@ func (x *session) tell(l *chat.Log, e chat.Event) error {
 	if s == "" {
 		return nil
 	}
-	if l.Direct && e.What != chat.Gone {
-		x.s.mu.Lock()
-		x.s.given[l.ID+" "+chat.Name(e.Key, e.What)] = true
-		x.s.mu.Unlock()
-		if m, ok := x.s.Stream.House.Message(l.ID, e.Key); ok && m.Mine {
+	if l.Direct {
+		mine := e.By.ID == x.myself().ID
+		if e.What != chat.Gone {
+			x.s.mu.Lock()
+			x.s.given[l.ID+" "+chat.Name(e.Key, e.What)] = true
+			x.s.mu.Unlock()
+			m, ok := x.s.Stream.House.Message(l.ID, e.Key)
+			mine = ok && m.Mine
+		}
+		if mine {
 			if !carbons || x.wrote(e) {
 				return nil
 			}
@@ -740,11 +749,15 @@ func (x *session) tell(l *chat.Log, e chat.Event) error {
 	return x.write(s)
 }
 
-// wrote says whether this program sent the message, and so has it.
+// wrote says whether this program sent or deleted the message, and so knows.
 func (x *session) wrote(e chat.Event) bool {
 	x.s.mu.Lock()
 	defer x.s.mu.Unlock()
-	return x.s.sent["by "+chat.Name(e.Key, e.What)] == x.resource
+	name := chat.Name(e.Key, e.What)
+	if e.What == chat.Gone {
+		name = chat.GoneName(e.Key, chat.Text)
+	}
+	return x.s.sent["by "+name] == x.resource
 }
 
 func (x *session) message(n *node) error {
@@ -784,7 +797,14 @@ func (x *session) message(n *node) error {
 		return nil
 	}
 	if r := n.child(retractNS, "retract"); r != nil {
-		if err := house.Unsay(l.ID, x.s.ours(r.attr("id"))); err != nil {
+		key := x.s.ours(r.attr("id"))
+		x.s.mu.Lock()
+		x.s.sent["by "+chat.GoneName(key, chat.Text)] = x.resource
+		x.s.mu.Unlock()
+		if err := house.Unsay(l.ID, key); err != nil {
+			x.s.mu.Lock()
+			delete(x.s.sent, "by "+chat.GoneName(key, chat.Text))
+			x.s.mu.Unlock()
 			return refuse("not-allowed", err.Error())
 		}
 		x.s.Stream.Refresh()

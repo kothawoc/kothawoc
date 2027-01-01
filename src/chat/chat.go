@@ -113,7 +113,8 @@ type Event struct {
 	Pos  int
 	Key  string
 	What int
-	Of   int // for Gone: the What of the event that it is about
+	Of   int    // for Gone: the What of the event that it is about
+	By   Person // for Gone: who wrote it
 }
 
 // Message says whether it is a message or a file, and not only something about the room.
@@ -134,6 +135,7 @@ type Log struct {
 	seen   map[string]int // Item.Posts
 	files  map[string]int // how many were told of
 	first  map[string]int // What of a message's first event
+	by     map[string]Person
 	gone   bool
 }
 
@@ -213,7 +215,7 @@ func (s *Stream) Refresh() {
 		fresh := l == nil
 		if fresh || l.gone {
 			if fresh {
-				l = &Log{seen: map[string]int{}, files: map[string]int{}, first: map[string]int{}}
+				l = &Log{seen: map[string]int{}, files: map[string]int{}, first: map[string]int{}, by: map[string]Person{}}
 				s.logs[r.ID] = l
 				s.order = append(s.order, r.ID)
 			}
@@ -245,7 +247,7 @@ func (s *Stream) Refresh() {
 			if !known && m.Text != "" {
 				s.add(l, k, Text)
 			}
-			l.seen[k] = x.Posts
+			l.seen[k], l.by[k] = x.Posts, m.Author
 			for ; l.files[k] < len(m.Files); l.files[k]++ {
 				s.add(l, k, l.files[k])
 			}
@@ -261,6 +263,7 @@ func (s *Stream) Refresh() {
 					}
 					delete(l.seen, k)
 					delete(l.files, k)
+					delete(l.by, k)
 				}
 			}
 		}
@@ -317,7 +320,7 @@ func (s *Stream) add(l *Log, key string, what int) {
 // addGone tells that an event of a message is no more.
 func (s *Stream) addGone(l *Log, key string, of int) {
 	s.pos++
-	l.Events = append(l.Events, Event{Pos: s.pos, Key: key, What: Gone, Of: of})
+	l.Events = append(l.Events, Event{Pos: s.pos, Key: key, What: Gone, Of: of, By: l.by[key]})
 }
 
 // Look calls f with all rooms and the position, and returns a channel that is closed
@@ -350,6 +353,6 @@ func (s *Stream) Log(room string) (Log, bool) {
 // Copy can be kept.
 func (l *Log) Copy() Log {
 	c := *l
-	c.first, c.seen, c.files = maps.Clone(l.first), nil, nil
+	c.first, c.seen, c.files, c.by = maps.Clone(l.first), nil, nil, nil
 	return c
 }

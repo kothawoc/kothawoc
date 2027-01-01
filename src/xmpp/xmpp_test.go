@@ -200,3 +200,35 @@ func TestStillInRoom(t *testing.T) {
 	c.send("%s", ping)
 	c.until("type='result' id='p'")
 }
+
+// Programs only believe the writer that a message is to go.
+func TestWhoDeleted(t *testing.T) {
+	h := chattest.New(garden, talk)
+	s, c := start(t, h)
+	c.send("<iq type='set' id='c'><enable xmlns='%s'/></iq>", carbonNS)
+	c.until("id='c'")
+	c.enter("")
+	in := h.Add(garden.ID, chat.Message{Author: ben, Text: "one"})
+	his := h.Add(talk.ID, chat.Message{Author: ben, Text: "two"})
+	mine := h.Add(talk.ID, chat.Message{Author: chattest.Me, Text: "three"})
+	s.Stream.Refresh()
+	c.until("three</body>.*?</message>")
+	h.Unsay(garden.ID, in)
+	s.Stream.Refresh()
+	c.until("from='" + gardenJID + "/Ben' [^>]*><retract [^>]*id='" + in + "'")
+	h.Unsay(talk.ID, his)
+	s.Stream.Refresh()
+	c.until("from='p-ben@localhost/personalsync' to='me@localhost/desk' [^>]*><retract [^>]*id='" + his + "'")
+	h.Unsay(talk.ID, mine)
+	s.Stream.Refresh()
+	c.until("<sent .*from='me@localhost/desk' to='p-ben@localhost' [^>]*><retract [^>]*id='" + mine + "'")
+
+	// The program that deletes it knows already.
+	c.send("<message to='p-ben@localhost' type='chat' id='m1'><body>four</body></message><message to='p-ben@localhost' type='chat' id='m2'><retract xmlns='%s' id='m1'/></message><iq type='get' id='p'><ping xmlns='urn:xmpp:ping'/></iq>", retractNS)
+	c.until("id='p'")
+	h.Add(talk.ID, chat.Message{Author: ben, Text: "five"})
+	s.Stream.Refresh()
+	if s := c.until("five"); strings.Contains(s, "<retract") {
+		t.Error(s)
+	}
+}

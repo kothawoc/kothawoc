@@ -540,6 +540,7 @@ func (s *Server) show(l *chat.Log, e chat.Event, device string) object {
 	out := object{"event_id": id, "room_id": roomID(l.ID), "sender": s.me(), "type": "m.room.message"}
 	if e.What == chat.Gone {
 		of := eventID(e.Key, e.Of)
+		out["sender"] = userID(e.By.ID)
 		out["type"], out["redacts"], out["content"], out["origin_server_ts"] = "m.room.redaction", of, object{"redacts": of}, time.Now().UnixMilli()
 		return out
 	}
