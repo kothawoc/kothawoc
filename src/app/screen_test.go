@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"personalsync/direct"
 	"personalsync/remote"
@@ -233,6 +234,30 @@ func TestHandsOnScreen(t *testing.T) {
 	ben.call(Request{Do: "screen.decline", ID: anna.id()})
 	if len(ben.state().ScreenOffers) != 0 {
 		t.Error("still offered")
+	}
+}
+
+// What was agreed to ends if the screen is not seen again in time.
+func TestHandsEndWithoutScreen(t *testing.T) {
+	old := agreedFor
+	agreedFor = 2 * time.Second
+	t.Cleanup(func() { agreedFor = old })
+	anna, ben := somebody(t, "Anna"), somebody(t, "Ben")
+	anna.hand = &desk{done: make(chan struct{})}
+	anna.withScreen()
+	befriended(t, anna, ben)
+	anna.call(Request{Do: "screen.offer", ID: ben.id()})
+	ch, err := ben.node.Friends()[0].Open(controlService, []byte(withSize))
+	ok(t, err)
+	until(t, "asked", func() bool { return len(anna.state().ScreenAsks) == 1 })
+	anna.call(Request{Do: "screen.answer", ID: ben.id(), Kind: "control", Yes: true})
+	until(t, "controls", anna.beingControlled)
+	until(t, "ended", func() bool { return !anna.beingControlled() })
+	ch.Close()
+	anna.mu.Lock()
+	defer anna.mu.Unlock()
+	if len(anna.hands) != 0 {
+		t.Error("the yes counts for the next time too")
 	}
 }
 

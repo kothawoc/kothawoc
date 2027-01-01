@@ -35,6 +35,9 @@ const (
 	screenWait = time.Minute // for a link that was lost
 )
 
+// agreedFor is how long a yes of the user lasts without a link, or after an offer.
+var agreedFor = screenWait + 10*time.Second
+
 // ScreenUser is a device that sees this screen, wants to, or whose screen is seen.
 type ScreenUser struct {
 	ID     string `json:"id"` // of the device
@@ -92,7 +95,26 @@ func (a *App) nameOf(d identity.ID) string {
 // was lost, or was offered to see it. a.mu is held.
 func (a *App) goesOn(id string) bool {
 	since, ok := a.agreed[id]
-	return ok && (since.IsZero() || time.Since(since) < screenWait+10*time.Second)
+	return ok && (since.IsZero() || time.Since(since) < agreedFor)
+}
+
+// agreeUntil ends what was agreed to, with the mouse and the sound, unless the device
+// sees this screen by then. a.mu is held.
+func (a *App) agreeUntil(id string, since time.Time) {
+	a.agreed[id] = since
+	a.wg.Go(func() {
+		sleep(a.ctx, agreedFor)
+		a.mu.Lock()
+		old, ok := a.agreed[id]
+		ok = ok && old.Equal(since)
+		if ok {
+			a.disagree(id)
+		}
+		a.mu.Unlock()
+		if ok {
+			a.changed()
+		}
+	})
 }
 
 // allowScreen lets one of the user's own devices see this screen at any time, also
@@ -295,7 +317,7 @@ func (a *App) offerScreen(id string) error {
 		return fmt.Errorf("%s sees this screen already", u.Name)
 	}
 	a.disagree(id)
-	a.agreed[id] = time.Now()
+	a.agreeUntil(id, time.Now())
 	a.mu.Unlock()
 	if err := a.tell(d, screenService, screenMessage{Do: "offer"}); err != nil {
 		a.mu.Lock()
@@ -509,7 +531,7 @@ func (a *App) showTo(ctx context.Context, stop context.CancelFunc, u ScreenUser,
 			// Both ends of a lost link do not notice at the same time. What was
 			// agreed may end meanwhile, and must not come back.
 			since := time.Now()
-			a.agreed[u.ID] = since
+			a.agreeUntil(u.ID, since)
 			a.mu.Unlock()
 			lostNow := direct // then it may go on over the link
 			select {
