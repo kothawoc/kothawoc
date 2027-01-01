@@ -405,7 +405,7 @@ func (x *session) enter(room string, n *node) error {
 			since = t
 		}
 	}
-	list := l.Events[max(0, len(l.Events)-most):]
+	list := l.Events[l.Latest(most):]
 	for _, e := range list {
 		if s, at := x.show(l, e, true); s != "" && at.After(since) {
 			b.WriteString(s)
@@ -538,7 +538,7 @@ func (x *session) news() error {
 			}
 		}
 		for _, e := range l.Events[from:] {
-			if e.What != chat.Text && e.What < 0 {
+			if !e.Message() {
 				continue
 			}
 			k := l.ID + " " + chat.Name(e.Key, e.What)
@@ -834,7 +834,7 @@ func (x *session) history(to string, q *node) (answer, problem string) {
 	var list []item
 	for i := range logs {
 		for _, e := range logs[i].Events {
-			if e.What == chat.Text || e.What >= 0 {
+			if e.Message() {
 				list = append(list, item{&logs[i], e, chat.Name(e.Key, e.What)})
 			}
 		}

@@ -116,6 +116,9 @@ type Event struct {
 	Of   int // for Gone: the What of the event that it is about
 }
 
+// Message says whether it is a message or a file, and not only something about the room.
+func (e Event) Message() bool { return e.What == Text || e.What >= 0 }
+
 // mostOld is how many messages of each room there are from before the start.
 const mostOld = 2000
 
@@ -139,11 +142,24 @@ func (l *Log) First(key string) (what int, ok bool) { what, ok = l.first[key]; r
 // Last is the same for its last one, such as a file.
 func (l *Log) Last(key string) (what int, ok bool) {
 	for _, e := range slices.Backward(l.Events) {
-		if e.Key == key && (e.What == Text || e.What >= 0) {
+		if e.Key == key && e.Message() {
 			return e.What, true
 		}
 	}
 	return 0, false
+}
+
+// Latest is where the last n messages begin in Events.
+func (l *Log) Latest(n int) int {
+	for i, e := range slices.Backward(l.Events) {
+		if n <= 0 {
+			return i + 1
+		}
+		if e.Message() {
+			n--
+		}
+	}
+	return 0
 }
 
 // Stream puts everything in one order, which programs need and the messages of

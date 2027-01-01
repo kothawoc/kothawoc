@@ -734,10 +734,9 @@ func (s *Server) sync(r request) (any, error) {
 				if full {
 					most = first
 				}
-				limited := len(fresh) > most
-				if limited {
-					fresh = fresh[len(fresh)-most:]
-				}
+				start := max(from, l.Latest(most))
+				limited := start > from
+				fresh = l.Events[start:]
 				x := object{
 					"timeline":             object{"events": s.showAll(l, fresh, r.device), "limited": limited || full, "prev_batch": s.place(len(l.Events) - len(fresh))},
 					"state":                object{"events": []any{}},

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -116,5 +117,22 @@ func TestDeletedWithFiles(t *testing.T) {
 	s.Stream.Refresh()
 	for _, id := range []string{key, key + "-0", key + "-1"} {
 		c.until("<retract [^>]*id='" + id + "'")
+	}
+}
+
+// Other events, such as that something was read, do not count as messages.
+func TestHistoryOnEntering(t *testing.T) {
+	h := chattest.New(garden)
+	s, c := start(t, h)
+	for range 30 {
+		h.Add(garden.ID, chat.Message{Author: ben, Text: "hello"})
+		h.Change(garden.ID, func(r *chat.Room) { r.Unread++ })
+		s.Stream.Refresh()
+	}
+	if s := c.enter(""); strings.Count(s, "<body>hello</body>") != 30 {
+		t.Error(strings.Count(s, "<body>"))
+	}
+	if s := c.enter("<history maxstanzas='5'/>"); strings.Count(s, "<body>hello</body>") != 5 {
+		t.Error(strings.Count(s, "<body>"))
 	}
 }

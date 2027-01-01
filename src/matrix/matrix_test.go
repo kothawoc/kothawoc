@@ -106,3 +106,19 @@ func TestDeletedWithFiles(t *testing.T) {
 		t.Error(l)
 	}
 }
+
+// Other events, such as that something was read, do not count as messages.
+func TestFirstMessages(t *testing.T) {
+	h := chattest.New(garden)
+	c := start(t, h)
+	c.sync()
+	h.Add(garden.ID, chat.Message{Author: ben, Text: "hello"})
+	for range 30 {
+		h.Change(garden.ID, func(r *chat.Room) { r.Unread++ })
+		c.s.Stream.Refresh()
+	}
+	c.since = ""
+	if _, l := c.sync(); len(l) != 1 {
+		t.Error(l)
+	}
+}
