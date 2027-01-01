@@ -695,3 +695,18 @@ func TestCheckWithoutGoodbye(t *testing.T) {
 	a := account.Account{Name: "x", User: "me", Password: "secret", Send: account.Send{Server: ln.Addr().String(), Security: "none"}}
 	ok(t, Check(t.Context(), a, nil))
 }
+
+// A provider that cannot do it will not learn it in three days, and the others
+// get their mail.
+func TestAddressNotASCII(t *testing.T) {
+	p := newProvider(t, "none", nil)
+	d := newDevice(t, 1, nil)
+	d.account("x", p, "none", nil, "me@x.example")
+	_, err := d.Add("", []string{"jörg@y.example", "ann@y.example"}, []byte("From: me@x.example\r\nSubject: one\r\n\r\nHi\r\n"))
+	ok(t, err)
+	p.wait(t, "ann@y.example: one")
+	until(t, "the user is asked", func() bool { return d.one().Status.Failed })
+	if e := d.one(); !slices.Equal(e.Status.To, []string{"jörg@y.example"}) {
+		t.Error(e.Status)
+	}
+}

@@ -395,20 +395,39 @@ func transmit(c *smtp.Client, from string, to []string, message []byte) (left, r
 	if has, _ := c.Extension("8BITMIME"); has && slices.ContainsFunc(message, func(b byte) bool { return b >= 0x80 }) {
 		o.Body = smtp.Body8BitMIME
 	}
-	if strings.ContainsFunc(from+strings.Join(to, ""), func(r rune) bool { return r >= 0x80 }) {
-		o.UTF8 = true
+	special := func(s string) bool { return strings.ContainsFunc(s, func(r rune) bool { return r >= 0x80 }) }
+	var problems []error
+	if o.UTF8 = special(from + strings.Join(to, "")); o.UTF8 {
+		if has, _ := c.Extension("SMTPUTF8"); !has {
+			// Trying again is no use.
+			o.UTF8 = false
+			err := errors.New("the provider only takes addresses with plain letters")
+			if special(from) {
+				return nil, to, fmt.Errorf("%s: %w", from, err)
+			}
+			var can []string
+			for _, r := range to {
+				if special(r) {
+					refused, problems = append(refused, r), append(problems, fmt.Errorf("%s: %w", r, err))
+				} else {
+					can = append(can, r)
+				}
+			}
+			if to = can; len(to) == 0 {
+				return nil, refused, errors.Join(problems...)
+			}
+		}
 	}
 	all := func(err error) ([]string, []string, error) {
 		if final(err) {
-			return nil, to, err
+			return nil, append(refused, to...), errors.Join(append(problems, err)...)
 		}
-		return to, nil, err
+		return to, refused, errors.Join(append(problems, err)...)
 	}
 	if err := c.Mail(from, o); err != nil {
 		return all(err)
 	}
 	var accepted []string
-	var problems []error
 	for _, r := range to {
 		if err := c.Rcpt(r, nil); err == nil {
 			accepted = append(accepted, r)
