@@ -58,6 +58,8 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 - While nothing happens, the core wakes the processor about 20 times a second in short bursts, and sends and receives 15 kB a minute for each device that is
   linked through Tor. After sleep (suspend), links and mail are checked within 20 seconds; that was
   not tried with a real one.
+- Updates with Obtainium: in an emulator it found, downloaded and checked our release from the link on the website. The last step, installing, was not tried, as the
+  release is only for ARM. It warns that it may stop working on phones with Google's services, once Google only allows apps by developers that it knows. That would concern our `.apk` too.
 - Language: below Android 13, the phone's notifications and share pages are in the language of the phone, also if another was chosen in the app.
 - Controlling a phone: typing works in the field that has the cursor. Below Android 13 the whole text of a field is written again, passwords
   cannot be typed, and up and down go by whole paragraphs. When the pointer comes from the edge of a computer's screen, its layout counts. Ctrl and the wheel zoom;

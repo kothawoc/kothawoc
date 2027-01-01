@@ -27,8 +27,6 @@ How things are and will stay for now is in `limits.md`.
 
 ## Before a release
 
-- [ ] Updates on the phone with Obtainium: try it with our releases, and a button for it on the website
-- [ ] Website: pictures of a real phone
-- [ ] Pictures in each of the nine languages, for the front pages as well as the guides
+- [ ] Website: pictures of a real phone, and of Thunderbird in the other eight languages
 - [ ] Guides: try chat programs (also Thunderbird, for XMPP and Matrix), remote control, screen sharing and tunnels step by step
 - [ ] Somebody who speaks them should read the texts in the other eight languages

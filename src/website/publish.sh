@@ -3,7 +3,7 @@
 # repository of the website, and commits it there. It does not push.
 set -eu
 site=$(realpath "$1"); cd "$(dirname "$0")/../../bin/website"
-[ -d "$site/.git" ] && [ -e index.html ] && [ -e shots/feed.png ] || { echo 'run "make website" first, and give the clone of its repository' >&2; exit 1; }
+[ -d "$site/.git" ] && [ -e index.html ] && [ -e shots/en/feed.webp ] || { echo 'run "make website" first, and give the clone of its repository' >&2; exit 1; }
 cd "$site"
 git rm -rq --ignore-unmatch .
 cp -r "$OLDPWD/." .

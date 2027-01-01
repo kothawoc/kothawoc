@@ -1077,3 +1077,15 @@ Nach einem Neustart von Kothawoc kann es ein bis zwei Minuten dauern, bis Syncth
 
 Devices of friends cannot use it.
 Geräte von Freunden können es nicht benutzen.
+
+Updates on Android
+Updates unter Android
+
+Android does not look for updates of Kothawoc by itself. [Obtainium](1), a free app by others, can do that, straight from GitHub. Install it, and then open this page on the phone:
+Android sucht nicht von selbst nach Updates für Kothawoc. [Obtainium](1), eine freie App von anderen, kann das, direkt von GitHub. Installiere sie und öffne dann diese Seite auf dem Telefon:
+
+**[Add Kothawoc to Obtainium](1)**
+**[Kothawoc zu Obtainium hinzufügen](1)**
+
+It warns you if an update is not signed with the same key as what you have.
+Es warnt dich, wenn ein Update nicht mit demselben Schlüssel signiert ist wie das, was du hast.

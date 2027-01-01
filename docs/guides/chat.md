@@ -5,6 +5,8 @@ connect to matrix.org, or to any other server: only your friends from **People**
 
 Under **What this device does** in **Settings**, **Conversations and groups for Matrix programs** or **The same for XMPP (Jabber) programs** has to be on.
 
+<img class="shot" src="pictures/programs.webp" width="300" alt="">
+
 ## Matrix, with Element on the computer
 
 1. Choose to sign in, and change the homeserver to `http://127.0.0.1:8008`.

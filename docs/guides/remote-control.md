@@ -7,6 +7,8 @@
 
 Tap to click, with two fingers for the right button, and move two fingers to scroll. There are also keys, and buttons for slides.
 
+<img class="shot" src="pictures/remote.webp" width="300" alt="">
+
 Another computer can do the same. The computer that is controlled shows a notification, and has a button to stop it.
 
 ## Control a phone

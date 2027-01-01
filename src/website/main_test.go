@@ -13,9 +13,13 @@ import (
 // Every link and picture is there, and every text in every language.
 func TestBuild(t *testing.T) {
 	out, shots := t.TempDir(), t.TempDir()
-	for _, m := range regexp.MustCompile(`shots/([a-z]+)\.png`).FindAllStringSubmatch(read(t, "index.html"), -1) {
-		for _, end := range []string{".png", "-dark.png"} {
-			if err := os.WriteFile(filepath.Join(shots, m[1]+end), nil, 0o644); err != nil {
+	for _, n := range []string{"en/devices", "en/calendars", "en/device", "en/talk", "en/feed", "en/pair", "en/remote", "en/programs", "de/feed"} {
+		for _, end := range []string{".webp", "-dark.webp"} {
+			f := filepath.Join(shots, n+end)
+			if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(f, nil, 0o644); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -54,6 +58,12 @@ func TestBuild(t *testing.T) {
 	}
 	if err := files(o, out); err != nil {
 		t.Fatal(err)
+	}
+	// Pictures are in the language of the page, or else in English.
+	for _, want := range []string{`"../shots/de/feed.webp"`, `"../shots/de/feed-dark.webp"`, `"../shots/en/talk.webp"`} {
+		if !strings.Contains(read(t, filepath.Join(out, "de/index.html")), want) {
+			t.Error("no", want)
+		}
 	}
 	link, pages := regexp.MustCompile(`(?:href|src)="([^"]+)"`), 0
 	err := filepath.WalkDir(out, func(p string, d fs.DirEntry, err error) error {

@@ -9,6 +9,8 @@ other people, see the end of this page.
 4. Wait for "Paired with …". Over Tor this often takes 30 seconds or more, and the very first start can take several minutes. Two devices on the same
    local network find a faster way by themselves.
 
+<img class="shot" src="pictures/pair.webp" width="300" alt="">
+
 A code works once, for five minutes. Whoever reads it gets access to everything, so do not send it to anybody.
 
 Any further device needs to be paired with only one of them. The others learn about it by themselves.

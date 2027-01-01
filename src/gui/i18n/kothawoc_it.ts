@@ -3773,7 +3773,7 @@ Mostra il tuo codice a un amico che ha questa app, o leggi il suo. Viene chiesto
     </message>
     <message>
         <source>Next</source>
-        <translation>Successivo</translation>
+        <translation>Succ.</translation>
     </message>
     <message>
         <source>Start</source>

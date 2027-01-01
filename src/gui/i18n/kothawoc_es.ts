@@ -3805,7 +3805,7 @@ Muestra tu código a un amigo que tenga esta aplicación, o lee el suyo. Se os p
     </message>
     <message>
         <source>Play</source>
-        <translation>Reproducir</translation>
+        <translation>Reprod.</translation>
     </message>
     <message>
         <source>Play or pause</source>

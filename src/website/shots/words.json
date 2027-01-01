@@ -1,0 +1,212 @@
+{
+ "Laptop": {
+  "de": "Laptop",
+  "es": "Portátil",
+  "fr": "Portable",
+  "it": "Portatile",
+  "nl": "Laptop",
+  "ru": "Ноутбук",
+  "zh": "笔记本电脑",
+  "ar": "الحاسوب المحمول"
+ },
+ "Phone": {
+  "de": "Telefon",
+  "es": "Teléfono",
+  "fr": "Téléphone",
+  "it": "Telefono",
+  "nl": "Telefoon",
+  "ru": "Телефон",
+  "zh": "手机",
+  "ar": "الهاتف"
+ },
+ "Old laptop": {
+  "de": "Alter Laptop",
+  "es": "Portátil viejo",
+  "fr": "Vieux portable",
+  "it": "Vecchio portatile",
+  "nl": "Oude laptop",
+  "ru": "Старый ноутбук",
+  "zh": "旧笔记本电脑",
+  "ar": "الحاسوب القديم"
+ },
+ "Ben’s laptop": {
+  "de": "Bens Laptop",
+  "es": "Portátil de Ben",
+  "fr": "Portable de Ben",
+  "it": "Portatile di Ben",
+  "nl": "Laptop van Ben",
+  "ru": "Ноутбук Бена",
+  "zh": "Ben 的笔记本电脑",
+  "ar": "حاسوب Ben"
+ },
+ "Carla’s desktop": {
+  "de": "Carlas Computer",
+  "es": "Ordenador de Carla",
+  "fr": "Ordinateur de Carla",
+  "it": "Computer di Carla",
+  "nl": "Computer van Carla",
+  "ru": "Компьютер Карлы",
+  "zh": "Carla 的台式机",
+  "ar": "حاسوب Carla"
+ },
+ "Sailing club": {
+  "de": "Segelclub",
+  "es": "Club de vela",
+  "fr": "Club de voile",
+  "it": "Circolo velico",
+  "nl": "Zeilclub",
+  "ru": "Парусный клуб",
+  "zh": "帆船俱乐部",
+  "ar": "نادي الإبحار"
+ },
+ "Trips, boats and the weather": {
+  "de": "Ausflüge, Boote und das Wetter",
+  "es": "Excursiones, barcos y el tiempo",
+  "fr": "Sorties, bateaux et météo",
+  "it": "Gite, barche e il tempo",
+  "nl": "Tochten, boten en het weer",
+  "ru": "Походы, лодки и погода",
+  "zh": "出航、船只和天气",
+  "ar": "رحلات وقوارب وأحوال الطقس"
+ },
+ "Family": {
+  "de": "Familie",
+  "es": "Familia",
+  "fr": "Famille",
+  "it": "Famiglia",
+  "nl": "Familie",
+  "ru": "Семья",
+  "zh": "家庭",
+  "ar": "العائلة"
+ },
+ "Only for us": {
+  "de": "Nur für uns",
+  "es": "Solo para nosotros",
+  "fr": "Rien que pour nous",
+  "it": "Solo per noi",
+  "nl": "Alleen voor ons",
+  "ru": "Только для нас",
+  "zh": "仅限我们",
+  "ar": "لنا فقط"
+ },
+ "Who is coming on Saturday?": {
+  "de": "Wer kommt am Samstag mit?",
+  "es": "¿Quién viene el sábado?",
+  "fr": "Qui vient samedi ?",
+  "it": "Chi viene sabato?",
+  "nl": "Wie gaat er zaterdag mee?",
+  "ru": "Кто придёт в субботу?",
+  "zh": "周六谁来？",
+  "ar": "من سيأتي يوم السبت؟"
+ },
+ "Wind from the **south-west**, about 12 knots. We need:\n\n- [x] the big sail\n- [ ] sandwiches\n- [ ] somebody who can steer": {
+  "de": "Wind aus **Südwest**, etwa 12 Knoten. Wir brauchen:\n\n- [x] das große Segel\n- [ ] belegte Brote\n- [ ] jemanden, der steuern kann",
+  "es": "Viento del **suroeste**, unos 12 nudos. Necesitamos:\n\n- [x] la vela grande\n- [ ] bocadillos\n- [ ] alguien que sepa llevar el timón",
+  "fr": "Vent de **sud-ouest**, environ 12 nœuds. Il nous faut :\n\n- [x] la grande voile\n- [ ] des sandwichs\n- [ ] quelqu’un qui sache barrer",
+  "it": "Vento da **sud-ovest**, circa 12 nodi. Ci servono:\n\n- [x] la vela grande\n- [ ] panini\n- [ ] qualcuno che sappia timonare",
+  "nl": "Wind uit het **zuidwesten**, ongeveer 12 knopen. We hebben nodig:\n\n- [x] het grote zeil\n- [ ] broodjes\n- [ ] iemand die kan sturen",
+  "ru": "Ветер **юго-западный**, около 12 узлов. Нам нужны:\n\n- [x] большой парус\n- [ ] бутерброды\n- [ ] тот, кто умеет рулить",
+  "zh": "**西南**风，约 12 节。我们需要：\n\n- [x] 大帆\n- [ ] 三明治\n- [ ] 会掌舵的人",
+  "ar": "رياح **جنوبية غربية**، نحو 12 عقدة. نحتاج إلى:\n\n- [x] الشراع الكبير\n- [ ] شطائر\n- [ ] شخص يجيد القيادة"
+ },
+ "I am in, and bring the sandwiches.": {
+  "de": "Ich bin dabei und bringe die Brote mit.",
+  "es": "Me apunto, y llevo los bocadillos.",
+  "fr": "J’en suis, et j’apporte les sandwichs.",
+  "it": "Ci sono, e porto i panini.",
+  "nl": "Ik ga mee, en neem de broodjes mee.",
+  "ru": "Я с вами, бутерброды за мной.",
+  "zh": "我参加，三明治我带。",
+  "ar": "أنا معكم، وسأحضر الشطائر."
+ },
+ "Then I steer. *Ten o’clock* at the jetty?": {
+  "de": "Dann steuere ich. *Zehn Uhr* am Steg?",
+  "es": "Entonces yo llevo el timón. ¿*A las diez* en el muelle?",
+  "fr": "Alors je barre. *Dix heures* au ponton ?",
+  "it": "Allora timono io. *Alle dieci* al pontile?",
+  "nl": "Dan stuur ik. *Tien uur* bij de steiger?",
+  "ru": "Тогда я за рулём. *В десять* у причала?",
+  "zh": "那我来掌舵。*十点*在码头见？",
+  "ar": "إذن أنا أقود. *العاشرة* عند المرسى؟"
+ },
+ "The lake this morning": {
+  "de": "Der See heute Morgen",
+  "es": "El lago esta mañana",
+  "fr": "Le lac ce matin",
+  "it": "Il lago stamattina",
+  "nl": "Het meer vanochtend",
+  "ru": "Озеро сегодня утром",
+  "zh": "今早的湖",
+  "ar": "البحيرة هذا الصباح"
+ },
+ "Not a cloud until noon.": {
+  "de": "Keine Wolke bis zum Mittag.",
+  "es": "Ni una nube hasta el mediodía.",
+  "fr": "Pas un nuage jusqu’à midi.",
+  "it": "Nemmeno una nuvola fino a mezzogiorno.",
+  "nl": "Geen wolk tot de middag.",
+  "ru": "Ни облачка до полудня.",
+  "zh": "到中午都没有一朵云。",
+  "ar": "لا غيمة حتى الظهر."
+ },
+ "Did you find the charts?": {
+  "de": "Hast du die Seekarten gefunden?",
+  "es": "¿Encontraste las cartas náuticas?",
+  "fr": "Tu as trouvé les cartes marines ?",
+  "it": "Hai trovato le carte nautiche?",
+  "nl": "Heb je de zeekaarten gevonden?",
+  "ru": "Карты нашлись?",
+  "zh": "找到海图了吗？",
+  "ar": "هل وجدتِ الخرائط البحرية؟"
+ },
+ "Yes, they were in the boat all the time.": {
+  "de": "Ja, sie waren die ganze Zeit im Boot.",
+  "es": "Sí, estaban en el barco todo el tiempo.",
+  "fr": "Oui, elles étaient dans le bateau depuis le début.",
+  "it": "Sì, sono sempre state in barca.",
+  "nl": "Ja, ze lagen de hele tijd in de boot.",
+  "ru": "Да, они всё время были в лодке.",
+  "zh": "找到了，一直都在船上。",
+  "ar": "نعم، كانت في القارب طوال الوقت."
+ },
+ "Of course they were. **Thank you!**": {
+  "de": "Natürlich. **Danke!**",
+  "es": "Cómo no. **¡Gracias!**",
+  "fr": "Évidemment. **Merci !**",
+  "it": "Ma certo. **Grazie!**",
+  "nl": "Natuurlijk. **Dank je!**",
+  "ru": "Ну конечно. **Спасибо!**",
+  "zh": "果然。**谢谢！**",
+  "ar": "بالطبع. **شكرًا!**"
+ },
+ "See you on Saturday. I will bring the kettle.": {
+  "de": "Bis Samstag. Ich bringe den Wasserkocher mit.",
+  "es": "Nos vemos el sábado. Yo llevo la tetera.",
+  "fr": "À samedi. J’apporte la bouilloire.",
+  "it": "Ci vediamo sabato. Porto il bollitore.",
+  "nl": "Tot zaterdag. Ik neem de ketel mee.",
+  "ru": "До субботы. Чайник за мной.",
+  "zh": "周六见。我会带上水壶。",
+  "ar": "نلتقي يوم السبت. سأحضر الإبريق."
+ },
+ "Work": {
+  "de": "Arbeit",
+  "es": "Trabajo",
+  "fr": "Travail",
+  "it": "Lavoro",
+  "nl": "Werk",
+  "ru": "Работа",
+  "zh": "工作",
+  "ar": "العمل"
+ },
+ "Birthdays": {
+  "de": "Geburtstage",
+  "es": "Cumpleaños",
+  "fr": "Anniversaires",
+  "it": "Compleanni",
+  "nl": "Verjaardagen",
+  "ru": "Дни рождения",
+  "zh": "生日",
+  "ar": "أعياد الميلاد"
+ }
+}

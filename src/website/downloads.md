@@ -16,6 +16,14 @@ The packages take Qt from the system, along with its security updates. The AppIm
 
 The checksums are in `SHA256SUMS`, beside the files. To compare them: `sha256sum -c --ignore-missing SHA256SUMS`
 
+## Updates on Android
+
+Android does not look for updates of Kothawoc by itself. [Obtainium](https://obtainium.imranr.dev), a free app by others, can do that, straight from GitHub. Install it, and then open this page on the phone:
+
+**[Add Kothawoc to Obtainium](obtainium://app/%7B%22id%22%3A%22io.github.kothawoc.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fkothawoc%2Fkothawoc%22%2C%22author%22%3A%22kothawoc%22%2C%22name%22%3A%22Kothawoc%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3A%20true%7D%22%7D)**
+
+It warns you if an update is not signed with the same key as what you have.
+
 ## Licence
 
 Kothawoc's own source is under the MIT licence. You may use, change and pass it on, also as a part of programs under other licences such as the GPL, as long as you keep the

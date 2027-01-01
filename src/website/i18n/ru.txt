@@ -1077,3 +1077,15 @@ After Kothawoc was restarted, Syncthing can take a minute or two to come back.
 
 Devices of friends cannot use it.
 Устройства друзей не могут этим пользоваться.
+
+Updates on Android
+Обновления на Android
+
+Android does not look for updates of Kothawoc by itself. [Obtainium](1), a free app by others, can do that, straight from GitHub. Install it, and then open this page on the phone:
+Android сам не ищет обновления Kothawoc. Это может делать [Obtainium](1), свободное приложение других авторов, прямо с GitHub. Установите его, а затем откройте эту страницу на телефоне:
+
+**[Add Kothawoc to Obtainium](1)**
+**[Добавить Kothawoc в Obtainium](1)**
+
+It warns you if an update is not signed with the same key as what you have.
+Оно предупредит, если обновление подписано не тем же ключом, что и установленная версия.

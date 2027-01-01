@@ -7,9 +7,13 @@ import ctypes, datetime, imaplib, json, os, shutil, socket, subprocess, sys, tim
 from email.message import EmailMessage
 
 APP, WORK, OUT = sys.argv[1:4]
+LANG = sys.argv[4] if len(sys.argv) > 4 else 'en'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCALE, WIDTH, HEIGHT = 2, 480, 720
 SHOWN = 'laptop'
+FIRST = 460 + 10 * ['en', 'de', 'es', 'fr', 'it', 'nl', 'ru', 'zh', 'ar'].index(LANG)  # of the screens
+_words = json.load(open(HERE + '/words.json'))
+def T(s): return s if LANG == 'en' else _words[s][LANG]
 WHO = ['laptop', 'phone', 'server', 'ben', 'carla']
 X = ctypes.CDLL('libX11.so.6'); XT = ctypes.CDLL('libXtst.so.6')
 X.XOpenDisplay.restype = ctypes.c_void_p; X.XStringToKeysym.restype = ctypes.c_ulong
@@ -17,14 +21,14 @@ procs, screens, failed = [], {}, False
 
 
 def start(d, *args):
-    n = 460 + WHO.index(d); home = f'{WORK}/home-{d}'
+    n = FIRST + WHO.index(d); home = f'{WORK}/home-{d}'
     os.makedirs(home + '/run', mode=0o700)
     procs.append(subprocess.Popen(['Xvfb', f':{n}', '-screen', '0', f'{WIDTH*SCALE}x{HEIGHT*SCALE}x24', '-nolisten', 'tcp'], stderr=subprocess.DEVNULL))
     for _ in range(50):
         if os.path.exists(f'/tmp/.X11-unix/X{n}'): break
         time.sleep(.1)
     time.sleep(.3); screens[d] = ctypes.c_void_p(X.XOpenDisplay(f':{n}'.encode()))
-    env = dict(PATH='/usr/bin:/bin', HOME=home, XDG_RUNTIME_DIR=home + '/run', DISPLAY=f':{n}', QT_QPA_PLATFORM='xcb', LANG='en_GB.UTF-8',
+    env = dict(PATH='/usr/bin:/bin', HOME=home, XDG_RUNTIME_DIR=home + '/run', DISPLAY=f':{n}', QT_QPA_PLATFORM='xcb', LANGUAGE=LANG, LC_ALL=dict(en='en_GB', ar='ar_EG', zh='zh_CN').get(LANG, f'{LANG}_{LANG.upper()}') + '.UTF-8',
                QT_SCALE_FACTOR=str(SCALE), QT_QUICK_BACKEND='software', DBUS_SESSION_BUS_ADDRESS='unix:path=/nonexistent', LD_LIBRARY_PATH=os.environ.get('LD_LIBRARY_PATH', ''))
     procs.append(subprocess.Popen([APP, '--profile', f'{WORK}/{d}', '--no-tor', *args], env=env, stderr=open(f'{WORK}/{d}.err', 'w')))
 
@@ -76,7 +80,7 @@ def wheel(n, d=SHOWN):
 
 def shot(name, d=SHOWN):
     XT.XTestFakeMotionEvent(screens[d], -1, WIDTH * SCALE - 1, HEIGHT * SCALE - 1, 0); X.XFlush(screens[d]); time.sleep(.3)
-    subprocess.run(['import', '-display', f':{460 + WHO.index(d)}', '-window', 'root', f'{OUT}/{name}.png'], check=True); print('   ', name, flush=True)
+    subprocess.run(['import', '-display', f':{FIRST + WHO.index(d)}', '-window', 'root', '-quality', '88', f'{OUT}/{name}.webp'], check=True); print('   ', name, flush=True)
 
 
 def pair(a, b, **kind):
@@ -97,7 +101,7 @@ def event(title, day, hour, hours):
 try:
     for d in WHO: start(d, *([] if d == SHOWN else ['--no-apps']))
     until(lambda: all(state(d)['pair']['phase'] == '' for d in WHO), 'all running')
-    for d, n in (('laptop', 'Laptop'), ('phone', 'Phone'), ('server', 'Old laptop'), ('ben', 'Ben’s laptop'), ('carla', 'Carla’s desktop')): ask(d, 'rename', name=n)
+    for d, n in (('laptop', 'Laptop'), ('phone', 'Phone'), ('server', 'Old laptop'), ('ben', 'Ben’s laptop'), ('carla', 'Carla’s desktop')): ask(d, 'rename', name=T(n))
     pair('laptop', 'phone'); pair('laptop', 'server')
     ask('laptop', 'me.create', name='Anna Winter'); ask('ben', 'me.create', name='Ben Okafor'); ask('carla', 'me.create', name='Carla Rossi'); time.sleep(1)
     pair('laptop', 'ben', kind='friend'); pair('laptop', 'carla', kind='friend')
@@ -107,24 +111,26 @@ try:
 
     subprocess.run(['inkscape', HERE + '/lake.svg', '--export-type=png', '-w', '1600', '-o', WORK + '/lake.png'], check=True, capture_output=True, env=dict(os.environ, HOME=WORK))
     subprocess.run(['convert', WORK + '/lake.png', '-quality', '88', WORK + '/lake.jpg'], check=True)
-    g = ask('laptop', 'group.create', name='Sailing club', kind='public', text='Trips, boats and the weather', posting='everyone')['id']
-    h = ask('laptop', 'group.create', name='Family', kind='private', text='Only for us', posting='everyone', list=[ben])['id']
+    g = ask('laptop', 'group.create', name=T('Sailing club'), kind='public', text=T('Trips, boats and the weather'), posting='everyone')['id']
+    h = ask('laptop', 'group.create', name=T('Family'), kind='private', text=T('Only for us'), posting='everyone', list=[ben])['id']
     for d in ('ben', 'carla'): until(lambda: any(x['id'] == g for x in known(d)), 'group at ' + d); ask(d, 'group.subscribe', id=g, yes=True)
     until(lambda: any(x['id'] == h for x in known('ben')), 'family group'); ask('ben', 'group.subscribe', id=h, yes=True)
-    ask('carla', 'group.post', id=g, name='Who is coming on Saturday?', text='Wind from the **south-west**, about 12 knots. We need:\n\n- [x] the big sail\n- [ ] sandwiches\n- [ ] somebody who can steer')
+    ask('carla', 'group.post', id=g, name=T('Who is coming on Saturday?'), text=T('Wind from the **south-west**, about 12 knots. We need:\n\n- [x] the big sail\n- [ ] sandwiches\n- [ ] somebody who can steer'))
     until(lambda: len(ask('laptop', 'feed')) == 1, 'first post'); k = ask('laptop', 'feed')[0]['key']
-    ask('laptop', 'group.post', id=g, key=k, text='I am in, and bring the sandwiches.')
-    until(lambda: ask('ben', 'feed') and ask('ben', 'feed')[0]['answers'] == 1, 'reply at Ben'); ask('ben', 'group.post', id=g, key=k, text='Then I steer. *Ten o’clock* at the jetty?')
+    ask('laptop', 'group.post', id=g, key=k, text=T('I am in, and bring the sandwiches.'))
+    until(lambda: ask('ben', 'feed') and ask('ben', 'feed')[0]['answers'] == 1, 'reply at Ben'); ask('ben', 'group.post', id=g, key=k, text=T('Then I steer. *Ten o’clock* at the jetty?'))
     time.sleep(1.5)
-    ask('ben', 'group.post', id=g, name='The lake this morning', text='Not a cloud until noon.', files=[WORK + '/lake.jpg'])
+    ask('ben', 'group.post', id=g, name=T('The lake this morning'), text=T('Not a cloud until noon.'), files=[WORK + '/lake.jpg'])
     until(lambda: len(ask('laptop', 'feed')) == 2 and sum(p['answers'] for p in ask('laptop', 'feed')) == 2, 'posts')
     for d, to, t in (('ben', anna['ben'], 'Did you find the charts?'), ('laptop', ben, 'Yes, they were in the boat all the time.'), ('ben', anna['ben'], 'Of course they were. **Thank you!**'), ('laptop', ben, 'See you on Saturday. I will bring the kettle.')):
-        ask(d, 'talk.say', id=to, text=t); time.sleep(.8)
+        ask(d, 'talk.say', id=to, text=T(t)); time.sleep(.8)
 
-    for n, c in (('Family', '#1e7d52'), ('Work', '#3b6fb6'), ('Birthdays', '#c77700')): ask('laptop', 'collection.add', kind='calendars', name=n, color=c)
-    ask('laptop', 'collection.add', kind='contacts', name='Sailing club')
+    cals = f'{WORK}/laptop/self/calendars'; folder = {'personal': 'personal'}; os.makedirs(cals, exist_ok=True)
+    for n, c in (('Family', '#1e7d52'), ('Work', '#3b6fb6'), ('Birthdays', '#c77700')):
+        had = set(os.listdir(cals)); ask('laptop', 'collection.add', kind='calendars', name=T(n), color=c); (folder[n.lower()],) = set(os.listdir(cals)) - had - {'personal'}
+    ask('laptop', 'collection.add', kind='contacts', name=T('Sailing club'))
     for where, name, day, hour, hours in (('family', 'Dinner at Carla’s', 2, 19, 3), ('family', 'School play', 5, 17, 2), ('work', 'Planning', 3, 10, 1), ('work', 'Call with the harbour', 4, 14, 1), ('birthdays', 'Ben', 9, 0, 24), ('personal', 'Dentist', 6, 9, 1)):
-        with open(f'{WORK}/laptop/self/calendars/{where}/{day}.ics', 'w', newline='') as f: f.write(event(name, day, hour, hours))
+        with open(f'{cals}/{folder[where]}/{day}.ics', 'w', newline='') as f: f.write(event(name, day, hour, hours))
     ask('phone', 'control.allow', id=state('laptop')['id'], yes=True)
     p = ask('laptop', 'programs')
     with imaplib.IMAP4('127.0.0.1', 5143) as m:

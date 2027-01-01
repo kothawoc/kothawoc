@@ -22,6 +22,8 @@ Only let somebody use your mouse and keyboard if you trust them and have just ta
 
 Without the first step, somebody has to agree at the computer each time. An Android phone always asks.
 
+<img class="shot" src="pictures/device.webp" width="300" alt="">
+
 ## On a phone
 
 Two fingers enlarge the picture, and one moves it. With **Control it**, tap to click, and hold for the right button. To drag, tap, then touch again and move.

@@ -119,7 +119,7 @@ func build(o options, in language, w *words, out string) error {
 		if in.Code != "en" {
 			root += "../"
 		}
-		if err := layout.Execute(&b, page{title, up, root, o.source, o.reports, to, guide, in, languages, template.HTML(both(body, root))}); err != nil {
+		if err := layout.Execute(&b, page{title, up, root, o.source, o.reports, to, guide, in, languages, template.HTML(o.both(body, root, in.Code))}); err != nil {
 			return err
 		}
 		to = filepath.Join(out, in.Folder(), to)
@@ -230,8 +230,12 @@ func files(o options, out string) error {
 	if err := os.WriteFile(filepath.Join(out, ".nojekyll"), nil, 0o644); err != nil {
 		return err
 	}
-	for from, to := range map[string]string{o.shots: "shots", filepath.Join(o.root, "docs/guides/pictures"): "guides/pictures"} {
-		l, err := filepath.Glob(filepath.Join(from, "*.png"))
+	to := map[string]string{"guides/pictures": filepath.Join(o.root, "docs/guides/pictures")}
+	for _, l := range languages {
+		to["shots/"+l.Code] = filepath.Join(o.shots, l.Code)
+	}
+	for to, from := range to {
+		l, err := filepath.Glob(filepath.Join(from, "*.*"))
 		if err != nil {
 			return err
 		}
@@ -251,12 +255,22 @@ func files(o options, out string) error {
 	return nil
 }
 
-var (
-	image = regexp.MustCompile(`<img class="shot([^"]*)" src="shots/([a-z]+)\.png"([^>]*)>`)
-)
+// image is a picture of the window. The guides have a copy in English, for those who read them elsewhere.
+var image = regexp.MustCompile(`<img class="shot([^"]*)" src="(?:shots|pictures)/([a-z]+)\.webp"([^>]*)>`)
 
-// both adds the picture in dark colours to each. The style shows one of them.
-func both(body, root string) string {
-	body = strings.ReplaceAll(body, `<img src="pictures/`, `<img src="`+root+`guides/pictures/`)
-	return image.ReplaceAllString(body, `<img class="shot light$1" src="`+root+`shots/$2.png"$3><img class="shot dark$1" src="`+root+`shots/$2-dark.png"$3>`)
+// both gives each picture in the language of the page if there is one, and adds that in dark
+// colours. The style shows one of them.
+func (o options) both(body, root, code string) string {
+	body = image.ReplaceAllStringFunc(body, func(s string) string {
+		m := image.FindStringSubmatch(s)
+		in := code
+		if _, err := os.Stat(filepath.Join(o.shots, code, m[2]+"-dark.webp")); err != nil {
+			in = "en"
+		}
+		of := func(colours, end string) string {
+			return `<img class="shot ` + colours + m[1] + `" src="` + root + "shots/" + in + "/" + m[2] + end + `.webp"` + m[3] + `>`
+		}
+		return of("light", "") + of("dark", "-dark")
+	})
+	return strings.ReplaceAll(body, `<img src="pictures/`, `<img src="`+root+`guides/pictures/`)
 }

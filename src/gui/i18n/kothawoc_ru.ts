@@ -3773,7 +3773,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
     </message>
     <message>
         <source>Next</source>
-        <translation>Следующий</translation>
+        <translation>Далее</translation>
     </message>
     <message>
         <source>Start</source>
@@ -3805,7 +3805,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
     </message>
     <message>
         <source>Play</source>
-        <translation>Воспроизвести</translation>
+        <translation>Пуск</translation>
     </message>
     <message>
         <source>Play or pause</source>
@@ -3817,7 +3817,7 @@ Show your code to a friend who has this app, or read theirs. Both of you are ask
     </message>
     <message>
         <source>Mute</source>
-        <translation>Выключить звук</translation>
+        <translation>Тихо</translation>
     </message>
     <message>
         <source>Vol −</source>

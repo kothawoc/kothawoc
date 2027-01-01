@@ -1077,3 +1077,15 @@ Después de reiniciar Kothawoc, Syncthing puede tardar uno o dos minutos en volv
 
 Devices of friends cannot use it.
 Los dispositivos de amigos no pueden usarlo.
+
+Updates on Android
+Actualizaciones en Android
+
+Android does not look for updates of Kothawoc by itself. [Obtainium](1), a free app by others, can do that, straight from GitHub. Install it, and then open this page on the phone:
+Android no busca por sí solo actualizaciones de Kothawoc. [Obtainium](1), una aplicación libre de otros autores, puede hacerlo, directamente desde GitHub. Instálala y abre después esta página en el teléfono:
+
+**[Add Kothawoc to Obtainium](1)**
+**[Añadir Kothawoc a Obtainium](1)**
+
+It warns you if an update is not signed with the same key as what you have.
+Te avisa si una actualización no está firmada con la misma clave que lo que tienes.

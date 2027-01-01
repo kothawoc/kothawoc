@@ -1077,3 +1077,15 @@ Nadat Kothawoc opnieuw is gestart, kan het een minuut of twee duren voor Syncthi
 
 Devices of friends cannot use it.
 Apparaten van vrienden kunnen het niet gebruiken.
+
+Updates on Android
+Updates op Android
+
+Android does not look for updates of Kothawoc by itself. [Obtainium](1), a free app by others, can do that, straight from GitHub. Install it, and then open this page on the phone:
+Android zoekt niet vanzelf naar updates van Kothawoc. [Obtainium](1), een vrije app van anderen, kan dat, rechtstreeks vanaf GitHub. Installeer die, en open dan deze pagina op de telefoon:
+
+**[Add Kothawoc to Obtainium](1)**
+**[Kothawoc aan Obtainium toevoegen](1)**
+
+It warns you if an update is not signed with the same key as what you have.
+Die waarschuwt je als een update niet met dezelfde sleutel is ondertekend als wat je hebt.

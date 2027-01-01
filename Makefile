@@ -95,5 +95,5 @@ licenses:
 .PHONY: website
 website: app
 	rm -rf bin/website bin/shots
-	sh src/website/shots/screenshots.sh bin/shots
+	for l in en de es fr it nl ru zh ar; do sh src/website/shots/screenshots.sh bin/shots/$$l bin/kothawoc-app $$l || exit 1; done
 	cd src && go run ./website -root .. -shots ../bin/shots ../bin/website
