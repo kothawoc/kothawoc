@@ -536,6 +536,12 @@ func (x *session) show(l *chat.Log, e chat.Event, old bool) (string, time.Time) 
 		}
 	}
 	fmt.Fprintf(&b, "<stanza-id xmlns='%s' by='%s' id='%s'/><markable xmlns='%s'/>", idNS, esc(by), esc(id), markerNS)
+	x.s.mu.Lock()
+	origin := x.s.origin[id]
+	x.s.mu.Unlock()
+	if origin != "" { // by which Profanity knows its own message when that comes back
+		fmt.Fprintf(&b, "<origin-id xmlns='%s' id='%s'/>", idNS, esc(origin))
+	}
 	if old {
 		fmt.Fprintf(&b, "<delay xmlns='urn:xmpp:delay' from='%s' stamp='%s'/>", esc(by), stamp(m.Time))
 	}
@@ -842,9 +848,13 @@ func (x *session) message(n *node) error {
 	x.s.mu.Lock()
 	if len(x.s.sent) > 10000 {
 		clear(x.s.sent)
+		clear(x.s.origin)
 	}
 	if id := n.attr("id"); id != "" {
 		x.s.sent[name] = id
+	}
+	if o := n.child(idNS, "origin-id"); o != nil && o.attr("id") != "" {
+		x.s.origin[name] = o.attr("id")
 	}
 	x.s.sent["by "+name] = x.resource
 	x.s.mu.Unlock()

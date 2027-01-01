@@ -51,13 +51,14 @@ type Server struct {
 	saying sync.RWMutex // held until the ID of what is said is known
 	mu     sync.Mutex
 	sent   map[string]string // the program's ID of a message, by ours
+	origin map[string]string // the same for the one that it gets back (XEP-0359)
 	given  map[string]bool   // messages that a program got as news, by room and key
 }
 
 // Serve answers until done is closed.
 func (s *Server) Serve(ln net.Listener, pass string, done <-chan struct{}) error {
 	s.pass, s.addr = pass, ln.Addr().String()
-	s.sent, s.given = map[string]string{}, map[string]bool{}
+	s.sent, s.origin, s.given = map[string]string{}, map[string]string{}, map[string]bool{}
 	s.files.slots = map[string]slot{}
 	var wg sync.WaitGroup
 	defer wg.Wait()
