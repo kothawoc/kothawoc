@@ -24,7 +24,7 @@ How things are and will stay for now is in `limits.md`.
 
 ## Window
 
-- [ ] Say "reply" instead of "answer" for posts, messages and notifications, in all languages where it matters (calls and questions stay "answer")
+- [ ] Say "reply" instead of "answer" for posts (also in the editor and what newsreaders get over NNTP), messages and notifications, in English and all eight translations. Calls and questions stay "answer"
 
 ## Before a release
 
