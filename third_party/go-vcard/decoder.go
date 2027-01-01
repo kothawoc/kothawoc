@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"errors"
 	"io"
-	"strconv"
 	"strings"
 )
 
@@ -155,6 +154,10 @@ func parseParams(s string) (params Params, tail string, err error) {
 			tail = tail[i+1:]
 			continue
 		}
+		if tail[i] == ':' { // a type without a name, as in vCard 2.1
+			tail = tail[i+1:]
+			break
+		}
 
 		k := strings.ToUpper(tail[:i])
 
@@ -178,51 +181,45 @@ func parseParamValues(s string) (values []string, more bool, tail string, err er
 	if s == "" {
 		return
 	}
-	quote := s[0]
-
-	var vs string
-	if quote == '"' {
-		vs, tail, err = parseQuoted(s[1:], quote)
-		if tail == "" || (tail[0] != ';' && tail[0] != ':') {
-			err = errors.New("vcard: malformed quoted parameter value")
-			return
-		}
-		more = tail[0] != ':'
-		tail = tail[1:]
-	} else {
-		i := strings.IndexAny(s, ";:")
-		if i < 0 {
-			vs = s
+	for {
+		var v string
+		if s != "" && s[0] == '"' {
+			v, s = parseQuoted(s)
 		} else {
-			vs, more, tail = s[:i], s[i] != ':', s[i+1:]
+			i := strings.IndexAny(s, ",;:")
+			if i < 0 {
+				i = len(s)
+			}
+			v, s = s[:i], s[i:]
 		}
+		for _, v := range strings.Split(v, ",") {
+			values = append(values, parseValue(v))
+		}
+		if s == "" || s[0] != ',' {
+			break
+		}
+		s = s[1:]
 	}
-
-	values = strings.Split(vs, ",")
-	for i, value := range values {
-		values[i] = parseValue(value)
+	if s != "" {
+		more, tail = s[0] == ';', s[1:]
 	}
 	return
 }
 
-func parseQuoted(s string, quote byte) (value, tail string, err error) {
-	tail = s
-	var buf []rune
-	for tail != "" {
-		if tail[0] == quote {
-			tail = tail[1:]
-			break
+// parseQuoted reads up to the quote that ends the value: one that is followed by what
+// can come next. Some programs write others inside, and backslashes, for which there is
+// no rule. Without an end, the first quote is a part of the value.
+func parseQuoted(s string) (value, tail string) {
+	for i := 1; i < len(s); i++ {
+		if s[i] == '"' && (i+1 == len(s) || strings.IndexByte(",;:", s[i+1]) >= 0) {
+			return strings.ReplaceAll(s[1:i], `\"`, `"`), s[i+1:]
 		}
-
-		var r rune
-		r, _, tail, err = strconv.UnquoteChar(tail, quote)
-		if err != nil {
-			return
-		}
-		buf = append(buf, r)
 	}
-	value = string(buf)
-	return
+	i := strings.IndexAny(s, ",;:")
+	if i < 0 {
+		i = len(s)
+	}
+	return s[:i], s[i:]
 }
 
 var valueParser = strings.NewReplacer("\\\\", "\\", "\\n", "\n", "\\,", ",")
