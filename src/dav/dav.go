@@ -376,9 +376,7 @@ func (s calBackend) QueryCalendarObjects(ctx context.Context, url string, q *cal
 		if repeats(o.Data) {
 			filter = anyTime
 		}
-		// If it cannot tell, for example because of an unusual time zone, let
-		// the program decide.
-		if ok, err := caldav.Match(filter, &o); ok || err != nil {
+		if matchComp(filter, o.Data.Component) {
 			out = append(out, o)
 		}
 	}
