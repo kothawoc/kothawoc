@@ -171,7 +171,7 @@ class Calls extends BroadcastReceiver {
         a.adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_MUTE, 0);
     }
 
-    private static void loud(Context c) {
+    static void loud(Context c) {
         if (!kept(c).getBoolean(MUTED, false))
             return;
         c.getSystemService(AudioManager.class).adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_UNMUTE, 0);

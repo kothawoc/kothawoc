@@ -285,6 +285,9 @@ public class SyncService extends Service {
                 t.finishAndRemoveTask();
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
+            // It may not start again for long, and nothing else would put these back.
+            Finder.stop(this);
+            Calls.loud(this);
             boolean running = started;
             new Thread(() -> {
                 if (running) // or this process is only here to be told
