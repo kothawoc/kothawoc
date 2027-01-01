@@ -1,0 +1,31 @@
+# Asks every week, and when libraries change, whether weaknesses became known in what
+# is used here. If so the run fails, and GitHub writes to the owner.
+name: Security
+on:
+  schedule:
+    - cron: '20 5 * * 1'
+  push:
+    branches: [main]
+    paths: [src/go.mod, 'third_party/**/Cargo.lock', scripts/security.py, .github/workflows/security.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  known:
+    name: Known weaknesses
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: src/go.mod
+          cache: false
+      - name: The Go libraries and Go itself
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y libpipewire-0.3-dev libvpx-dev libxkbcommon-dev >/dev/null
+          cd src && go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./cmd/kothawoc ./gui/core
+      - name: The Rust libraries and our changed copies
+        if: always()
+        run: python3 scripts/security.py

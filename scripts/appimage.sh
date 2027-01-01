@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export DEBIAN_FRONTEND=noninteractive GOTOOLCHAIN=local GOFLAGS=-buildvcs=false PATH=/opt/go/bin:$PATH
 apt-get -qq update
-apt-get -qq install -y --no-install-recommends ca-certificates curl git g++ make cmake pkgconf python3-pip squashfs-tools file libgl-dev libegl-dev \
+apt-get -qq install -y --no-install-recommends ca-certificates curl git g++ make cmake pkgconf python3-pip squashfs-tools patchelf libgl-dev libegl-dev \
     libpipewire-0.3-dev libvpx-dev libxkbcommon-dev libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 \
     libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libx11-xcb1 libfontconfig1 libdbus-1-3 libglib2.0-0 libwayland-client0 libwayland-cursor0 libwayland-egl1 \
     libpulse0 libxrandr2 libva2 libva-drm2 libva-x11-2 >/dev/null
@@ -17,7 +17,7 @@ fetch() { # URL SHA256 FILE
 }
 work=$(mktemp -d)
 if ! command -v go >/dev/null; then
-    fetch https://go.dev/dl/go1.26.0.linux-amd64.tar.gz aac1b08a0fb0c4e0a7c1555beb7b59180b05dfc5a3d62e40e9de90cd42f88235 "$work/go.tar.gz"
+    fetch https://go.dev/dl/go1.26.12.linux-amd64.tar.gz 625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f "$work/go.tar.gz"
     tar -C /opt -xzf "$work/go.tar.gz"
 fi
 if [ -z "${QT_ROOT:-}" ]; then
@@ -62,15 +62,19 @@ while :; do
         [ -e "$usr/lib/$n" ] && continue
         case $f in
         "$QT_ROOT"/*) echo "$f" ;;
-        *) case $n in libvpx.so* | libxcb-cursor.so* | libxcb-icccm.so* | libxcb-image.so* | libxcb-keysyms.so* | libxcb-render-util.so* | libxcb-util.so* | libxcb-xinerama.so*) echo "$f" ;; esac ;;
+        *) case $n in libvpx.so* | libxcb-cursor.so* | libxcb-icccm.so* | libxcb-image.so* | libxcb-keysyms.so* | libxcb-render-util.so* | libxcb-shape.so* | libxcb-render.so* | libxcb-util.so* | libxcb-xinerama.so*) echo "$f" ;; esac ;;
         esac
     done)
     [ -n "$new" ] || break
     for f in $new; do cp -L "$f" "$usr/lib/"; done
 done
 strip --strip-unneeded "$usr"/bin/kothawoc* "$usr/lib/libkothawoc.so"
-# Every library has to be there, or be one of the system's.
-if libraries '' | grep 'not found' | sort -u | grep .; then exit 1; fi
+patchelf --set-rpath '$ORIGIN' "$usr"/lib/{libkothawoc,libvpx,libxcb}* # Qt's know already where to look
+# Every library has to be found, and those that are in here have to be used from here.
+libraries '' | awk -v usr="$usr" '
+    /not found/ { print; bad = 1 }
+    $2 == "=>" && $3 ~ "^/" && index($3, usr) != 1 { n = $3; sub(".*/", "", n); if (system("test -e " usr "/lib/" n) == 0) { print "not from here: " $0; bad = 1 } }
+    END { exit bad }'
 
 cp -r LICENSE LICENSES README.md "$dir/"
 sed 's|^Exec=.*|Exec=kothawoc-app %u|' src/packaging/kothawoc.desktop >"$dir/kothawoc.desktop"

@@ -2,6 +2,9 @@ module kothawoc
 
 go 1.26.0
 
+// The newest, for its security fixes.
+toolchain go1.26.12
+
 replace github.com/bounce-chat/go-arti => ../third_party/go-arti
 
 require (
@@ -42,7 +45,7 @@ require (
 	github.com/pion/ice/v4 v4.4.11
 	github.com/pion/turn/v5 v5.1.5
 	github.com/pion/webrtc/v4 v4.2.32
-	github.com/yuin/goldmark v1.7.12
+	github.com/yuin/goldmark v1.7.17
 )
 
 require (
@@ -78,7 +81,7 @@ require (
 	github.com/prometheus/common v0.45.0 // indirect
 	github.com/prometheus/procfs v0.12.0 // indirect
 	github.com/teambition/rrule-go v1.8.2
-	google.golang.org/protobuf v1.31.0 // indirect
+	google.golang.org/protobuf v1.36.12 // indirect
 	xmjl.nl/sconf v0.0.10 // indirect
 	xmjl.nl/xfmt v0.0.3 // indirect
 )

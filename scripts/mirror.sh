@@ -26,6 +26,7 @@ while text[at:].strip():
     echo "https://github.com/bounce-chat/go-arti 276c07a983156ac522a2494d4137cf3bcb89e088"
     echo "https://github.com/zxing-cpp/zxing-cpp refs/tags/v2.3.0"
     echo "https://github.com/webmproject/libvpx refs/tags/v1.17.0"
+    echo "https://gitlab.torproject.org/tpo/core/arti refs/tags/arti-v2.8.0" # also at github.com/kothawoc/arti
 } >>"$list"
 
 mirror() { # URL COMMIT

@@ -42,7 +42,7 @@ Licence texts are in `LICENSES/`. Run `make licenses` after changing dependencie
 | [go-pop3](https://github.com/knadh/go-pop3) | MIT | 2021, Kailash Nadh | Fetching mail over POP3 (`mail/fetch`) | v1.0.2 |
 | [go-smtp](https://github.com/emersion/go-smtp) | MIT | 2010 The Go Authors; 2014 Gleez Technologies; 2016 emersion; 2016 Proton Technologies AG | Accepting and sending mail (`mail/send`) | v0.26.0 |
 | [go-msgauth](https://github.com/emersion/go-msgauth) | MIT | 2017 emersion | Mail signatures in DKIM format (`mail/sign`) | v0.7.3 |
-| [goldmark](https://github.com/yuin/goldmark) | MIT | 2019 Yusuke Inuzuka | Reading Markdown in posts and messages (`markdown`) | v1.7.12 |
+| [goldmark](https://github.com/yuin/goldmark) | MIT | 2019 Yusuke Inuzuka | Reading Markdown in posts and messages (`markdown`) | v1.7.17 |
 | [Pion WebRTC](https://github.com/pion/webrtc) and the other Pion libraries it uses | MIT | 2026 The Pion community | Direct paths between devices (`direct`) | v4.2.32 |
 | [libvpx](https://chromium.googlesource.com/webm/libvpx) | BSD-3-Clause, with a patent grant | 2010 The WebM Project authors | Compressing pictures of a screen (`screen/vp8`) | from the system; v1.17.0 for Android |
 | [libxkbcommon](https://xkbcommon.org) | MIT | 2008, 2009 Dan Nicholson; Ran Benita, Daniel Stone and others | What keys type on this keyboard (`remote/xkb`), in the desktop application | from the system |
