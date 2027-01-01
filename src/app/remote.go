@@ -239,6 +239,7 @@ type controlling struct {
 	todo []remote.Event // nil while nothing can be done there
 	wake chan struct{}
 	w, h float64 // of the screen there
+	away bool    // the pointer has left it
 }
 
 const (
@@ -347,7 +348,7 @@ func (a *App) resumeControl(c *controlling, to identity.ID) (link.Channel, *bufi
 		ch, in, err := a.openControl(c, to)
 		if err == nil {
 			late.Stop()
-			c.ready(true)
+			c.back()
 			a.changed()
 			return ch, in
 		}
@@ -374,6 +375,18 @@ func (c *controlling) ready(yes bool) {
 		c.todo = nil
 	} else if c.todo == nil {
 		c.todo = []remote.Event{}
+	}
+}
+
+// back is ready after the connection was lost. The other device takes a new one
+// for being used, so it is told if the pointer is elsewhere.
+func (c *controlling) back() {
+	c.ready(true)
+	c.mu.Lock()
+	away := c.away
+	c.mu.Unlock()
+	if away {
+		c.add(remote.Event{Release: true})
 	}
 }
 
@@ -406,6 +419,7 @@ func (a *App) Input(id string, e remote.Event) {
 func (c *controlling) add(e remote.Event) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.away = e.Release
 	if c.todo == nil {
 		return // not yet
 	}

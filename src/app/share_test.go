@@ -227,3 +227,36 @@ func TestShareEarly(t *testing.T) {
 	e.do(remote.Event{Move: []float64{-113, 0}})
 	until(t, "back", func() bool { return len(e.backs()) == 1 })
 }
+
+// A connection that comes back while the pointer is at home does not count as use.
+func TestShareResumesAway(t *testing.T) {
+	a, b := linked(t)
+	k, e := &desk{done: make(chan struct{})}, newEdges()
+	p, q := a.Profile, b.Profile
+	ok(t, a.Stop())
+	ok(t, b.Stop())
+	a.capture = func(context.Context) (remote.Capture, error) { return e, nil }
+	b.hand = k
+	a.start(p)
+	b.start(q)
+	ok(t, b.allowControl(a.id(), true))
+	ok(t, a.setBeside(b.id(), "right"))
+	relink(a, b)
+	until(t, "watched", func() bool { return e.watched() == "right" })
+	e.leave("right", .5)
+	until(t, "arrives", func() bool { return strings.HasPrefix(k.all(), "place") })
+	sessions := func() int { b.mu.Lock(); defer b.mu.Unlock(); return len(b.controlled) }
+	again := func() {
+		for _, l := range a.node.Links() {
+			l.Close()
+		}
+		until(t, "gone", func() bool { return sessions() == 0 })
+		until(t, "pointer at home", func() bool { return len(e.backs()) > 0 })
+		relink(a, b)
+		until(t, "goes on", func() bool { return sessions() == 1 })
+		time.Sleep(300 * time.Millisecond)
+		until(t, "not in use", func() bool { return !b.beingControlled() })
+	}
+	again() // the link is lost while the pointer is there
+	again() // and while it is not
+}
