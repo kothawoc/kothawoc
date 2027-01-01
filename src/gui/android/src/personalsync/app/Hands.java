@@ -160,6 +160,8 @@ public class Hands extends AccessibilityService {
     }
 
     private void show(DisplayMetrics m) {
+        if (running != this)
+            return; // Android has ended it, and allows no pointer any more
         main.removeCallbacks(hide);
         main.postDelayed(hide, 5000);
         WindowManager w = getSystemService(WindowManager.class);
