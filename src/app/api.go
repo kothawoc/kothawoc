@@ -819,16 +819,24 @@ type AccountCheck struct {
 	Sending  string   `json:"sending"`
 }
 
+var errNoAnswer = errors.New("the server did not answer in time")
+
 func (a *App) tryAccount(ctx context.Context, x account.Account) (c AccountCheck) {
+	say := func(err error) string {
+		if ctx.Err() == context.DeadlineExceeded {
+			err = errNoAnswer // and not that the connection was closed
+		}
+		return err.Error()
+	}
 	if x.Protocol != "" {
 		folders, err := fetch.Check(ctx, x, a.dialTor)
 		if c.Folders = folders; err != nil {
-			c.Fetching = err.Error()
+			c.Fetching = say(err)
 		}
 	}
 	if x.Send.Server != "" {
 		if err := send.Check(ctx, x, a.dialTor); err != nil {
-			c.Sending = err.Error()
+			c.Sending = say(err)
 		}
 	}
 	return c

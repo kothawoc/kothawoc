@@ -2,6 +2,7 @@ package app
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"net"
 	"slices"
@@ -129,5 +130,20 @@ func TestPOP3Account(t *testing.T) {
 	}
 	if p.count("RETR") != 2 || p.count("DELE") != 0 {
 		t.Error("fetched", p.count("RETR"), "deleted", p.count("DELE"))
+	}
+}
+
+func TestAccountWithoutAnswer(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0") // nobody accepts
+	ok(t, err)
+	defer ln.Close()
+	d := newDev(t, "laptop")
+	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	defer cancel()
+	x := account.Account{Name: "home", Protocol: "pop3", Server: ln.Addr().String(), Security: "none", User: "me", Password: "x"}
+	x.Send = account.Send{Server: x.Server, Security: "none"}
+	c := d.tryAccount(ctx, x)
+	if c.Fetching != errNoAnswer.Error() || c.Sending != errNoAnswer.Error() {
+		t.Errorf("%+v", c)
 	}
 }
