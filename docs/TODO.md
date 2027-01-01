@@ -22,6 +22,10 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
 - [ ] Links over Bluetooth (later)
 
+## Window
+
+- [ ] Say "reply" instead of "answer" for posts, messages and notifications, in all languages where it matters (calls and questions stay "answer")
+
 ## Before a release
 
 - [ ] Somebody who speaks them should read the texts in the other eight languages
