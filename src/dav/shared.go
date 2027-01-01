@@ -8,7 +8,7 @@ import (
 
 	"github.com/emersion/go-webdav"
 
-	"personalsync/store"
+	"kothawoc/store"
 )
 
 // SharedFile is in collections that somebody else shares with the user.

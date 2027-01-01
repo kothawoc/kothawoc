@@ -78,7 +78,7 @@ func (s Sealed) Open(path string) (FS, error) {
 
 // Derive makes a key for one purpose.
 func Derive(key, salt []byte, purpose string, size int) ([]byte, error) {
-	return hkdf.Key(sha256.New, key, salt, "personalsync "+purpose, size)
+	return hkdf.Key(sha256.New, key, salt, "kothawoc "+purpose, size)
 }
 
 type sealed struct {

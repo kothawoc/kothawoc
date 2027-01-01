@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.accounts.Account;
 import android.app.Service;

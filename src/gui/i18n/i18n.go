@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"personalsync/app"
+	"kothawoc/app"
 )
 
 //go:embed *.ts
@@ -30,7 +30,7 @@ var (
 func Use(code string) error {
 	var l []pattern
 	m := map[string]string{}
-	if b, err := files.ReadFile("personalsync_" + code + ".ts"); err == nil {
+	if b, err := files.ReadFile("kothawoc_" + code + ".ts"); err == nil {
 		var all struct {
 			Contexts []struct {
 				Name     string `xml:"name"`

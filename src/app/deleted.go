@@ -10,16 +10,16 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/store"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/store"
 )
 
 // A device only has the files that others deleted, as its own are gone at
 // once. So all devices are asked, for the list and to bring one back.
 const (
-	deletedService = "deleted@personalsync.v1" // answers a list of store.Deleted
-	restoreService = "restore@personalsync.v1" // the request is a path; answers "ok" or why not
+	deletedService = "deleted@kothawoc.v1" // answers a list of store.Deleted
+	restoreService = "restore@kothawoc.v1" // the request is a path; answers "ok" or why not
 )
 
 // trash picks what can be brought back: all but mail, which has a folder for

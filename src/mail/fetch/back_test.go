@@ -10,9 +10,9 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 
-	"personalsync/mail"
-	"personalsync/mail/account"
-	"personalsync/mail/mailtest"
+	"kothawoc/mail"
+	"kothawoc/mail/account"
+	"kothawoc/mail/mailtest"
 )
 
 // there lists the provider's mail as "folder: subject flags".

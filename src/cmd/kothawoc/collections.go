@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"personalsync/app"
-	"personalsync/dav"
-	"personalsync/profile"
+	"kothawoc/app"
+	"kothawoc/dav"
+	"kothawoc/profile"
 )
 
 // collections is for calendars and for address books.

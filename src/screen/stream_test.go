@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/screen"
-	"personalsync/screen/vp8"
+	"kothawoc/screen"
+	"kothawoc/screen/vp8"
 )
 
 // slow carries what is written at so many bytes per second, after a delay. Like Tor,

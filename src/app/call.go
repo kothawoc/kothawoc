@@ -9,13 +9,13 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/link"
+	"kothawoc/identity"
+	"kothawoc/link"
 )
 
 // callService is for phone calls. The extra data is a callMessage: what a phone
 // is doing now, or what it is to do. The answer is "ok", or why not.
-const callService = "call@personalsync.v1"
+const callService = "call@kothawoc.v1"
 
 // Call is what a phone is doing.
 type Call struct {

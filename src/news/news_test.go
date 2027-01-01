@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/person"
-	"personalsync/post"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/person"
+	"kothawoc/post"
 )
 
 func ok(t testing.TB, err error) {

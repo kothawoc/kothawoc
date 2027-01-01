@@ -13,7 +13,7 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
-const service = "PersonalSync"
+const service = "Kothawoc"
 
 // wait is long enough to type the password of a wallet.
 const wait = 2 * time.Minute

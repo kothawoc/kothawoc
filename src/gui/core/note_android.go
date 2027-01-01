@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"unsafe"
 
-	"personalsync/app"
+	"kothawoc/app"
 )
 
 // showNote goes by way of Java, as there may be no window.

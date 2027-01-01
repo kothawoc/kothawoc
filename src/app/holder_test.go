@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"personalsync/disk"
-	"personalsync/mail/account"
-	"personalsync/profile"
+	"kothawoc/disk"
+	"kothawoc/mail/account"
+	"kothawoc/profile"
 )
 
 func TestPasswordOnlyHere(t *testing.T) {

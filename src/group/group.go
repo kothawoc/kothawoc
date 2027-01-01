@@ -20,17 +20,17 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/people"
-	"personalsync/profile"
-	"personalsync/store"
+	"kothawoc/identity"
+	"kothawoc/people"
+	"kothawoc/profile"
+	"kothawoc/store"
 )
 
 const (
 	dir = "devices"
 	// intro starts everything that is signed here, so that a signature cannot
 	// be used for anything else.
-	intro = "personalsync device statement v1\n"
+	intro = "kothawoc device statement v1\n"
 )
 
 // Statement says that a device is in the group, or no longer.

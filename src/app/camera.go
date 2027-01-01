@@ -7,15 +7,15 @@ import (
 	"io"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/screen"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/screen"
 )
 
 // cameraService offers the pictures of a phone's camera, as a stream of package
 // screen. It only ever begins on the phone, so nobody can look through it from
 // elsewhere. The other device makes a camera of it for its programs.
-const cameraService = "camera@personalsync.v1"
+const cameraService = "camera@kothawoc.v1"
 
 // cameraAgain says that it goes on after a link was lost.
 const cameraAgain = "again"

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/mail/sign"
+	"kothawoc/mail/sign"
 )
 
 // Parts in parts in parts must not take all memory.

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 func good() Account {
@@ -91,7 +91,7 @@ func TestChoose(t *testing.T) {
 		{"bob@example.com", "", []string{"home"}},
 		{"ann@sub.example.com", "", nil},
 		{"ann@elsewhere.example", "", nil},
-		{"me@personalsync", "", nil},
+		{"me@kothawoc", "", nil},
 		{"", "", nil},
 	} {
 		a, ok, likely := Choose(list, c.from)

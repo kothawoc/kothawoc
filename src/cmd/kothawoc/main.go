@@ -18,21 +18,21 @@ import (
 
 	"github.com/skip2/go-qrcode"
 
-	"personalsync/app"
-	"personalsync/chat"
-	"personalsync/clipboard"
-	"personalsync/dav"
-	"personalsync/ldap"
-	"personalsync/localtls"
-	"personalsync/mail/moxserver"
-	"personalsync/media"
-	"personalsync/nntp"
-	"personalsync/notes"
-	"personalsync/profile"
-	"personalsync/remote"
-	"personalsync/sound"
-	"personalsync/vault"
-	"personalsync/xmpp"
+	"kothawoc/app"
+	"kothawoc/chat"
+	"kothawoc/clipboard"
+	"kothawoc/dav"
+	"kothawoc/ldap"
+	"kothawoc/localtls"
+	"kothawoc/mail/moxserver"
+	"kothawoc/media"
+	"kothawoc/nntp"
+	"kothawoc/notes"
+	"kothawoc/profile"
+	"kothawoc/remote"
+	"kothawoc/sound"
+	"kothawoc/vault"
+	"kothawoc/xmpp"
 )
 
 const usage = `usage: kothawoc [-profile DIR] [-key-file FILE] COMMAND
@@ -173,6 +173,7 @@ const usage = `usage: kothawoc [-profile DIR] [-key-file FILE] COMMAND
   code                   make a recovery code, for when the key store is lost.
                          Without a key store, use -key-file FILE: the code is
                          written there, and FILE is needed for every command
+  version                show which version this is
   log [old]              show what the application has noted since it was started, or
                          the time before
   start-over             become a new device, if the key store and the recovery code
@@ -274,6 +275,9 @@ func run(args []string) error {
 	case "help":
 		top.SetOutput(os.Stdout)
 		top.Usage()
+		return nil
+	case "version":
+		fmt.Println(app.Version)
 		return nil
 	case "id", "name", "pair", "remove", "notify", "mute", "unmute", "tunnel", "feature", "port", "trust", "peers", "apps", "tls", "mail", "run", "protect", "code", "encrypt", "log", "skip", "start-over", "deleted", "restore", "versions", "calendars", "contacts", "send", "clipboard", "control", "beside", "call", "find", "notifications", "media", "commands", "do", "sound", "text", "texts", "people", "me", "friend", "talk", "group":
 	default:

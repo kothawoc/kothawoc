@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 // Setting STORE_DISK=sealed runs every test in this package with encryption.

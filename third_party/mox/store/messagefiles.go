@@ -9,7 +9,7 @@ import (
 	"github.com/mjl-/mox/moxio"
 )
 
-// This file is not part of mox. It was added for personalsync, which keeps the
+// This file is not part of mox. It was added for kothawoc, which keeps the
 // messages elsewhere.
 
 // MessageFile is an open message file.

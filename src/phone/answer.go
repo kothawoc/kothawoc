@@ -9,7 +9,7 @@ import (
 
 	"github.com/emersion/go-ical"
 
-	"personalsync/pim"
+	"kothawoc/pim"
 )
 
 // Android's calendar apps let the user answer an invitation if one of the guests

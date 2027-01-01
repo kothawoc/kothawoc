@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/screen"
+	"kothawoc/screen"
 )
 
 type shownCamera struct {

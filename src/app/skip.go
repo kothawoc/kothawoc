@@ -13,11 +13,11 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/link"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/link"
 
-	"personalsync/store"
+	"kothawoc/store"
 )
 
 // always are the folders that the program itself needs everywhere.
@@ -106,7 +106,7 @@ func (a *App) Want(name string, yes bool) error {
 
 // leftService lists files that the asking device leaves out. The request is a
 // left, and the answer a list of store.Item.
-const leftService = "left@personalsync.v1"
+const leftService = "left@kothawoc.v1"
 
 type left struct {
 	Folder string     `json:"folder"`
@@ -122,7 +122,7 @@ func (a *App) sendLeft(_ *link.Link, ch link.Channel, extra []byte) {
 
 // leftAllService is the same for all folders at once, to be remembered for when the
 // device is away.
-const leftAllService = "leftall@personalsync.v1"
+const leftAllService = "leftall@kothawoc.v1"
 
 const mostLeft = 50_000
 

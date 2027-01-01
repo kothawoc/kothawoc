@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/store"
+	"kothawoc/store"
 )
 
 const (

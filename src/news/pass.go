@@ -7,10 +7,10 @@ import (
 	"io"
 	"log/slog"
 
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/person"
-	"personalsync/post"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/person"
+	"kothawoc/post"
 )
 
 // A device asks another for the groups it carries. The other one offers what it

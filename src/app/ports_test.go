@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"personalsync/profile"
+	"kothawoc/profile"
 )
 
 func TestPorts(t *testing.T) {

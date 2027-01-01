@@ -5,16 +5,16 @@ import (
 	"fmt"
 	"time"
 
-	"personalsync/battery"
-	"personalsync/identity"
+	"kothawoc/battery"
+	"kothawoc/identity"
 )
 
 const (
 	// statusService tells a device how this one is.
-	statusService = "status@personalsync.v1"
+	statusService = "status@kothawoc.v1"
 	// findService makes a device ring, so that it can be found. All devices of the
 	// user may do so: it is too late to allow it once one is lost.
-	findService = "find@personalsync.v1"
+	findService = "find@kothawoc.v1"
 )
 
 const (

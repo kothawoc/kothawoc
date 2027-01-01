@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/mail/account"
-	"personalsync/mail/send"
-	"personalsync/phone"
+	"kothawoc/disk"
+	"kothawoc/mail/account"
+	"kothawoc/mail/send"
+	"kothawoc/phone"
 )
 
 func TestInvitationAnswer(t *testing.T) {

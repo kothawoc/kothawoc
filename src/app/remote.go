@@ -14,14 +14,14 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/remote"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/remote"
 )
 
 // controlService lets a device move the pointer of this one, and type. It
 // answers with a line, "ok" or why not. Then each line is a remote.Event.
-const controlService = "control@personalsync.v1"
+const controlService = "control@kothawoc.v1"
 
 // askTime is how long the user has to answer the desktop's question.
 const askTime = 2 * time.Minute

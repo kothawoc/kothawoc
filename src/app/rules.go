@@ -10,9 +10,9 @@ import (
 	"slices"
 	"strings"
 
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/tunnel"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/tunnel"
 )
 
 // rulesFile is not synced: a device must not be able to give itself access to

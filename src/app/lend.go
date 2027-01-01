@@ -18,15 +18,15 @@ import (
 
 	"github.com/emersion/go-vcard"
 
-	"personalsync/busy"
-	"personalsync/dav"
-	"personalsync/group"
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/people"
-	"personalsync/person"
-	"personalsync/pim"
-	"personalsync/store"
+	"kothawoc/busy"
+	"kothawoc/dav"
+	"kothawoc/group"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/people"
+	"kothawoc/person"
+	"kothawoc/pim"
+	"kothawoc/store"
 )
 
 // Calendars and address books that friends share. The owner's devices hand them
@@ -38,7 +38,7 @@ import (
 // friend's devices keep it: see store.Take.
 
 const (
-	lendService = "shared@personalsync.v1"
+	lendService = "shared@kothawoc.v1"
 	givenFile   = "shares.json" // what is shared with a person, by folder
 	sharedDir   = "shared"      // what a person shares with the user
 
@@ -103,7 +103,7 @@ type haveItem struct {
 }
 
 func shareID(owner person.ID, dir string, onlyTimes bool) string {
-	h := sha256.Sum256(fmt.Appendf(nil, "personalsync share\n%s\n%s\n%v", owner, dir, onlyTimes))
+	h := sha256.Sum256(fmt.Appendf(nil, "kothawoc share\n%s\n%s\n%v", owner, dir, onlyTimes))
 	return hex.EncodeToString(h[:12])
 }
 

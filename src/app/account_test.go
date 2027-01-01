@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"personalsync/disk"
-	"personalsync/mail/account"
+	"kothawoc/disk"
+	"kothawoc/mail/account"
 )
 
 // One that is only used through Tor is never tried in another way.

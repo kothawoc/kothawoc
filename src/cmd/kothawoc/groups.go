@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"personalsync/app"
-	"personalsync/profile"
+	"kothawoc/app"
+	"kothawoc/profile"
 )
 
 // groupNamed finds a group by its title or ID, also at others.

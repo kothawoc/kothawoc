@@ -25,7 +25,7 @@ const (
 	// MostParts is how many posts one file can take.
 	MostParts = 400
 
-	partField = "PersonalSync-Part"
+	partField = "Kothawoc-Part"
 	longName  = 60    // letters
 	mostHead  = 12000 // bytes, for all in front of a post
 	fileHead  = 1500  // in front of a file

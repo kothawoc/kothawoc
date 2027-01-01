@@ -21,13 +21,13 @@ import (
 
 	"github.com/emersion/go-msgauth/dkim"
 
-	"personalsync/identity"
-	"personalsync/mail"
+	"kothawoc/identity"
+	"kothawoc/mail"
 )
 
 const (
 	// Field is the header field with the signature.
-	Field    = "X-Personalsync-Signature"
+	Field    = "X-Kothawoc-Signature"
 	dkimName = "DKIM-Signature"
 	selector = "device"
 )
@@ -42,7 +42,7 @@ var signed = []string{"From", "To", "Cc", "Reply-To", "Date", "Subject", "Conten
 var posted = []string{"From", "Newsgroups", "Message-ID", "References", "Control", "Expires", "Date", "Subject", "Content-Type", "Content-Transfer-Encoding", StatementField}
 
 // StatementField is the header field that says whose device made a post or mail.
-const StatementField = "X-Personalsync-Device"
+const StatementField = "X-Kothawoc-Device"
 
 // Sign returns the message with a signature added.
 func Sign(message []byte, key ed25519.PrivateKey) ([]byte, error) {

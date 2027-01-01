@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"personalsync/nntp"
-	"personalsync/post"
+	"kothawoc/nntp"
+	"kothawoc/post"
 )
 
 // photo is w by h, red on its left side, with what a camera writes into it.

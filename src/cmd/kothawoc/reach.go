@@ -5,8 +5,8 @@ import (
 	"flag"
 	"fmt"
 
-	"personalsync/app"
-	"personalsync/profile"
+	"kothawoc/app"
+	"kothawoc/profile"
 )
 
 func notify(p *profile.Profile, args []string) error {

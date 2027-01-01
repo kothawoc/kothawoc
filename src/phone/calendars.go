@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/dav"
-	"personalsync/store"
+	"kothawoc/dav"
+	"kothawoc/store"
 )
 
 const calendarAuthority = "com.android.calendar"

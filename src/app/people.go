@@ -10,10 +10,10 @@ import (
 
 	"github.com/emersion/go-vcard"
 
-	"personalsync/dav"
-	"personalsync/group"
-	"personalsync/person"
-	"personalsync/store"
+	"kothawoc/dav"
+	"kothawoc/group"
+	"kothawoc/person"
+	"kothawoc/store"
 )
 
 // Person is a telephone number in one of the address books.

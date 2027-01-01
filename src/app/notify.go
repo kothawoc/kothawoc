@@ -13,14 +13,14 @@ import (
 	"time"
 	"unicode"
 
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/profile"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/profile"
 )
 
 // notifyService shows a notification on another device. The request is a Note.
 // The answer is "ok", or why it is not shown.
-const notifyService = "notify@personalsync.v1"
+const notifyService = "notify@kothawoc.v1"
 
 const (
 	maxTitle = 200 // characters

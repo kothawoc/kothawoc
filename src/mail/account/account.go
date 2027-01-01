@@ -15,10 +15,10 @@ import (
 	"regexp"
 	"strings"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/mail"
-	"personalsync/store"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/mail"
+	"kothawoc/store"
 )
 
 // Account is a mail account elsewhere. It is kept in a synced file, so that

@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/profile"
-	"personalsync/remote"
-	"personalsync/screen"
-	"personalsync/sound"
+	"kothawoc/profile"
+	"kothawoc/remote"
+	"kothawoc/screen"
+	"kothawoc/sound"
 )
 
 type dev struct {

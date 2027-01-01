@@ -10,8 +10,8 @@ import (
 	"net/textproto"
 	"strings"
 
-	"personalsync/mail/account"
-	"personalsync/phone"
+	"kothawoc/mail/account"
+	"kothawoc/phone"
 )
 
 // ownAddresses returns what knows the user's addresses.

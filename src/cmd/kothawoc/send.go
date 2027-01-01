@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/app"
-	"personalsync/profile"
-	"personalsync/sound"
+	"kothawoc/app"
+	"kothawoc/profile"
+	"kothawoc/sound"
 )
 
 func sendFiles(p *profile.Profile, args []string) error {

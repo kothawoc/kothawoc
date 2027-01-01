@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/mail"
-	"personalsync/mail/mailtest"
+	"kothawoc/mail"
+	"kothawoc/mail/mailtest"
 )
 
 // If the program is stopped between storing a message and marking it, the mark

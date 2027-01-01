@@ -126,7 +126,4 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
 
 ## The earlier name
 
-Until 2027-01-01 this was called PersonalSync. That name stays where a change would lose data or the connection with devices that have an older version: the folders
-(`~/.local/share/personalsync` and the others), the entry in the key store, the app's identity on Android (`personalsync.app`), the services between devices
-(`...@personalsync.v1`), the fields in cards, posts and mail, `dc=personalsync` in LDAP, and the user name for IMAP. The Go module and its library also keep it. Pairing codes start with
-`KOTHAWOC:` now. Older versions cannot read those, but the new one reads both.
+Until 2027-01-01 this was called PersonalSync, also inside. Devices with a version from before 0.1.0-alpha.1 cannot connect to newer ones, and their profiles are not read: pair again.

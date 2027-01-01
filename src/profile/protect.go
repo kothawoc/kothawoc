@@ -12,8 +12,8 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"personalsync/disk"
-	"personalsync/vault"
+	"kothawoc/disk"
+	"kothawoc/vault"
 )
 
 const (

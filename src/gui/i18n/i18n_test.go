@@ -3,7 +3,7 @@ package i18n
 import (
 	"testing"
 
-	"personalsync/app"
+	"kothawoc/app"
 )
 
 func TestNote(t *testing.T) {

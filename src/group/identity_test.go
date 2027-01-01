@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/people"
-	"personalsync/person"
-	"personalsync/profile"
+	"kothawoc/identity"
+	"kothawoc/people"
+	"kothawoc/person"
+	"kothawoc/profile"
 )
 
 func (d *dev) settle() { ok(d.t, errors.Join(d.Apply(), d.keepCard())) }

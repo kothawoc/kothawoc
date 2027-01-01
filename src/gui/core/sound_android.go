@@ -40,7 +40,7 @@ import (
 	"syscall"
 	"unsafe"
 
-	"personalsync/sound"
+	"kothawoc/sound"
 )
 
 func playSound(ctx goctx.Context, fill func([]float32)) error {

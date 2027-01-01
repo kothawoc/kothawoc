@@ -1,7 +1,7 @@
 FFmpeg, which Qt uses for pictures from the camera. Only in the Android package.
 https://ffmpeg.org
 
-PersonalSync uses libraries of FFmpeg 7.1 under the GNU Lesser General Public
+Kothawoc uses libraries of FFmpeg 7.1 under the GNU Lesser General Public
 License, version 2.1. They are as The Qt Company delivers them, without the parts that
 need the GPL, and in shared libraries of their own, which you may replace.
 Their source is at https://ffmpeg.org/releases/ffmpeg-7.1.tar.xz

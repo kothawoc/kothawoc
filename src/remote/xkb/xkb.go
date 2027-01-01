@@ -29,7 +29,7 @@ import (
 	"sync"
 	"unsafe"
 
-	"personalsync/remote"
+	"kothawoc/remote"
 )
 
 func init() { remote.NewLayout = New }

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"personalsync/link"
+	"kothawoc/link"
 )
 
 type endless struct{ n int }

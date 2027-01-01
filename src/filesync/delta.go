@@ -7,15 +7,15 @@ import (
 	"io"
 	"sync/atomic"
 
-	"personalsync/delta"
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/store"
+	"kothawoc/delta"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/store"
 )
 
 // deltaService is like contentService, for a file whose earlier version the asking
 // device has. That one sends the signature of it, and gets a delta. See package delta.
-const deltaService = "delta@personalsync.v1"
+const deltaService = "delta@kothawoc.v1"
 
 // fromSize is the size of files for which this is worth it.
 const fromSize = 512 << 10

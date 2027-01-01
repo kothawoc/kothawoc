@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"personalsync/identity"
+	"kothawoc/identity"
 )
 
 // Skip says what this device leaves out. Other devices do not have to know: it

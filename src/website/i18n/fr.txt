@@ -310,8 +310,8 @@ L’idée, les décisions et les essais sur de vrais appareils sont de [kothawoc
 [Everything that is in it, or helped to make it](1)
 [Tout ce qu’il contient, ou qui a aidé à le faire](1)
 
-There is nothing to download yet, and the source is not public yet either. This is what is planned for the first release.
-Il n’y a encore rien à télécharger, et le code source n’est pas encore public non plus. Voici ce qui est prévu pour la première version.
+The alpha releases are on [GitHub](1). So far there are files for Debian 13, for Linux without a screen and for Android. The others are planned.
+Les versions alpha sont sur [GitHub](1). Pour l’instant, il y a des fichiers pour Debian 13, pour Linux sans écran et pour Android. Les autres sont prévus.
 
 For
 Pour
@@ -364,8 +364,8 @@ ARM 64 bits. Essayé avec Android 11 et 15
 The packages take Qt from the system, along with its security updates. The AppImage brings its own.
 Les paquets utilisent le Qt du système, avec ses mises à jour de sécurité. L’AppImage apporte le sien.
 
-Each file will come with a checksum and a signature, and this page will say how to check them.
-Chaque fichier sera accompagné d’une somme de contrôle et d’une signature, et cette page dira comment les vérifier.
+The checksums are in `SHA256SUMS`, beside the files. To compare them: `sha256sum -c --ignore-missing SHA256SUMS`
+Les sommes de contrôle sont dans `SHA256SUMS`, à côté des fichiers. Pour les comparer : `sha256sum -c --ignore-missing SHA256SUMS`
 
 Kothawoc's own source is under the MIT licence. You may use, change and pass it on, also as a part of programs under other licences such as the GPL, as long as you keep the copyright notice.
 Le code source propre à Kothawoc est sous licence MIT. Vous pouvez l’utiliser, le modifier et le transmettre, y compris dans des programmes sous d’autres licences comme la GPL, à condition de conserver la mention de copyright.

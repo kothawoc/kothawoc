@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"personalsync/profile"
+	"kothawoc/profile"
 )
 
 // controlFile is a socket for the command line program to reach a running one,

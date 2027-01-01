@@ -12,16 +12,16 @@ import (
 	"slices"
 	"time"
 
-	"personalsync/direct"
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/person"
-	"personalsync/screen"
+	"kothawoc/direct"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/person"
+	"kothawoc/screen"
 )
 
 // screenService shows the screen of this device on another one, which opens the
 // channel. The answer is a zero byte and then the stream, or why not.
-const screenService = "screen@personalsync.v1"
+const screenService = "screen@kothawoc.v1"
 
 type screenMessage struct {
 	// Do is "watch", or "again" to go on after a link was lost or to accept an offer,

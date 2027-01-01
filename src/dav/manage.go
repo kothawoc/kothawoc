@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode"
 
-	"personalsync/store"
+	"kothawoc/store"
 )
 
 // Collection is a calendar or an address book, as the user sees it.

@@ -310,8 +310,8 @@ Het idee, de beslissingen en de proeven op echte apparaten zijn van [kothawoc](1
 [Everything that is in it, or helped to make it](1)
 [Alles wat erin zit, of heeft geholpen het te maken](1)
 
-There is nothing to download yet, and the source is not public yet either. This is what is planned for the first release.
-Er valt nog niets te downloaden, en ook de broncode is nog niet openbaar. Dit is wat er voor de eerste uitgave gepland is.
+The alpha releases are on [GitHub](1). So far there are files for Debian 13, for Linux without a screen and for Android. The others are planned.
+De alfaversies staan op [GitHub](1). Tot nu toe zijn er bestanden voor Debian 13, voor Linux zonder scherm en voor Android. De andere zijn gepland.
 
 For
 Voor
@@ -364,8 +364,8 @@ ARM, 64 bits. Geprobeerd met Android 11 en 15
 The packages take Qt from the system, along with its security updates. The AppImage brings its own.
 De pakketten gebruiken Qt van het systeem, met de beveiligingsupdates daarvan. De AppImage brengt zijn eigen mee.
 
-Each file will come with a checksum and a signature, and this page will say how to check them.
-Bij elk bestand komen een controlesom en een handtekening, en deze pagina zal zeggen hoe je die controleert.
+The checksums are in `SHA256SUMS`, beside the files. To compare them: `sha256sum -c --ignore-missing SHA256SUMS`
+De controlesommen staan in `SHA256SUMS`, naast de bestanden. Zo vergelijk je ze: `sha256sum -c --ignore-missing SHA256SUMS`
 
 Kothawoc's own source is under the MIT licence. You may use, change and pass it on, also as a part of programs under other licences such as the GPL, as long as you keep the copyright notice.
 De eigen broncode van Kothawoc valt onder de MIT-licentie. Je mag die gebruiken, wijzigen en doorgeven, ook als deel van programma’s onder andere licenties zoals de GPL, zolang je de auteursrechtvermelding behoudt.

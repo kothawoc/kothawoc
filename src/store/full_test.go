@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 var errNoSpace = errors.New("no space left")

@@ -1,7 +1,7 @@
 // Package ldap is an LDAP view of the contacts in the store, for programs that
 // look up addresses that way. They can also add, change and delete contacts.
 //
-//	dc=personalsync
+//	dc=kothawoc
 //	  ou=<address book>
 //	    uid=<contact>
 //
@@ -23,13 +23,13 @@ import (
 	"github.com/emersion/go-vcard"
 	"github.com/glauth/ldap"
 
-	"personalsync/dav"
-	"personalsync/pim"
-	"personalsync/store"
+	"kothawoc/dav"
+	"kothawoc/pim"
+	"kothawoc/store"
 )
 
 const (
-	Base = "dc=personalsync"
+	Base = "dc=kothawoc"
 	User = "cn=me," + Base
 )
 
@@ -88,7 +88,7 @@ func (s *Server) Search(bound string, req ldap.SearchRequest, _ net.Conn) (ldap.
 	base := parseDN(req.BaseDN)
 	var all []*entry
 	if len(base) == 0 && req.Scope == ldap.ScopeBaseObject {
-		all = []*entry{newEntry("", "objectClass", "top", "namingContexts", Base, "supportedLDAPVersion", "3", "vendorName", "personalsync")}
+		all = []*entry{newEntry("", "objectClass", "top", "namingContexts", Base, "supportedLDAPVersion", "3", "vendorName", "kothawoc")}
 	} else {
 		if bound == "" {
 			return fail(ldap.LDAPResultInsufficientAccessRights)
@@ -206,7 +206,7 @@ func inScope(name, base []string, scope int) bool {
 func (s *Server) entries() []*entry {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := []*entry{newEntry(Base, "objectClass", "top", "objectClass", "domain", "dc", "personalsync")}
+	out := []*entry{newEntry(Base, "objectClass", "top", "objectClass", "domain", "dc", "kothawoc")}
 	next := map[string]cached{}
 	books := map[string]bool{}
 	for _, r := range s.Store.List("contacts") {

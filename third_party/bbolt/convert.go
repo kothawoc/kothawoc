@@ -9,7 +9,7 @@ import (
 )
 
 // ConvertFile copies a database that is not open. The keys are as in
-// EncryptionKey, and nil for a file that is not encrypted. Added for personalsync.
+// EncryptionKey, and nil for a file that is not encrypted. Added for kothawoc.
 func ConvertFile(from, to string, fromKey, toKey []byte) (rerr error) {
 	r, err := os.Open(from)
 	if err != nil {

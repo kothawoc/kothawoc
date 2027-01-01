@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/identity"
+	"kothawoc/identity"
 )
 
 // Anna reads a post of Carl, whom only Ben knows, and asks him to connect.

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"personalsync/group"
+	"kothawoc/group"
 )
 
 const doctor = "BEGIN:VCARD\r\nVERSION:4.0\r\nUID:secret-uid\r\nFN:Dr. Zo\u00eb_Z\r\nN:Z;Zo\u00eb;;Dr.;\r\nTEL;TYPE=work:+44 20 7946 0000\r\nEMAIL:zoe@example.org\r\n" +

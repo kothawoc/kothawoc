@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/direct"
-	"personalsync/remote"
-	"personalsync/screen"
+	"kothawoc/direct"
+	"kothawoc/remote"
+	"kothawoc/screen"
 )
 
 // plain does not compress: a picture is its size and the first point.

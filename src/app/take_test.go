@@ -3,9 +3,9 @@ package app
 import (
 	"testing"
 
-	"personalsync/disk"
-	"personalsync/mail/account"
-	"personalsync/mail/send"
+	"kothawoc/disk"
+	"kothawoc/mail/account"
+	"kothawoc/mail/send"
 )
 
 func TestTakeMail(t *testing.T) {

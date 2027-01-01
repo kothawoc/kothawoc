@@ -7,22 +7,22 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"kothawoc/app"
 	"os"
 	"path/filepath"
-	"personalsync/app"
 	"slices"
 	"strings"
 	"time"
 
 	"golang.org/x/term"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/mail/account"
-	"personalsync/mail/fetch"
-	"personalsync/mail/send"
-	"personalsync/mail/sign"
-	"personalsync/profile"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/mail/account"
+	"kothawoc/mail/fetch"
+	"kothawoc/mail/send"
+	"kothawoc/mail/sign"
+	"kothawoc/profile"
 )
 
 func mailCommand(p *profile.Profile, args []string) error {

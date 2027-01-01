@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -59,7 +59,7 @@ class Media extends MediaController.Callback implements MediaSessionManager.OnAc
             c.getContentResolver().registerContentObserver(Settings.System.CONTENT_URI, true, m.volume);
             m.onActiveSessionsChanged(m.manager.getActiveSessions(n));
         } catch (SecurityException e) {
-            android.util.Log.w("personalsync", "players", e);
+            android.util.Log.w("kothawoc", "players", e);
         }
     }
 

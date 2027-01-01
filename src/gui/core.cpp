@@ -25,7 +25,7 @@
 
 #include <algorithm>
 
-#include "libpersonalsync.h"
+#include "libkothawoc.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -363,7 +363,7 @@ QString Core::pastedPicture() const {
 }
 
 #ifdef Q_OS_ANDROID
-static const char *activity = "personalsync/app/MainActivity";
+static const char *activity = "io/github/kothawoc/app/MainActivity";
 void Core::openFolder(const QString &) {
     QJniObject::callStaticMethod<void>(activity, "openFiles", QNativeInterface::QAndroidApplication::context());
 }

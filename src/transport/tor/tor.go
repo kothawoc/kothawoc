@@ -11,7 +11,7 @@ import (
 
 	arti "github.com/bounce-chat/go-arti"
 
-	"personalsync/identity"
+	"kothawoc/identity"
 )
 
 // port is the virtual port on the onion address. It is not opened locally.

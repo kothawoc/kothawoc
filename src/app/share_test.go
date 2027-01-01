@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/remote"
+	"kothawoc/remote"
 )
 
 // edges is a desktop whose pointer is moved by the test.

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/identity"
+	"kothawoc/identity"
 )
 
 // ID is a person's public key. It is a type of its own so that it cannot be
@@ -61,7 +61,7 @@ type Statement struct {
 const (
 	// intro starts everything that is signed here, so that a signature cannot be
 	// used for anything else.
-	intro   = "personalsync person statement v1\n"
+	intro   = "kothawoc person statement v1\n"
 	version = 1
 	bodyLen = 1 + 1 + 8 + 2*ed25519.PublicKeySize
 )
@@ -123,7 +123,7 @@ func NewKey() (ed25519.PrivateKey, error) {
 var letters = base32.StdEncoding.WithPadding(base32.NoPadding)
 
 func check(seed []byte) []byte {
-	h := sha256.Sum256(append([]byte("personalsync identity backup\n"), seed...))
+	h := sha256.Sum256(append([]byte("kothawoc identity backup\n"), seed...))
 	return h[:3]
 }
 

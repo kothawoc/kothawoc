@@ -13,10 +13,10 @@ import (
 	"github.com/emersion/go-vcard"
 	"golang.org/x/crypto/ssh"
 
-	"personalsync/identity"
-	"personalsync/people"
-	"personalsync/person"
-	"personalsync/profile"
+	"kothawoc/identity"
+	"kothawoc/people"
+	"kothawoc/person"
+	"kothawoc/profile"
 )
 
 // Once the user has an identity, only what its key signed decides which devices
@@ -31,7 +31,7 @@ const (
 	// CardPath is the user's own contact.
 	CardPath = "contacts/personal/me.vcf"
 	// PersonField has a person's ID on a contact.
-	PersonField = "X-PERSONALSYNC-ID"
+	PersonField = "X-KOTHAWOC-ID"
 	nameParam   = "X-NAME"
 )
 

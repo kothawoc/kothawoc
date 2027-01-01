@@ -16,13 +16,13 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/news"
-	"personalsync/person"
-	"personalsync/post"
-	"personalsync/profile"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/news"
+	"kothawoc/person"
+	"kothawoc/post"
+	"kothawoc/profile"
 )
 
 // Groups. The posts are in package news. What the user has chosen is in the
@@ -32,9 +32,9 @@ import (
 //	groups/of/<group>.json         subscribed, and what was read
 
 const (
-	postsService  = "posts@personalsync.v1"        // for passing on
-	groupsService = "groups@personalsync.v1"       // which there are
-	newestService = "newest-posts@personalsync.v1" // to look into one without carrying it
+	postsService  = "posts@kothawoc.v1"        // for passing on
+	groupsService = "groups@kothawoc.v1"       // which there are
+	newestService = "newest-posts@kothawoc.v1" // to look into one without carrying it
 
 	groupsDir    = "groups"
 	mostPosts    = 1000 // MB, of all groups on this device, unless the user chooses

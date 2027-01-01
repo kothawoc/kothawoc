@@ -5,7 +5,7 @@ import (
 	"iter"
 	"slices"
 
-	"personalsync/store"
+	"kothawoc/store"
 )
 
 // Item is a message in a folder.

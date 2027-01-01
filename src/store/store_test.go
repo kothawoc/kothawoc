@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/pim"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/pim"
 )
 
 type dev struct {

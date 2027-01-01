@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"personalsync/disk"
-	"personalsync/mail"
-	"personalsync/mail/mailtest"
+	"kothawoc/disk"
+	"kothawoc/mail"
+	"kothawoc/mail/mailtest"
 )
 
 func TestMemory(t *testing.T) {

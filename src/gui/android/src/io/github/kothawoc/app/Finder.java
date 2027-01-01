@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -87,7 +87,7 @@ public class Finder extends BroadcastReceiver {
             try {
                 a.setStreamVolume(AudioManager.STREAM_ALARM, old, 0);
             } catch (SecurityException e) { // Android may refuse it while "do not disturb" is on
-                android.util.Log.w("personalsync", "still loud", e);
+                android.util.Log.w("kothawoc", "still loud", e);
                 return; // the next start tries again
             }
             k.edit().remove("volume").apply();

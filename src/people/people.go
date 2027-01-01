@@ -16,9 +16,9 @@ import (
 	"strings"
 	"sync"
 
-	"personalsync/identity"
-	"personalsync/person"
-	"personalsync/store"
+	"kothawoc/identity"
+	"kothawoc/person"
+	"kothawoc/store"
 )
 
 // Dir is the folder in the synced files.

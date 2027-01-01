@@ -5,8 +5,8 @@ import (
 	"mime/quotedprintable"
 	"strings"
 
-	"personalsync/markdown"
-	"personalsync/post"
+	"kothawoc/markdown"
+	"kothawoc/post"
 )
 
 // boundary cannot be in quoted-printable text, where "=" has two digits after it.

@@ -10,16 +10,16 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/store"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/store"
 )
 
 // versionService answers the earlier versions of files that a device has, a list
 // of store.Older. If the request is one of them, it makes the file that again, and
 // answers "ok" or why not. Each device has others, as each only has what was
 // replaced there.
-const versionService = "versions@personalsync.v1"
+const versionService = "versions@kothawoc.v1"
 
 // OldVersion can be had back from a device.
 type OldVersion struct {

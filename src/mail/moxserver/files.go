@@ -15,8 +15,8 @@ import (
 	"github.com/mjl-/mox/store"
 	"xmjl.nl/bstore"
 
-	"personalsync/disk"
-	"personalsync/mail"
+	"kothawoc/disk"
+	"kothawoc/mail"
 )
 
 // files are mox's message files. mox wants one for each message. Those of
@@ -173,7 +173,7 @@ func (s *Server) linkAll() error {
 		if err != nil {
 			return nil
 		}
-		l, m := personalsyncMessage{ID: id}, store.Message{ID: id}
+		l, m := kothawocMessage{ID: id}, store.Message{ID: id}
 		err = s.acc.DB.Read(context.Background(), func(t *bstore.Tx) error { return errors.Join(t.Get(&l), t.Get(&m)) })
 		if err == nil {
 			s.link(m, l.Synced)

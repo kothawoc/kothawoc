@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"personalsync/app"
-	"personalsync/profile"
-	"personalsync/store"
+	"kothawoc/app"
+	"kothawoc/profile"
+	"kothawoc/store"
 )
 
 func skip(p *profile.Profile, args []string) error {

@@ -71,7 +71,7 @@ static void fade(QPalette *p) {
 #endif
 
 Theme::Theme(QObject *parent) : QObject(parent) {
-    m_mode = QSettings("personalsync", "window").value("theme", "system").toString();
+    m_mode = QSettings("kothawoc", "window").value("theme", "system").toString();
     apply();
     connect(qGuiApp->styleHints(), &QStyleHints::colorSchemeChanged, this, [this] { apply(); });
     qGuiApp->installEventFilter(this);
@@ -81,7 +81,7 @@ void Theme::setMode(const QString &mode) {
     if (mode == m_mode || (mode != "system" && mode != "light" && mode != "dark"))
         return;
     m_mode = mode;
-    QSettings("personalsync", "window").setValue("theme", mode);
+    QSettings("kothawoc", "window").setValue("theme", mode);
     apply();
 }
 

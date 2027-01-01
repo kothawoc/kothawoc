@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strconv"
 
-	"personalsync/profile"
+	"kothawoc/profile"
 )
 
 // portsFile has the ports that the user chose for programs on this device. Like

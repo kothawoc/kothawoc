@@ -15,10 +15,10 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 
-	"personalsync/disk"
-	"personalsync/mail"
-	"personalsync/mail/account"
-	"personalsync/store"
+	"kothawoc/disk"
+	"kothawoc/mail"
+	"kothawoc/mail/account"
+	"kothawoc/store"
 )
 
 // Sending changes back to the provider, for accounts where the user wants it.

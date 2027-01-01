@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="personalsync.app"
+    package="io.github.kothawoc.app"
     android:installLocation="internalOnly"
     android:versionCode="-- %%INSERT_VERSION_CODE%% --"
     android:versionName="-- %%INSERT_VERSION_NAME%% --">
@@ -145,12 +145,12 @@
         <!-- Only the system's file picker can use this directly. -->
         <provider android:process=":core"
             android:name=".ClipPicture"
-            android:authorities="personalsync.app.clip"
+            android:authorities="io.github.kothawoc.app.clip"
             android:exported="false"
             android:grantUriPermissions="true" />
         <provider android:process=":core"
             android:name=".SyncedFiles"
-            android:authorities="personalsync.app.files"
+            android:authorities="io.github.kothawoc.app.files"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS">

@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
@@ -19,7 +19,7 @@ import javax.crypto.spec.GCMParameterSpec;
 
 /** A random key for the core. Android's key store encrypts it, and does not let go of its own key. */
 class DeviceKey {
-    private static final String STORE = "AndroidKeyStore", ALIAS = "personalsync";
+    private static final String STORE = "AndroidKeyStore", ALIAS = "kothawoc";
     private static final int NONCE = 12;
 
     /** Returns it in base64, or null if the key store does not work. */
@@ -60,7 +60,7 @@ class DeviceKey {
                 throw new IllegalStateException("cannot store the key");
             return Base64.encodeToString(secret, Base64.NO_WRAP);
         } catch (Exception e) {
-            Log.e("personalsync", "key store", e);
+            Log.e("kothawoc", "key store", e);
             return null; // put() leaves it out; the core says so if it needs it
         }
     }

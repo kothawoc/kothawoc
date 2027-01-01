@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.app.Activity;
 import android.Manifest;
@@ -174,7 +174,7 @@ public class MainActivity extends QtActivity {
         try {
             c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (android.content.ActivityNotFoundException e) {
-            android.util.Log.w("personalsync", "nothing can open this", e);
+            android.util.Log.w("kothawoc", "nothing can open this", e);
         }
     }
 }

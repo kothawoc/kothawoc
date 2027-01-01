@@ -10,17 +10,17 @@
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #else
-#include "libpersonalsync.h"
+#include "libkothawoc.h"
 #endif
 
-static QString file(const QString &code) { return ":/i18n/personalsync_" + code + ".qm"; }
+static QString file(const QString &code) { return ":/i18n/kothawoc_" + code + ".qm"; }
 static bool there(const QString &code) { return code == "en" || QFile::exists(file(code)); }
 
 // system gives the languages of the user, and the way dates and the like are written.
 static QStringList system(QLocale *locale) {
 #ifdef Q_OS_ANDROID
     // What Qt knows is the language that was chosen for this app.
-    const QStringList l = QJniObject::callStaticMethod<jstring>("personalsync/app/MainActivity", "systemLanguages", QNativeInterface::QAndroidApplication::context()).toString().split(',', Qt::SkipEmptyParts);
+    const QStringList l = QJniObject::callStaticMethod<jstring>("io/github/kothawoc/app/MainActivity", "systemLanguages", QNativeInterface::QAndroidApplication::context()).toString().split(',', Qt::SkipEmptyParts);
     *locale = l.isEmpty() ? QLocale::c() : QLocale(l.first());
     return l;
 #else
@@ -31,7 +31,7 @@ static QStringList system(QLocale *locale) {
 }
 
 Language::Language(QObject *parent) : QObject(parent) {
-    m_chosen = QSettings("personalsync", "window").value("language").toString();
+    m_chosen = QSettings("kothawoc", "window").value("language").toString();
     if (!there(m_chosen))
         m_chosen.clear();
     apply();
@@ -41,11 +41,11 @@ void Language::setChosen(const QString &code) {
     if (code == m_chosen || (!code.isEmpty() && !there(code)))
         return;
     m_chosen = code;
-    QSettings("personalsync", "window").setValue("language", code);
+    QSettings("kothawoc", "window").setValue("language", code);
     apply();
 #ifdef Q_OS_ANDROID
     // For notifications, and what other apps show of this one.
-    QJniObject::callStaticMethod<void>("personalsync/app/MainActivity", "setLanguage", QNativeInterface::QAndroidApplication::context(), QJniObject::fromString(code).object<jstring>());
+    QJniObject::callStaticMethod<void>("io/github/kothawoc/app/MainActivity", "setLanguage", QNativeInterface::QAndroidApplication::context(), QJniObject::fromString(code).object<jstring>());
 #endif
     emit changed();
 }
@@ -56,7 +56,7 @@ QVariantList Language::all() const {
         {"ar", "العربية"}, {"de", "Deutsch"}, {"en", "English"}, {"es", "Español"}, {"fr", "Français"},
         {"it", "Italiano"}, {"nl", "Nederlands"}, {"ru", "Русский"}, {"zh", "简体中文"}};
     QStringList codes{"en"};
-    for (const QString &f : QDir(":/i18n").entryList({"personalsync_*.qm"}))
+    for (const QString &f : QDir(":/i18n").entryList({"kothawoc_*.qm"}))
         codes << f.section('_', 1).section('.', 0, 0);
     codes.sort();
     QVariantList out;

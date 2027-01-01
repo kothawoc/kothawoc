@@ -26,15 +26,15 @@ import (
 	"github.com/emersion/go-message"
 	_ "github.com/emersion/go-message/charset" // for programs that do not use UTF-8
 
-	"personalsync/identity"
-	"personalsync/mail/sign"
-	"personalsync/person"
+	"kothawoc/identity"
+	"kothawoc/mail/sign"
+	"kothawoc/person"
 )
 
 const (
 	// Domain is that of the addresses in From. It is reserved for addresses that
 	// never work, so an answer sent there by mistake reaches nobody.
-	Domain = "personalsync.invalid"
+	Domain = "kothawoc.invalid"
 	// Most is the size of the largest post, in bytes. Larger files are split.
 	Most = 32 << 20
 	// mostReferences is how many are kept; the first one, and the last ones.
@@ -316,6 +316,6 @@ func (p Post) Hash() string {
 func Conversation(a, b person.ID) string {
 	l := []string{a.String(), b.String()}
 	slices.Sort(l)
-	h := sha256.Sum256([]byte("personalsync conversation v1\n" + l[0] + "\n" + l[1]))
+	h := sha256.Sum256([]byte("kothawoc conversation v1\n" + l[0] + "\n" + l[1]))
 	return "talk." + strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(h[:]))
 }

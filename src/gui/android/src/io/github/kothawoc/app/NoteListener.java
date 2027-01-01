@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.app.Notification;
 import android.app.PendingIntent;
@@ -67,7 +67,7 @@ public class NoteListener extends NotificationListenerService {
         try {
             SyncService.start(this);
         } catch (RuntimeException e) { // not now, says Android; it comes with the next start
-            android.util.Log.i("personalsync", "not started", e);
+            android.util.Log.i("kothawoc", "not started", e);
         }
         soon();
     }
@@ -112,7 +112,7 @@ public class NoteListener extends NotificationListenerService {
                 }
             pictures = now;
         } catch (JSONException | RuntimeException e) {
-            android.util.Log.w("personalsync", "notifications", e);
+            android.util.Log.w("kothawoc", "notifications", e);
             return;
         }
         later.execute(() -> {
@@ -143,7 +143,7 @@ public class NoteListener extends NotificationListenerService {
             if (s.isEmpty() && icon instanceof Icon)
                 s = Thumb.of(this, (Icon) icon);
         } catch (RuntimeException e) { // what the app has put there cannot be read
-            android.util.Log.i("personalsync", "picture", e);
+            android.util.Log.i("kothawoc", "picture", e);
         }
         return s.isEmpty() ? Thumb.of(this, n.getNotification().getLargeIcon()) : s;
     }

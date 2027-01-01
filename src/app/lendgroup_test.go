@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/dav"
+	"kothawoc/dav"
 )
 
 func TestShareWithGroup(t *testing.T) {

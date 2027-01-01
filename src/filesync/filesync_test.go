@@ -17,11 +17,11 @@ import (
 
 	gossh "golang.org/x/crypto/ssh"
 
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/pim"
-	"personalsync/store"
-	"personalsync/transport/tcp"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/pim"
+	"kothawoc/store"
+	"kothawoc/transport/tcp"
 )
 
 type device struct {

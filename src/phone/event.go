@@ -13,7 +13,7 @@ import (
 
 	"github.com/emersion/go-ical"
 
-	"personalsync/pim"
+	"kothawoc/pim"
 )
 
 // eventColumns are the ones that are understood.

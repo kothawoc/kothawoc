@@ -8,7 +8,7 @@ import (
 	"golang.org/x/crypto/xts"
 )
 
-// This file is not part of bbolt. It was added for personalsync.
+// This file is not part of bbolt. It was added for kothawoc.
 
 // EncryptionKey, if set, is called with the path of each database that is
 // opened. If it returns a key, of 64 bytes, the file is encrypted with it, with

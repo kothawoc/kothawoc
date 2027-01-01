@@ -13,7 +13,7 @@ import (
 	"github.com/godbus/dbus/v5"
 	"github.com/godbus/dbus/v5/prop"
 
-	"personalsync/app"
+	"kothawoc/app"
 )
 
 type tape struct{ did chan string }

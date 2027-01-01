@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/transport/tcp"
+	"kothawoc/transport/tcp"
 )
 
 func linked(t *testing.T) (a, b *dev) {

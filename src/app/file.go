@@ -14,14 +14,14 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/store"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/store"
 )
 
 // fileService takes a file that is not part of the synced ones. The request is
 // a fileOffer, then the content follows. The answer is "ok", or why not.
-const fileService = "file@personalsync.v1"
+const fileService = "file@kothawoc.v1"
 
 type fileOffer struct {
 	Name string `json:"name"`
@@ -225,7 +225,7 @@ func (a *App) receiveFile(l *link.Link, ch link.Channel, extra []byte) {
 
 // saveFile shows a file under its name only when it is complete.
 func (a *App) saveFile(r io.Reader, m io.Writer, name string, size int64) (_ string, err error) {
-	f, err := os.CreateTemp(a.o.Inbox, ".personalsync-*.part")
+	f, err := os.CreateTemp(a.o.Inbox, ".kothawoc-*.part")
 	if err != nil {
 		return "", err
 	}

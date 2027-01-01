@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.Manifest;
 import android.content.ContentResolver;
@@ -90,7 +90,7 @@ class Texts {
                     Mms.MESSAGE_BOX + " <> " + Mms.MESSAGE_BOX_DRAFTS + " AND " + Mms.MESSAGE_TYPE + " IN (" + SENT + "," + RECEIVED + ") AND "
                             + Mms.DATE + " <= ?" + only, args(until / 1000, thread), Mms.DATE + " DESC, " + Mms._ID + " DESC");
         } catch (RuntimeException e) {
-            Log.w("personalsync", "no picture messages", e);
+            Log.w("kothawoc", "no picture messages", e);
             return null;
         }
     }
@@ -173,7 +173,7 @@ class Texts {
                 while (q != null && q.moveToNext())
                     several.put(q.getLong(0), q.getString(1));
             } catch (RuntimeException e) {
-                Log.w("personalsync", "no groups", e);
+                Log.w("kothawoc", "no groups", e);
             }
         }
 
@@ -196,7 +196,7 @@ class Texts {
                         if (number != null)
                             l.add(of(number).isEmpty() ? number : of(number));
                     } catch (RuntimeException e) {
-                        Log.w("personalsync", "no number", e);
+                        Log.w("kothawoc", "no number", e);
                     }
                 }
                 groups.put(thread, String.join(", ", l));

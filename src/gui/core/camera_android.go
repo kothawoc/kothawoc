@@ -13,7 +13,7 @@ import (
 	"time"
 	"unsafe"
 
-	"personalsync/screen"
+	"kothawoc/screen"
 )
 
 func cameraDo(action string) (state string, err error) {

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/link"
-	"personalsync/news"
-	"personalsync/post"
+	"kothawoc/link"
+	"kothawoc/news"
+	"kothawoc/post"
 )
 
 func (d *dev) call(r Request) any {

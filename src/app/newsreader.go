@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/news"
-	"personalsync/nntp"
-	"personalsync/post"
+	"kothawoc/news"
+	"kothawoc/nntp"
+	"kothawoc/post"
 )
 
 // keepSent is how long a program can send the same post again without it being

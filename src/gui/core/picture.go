@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/screen"
+	"kothawoc/screen"
 )
 
 // The newest picture of another device's screen. The window is told that there is

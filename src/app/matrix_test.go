@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/news"
-	"personalsync/post"
+	"kothawoc/news"
+	"kothawoc/post"
 )
 
 // matrixClient is a program as simple as can be.

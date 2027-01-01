@@ -404,6 +404,7 @@ ScrollView {
         }
 
         Button { Layout.leftMargin: 12; Layout.bottomMargin: 12; text: qsTr("Licences"); onClicked: window.licences() }
+        Note { Layout.leftMargin: 12; Layout.bottomMargin: 12; text: "Kothawoc " + Qt.application.version }
     }
 
     Dialog {

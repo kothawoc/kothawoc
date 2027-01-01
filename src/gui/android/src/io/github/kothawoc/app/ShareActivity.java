@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -31,8 +31,8 @@ import java.util.List;
 
 /** Gives files or text from another app to a device. Has no window of its own, only a list. */
 public class ShareActivity extends Activity {
-    private static final String PICK = "personalsync.app.PICK", DEVICE = "device";
-    static final String CLIP = "personalsync.app.CLIP";
+    private static final String PICK = "io.github.kothawoc.app.PICK", DEVICE = "device";
+    static final String CLIP = "io.github.kothawoc.app.CLIP";
 
     private boolean wantsClip;
     private byte[] picture; // from the clipboard

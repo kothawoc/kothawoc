@@ -12,9 +12,9 @@ import (
 
 	"github.com/emersion/go-vcard"
 
-	"personalsync/store"
+	"kothawoc/store"
 
-	"personalsync/pim"
+	"kothawoc/pim"
 )
 
 const contactsAuthority = "com.android.contacts"

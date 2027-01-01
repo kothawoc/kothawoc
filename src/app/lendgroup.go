@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/dav"
-	"personalsync/news"
-	"personalsync/person"
+	"kothawoc/dav"
+	"kothawoc/news"
+	"kothawoc/person"
 )
 
 // Sharing calendars and address books with all members of a private group. Which

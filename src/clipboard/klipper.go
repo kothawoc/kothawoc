@@ -14,7 +14,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"personalsync/vault"
+	"kothawoc/vault"
 )
 
 // ErrNone means that there is no such manager.

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/person"
-	"personalsync/post"
+	"kothawoc/person"
+	"kothawoc/post"
 )
 
 func (d *dev) say(to person.ID, text string) {

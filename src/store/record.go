@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"personalsync/identity"
+	"kothawoc/identity"
 )
 
 // Hash is the SHA-256 of a file's contents.

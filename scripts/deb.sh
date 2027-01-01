@@ -8,8 +8,8 @@ BIN=bin
 [ -x "$BIN/kothawoc" ] && [ -x "$BIN/kothawoc-app" ] || { echo 'run "make" and "make app" first' >&2; exit 1; }
 
 arch=$(dpkg --print-architecture)
-# No release has a number yet. This one goes up with each change.
-version=${VERSION:-0~$(git show -s --format=%cd --date=format:%Y%m%d.%H%M).$(git rev-parse --short=8 HEAD)}
+# A ~ sorts before the release itself: 0.1.0~alpha.1 is older than 0.1.0.
+version=${VERSION:-$(bin/kothawoc version | tr - '~')}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 root=$work/debian/kothawoc
@@ -21,7 +21,7 @@ mkdir -p "$root/usr/lib/systemd"
 mv "$root/usr/share/systemd/user" "$root/usr/lib/systemd/user"
 rmdir "$root/usr/share/systemd"
 strip --strip-unneeded "$root"/usr/lib/kothawoc/*
-chmod 644 "$root/usr/lib/kothawoc/libpersonalsync.so"
+chmod 644 "$root/usr/lib/kothawoc/libkothawoc.so"
 
 doc=$root/usr/share/doc/kothawoc
 {
@@ -44,8 +44,6 @@ Maintainer: The Kothawoc authors <nobody@localhost>
 Installed-Size: $(du -sk --exclude=DEBIAN "$root" | cut -f1)
 Depends: $libs, qml6-module-qtcore, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-templates, qml6-module-qtquick-window, qml6-module-qtqml-workerscript
 Recommends: qt6-translations-l10n, qml6-module-qtmultimedia, qml6-module-qtquick-dialogs, qt6-wayland, xdg-desktop-portal, xdg-user-dirs
-Conflicts: personalsync
-Replaces: personalsync
 Section: net
 Priority: optional
 Description: keep your own devices in step without anybody's server

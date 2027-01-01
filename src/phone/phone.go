@@ -26,9 +26,9 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/pim"
-	"personalsync/store"
+	"kothawoc/disk"
+	"kothawoc/pim"
+	"kothawoc/store"
 )
 
 // A Row has values by column. Empty is the same as missing.

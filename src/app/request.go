@@ -14,11 +14,11 @@ import (
 
 	"github.com/emersion/go-vcard"
 
-	"personalsync/group"
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/person"
-	"personalsync/post"
+	"kothawoc/group"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/person"
+	"kothawoc/post"
 )
 
 // Asking somebody to connect who is only known from a post. The request is sealed
@@ -27,7 +27,7 @@ import (
 // it says. It lets nobody in: the other person is asked.
 
 const (
-	askService  = "request@personalsync.v1"
+	askService  = "request@kothawoc.v1"
 	asksFile    = "passing.json" // requests that this device still has to pass on; not synced
 	requestsDir = "people/requests"
 	askFor      = 7 * 24 * time.Hour
@@ -35,7 +35,7 @@ const (
 	mostPassing = 200
 	mostAsks    = 50 // for the user to answer
 	mostFrom    = 20 // of one device, for one day
-	askIntro    = "personalsync request to connect v1\n"
+	askIntro    = "kothawoc request to connect v1\n"
 )
 
 // passing is a request on its way.

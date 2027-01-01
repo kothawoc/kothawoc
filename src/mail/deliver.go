@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"personalsync/store"
+	"kothawoc/store"
 )
 
 // Incoming names a message from an account elsewhere. It is the same on every

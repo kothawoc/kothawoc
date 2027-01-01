@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/markdown"
-	"personalsync/news"
-	"personalsync/person"
-	"personalsync/post"
+	"kothawoc/identity"
+	"kothawoc/markdown"
+	"kothawoc/news"
+	"kothawoc/person"
+	"kothawoc/post"
 )
 
 // Posts as the user sees them: in threads, without those of ignored people.

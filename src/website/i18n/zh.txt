@@ -310,8 +310,8 @@ The idea, the decisions and the trials on real devices are by [kothawoc](1). The
 [Everything that is in it, or helped to make it](1)
 [其中包含的以及帮助制作它的一切](1)
 
-There is nothing to download yet, and the source is not public yet either. This is what is planned for the first release.
-目前还没有可下载的内容，源代码也还没有公开。以下是首个版本的计划。
+The alpha releases are on [GitHub](1). So far there are files for Debian 13, for Linux without a screen and for Android. The others are planned.
+Alpha 版本在 [GitHub](1) 上。目前有适用于 Debian 13、没有屏幕的 Linux 和安卓的文件。其他的在计划中。
 
 For
 适用于
@@ -364,8 +364,8 @@ Almost any system from 2019 or later, but not Alpine
 The packages take Qt from the system, along with its security updates. The AppImage brings its own.
 软件包使用系统自带的 Qt，并随系统获得安全更新。AppImage 自带一份。
 
-Each file will come with a checksum and a signature, and this page will say how to check them.
-每个文件都会附带校验和与签名，本页会说明如何核对。
+The checksums are in `SHA256SUMS`, beside the files. To compare them: `sha256sum -c --ignore-missing SHA256SUMS`
+校验和在文件旁边的 `SHA256SUMS` 中。核对方法：`sha256sum -c --ignore-missing SHA256SUMS`
 
 Kothawoc's own source is under the MIT licence. You may use, change and pass it on, also as a part of programs under other licences such as the GPL, as long as you keep the copyright notice.
 Kothawoc 自己的源代码采用 MIT 许可证。你可以使用、修改和传播它，也可以用在采用 GPL 等其他许可证的程序中，只要保留版权声明。

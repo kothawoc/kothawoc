@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/phone"
-	"personalsync/profile"
+	"kothawoc/phone"
+	"kothawoc/profile"
 )
 
 func TestFeatures(t *testing.T) {

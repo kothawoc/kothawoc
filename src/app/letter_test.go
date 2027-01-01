@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/mail"
-	"personalsync/mail/send"
-	"personalsync/mail/sign"
-	"personalsync/person"
+	"kothawoc/mail"
+	"kothawoc/mail/send"
+	"kothawoc/mail/sign"
+	"kothawoc/person"
 )
 
 func letter(from, to, subject string) string {
@@ -178,7 +178,7 @@ func TestLearnFromMail(t *testing.T) {
 		t.Error("an added statement passes")
 	}
 	l := strings.ToLower(string(sign.StripAll(b)))
-	if strings.Contains(l, "personalsync") || strings.Contains(l, "kothawoc") {
+	if strings.Contains(l, "kothawoc") {
 		t.Error("something is left", l)
 	}
 

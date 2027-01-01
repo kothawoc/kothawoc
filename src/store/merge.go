@@ -11,8 +11,8 @@ import (
 	"slices"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/identity"
+	"kothawoc/disk"
+	"kothawoc/identity"
 )
 
 const (
@@ -300,7 +300,7 @@ func (s *Store) Write(p string, b []byte, allow func(*Record) error) (Record, er
 
 // origin stands for "no device in particular" in versions. It is not a usable
 // key.
-var origin = identity.ID(sha256.Sum256([]byte("personalsync: the same on every device")))
+var origin = identity.ID(sha256.Sum256([]byte("kothawoc: the same on every device")))
 
 // Imported reports whether the file is as Import left it, unchanged since.
 func (r Record) Imported() bool { return len(r.Version) == 1 && r.Version[origin] == 1 }

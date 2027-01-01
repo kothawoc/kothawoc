@@ -13,7 +13,7 @@ import (
 	"github.com/emersion/go-ical"
 	"github.com/teambition/rrule-go"
 
-	"personalsync/pim"
+	"kothawoc/pim"
 )
 
 // mostTimes ends rules that repeat without end, such as every second.
@@ -36,7 +36,7 @@ func (p Period) Name() string {
 func (p Period) Event() []byte {
 	from, to := p.Start.UTC().Format(layout), p.End.UTC().Format(layout)
 	return []byte(strings.Join([]string{
-		"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//personalsync//busy//EN", "BEGIN:VEVENT", "UID:" + p.Name() + "@busy.personalsync.invalid",
+		"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//kothawoc//busy//EN", "BEGIN:VEVENT", "UID:" + p.Name() + "@busy.kothawoc.invalid",
 		"DTSTAMP:" + from, "DTSTART:" + from, "DTEND:" + to, "SUMMARY:Busy", "END:VEVENT", "END:VCALENDAR", "",
 	}, "\r\n"))
 }

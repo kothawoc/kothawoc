@@ -6,7 +6,7 @@ import (
 	"errors"
 	"slices"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 // Files that come from somebody else's device, such as a calendar that a friend

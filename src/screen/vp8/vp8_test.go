@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/screen"
+	"kothawoc/screen"
 )
 
 // page looks a little like a window with text, moved up by some lines.

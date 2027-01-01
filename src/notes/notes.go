@@ -16,8 +16,8 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"personalsync/app"
-	"personalsync/vault"
+	"kothawoc/app"
+	"kothawoc/vault"
 )
 
 const (

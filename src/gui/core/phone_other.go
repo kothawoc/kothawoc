@@ -2,6 +2,6 @@
 
 package main
 
-import "personalsync/phone"
+import "kothawoc/phone"
 
 func phoneData() phone.System { return nil }

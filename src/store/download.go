@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 // Unfinished is the folder for files that are not complete.

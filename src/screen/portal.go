@@ -5,8 +5,8 @@ package screen
 import (
 	"context"
 
-	"personalsync/remote"
-	"personalsync/screen/pipewire"
+	"kothawoc/remote"
+	"kothawoc/screen/pipewire"
 )
 
 const hasPortal = true

@@ -12,14 +12,14 @@ import (
 	"slices"
 	"strings"
 
-	"personalsync/chat"
-	"personalsync/localtls"
-	"personalsync/markdown"
-	"personalsync/matrix"
-	"personalsync/news"
-	"personalsync/person"
-	"personalsync/post"
-	"personalsync/xmpp"
+	"kothawoc/chat"
+	"kothawoc/localtls"
+	"kothawoc/markdown"
+	"kothawoc/matrix"
+	"kothawoc/news"
+	"kothawoc/person"
+	"kothawoc/post"
+	"kothawoc/xmpp"
 )
 
 // chats shows conversations and groups to programs that speak other protocols.

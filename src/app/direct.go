@@ -9,15 +9,15 @@ import (
 	"io/fs"
 	"time"
 
-	"personalsync/direct"
-	"personalsync/identity"
-	"personalsync/link"
+	"kothawoc/direct"
+	"kothawoc/identity"
+	"kothawoc/link"
 )
 
 // directService arranges a direct path for a screen that is being shown over Tor.
 // Both users have to have switched that on, as each device learns the internet
 // address of the other one.
-const directService = "direct@personalsync.v1"
+const directService = "direct@kothawoc.v1"
 
 const directFile = "direct_paths" // a secret, as a server may need a password
 

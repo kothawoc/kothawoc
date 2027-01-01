@@ -18,7 +18,7 @@ import (
 	"github.com/godbus/dbus/v5"
 	"github.com/godbus/dbus/v5/prop"
 
-	"personalsync/screen/pipewire/pwtest"
+	"kothawoc/screen/pipewire/pwtest"
 )
 
 type options = map[string]dbus.Variant

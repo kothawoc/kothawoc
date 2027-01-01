@@ -11,12 +11,12 @@ import (
 	"syscall"
 	"time"
 
-	"personalsync/identity"
+	"kothawoc/identity"
 )
 
 // commandService lets a device run commands on this one. It says only the name of
 // one: what that does is written on this device, in a file that is not synced.
-const commandService = "command@personalsync.v1"
+const commandService = "command@kothawoc.v1"
 
 const (
 	mostCommands = 50
@@ -192,7 +192,7 @@ func (a *App) allowsRun(id string) bool {
 
 // tempFile has no name, so it goes away with its last user.
 func tempFile() (*os.File, error) {
-	f, err := os.CreateTemp("", "personalsync-command-*")
+	f, err := os.CreateTemp("", "kothawoc-command-*")
 	if err == nil {
 		os.Remove(f.Name())
 	}

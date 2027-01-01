@@ -11,11 +11,11 @@ import (
 	"path"
 	"path/filepath"
 
-	"personalsync/disk"
-	"personalsync/mail/moxserver"
-	"personalsync/news"
-	"personalsync/profile"
-	"personalsync/store"
+	"kothawoc/disk"
+	"kothawoc/mail/moxserver"
+	"kothawoc/news"
+	"kothawoc/profile"
+	"kothawoc/store"
 )
 
 // CanConvert checks that Convert can work, and that the files can be read

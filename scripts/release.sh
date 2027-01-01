@@ -1,0 +1,32 @@
+#!/bin/bash
+# Puts the files of a release into bin/release. "make", "make app", "make mirror" and
+# "make sources" have to be done. Needs Docker, what deb.sh and android.sh need, and
+# the key of the phone app in ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASS.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${ANDROID_KEYSTORE:?}" "${ANDROID_KEYSTORE_PASS:?}"
+[ -z "$(git status --porcelain)" ] || { echo 'there are changes that are not committed' >&2; exit 1; }
+version=$(sed -n 's/.*Version = "\(.*\)"/\1/p' src/app/version.go)
+[ "$(bin/kothawoc version)" = "$version" ] || { echo "bin/kothawoc is not $version" >&2; exit 1; }
+out=$PWD/bin/release
+rm -rf "$out" && mkdir -p "$out/old" bin/old-cache
+
+# The command alone is linked on an old system, so that it runs on all newer ones.
+goroot=$(cd src && go env GOROOT) modules=$(go env GOMODCACHE)
+docker run --rm -v "$goroot:/go:ro" -v "$modules:/modules:ro" -v "$PWD:/src:ro" -v "$PWD/bin/old-cache:/cache" -v "$out/old:/out" \
+    -e GOROOT=/go -e GOMODCACHE=/modules -e GOCACHE=/cache -e GOPROXY=off -e GOTOOLCHAIN=local -e GOFLAGS=-buildvcs=false -e HOME=/tmp almalinux:8 \
+    sh -ec "dnf -q -y install gcc >/dev/null 2>&1; cd /src/src; /go/bin/go build -trimpath -buildmode=pie -ldflags=-s -o /out/kothawoc ./cmd/kothawoc; chown -R $(id -u):$(id -g) /out /cache"
+name=kothawoc-$version-linux-$(dpkg --print-architecture)
+mkdir "$out/$name"
+mv "$out/old/kothawoc" "$out/$name/"
+sed 's|@BIN@|%h/.local/bin|' src/packaging/kothawoc.service >"$out/$name/kothawoc.service"
+cp LICENSE README.md "$out/$name/" && cp -r LICENSES "$out/$name/"
+tar -C "$out" --owner=0 --group=0 -czf "$out/$name.tar.gz" "$name"
+rm -r "$out/$name" "$out/old"
+
+mv "$(scripts/deb.sh)" "$out/"
+scripts/android.sh arm64 >"$out/android.log"
+mv bin/kothawoc-arm64.apk "$out/kothawoc-$version-android-arm64.apk"
+cp bin/qt-ffmpeg-source-for-android.tar "$out/"
+rm "$out/android.log"
+cd "$out" && sha256sum -- * >SHA256SUMS && cat SHA256SUMS

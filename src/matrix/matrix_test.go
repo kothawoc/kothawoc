@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/chat"
-	"personalsync/chat/chattest"
-	"personalsync/post"
+	"kothawoc/chat"
+	"kothawoc/chat/chattest"
+	"kothawoc/post"
 )
 
 var (

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/mail/account"
+	"kothawoc/mail/account"
 )
 
 // pop3 is a mail server for one user.

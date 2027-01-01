@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/link"
-	"personalsync/markdown"
-	"personalsync/person"
-	"personalsync/post"
+	"kothawoc/link"
+	"kothawoc/markdown"
+	"kothawoc/person"
+	"kothawoc/post"
 )
 
 // Conversations between two people. Each message is a signed post in a file that
@@ -29,7 +29,7 @@ import (
 // if one device of either person is on when the other one comes.
 
 const (
-	talkService = "conversation@personalsync.v1"
+	talkService = "conversation@kothawoc.v1"
 	talkDir     = "conversations"
 	readFile    = "read.json"
 	// mostTalk is how much one person may leave here, in bytes and in messages.

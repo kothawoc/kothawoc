@@ -5,7 +5,7 @@ package main
 import (
 	"encoding/json"
 
-	"personalsync/app"
+	"kothawoc/app"
 )
 
 func showNote(n app.Note) error {

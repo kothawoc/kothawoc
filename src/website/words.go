@@ -43,7 +43,7 @@ func newWords(code, labels string) (*words, error) {
 		}
 		w.pairs[en] = to
 	}
-	if b, err = os.ReadFile(labels + "/personalsync_" + code + ".ts"); err != nil {
+	if b, err = os.ReadFile(labels + "/kothawoc_" + code + ".ts"); err != nil {
 		return nil, err
 	}
 	var ts struct {

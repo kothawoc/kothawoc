@@ -20,8 +20,8 @@ import (
 	"github.com/gofrs/flock"
 	"golang.org/x/crypto/ssh"
 
-	"personalsync/identity"
-	"personalsync/vault"
+	"kothawoc/identity"
+	"kothawoc/vault"
 )
 
 // ErrTrusted means that a device was trusted before.

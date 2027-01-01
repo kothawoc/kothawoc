@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/link"
+	"kothawoc/identity"
+	"kothawoc/link"
 )
 
 // UDP stands before an address for datagrams, such as "udp:127.0.0.1:53".

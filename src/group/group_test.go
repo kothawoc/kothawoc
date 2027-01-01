@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/people"
-	"personalsync/profile"
-	"personalsync/store"
+	"kothawoc/identity"
+	"kothawoc/people"
+	"kothawoc/profile"
+	"kothawoc/store"
 )
 
 type dev struct {

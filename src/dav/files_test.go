@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 func TestFiles(t *testing.T) {

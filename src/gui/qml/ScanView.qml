@@ -31,7 +31,7 @@ Item {
         property string last
         onFound: text => {
             // The same picture is seen many times.
-            if (text !== last && /^(KOTHAWOC|PERSONALSYNC):/i.test(text)) {
+            if (text !== last && /^KOTHAWOC:/i.test(text)) {
                 last = text
                 view.found(text)
             }

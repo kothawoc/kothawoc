@@ -7,7 +7,7 @@ import (
 	"errors"
 	"os"
 
-	"personalsync/remote"
+	"kothawoc/remote"
 )
 
 // Picture is what is on a screen: four bytes for each point, blue, green, red and

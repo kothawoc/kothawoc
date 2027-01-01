@@ -12,9 +12,9 @@ import (
 	"github.com/emersion/go-vcard"
 	"github.com/glauth/ldap"
 
-	"personalsync/dav"
-	"personalsync/pim"
-	"personalsync/store"
+	"kothawoc/dav"
+	"kothawoc/pim"
+	"kothawoc/store"
 )
 
 // Other names that LDAP has for the same attributes.

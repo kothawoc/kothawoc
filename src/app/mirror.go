@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/identity"
+	"kothawoc/identity"
 )
 
 // mirrorService shows the notifications of a phone's apps on a computer. The
 // phone says what there is, the computer what to do about it.
-const mirrorService = "mirror@personalsync.v1"
+const mirrorService = "mirror@kothawoc.v1"
 
 const (
 	mostMirrored = 50

@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -50,7 +50,7 @@ class Thumb {
             b.compress(Bitmap.CompressFormat.JPEG, 90, out);
             return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
         } catch (RuntimeException e) {
-            android.util.Log.i("personalsync", "picture", e);
+            android.util.Log.i("kothawoc", "picture", e);
             return "";
         }
     }

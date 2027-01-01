@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"personalsync/profile"
-	"personalsync/vault"
+	"kothawoc/profile"
+	"kothawoc/vault"
 )
 
 // startOver sets aside a profile that could not be opened because of err.

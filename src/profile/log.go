@@ -11,7 +11,7 @@ import (
 	"runtime/debug"
 	"sync"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 const (

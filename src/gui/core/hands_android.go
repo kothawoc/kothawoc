@@ -3,7 +3,7 @@ package main
 import (
 	stdctx "context"
 
-	"personalsync/remote"
+	"kothawoc/remote"
 )
 
 // openHands lets another device use this phone. Hands.java does it.

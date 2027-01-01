@@ -9,7 +9,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"personalsync/app"
+	"kothawoc/app"
 )
 
 type screen struct{ got chan []any }

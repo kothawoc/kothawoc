@@ -7,7 +7,7 @@ import (
 	"net"
 	"sync"
 
-	"personalsync/identity"
+	"kothawoc/identity"
 )
 
 type Transport struct {

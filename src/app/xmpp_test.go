@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/news"
+	"kothawoc/news"
 )
 
 // xmppClient is a program as simple as can be: it sends text, and waits for some.

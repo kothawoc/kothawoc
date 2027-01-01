@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"personalsync/identity"
-	"personalsync/mail"
-	"personalsync/store"
+	"kothawoc/identity"
+	"kothawoc/mail"
+	"kothawoc/store"
 )
 
 // Device is one device's files and mail server.

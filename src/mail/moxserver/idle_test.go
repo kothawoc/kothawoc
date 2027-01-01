@@ -11,7 +11,7 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 
-	"personalsync/mail/mailtest"
+	"kothawoc/mail/mailtest"
 )
 
 // A program that waits hears of new mail at once, also just after it has moved

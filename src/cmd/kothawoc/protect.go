@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/app"
-	"personalsync/profile"
-	"personalsync/vault"
+	"kothawoc/app"
+	"kothawoc/profile"
+	"kothawoc/vault"
 )
 
 // credential is the name that a systemd service can give the recovery code,

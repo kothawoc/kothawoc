@@ -49,7 +49,7 @@ func TestRead(t *testing.T) {
 	if m, err = parse(t, alt); err != nil || strings.TrimSpace(m.Text) != "hello" {
 		t.Errorf("%+v %v", m, err)
 	}
-	if m, err = parse(t, strings.Replace(alt, "text/html", "image/png; name=\"a.png\"\nContent-Disposition: inline; filename=\"a.png\"\nPersonalSync-Part: 1/2 5 "+strings.Repeat("0", 64), 1)); err != nil || strings.TrimSpace(m.Text) != "hello" || len(m.Files) != 1 || m.Files[0].Name != "a.png" || m.Files[0].Part != 0 || !strings.Contains(string(m.Files[0].Data), "hello") {
+	if m, err = parse(t, strings.Replace(alt, "text/html", "image/png; name=\"a.png\"\nContent-Disposition: inline; filename=\"a.png\"\nKothawoc-Part: 1/2 5 "+strings.Repeat("0", 64), 1)); err != nil || strings.TrimSpace(m.Text) != "hello" || len(m.Files) != 1 || m.Files[0].Name != "a.png" || m.Files[0].Part != 0 || !strings.Contains(string(m.Files[0].Data), "hello") {
 		t.Errorf("%+v %v", m, err)
 	}
 	for _, bad := range []string{

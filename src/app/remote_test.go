@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"personalsync/remote"
+	"kothawoc/remote"
 )
 
 // desk writes down what is done.

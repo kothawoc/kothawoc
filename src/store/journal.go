@@ -8,8 +8,8 @@ import (
 	"errors"
 	"io"
 
-	"personalsync/disk"
-	"personalsync/identity"
+	"kothawoc/disk"
+	"kothawoc/identity"
 )
 
 // entry is a tracked file. Seq rises each time any record changes, so another

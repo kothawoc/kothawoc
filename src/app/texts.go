@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/link"
+	"kothawoc/identity"
+	"kothawoc/link"
 )
 
 // textsService answers the text messages that are on a phone. The extra data is a
@@ -18,7 +18,7 @@ import (
 // time, and the one who asks keeps nothing: such messages often have codes to
 // log in somewhere. For the same reason it is not part of what a device may do
 // that is allowed to make calls.
-const textsService = "texts@personalsync.v1"
+const textsService = "texts@kothawoc.v1"
 
 const (
 	mostTexts     = 100 // in an answer

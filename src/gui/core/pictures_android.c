@@ -22,7 +22,7 @@ static void clear(void) {
 }
 
 // Before this, nothing may draw into the last one any more.
-JNIEXPORT jobject JNICALL Java_personalsync_app_Screen_surface(JNIEnv *env, jclass c, jint w, jint h) {
+JNIEXPORT jobject JNICALL Java_io_github_kothawoc_app_Screen_surface(JNIEnv *env, jclass c, jint w, jint h) {
     ANativeWindow *win = NULL;
     jobject s = NULL;
     pthread_mutex_lock(&lock);

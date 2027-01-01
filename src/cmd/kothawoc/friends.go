@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"personalsync/app"
-	"personalsync/profile"
+	"kothawoc/app"
+	"kothawoc/profile"
 )
 
 func parseOnOff(s string) (bool, error) {

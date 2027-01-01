@@ -1,6 +1,6 @@
 # Downloads
 
-There is nothing to download yet, and the source is not public yet either. This is what is planned for the first release.
+The alpha releases are on [GitHub](REPORTS/releases). So far there are files for Debian 13, for Linux without a screen and for Android. The others are planned.
 
 | For | File | Needs |
 |---|---|---|
@@ -14,7 +14,7 @@ There is nothing to download yet, and the source is not public yet either. This 
 
 The packages take Qt from the system, along with its security updates. The AppImage brings its own.
 
-Each file will come with a checksum and a signature, and this page will say how to check them.
+The checksums are in `SHA256SUMS`, beside the files. To compare them: `sha256sum -c --ignore-missing SHA256SUMS`
 
 ## Licence
 

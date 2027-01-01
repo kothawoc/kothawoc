@@ -6,7 +6,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// memoryFile makes a file that is only in memory. Added for personalsync.
+// memoryFile makes a file that is only in memory. Added for kothawoc.
 func memoryFile(name string) *os.File {
 	fd, err := unix.MemfdCreate(name, unix.MFD_CLOEXEC)
 	if err != nil {

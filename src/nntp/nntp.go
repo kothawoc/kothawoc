@@ -17,9 +17,9 @@ import (
 	lib "github.com/kothawoc/go-nntp"
 	server "github.com/kothawoc/go-nntp/server"
 
-	"personalsync/identity"
-	"personalsync/news"
-	"personalsync/post"
+	"kothawoc/identity"
+	"kothawoc/news"
+	"kothawoc/post"
 )
 
 // User is the name to log in with.

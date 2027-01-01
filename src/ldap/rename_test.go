@@ -9,7 +9,7 @@ import (
 	"github.com/glauth/ldap"
 	ber "github.com/go-asn1-ber/asn1-ber"
 
-	"personalsync/pim"
+	"kothawoc/pim"
 )
 
 // raw is a program that speaks the protocol, as the library's client cannot rename.

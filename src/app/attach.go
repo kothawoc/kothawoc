@@ -17,11 +17,11 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/link"
-	"personalsync/markdown"
-	"personalsync/news"
-	"personalsync/person"
-	"personalsync/post"
+	"kothawoc/link"
+	"kothawoc/markdown"
+	"kothawoc/news"
+	"kothawoc/person"
+	"kothawoc/post"
 )
 
 // Files in posts and conversations. What does not fit into one post is in others that
@@ -322,7 +322,7 @@ func (a *App) keepFile(ref string) (string, error) {
 
 // playDir is for files that are being played. It is emptied at the start and the end.
 func (a *App) playDir() string {
-	return filepath.Join(cmp.Or(os.Getenv("XDG_RUNTIME_DIR"), os.TempDir()), "personalsync-play-"+a.Profile.ID.Onion()[:16])
+	return filepath.Join(cmp.Or(os.Getenv("XDG_RUNTIME_DIR"), os.TempDir()), "kothawoc-play-"+a.Profile.ID.Onion()[:16])
 }
 
 // playable puts a video or sound where a player can read it.

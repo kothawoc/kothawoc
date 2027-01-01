@@ -14,8 +14,8 @@ import (
 
 	"github.com/emersion/go-vcard"
 
-	"personalsync/pim"
-	"personalsync/store"
+	"kothawoc/pim"
+	"kothawoc/store"
 )
 
 // A Source is an account of another app that has contacts, or the phone itself.

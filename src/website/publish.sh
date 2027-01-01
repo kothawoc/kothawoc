@@ -12,8 +12,8 @@ cat >README.md <<'R'
 
 https://kothawoc.github.io
 
-These pages are made by a program, so changes to them here get lost. Reports about Kothawoc or this site are welcome as issues. Please leave out names, mail addresses, keys and
-pairing codes, as everybody can read them. For a weakness in security, use a private report, under Security.
+These pages are made by a program, so changes to them here get lost. The program that makes them, and
+the place for reports, is https://github.com/kothawoc/kothawoc.
 R
 git add -A
 git diff --cached --quiet && { echo 'nothing has changed'; exit; }

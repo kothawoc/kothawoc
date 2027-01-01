@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/delta"
-	"personalsync/link"
+	"kothawoc/delta"
+	"kothawoc/link"
 )
 
 func text(seed uint64, n int) string {

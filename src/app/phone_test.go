@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"personalsync/dav"
-	"personalsync/phone"
-	"personalsync/profile"
+	"kothawoc/dav"
+	"kothawoc/phone"
+	"kothawoc/profile"
 )
 
 // addressPhone has contacts of another account.
@@ -16,7 +16,7 @@ type addressPhone struct {
 }
 
 func (f *addressPhone) Open() (phone.Info, error) {
-	return phone.Info{Allowed: true, Zone: "UTC", Account: "Kothawoc", Type: "personalsync.app"}, nil
+	return phone.Info{Allowed: true, Zone: "UTC", Account: "Kothawoc", Type: "io.github.kothawoc.app"}, nil
 }
 
 func (f *addressPhone) Query(uri string, _ []string, where string, _ []string) (l []phone.Row, err error) {

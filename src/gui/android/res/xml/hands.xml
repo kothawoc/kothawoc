@@ -3,7 +3,7 @@
      needed for typing, to find the field that has the cursor. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/hands"
-    android:settingsActivity="personalsync.app.MainActivity"
+    android:settingsActivity="io.github.kothawoc.app.MainActivity"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagInputMethodEditor"
     android:canPerformGestures="true"

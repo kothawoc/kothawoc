@@ -6,9 +6,9 @@ import (
 	"path"
 	"strings"
 
-	"personalsync/app"
-	"personalsync/dav"
-	"personalsync/profile"
+	"kothawoc/app"
+	"kothawoc/dav"
+	"kothawoc/profile"
 )
 
 // shares is about calendars and address books that people share.

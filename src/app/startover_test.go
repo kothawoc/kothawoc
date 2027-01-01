@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"personalsync/profile"
-	"personalsync/vault"
+	"kothawoc/profile"
+	"kothawoc/vault"
 )
 
 func TestStartOver(t *testing.T) {

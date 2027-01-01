@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"personalsync/profile"
+	"kothawoc/profile"
 )
 
 func TestLongPath(t *testing.T) {

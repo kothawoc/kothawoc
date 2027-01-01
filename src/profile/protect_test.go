@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"personalsync/disk"
-	"personalsync/vault"
+	"kothawoc/disk"
+	"kothawoc/vault"
 )
 
 type memory map[string][]byte

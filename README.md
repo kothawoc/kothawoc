@@ -45,7 +45,7 @@ syncing. Starting it again, or clicking the icon, brings the window back. Quit i
 closing the window ends it.
 
 The window uses the language of the system, or the one chosen in the settings: Arabic, Chinese (simplified), Dutch, English, French, German,
-Italian, Russian or Spanish. For a new one, run `src/gui/i18n.sh pt`, for example, and translate `src/gui/i18n/personalsync_pt.ts` with Qt Linguist. The phone's own texts
+Italian, Russian or Spanish. For a new one, run `src/gui/i18n.sh pt`, for example, and translate `src/gui/i18n/kothawoc_pt.ts` with Qt Linguist. The phone's own texts
 are in `src/gui/android/res/values-*`; `language` there is the code of the language, for notifications. The command line is in English.
 
 `bin/kothawoc run` does the same without a window, for machines without a screen. Only one of the two can use a profile at a time.
@@ -291,7 +291,7 @@ It applies at once and stays that way. `run -imap ...` and the like go before it
 ## Synced files
 
 Everything in the profile's `self/` folder is kept the same on all your devices. `run` prints where it is. By default that is
-`~/.local/share/personalsync/default/self/`.
+`~/.local/share/kothawoc/default/self/`.
 
 If two devices change the same file while apart, the latest version wins. The other is saved in `self/.conflicts/`,
 which is synced too. Copy back anything you want from it, and delete the rest.
@@ -484,9 +484,9 @@ The folders follow the XDG standard of Linux desktops:
 
 | Folder | Variable | Contents |
 |---|---|---|
-| `~/.local/share/personalsync/default` | `XDG_DATA_HOME` | Everything that matters. Back this up, as a whole |
-| `~/.local/state/personalsync/default` | `XDG_STATE_HOME` | `log`, `tor/` and `mailserver/`. They are made again when missing |
-| `$XDG_RUNTIME_DIR/personalsync/default` | | `control`, a socket for the commands |
+| `~/.local/share/kothawoc/default` | `XDG_DATA_HOME` | Everything that matters. Back this up, as a whole |
+| `~/.local/state/kothawoc/default` | `XDG_STATE_HOME` | `log`, `tor/` and `mailserver/`. They are made again when missing |
+| `$XDG_RUNTIME_DIR/kothawoc/default` | | `control`, a socket for the commands |
 
 With `-profile DIR` (`--profile` for the application), everything is in that one folder instead.
 

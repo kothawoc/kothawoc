@@ -9,7 +9,7 @@ import (
 
 	"go.etcd.io/bbolt"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 // useKey encrypts the databases below dir, or not if key is nil.

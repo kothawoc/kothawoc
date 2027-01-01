@@ -310,8 +310,8 @@ L’idea, le decisioni e le prove su dispositivi veri sono di [kothawoc](1). Il 
 [Everything that is in it, or helped to make it](1)
 [Tutto ciò che contiene, o che ha aiutato a farlo](1)
 
-There is nothing to download yet, and the source is not public yet either. This is what is planned for the first release.
-Non c’è ancora nulla da scaricare, e nemmeno il codice sorgente è ancora pubblico. Questo è ciò che è previsto per la prima versione.
+The alpha releases are on [GitHub](1). So far there are files for Debian 13, for Linux without a screen and for Android. The others are planned.
+Le versioni alfa sono su [GitHub](1). Per ora ci sono file per Debian 13, per Linux senza schermo e per Android. Gli altri sono previsti.
 
 For
 Per
@@ -364,8 +364,8 @@ ARM a 64 bit. Provato con Android 11 e 15
 The packages take Qt from the system, along with its security updates. The AppImage brings its own.
 I pacchetti usano le Qt del sistema, con i loro aggiornamenti di sicurezza. L’AppImage porta le proprie.
 
-Each file will come with a checksum and a signature, and this page will say how to check them.
-Ogni file avrà una somma di controllo e una firma, e questa pagina dirà come verificarle.
+The checksums are in `SHA256SUMS`, beside the files. To compare them: `sha256sum -c --ignore-missing SHA256SUMS`
+Le somme di controllo sono in `SHA256SUMS`, accanto ai file. Per confrontarle: `sha256sum -c --ignore-missing SHA256SUMS`
 
 Kothawoc's own source is under the MIT licence. You may use, change and pass it on, also as a part of programs under other licences such as the GPL, as long as you keep the copyright notice.
 Il codice sorgente proprio di Kothawoc ha licenza MIT. Puoi usarlo, modificarlo e distribuirlo, anche come parte di programmi con altre licenze come la GPL, purché tu mantenga l’avviso di copyright.

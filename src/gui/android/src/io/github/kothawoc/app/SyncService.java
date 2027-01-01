@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -53,8 +53,8 @@ import java.util.Map;
 
 /** Keeps the core running while the window is closed. */
 public class SyncService extends Service {
-    private static final String STOP = "personalsync.app.STOP", LOOK = "personalsync.app.LOOK";
-    static final String SOUND = "personalsync.app.SOUND", SCREEN = "personalsync.app.SCREEN", LEAVE = "leave", DEVICE = "device";
+    private static final String STOP = "io.github.kothawoc.app.STOP", LOOK = "io.github.kothawoc.app.LOOK";
+    static final String SOUND = "io.github.kothawoc.app.SOUND", SCREEN = "io.github.kothawoc.app.SCREEN", LEAVE = "leave", DEVICE = "device";
 
     private static volatile SyncService shown;
     private static volatile boolean soundGiven, screenGiven, filming;
@@ -101,7 +101,7 @@ public class SyncService extends Service {
         try {
             c.startService(new Intent(c, SyncService.class).setAction(LOOK));
         } catch (IllegalStateException e) { // the window is gone again
-            Log.i("personalsync", "not told", e);
+            Log.i("kothawoc", "not told", e);
         }
     }
 
@@ -137,7 +137,7 @@ public class SyncService extends Service {
         } catch (JSONException | ErrnoException e) {
             throw new RuntimeException(e);
         }
-        System.loadLibrary("personalsync");
+        System.loadLibrary("kothawoc");
         context = c; // others take it as a sign that they can call the core
         Calls.watch(c);
         c.registerReceiver(new Unplugged(), new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
@@ -147,7 +147,7 @@ public class SyncService extends Service {
         new Thread(() -> {
             String error = startCore(ascii(options));
             if (error != null)
-                Log.e("personalsync", error);
+                Log.e("kothawoc", error);
             follow(c); // the user may unlock it later
             NoteListener.again(c);
             NoteListener.look();
@@ -280,7 +280,7 @@ public class SyncService extends Service {
             try {
                 offFile(this).createNewFile();
             } catch (IOException e) {
-                Log.w("personalsync", "it may start again", e);
+                Log.w("kothawoc", "it may start again", e);
             }
             // The window too, as it is of no use without this.
             for (ActivityManager.AppTask t : getSystemService(ActivityManager.class).getAppTasks())
@@ -392,7 +392,7 @@ public class SyncService extends Service {
             else
                 startForeground(1, n);
         } catch (IllegalStateException e) { // since Android 12, if it was made again in the background
-            Log.w("personalsync", "not in the foreground", e);
+            Log.w("kothawoc", "not in the foreground", e);
         }
     }
 

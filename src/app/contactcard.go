@@ -10,8 +10,8 @@ import (
 
 	"github.com/emersion/go-vcard"
 
-	"personalsync/person"
-	"personalsync/post"
+	"kothawoc/person"
+	"kothawoc/post"
 )
 
 // A contact can be sent to a friend, as a card in a conversation. The other one

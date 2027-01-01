@@ -21,11 +21,11 @@ import (
 	"github.com/emersion/go-sasl"
 	"github.com/emersion/go-smtp"
 
-	"personalsync/identity"
-	"personalsync/mail"
-	"personalsync/mail/account"
-	"personalsync/mail/sign"
-	"personalsync/store"
+	"kothawoc/identity"
+	"kothawoc/mail"
+	"kothawoc/mail/account"
+	"kothawoc/mail/sign"
+	"kothawoc/store"
 )
 
 // Sender sends what is in the outbox.
@@ -540,7 +540,7 @@ func askKind(tries int) string { return fmt.Sprint("ask", tries) }
 func (s *Sender) exists(p string) bool { _, ok := s.Files.Stat(p); return ok }
 
 func noticeKey(id, kind string) string {
-	return mail.Incoming("personalsync outbox", []byte(id+" "+kind))
+	return mail.Incoming("kothawoc outbox", []byte(id+" "+kind))
 }
 
 // tell puts a message for the user in the inbox, once.
@@ -550,9 +550,9 @@ func (s *Sender) tell(e Entry, kind, title, text string) {
 		return
 	}
 	now := time.Now()
-	b := fmt.Sprintf("From: personalsync <me@personalsync>\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s.%s@personalsync>\r\n"+
+	b := fmt.Sprintf("From: kothawoc <me@kothawoc>\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s.%s@kothawoc>\r\n"+
 		"MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\nAuto-Submitted: auto-generated\r\n\r\n%s",
-		"me@personalsync", mime.QEncoding.Encode("utf-8", title), now.Format(time.RFC1123Z), e.ID, kind,
+		"me@kothawoc", mime.QEncoding.Encode("utf-8", title), now.Format(time.RFC1123Z), e.ID, kind,
 		strings.ReplaceAll(text, "\n", "\r\n"))
 	if _, err := mail.Deliver(s.Files, key, []byte(b), mail.State{Folder: "Inbox", Received: now}); err != nil {
 		s.Log.Error("cannot tell the user about mail", "err", err)

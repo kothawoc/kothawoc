@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 // IsIndex tells the index from other files in its folder.

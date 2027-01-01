@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/chat"
-	"personalsync/chat/chattest"
+	"kothawoc/chat"
+	"kothawoc/chat/chattest"
 )
 
 var (
@@ -218,7 +218,7 @@ func TestWhoDeleted(t *testing.T) {
 	c.until("from='" + gardenJID + "/Ben' [^>]*><retract [^>]*id='" + in + "'")
 	h.Unsay(talk.ID, his)
 	s.Stream.Refresh()
-	c.until("from='p-ben@localhost/personalsync' to='me@localhost/desk' [^>]*><retract [^>]*id='" + his + "'")
+	c.until("from='p-ben@localhost/kothawoc' to='me@localhost/desk' [^>]*><retract [^>]*id='" + his + "'")
 	h.Unsay(talk.ID, mine)
 	s.Stream.Refresh()
 	c.until("<sent .*from='me@localhost/desk' to='p-ben@localhost' [^>]*><retract [^>]*id='" + mine + "'")

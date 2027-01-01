@@ -57,7 +57,7 @@ BEGIN:VCARD
 VERSION:4.0
 UID:...
 FN:Anna
-X-PERSONALSYNC-ID:<the person's ID>
+X-KOTHAWOC-ID:<the person's ID>
 KEY;PREF=1;X-NAME=Server:<device key, with the statement about it>
 KEY;PREF=2;X-NAME=Laptop:<device key, with the statement about it>
 END:VCARD
@@ -179,15 +179,15 @@ opened. Friends see public groups, and private ones that both are in. A group ca
 
 ```
 Path: <Ben's laptop>!<Ben's server>!<Anna's phone>!.POSTED
-From: Anna <abc...xyz@personalsync.invalid>
+From: Anna <abc...xyz@kothawoc.invalid>
 Newsgroups: abc...xyz.holidays
 Subject: Where to go?
 Date: Thu, 31 Dec 2026 12:00:00 +0000
 Message-ID: <random@abc...xyz>
 References: <the posts this answers>
 Content-Type: text/plain; charset=utf-8
-X-Personalsync-Device: <statement: this device is Anna's>
-X-Personalsync-Signature: <by the device key>
+X-Kothawoc-Device: <statement: this device is Anna's>
+X-Kothawoc-Signature: <by the device key>
 ```
 
 - **Signing** uses what mail has now, with more fields: `Newsgroups`, `Message-ID`, `References`, `Control`, `Expires` and the statement. Fields that change on the way,
@@ -218,7 +218,7 @@ the real address. Posts stay `text/plain`, so newsreaders show the marks as writ
 
 **Files** (`post/file.go`, `app/attach.go`). Pictures, videos and others are parts of the post (`multipart/mixed`, base64), so newsreaders show and save them too. A post is at
 most 32 MB, or less if the owner of the group says so. A file that does not fit goes in posts of its own, in several parts if it is larger than one: they answer the post they
-belong to, their subject is `name (2/5)`, as in groups for binaries, and `PersonalSync-Part: 2/5 <size> <SHA-256>` says the same for the app. That shows them as one file with the
+belong to, their subject is `name (2/5)`, as in groups for binaries, and `Kothawoc-Part: 2/5 <size> <SHA-256>` says the same for the app. That shows them as one file with the
 first post, checks the sum, and neither counts nor lists them as answers. Deleting the post deletes them. Photos are made smaller (2560 points), which also leaves out the place;
 in MP4 and MOV files the fields with the place are blanked. The window only gets pictures that the core has made again. Conversations work the same.
 
@@ -322,7 +322,7 @@ listed; and whole posts are loaded to list subjects.
 
 The server signs what a program posts. It accepts `cancel` and `newgroup` from the user's own programs, so a newsreader that can send them can manage groups.
 
-As built: log in as `me` with the password that `personalsync apps` and the settings show. Only groups that this device carries are listed. Posts of ignored people are left
+As built: log in as `me` with the password that `kothawoc apps` and the settings show. Only groups that this device carries are listed. Posts of ignored people are left
 out. Numbers count up in each group and are never used twice. What the program says about the user (address, name, program, Message-ID) is not passed on, and broken lines are
 joined. Text and files are taken; HTML alone, and posts to several groups, are refused. `newgroup` makes a public group with the user's identity in front of the
 name; a "moderated" one is where only the owner begins and everyone may answer. Tried with Thunderbird 153 and slrn's `slrnpull`.

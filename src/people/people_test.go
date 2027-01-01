@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/person"
-	"personalsync/profile"
-	"personalsync/store"
+	"kothawoc/identity"
+	"kothawoc/person"
+	"kothawoc/profile"
+	"kothawoc/store"
 )
 
 func ok(t *testing.T, err error) {

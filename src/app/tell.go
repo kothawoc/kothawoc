@@ -8,8 +8,8 @@ import (
 	"io"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/link"
+	"kothawoc/identity"
+	"kothawoc/link"
 )
 
 // tell sends a device a small message for a service, and waits until it says

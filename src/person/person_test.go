@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/identity"
+	"kothawoc/identity"
 )
 
 func TestStatement(t *testing.T) {

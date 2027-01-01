@@ -15,7 +15,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *v, void *unused) {
     if ((*v)->GetEnv(v, (void **)&env, JNI_VERSION_1_6) != JNI_OK)
         return JNI_ERR;
     // Threads that Go starts cannot look up the app's classes, so do it here.
-    jclass c = (*env)->FindClass(env, "personalsync/app/SyncService");
+    jclass c = (*env)->FindClass(env, "io/github/kothawoc/app/SyncService");
     if (!c)
         return JNI_ERR;
     service = (*env)->NewGlobalRef(env, c);
@@ -24,7 +24,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *v, void *unused) {
     saveDownload = (*env)->GetStaticMethodID(env, c, "saveDownload", "([B)V");
     if (!service || !showNote || !setClipboard || !saveDownload)
         return JNI_ERR;
-    c = (*env)->FindClass(env, "personalsync/app/PhoneData");
+    c = (*env)->FindClass(env, "io/github/kothawoc/app/PhoneData");
     if (!c)
         return JNI_ERR;
     phoneData = (*env)->NewGlobalRef(env, c);
@@ -102,9 +102,9 @@ char *sg_phone(const char *json, int size, int *got) {
     return out;
 }
 
-JNIEXPORT void JNICALL Java_personalsync_app_PhoneData_changed(JNIEnv *env, jclass c) { sg_phone_changed(); }
+JNIEXPORT void JNICALL Java_io_github_kothawoc_app_PhoneData_changed(JNIEnv *env, jclass c) { sg_phone_changed(); }
 
-JNIEXPORT jstring JNICALL Java_personalsync_app_SyncService_startCore(JNIEnv *env, jclass c, jstring options) {
+JNIEXPORT jstring JNICALL Java_io_github_kothawoc_app_SyncService_startCore(JNIEnv *env, jclass c, jstring options) {
     const char *s = (*env)->GetStringUTFChars(env, options, NULL);
     if (!s)
         return NULL; // out of memory: Java throws
@@ -117,9 +117,9 @@ JNIEXPORT jstring JNICALL Java_personalsync_app_SyncService_startCore(JNIEnv *en
     return r;
 }
 
-JNIEXPORT void JNICALL Java_personalsync_app_SyncService_stopCore(JNIEnv *env, jclass c) { sg_stop(); }
+JNIEXPORT void JNICALL Java_io_github_kothawoc_app_SyncService_stopCore(JNIEnv *env, jclass c) { sg_stop(); }
 
-JNIEXPORT void JNICALL Java_personalsync_app_SyncService_setLanguage(JNIEnv *env, jclass c, jstring code) {
+JNIEXPORT void JNICALL Java_io_github_kothawoc_app_SyncService_setLanguage(JNIEnv *env, jclass c, jstring code) {
     const char *s = (*env)->GetStringUTFChars(env, code, NULL);
     if (s) {
         sg_language((char *)s);
@@ -127,7 +127,7 @@ JNIEXPORT void JNICALL Java_personalsync_app_SyncService_setLanguage(JNIEnv *env
     }
 }
 
-JNIEXPORT void JNICALL Java_personalsync_app_SyncService_setNetworks(JNIEnv *env, jclass c, jstring json) {
+JNIEXPORT void JNICALL Java_io_github_kothawoc_app_SyncService_setNetworks(JNIEnv *env, jclass c, jstring json) {
     const char *s = (*env)->GetStringUTFChars(env, json, NULL);
     if (s) {
         sg_networks((char *)s);
@@ -156,14 +156,14 @@ static jbyteArray giveBytes(JNIEnv *env, char *s) {
     return a;
 }
 
-JNIEXPORT jbyteArray JNICALL Java_personalsync_app_ShareActivity_request(JNIEnv *env, jclass c, jbyteArray json) {
+JNIEXPORT jbyteArray JNICALL Java_io_github_kothawoc_app_ShareActivity_request(JNIEnv *env, jclass c, jbyteArray json) {
     char *s = copyBytes(env, json);
     jbyteArray r = s ? giveBytes(env, sg_request(s)) : NULL;
     free(s);
     return r;
 }
 
-JNIEXPORT jbyteArray JNICALL Java_personalsync_app_ShareActivity_sendFile(JNIEnv *env, jclass c, jint fd, jbyteArray name, jbyteArray id) {
+JNIEXPORT jbyteArray JNICALL Java_io_github_kothawoc_app_ShareActivity_sendFile(JNIEnv *env, jclass c, jint fd, jbyteArray name, jbyteArray id) {
     char *n = copyBytes(env, name), *i = copyBytes(env, id);
     jbyteArray r = giveBytes(env, sg_send_fd(fd, n ? n : "", i ? i : ""));
     free(n);

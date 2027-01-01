@@ -7,11 +7,19 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Network)
 qt_standard_project_setup(REQUIRES 6.5)
 qt_policy(SET QTP0004 NEW)
 
+# The version is kept in one place.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../app/version.go" words)
+string(REGEX MATCH "Version = \"([^\"]+)\"" found "${words}")
+set(APP_VERSION "${CMAKE_MATCH_1}")
+string(REGEX MATCH "Build   = ([0-9]+)" found "${words}")
+set(APP_BUILD "${CMAKE_MATCH_1}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ../app/version.go)
+
 # The core, built by "make core".
-set(CORE_DIR "" CACHE PATH "folder with libpersonalsync.so and libpersonalsync.h")
+set(CORE_DIR "" CACHE PATH "folder with libkothawoc.so and libkothawoc.h")
 add_library(core SHARED IMPORTED)
 set_target_properties(core PROPERTIES
-    IMPORTED_LOCATION "${CORE_DIR}/libpersonalsync.so"
+    IMPORTED_LOCATION "${CORE_DIR}/libkothawoc.so"
     IMPORTED_NO_SONAME TRUE
     INTERFACE_INCLUDE_DIRECTORIES "${CORE_DIR}")
 
@@ -54,12 +62,13 @@ if(ANDROID)
     qt_target_qml_sources(kothawoc-app QML_FILES qml/PhonePicker.qml qml/PhoneColours.qml)
     set_target_properties(kothawoc-app PROPERTIES
         QT_ANDROID_PACKAGE_SOURCE_DIR "${PACKAGE_DIR}"
-        QT_ANDROID_EXTRA_LIBS "${CORE_DIR}/libpersonalsync.so"
+        QT_ANDROID_EXTRA_LIBS "${CORE_DIR}/libkothawoc.so"
         QT_ANDROID_MIN_SDK_VERSION 28
         QT_ANDROID_TARGET_SDK_VERSION 34
-        QT_ANDROID_VERSION_CODE 1
-        QT_ANDROID_VERSION_NAME "0.1")
+        QT_ANDROID_VERSION_CODE ${APP_BUILD}
+        QT_ANDROID_VERSION_NAME "${APP_VERSION}")
 endif()
+target_compile_definitions(kothawoc-app PRIVATE APP_VERSION="${APP_VERSION}")
 
 # Reading QR codes needs a camera. Without these, codes can be pasted.
 find_package(Qt6 QUIET COMPONENTS Multimedia)

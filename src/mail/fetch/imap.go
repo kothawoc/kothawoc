@@ -13,8 +13,8 @@ import (
 	"github.com/emersion/go-imap/v2/imapclient"
 	"github.com/emersion/go-sasl"
 
-	"personalsync/mail"
-	"personalsync/mail/account"
+	"kothawoc/mail"
+	"kothawoc/mail/account"
 )
 
 const (

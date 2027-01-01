@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/mail/sign"
-	"personalsync/person"
+	"kothawoc/identity"
+	"kothawoc/mail/sign"
+	"kothawoc/person"
 )
 
 type writer struct {

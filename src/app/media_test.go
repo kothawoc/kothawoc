@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/sound"
+	"kothawoc/sound"
 )
 
 func TestMoved(t *testing.T) {

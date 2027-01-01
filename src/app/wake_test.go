@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/transport/tcp"
+	"kothawoc/identity"
+	"kothawoc/transport/tcp"
 )
 
 // flaky does not reach anybody until it is up.

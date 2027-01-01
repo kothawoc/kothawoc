@@ -21,7 +21,7 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/chat"
+	"kothawoc/chat"
 )
 
 const (

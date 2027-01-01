@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/people"
-	"personalsync/person"
-	"personalsync/transport/tcp"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/people"
+	"kothawoc/person"
+	"kothawoc/transport/tcp"
 )
 
 // somebody is a person with one device.
@@ -148,7 +148,7 @@ func TestFriendMayNotUseServices(t *testing.T) {
 		open = append(open, name)
 	}
 	slices.Sort(open)
-	if got := strings.Join(open, " "); got != "card@personalsync.v1 control@personalsync.v1 conversation@personalsync.v1 direct@personalsync.v1 groups@personalsync.v1 lan@personalsync.v1 mail@personalsync.v1 newest-posts@personalsync.v1 posts@personalsync.v1 request@personalsync.v1 screen@personalsync.v1 shared@personalsync.v1 sound@personalsync.v1" {
+	if got := strings.Join(open, " "); got != "card@kothawoc.v1 control@kothawoc.v1 conversation@kothawoc.v1 direct@kothawoc.v1 groups@kothawoc.v1 lan@kothawoc.v1 mail@kothawoc.v1 newest-posts@kothawoc.v1 posts@kothawoc.v1 request@kothawoc.v1 screen@kothawoc.v1 shared@kothawoc.v1 sound@kothawoc.v1" {
 		t.Error("friends may use:", got)
 	}
 	if ben.state().People[0].Name != "Anna" || strings.Contains(anna.trusts(), "ben") {

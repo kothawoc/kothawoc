@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"personalsync/dav"
-	"personalsync/phone"
+	"kothawoc/dav"
+	"kothawoc/phone"
 )
 
 var errNoPhone = errors.New("only Android has a calendar and contacts that all apps share")

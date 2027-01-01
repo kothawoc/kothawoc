@@ -6,10 +6,10 @@ import (
 	"slices"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/mail/account"
-	"personalsync/profile"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/mail/account"
+	"kothawoc/profile"
 )
 
 // OnlyHere makes this device the only one with the password of an account, or

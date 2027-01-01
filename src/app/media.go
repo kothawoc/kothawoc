@@ -5,12 +5,12 @@ import (
 	"slices"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/sound"
+	"kothawoc/identity"
+	"kothawoc/sound"
 )
 
 // mediaService tells a device what plays on this one, and lets it control that.
-const mediaService = "media@personalsync.v1"
+const mediaService = "media@kothawoc.v1"
 
 const (
 	mostPlayers  = 8

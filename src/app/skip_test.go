@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/store"
+	"kothawoc/store"
 )
 
 func TestSkip(t *testing.T) {

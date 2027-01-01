@@ -18,15 +18,15 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/link"
+	"kothawoc/identity"
+	"kothawoc/link"
 )
 
 // Name is the service. The request has the address. The answer is a line: "ok",
 // or why not. Then each side sends pieces with their length in front. An empty
 // piece is the end. Without it the connection was cut off, and the program on
 // this side must not take that for the end.
-const Name = "tunnel@personalsync.v1"
+const Name = "tunnel@kothawoc.v1"
 
 const (
 	dialTimeout = 10 * time.Second

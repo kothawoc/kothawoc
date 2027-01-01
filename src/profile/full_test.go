@@ -6,7 +6,7 @@ import (
 	"syscall"
 	"testing"
 
-	"personalsync/identity"
+	"kothawoc/identity"
 )
 
 // A disk that is full while a device is added must not make the others unknown.

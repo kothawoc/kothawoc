@@ -2,7 +2,7 @@
 
 package screen
 
-import "personalsync/screen/pipewire"
+import "kothawoc/screen/pipewire"
 
 // HasCamera says whether NewCamera can work.
 const HasCamera = true
@@ -11,7 +11,7 @@ const HasCamera = true
 type Camera struct{ c *pipewire.Camera }
 
 func NewCamera(title string) (*Camera, error) {
-	c, err := pipewire.OpenCamera(nil, "personalsync-camera", title, 1280, 720)
+	c, err := pipewire.OpenCamera(nil, "kothawoc-camera", title, 1280, 720)
 	if err != nil {
 		return nil, err
 	}

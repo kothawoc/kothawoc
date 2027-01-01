@@ -310,8 +310,8 @@ The idea, the decisions and the trials on real devices are by [kothawoc](1). The
 [Everything that is in it, or helped to make it](1)
 [كل ما يحتويه أو ساعد في صنعه](1)
 
-There is nothing to download yet, and the source is not public yet either. This is what is planned for the first release.
-لا يوجد ما يمكن تنزيله بعد، والشيفرة المصدرية ليست علنية بعد كذلك. هذا ما هو مخطط للإصدار الأول.
+The alpha releases are on [GitHub](1). So far there are files for Debian 13, for Linux without a screen and for Android. The others are planned.
+إصدارات ألفا موجودة على [GitHub](1). توجد حتى الآن ملفات لأجل Debian 13 ولنظام Linux بلا شاشة ولنظام Android. والبقية مخطط لها.
 
 For
 لأجل
@@ -364,8 +364,8 @@ Almost any system from 2019 or later, but not Alpine
 The packages take Qt from the system, along with its security updates. The AppImage brings its own.
 تستخدم الحزم Qt الموجودة في النظام مع تحديثاته الأمنية. أما AppImage فتأتي بنسختها الخاصة.
 
-Each file will come with a checksum and a signature, and this page will say how to check them.
-سيأتي مع كل ملف مجموع تحقق وتوقيع، وستشرح هذه الصفحة كيفية التحقق منهما.
+The checksums are in `SHA256SUMS`, beside the files. To compare them: `sha256sum -c --ignore-missing SHA256SUMS`
+مجاميع التحقق في `SHA256SUMS` بجانب الملفات. وللمقارنة: `sha256sum -c --ignore-missing SHA256SUMS`
 
 Kothawoc's own source is under the MIT licence. You may use, change and pass it on, also as a part of programs under other licences such as the GPL, as long as you keep the copyright notice.
 الشيفرة المصدرية الخاصة ببرنامج Kothawoc برخصة MIT. يمكنك استخدامها وتغييرها ونشرها، حتى ضمن برامج برخص أخرى مثل GPL، ما دمت تُبقي إشعار حقوق النشر.

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/mail/account"
-	"personalsync/mail/mailtest"
+	"kothawoc/mail/account"
+	"kothawoc/mail/mailtest"
 )
 
 // oddPOP3 is a server whose answers a test decides. An empty answer closes the

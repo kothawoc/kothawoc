@@ -13,7 +13,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"personalsync/vault"
+	"kothawoc/vault"
 )
 
 // AppID is the name of the program's desktop file.
@@ -157,7 +157,7 @@ func openPortal(ctx context.Context, t Tokens, screens func() []Screen) (_ Devic
 	return p, nil
 }
 
-func token() string { return "personalsync" + strings.ToLower(rand.Text()) }
+func token() string { return "kothawoc" + strings.ToLower(rand.Text()) }
 
 // request calls a method that answers later, with a signal.
 func (p *session) request(ctx context.Context, method string, args []any, options map[string]dbus.Variant) (map[string]dbus.Variant, error) {

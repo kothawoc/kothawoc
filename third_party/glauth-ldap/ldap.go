@@ -166,7 +166,7 @@ type AddRequest struct {
 	attributes []Attribute
 }
 
-// NewAddRequest, DN and Attributes were added for personalsync, so that an Adder
+// NewAddRequest, DN and Attributes were added for kothawoc, so that an Adder
 // can read requests.
 func NewAddRequest(dn string, attrs ...PartialAttribute) AddRequest {
 	r := AddRequest{dn: dn}

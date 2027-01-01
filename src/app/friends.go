@@ -16,22 +16,22 @@ import (
 
 	"github.com/emersion/go-vcard"
 
-	"personalsync/group"
-	"personalsync/identity"
-	"personalsync/lan"
-	"personalsync/link"
-	"personalsync/pairing"
-	"personalsync/people"
-	"personalsync/person"
-	"personalsync/profile"
+	"kothawoc/group"
+	"kothawoc/identity"
+	"kothawoc/lan"
+	"kothawoc/link"
+	"kothawoc/pairing"
+	"kothawoc/people"
+	"kothawoc/person"
+	"kothawoc/profile"
 )
 
 // Other people. Their devices may connect if the user has their card and has
 // ticked that, and then use nothing but link.Node.FriendServices.
 
 const (
-	cardService = "card@personalsync.v1"
-	keyService  = "identity-key@personalsync.v1"
+	cardService = "card@kothawoc.v1"
+	keyService  = "identity-key@kothawoc.v1"
 	mostCard    = 200 << 10 // bytes; a small picture fits
 	lastCard    = "card.vcf"
 	publicFile  = "public.json"

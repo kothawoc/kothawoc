@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
@@ -177,7 +177,7 @@ class Calls extends BroadcastReceiver {
         try {
             c.getSystemService(AudioManager.class).adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_UNMUTE, 0);
         } catch (SecurityException e) { // Android may refuse it while "do not disturb" is on
-            android.util.Log.w("personalsync", "still muted", e);
+            android.util.Log.w("kothawoc", "still muted", e);
             return; // the next call or start tries again
         }
         kept(c).edit().remove(MUTED).apply();

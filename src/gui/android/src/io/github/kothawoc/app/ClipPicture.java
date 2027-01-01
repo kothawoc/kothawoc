@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -38,7 +38,7 @@ public class ClipPicture extends ContentProvider {
         if (!next.renameTo(file(c)))
             throw new IOException("cannot keep the picture");
         // Another address each time, as apps remember what they have loaded.
-        Uri u = Uri.parse("content://personalsync.app.clip/" + System.currentTimeMillis() + ".png");
+        Uri u = Uri.parse("content://io.github.kothawoc.app.clip/" + System.currentTimeMillis() + ".png");
         new Handler(Looper.getMainLooper()).post(() ->
                 c.getSystemService(ClipboardManager.class).setPrimaryClip(new ClipData("", new String[] {"image/png"}, new ClipData.Item(u))));
     }

@@ -21,7 +21,7 @@ import (
 // then give nothing to record either.
 
 const (
-	nowhere     = "personalsync_elsewhere_" // and the number of the process
+	nowhere     = "kothawoc_elsewhere_" // and the number of the process
 	application = "application.name"
 )
 

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"personalsync/app"
-	"personalsync/profile"
+	"kothawoc/app"
+	"kothawoc/profile"
 )
 
 var featureText = map[string]string{

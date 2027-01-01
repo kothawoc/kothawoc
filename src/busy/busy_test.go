@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/pim"
+	"kothawoc/pim"
 )
 
 func event(lines ...string) []byte {

@@ -14,8 +14,8 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 
-	"personalsync/mail"
-	"personalsync/mail/mailtest"
+	"kothawoc/mail"
+	"kothawoc/mail/mailtest"
 )
 
 const password = "test password"

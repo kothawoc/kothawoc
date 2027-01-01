@@ -3,8 +3,8 @@ package mail
 import (
 	"errors"
 
-	"personalsync/disk"
-	"personalsync/store"
+	"kothawoc/disk"
+	"kothawoc/store"
 )
 
 // Bodies opens a message by the hash of its content. A server should not keep

@@ -4,11 +4,11 @@ import (
 	"errors"
 	"runtime"
 
-	"personalsync/profile"
+	"kothawoc/profile"
 )
 
 // errNoStore explains what a device without a key store needs.
-var errNoStore = errors.New("this device could not start by itself afterwards. Let the system's key store protect it first or, if there is none, use a file with the recovery code: personalsync -key-file FILE")
+var errNoStore = errors.New("this device could not start by itself afterwards. Let the system's key store protect it first or, if there is none, use a file with the recovery code: kothawoc -key-file FILE")
 
 // Protection is what State shows about it.
 type Protection struct {

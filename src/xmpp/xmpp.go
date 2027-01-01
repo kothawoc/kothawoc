@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/chat"
-	"personalsync/post"
+	"kothawoc/chat"
+	"kothawoc/post"
 )
 
 const (
@@ -337,7 +337,7 @@ func (x *session) friendPresence(r *chat.Room) string {
 	if !r.Online {
 		kind = " type='unavailable'"
 	}
-	return fmt.Sprintf("<presence from='%s/personalsync' to='%s'%s/>", esc(jidOf(r)), esc(x.full()), kind)
+	return fmt.Sprintf("<presence from='%s/kothawoc' to='%s'%s/>", esc(jidOf(r)), esc(x.full()), kind)
 }
 
 func (x *session) myself() chat.Person { p, _ := x.s.Stream.House.Me(); return p }
@@ -551,7 +551,7 @@ func (x *session) between(l *chat.Log, by chat.Person) (from, to string) {
 	case by.ID == x.myself().ID:
 		return x.full(), room
 	}
-	return room + "/personalsync", x.full()
+	return room + "/kothawoc", x.full()
 }
 
 func stamp(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000Z") }

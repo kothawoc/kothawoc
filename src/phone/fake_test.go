@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/pim"
-	"personalsync/store"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/pim"
+	"kothawoc/store"
 
 	"log/slog"
 )
@@ -32,7 +32,7 @@ type fake struct {
 }
 
 func (f *fake) Open() (Info, error) {
-	return Info{Allowed: !f.refused, Zone: "Europe/London", Account: "Kothawoc", Type: "personalsync.app"}, nil
+	return Info{Allowed: !f.refused, Zone: "Europe/London", Account: "Kothawoc", Type: "io.github.kothawoc.app"}, nil
 }
 func (f *fake) Close() error                    { f.tables = map[string][]Row{}; return nil }
 func (f *fake) Photo(id string) ([]byte, error) { return f.photos[id], nil }
@@ -42,7 +42,7 @@ func (f *fake) table(uri string) string {
 	if err == nil && u.RawQuery == "" && f.reading {
 		return strings.TrimPrefix(u.Path, "/")
 	}
-	if err != nil || u.Query().Get("caller_is_syncadapter") != "true" || u.Query().Get("account_type") != "personalsync.app" {
+	if err != nil || u.Query().Get("caller_is_syncadapter") != "true" || u.Query().Get("account_type") != "io.github.kothawoc.app" {
 		f.t.Errorf("bad address %s", uri)
 	}
 	return strings.TrimPrefix(u.Path, "/")

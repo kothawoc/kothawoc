@@ -8,9 +8,9 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/mail/account"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/mail/account"
 )
 
 // Only the device with the password fetches.

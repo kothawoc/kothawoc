@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/net/webdav"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 // Files is where the synced folder is, for file managers. Other programs need

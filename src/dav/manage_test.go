@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"personalsync/identity"
-	"personalsync/pim"
-	"personalsync/store"
+	"kothawoc/identity"
+	"kothawoc/pim"
+	"kothawoc/store"
 )
 
 func TestManage(t *testing.T) {

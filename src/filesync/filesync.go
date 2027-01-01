@@ -19,14 +19,14 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/store"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/store"
 )
 
 const (
-	changesService = "changes@personalsync.v1"
-	contentService = "content@personalsync.v1"
+	changesService = "changes@kothawoc.v1"
+	contentService = "content@kothawoc.v1"
 
 	fetches = 32 // at once per device, as each takes a round trip over Tor
 )

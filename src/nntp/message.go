@@ -12,7 +12,7 @@ import (
 	_ "github.com/emersion/go-message/charset"
 	mt "github.com/emersion/go-message/textproto"
 
-	"personalsync/post"
+	"kothawoc/post"
 )
 
 // Message is what a program has written.

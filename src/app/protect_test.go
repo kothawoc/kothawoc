@@ -13,10 +13,10 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 
-	"personalsync/disk"
-	"personalsync/mail/moxserver"
-	"personalsync/profile"
-	"personalsync/vault"
+	"kothawoc/disk"
+	"kothawoc/mail/moxserver"
+	"kothawoc/profile"
+	"kothawoc/vault"
 )
 
 type memory map[string][]byte

@@ -13,8 +13,8 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 
-	"personalsync/mail"
-	"personalsync/mail/account"
+	"kothawoc/mail"
+	"kothawoc/mail/account"
 )
 
 // A link that always breaks after some time still gets everything here in the end,

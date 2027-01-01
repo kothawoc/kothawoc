@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/mail"
-	"personalsync/store"
+	"kothawoc/mail"
+	"kothawoc/store"
 )
 
 // Mail to friends goes straight to their devices. Any of the user's devices may

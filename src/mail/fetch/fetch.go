@@ -15,11 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/mail"
-	"personalsync/mail/account"
-	"personalsync/store"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/mail"
+	"kothawoc/mail/account"
+	"kothawoc/store"
 )
 
 // Fetcher fetches for all accounts.

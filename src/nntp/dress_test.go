@@ -12,9 +12,9 @@ import (
 
 	"github.com/emersion/go-message"
 
-	"personalsync/identity"
-	"personalsync/person"
-	"personalsync/post"
+	"kothawoc/identity"
+	"kothawoc/person"
+	"kothawoc/post"
 )
 
 func TestDress(t *testing.T) {

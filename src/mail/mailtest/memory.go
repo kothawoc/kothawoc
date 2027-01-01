@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/mail"
+	"kothawoc/mail"
 )
 
 // Program does what a mail program does. Subjects identify messages; tests use

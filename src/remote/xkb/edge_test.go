@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/remote"
+	"kothawoc/remote"
 )
 
 type none struct{}

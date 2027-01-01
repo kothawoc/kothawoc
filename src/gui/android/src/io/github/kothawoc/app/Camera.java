@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.Manifest;
 import android.content.Context;
@@ -104,7 +104,7 @@ class Camera {
                     frame(p[0].getBuffer(), p[1].getBuffer(), p[2].getBuffer(), p[0].getRowStride(), p[1].getRowStride(), p[1].getPixelStride(),
                             i.getWidth(), i.getHeight(), (fixed + way * turned + 360) % 360);
                 } catch (IllegalStateException e) {
-                    Log.i("personalsync", "a picture was lost", e); // it is being closed
+                    Log.i("kothawoc", "a picture was lost", e); // it is being closed
                 }
             }, on);
             m.openCamera(id, new CameraDevice.StateCallback() {
@@ -128,13 +128,13 @@ class Camera {
 
                 @Override
                 public void onError(CameraDevice d, int error) {
-                    Log.w("personalsync", "camera error " + error);
+                    Log.w("kothawoc", "camera error " + error);
                     d.close();
                     ended(mine, "refused");
                 }
             }, on);
         } catch (CameraAccessException | RuntimeException e) {
-            Log.w("personalsync", "no camera", e);
+            Log.w("kothawoc", "no camera", e);
             ended(mine, "refused");
         }
     }
@@ -153,7 +153,7 @@ class Camera {
                             s.setRepeatingRequest(b.build(), null, on);
                             state = "on";
                         } catch (CameraAccessException | RuntimeException e) {
-                            Log.w("personalsync", "no camera", e);
+                            Log.w("kothawoc", "no camera", e);
                             ended(mine, "refused");
                         }
                     }
@@ -165,7 +165,7 @@ class Camera {
                 }
             }, on);
         } catch (CameraAccessException | RuntimeException e) {
-            Log.w("personalsync", "no camera", e);
+            Log.w("kothawoc", "no camera", e);
             ended(mine, "refused");
         }
     }

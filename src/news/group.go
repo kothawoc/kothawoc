@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/person"
-	"personalsync/post"
+	"kothawoc/person"
+	"kothawoc/post"
 )
 
 // Values of Settings.

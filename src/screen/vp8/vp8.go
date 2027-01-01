@@ -16,7 +16,7 @@ import (
 	"time"
 	"unsafe"
 
-	"personalsync/screen"
+	"kothawoc/screen"
 )
 
 // Encoder makes one stream. It is not for several goroutines at once.

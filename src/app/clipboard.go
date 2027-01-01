@@ -11,9 +11,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"personalsync/clipboard"
-	"personalsync/identity"
-	"personalsync/link"
+	"kothawoc/clipboard"
+	"kothawoc/identity"
+	"kothawoc/link"
 )
 
 // The user sends the clipboard to a device by hand. Only where it is switched on
@@ -21,9 +21,9 @@ import (
 const (
 	// clipService puts text on the clipboard of another device. The text follows the
 	// request, a clipMessage. The answer is "ok", or why not.
-	clipService = "clipboard@personalsync.v1"
+	clipService = "clipboard@kothawoc.v1"
 	// autoClipService tells a device whether this one has it switched on.
-	autoClipService = "clipboard-auto@personalsync.v1"
+	autoClipService = "clipboard-auto@kothawoc.v1"
 )
 
 type clipMessage struct {

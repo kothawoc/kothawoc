@@ -1,4 +1,4 @@
-# Phase 1 design: PersonalSync, the self group (draft 5)
+# Phase 1 design: Kothawoc, the self group (draft 5)
 
 The **self group** is the user's own identity: the group of devices that belong to one person. It is a term of the design, and not the
 name of the program.
@@ -123,8 +123,8 @@ both changed separately, without relying on clocks. Records are kept in an index
 
 ### Protocol
 
-Each device pulls from the others. It asks for records after the last one it saw, using `changes@personalsync.v1`, and leaves
-that open to hear about new changes. It fetches missing content with `content@personalsync.v1`, up to 32 files at once
+Each device pulls from the others. It asks for records after the last one it saw, using `changes@kothawoc.v1`, and leaves
+that open to hear about new changes. It fetches missing content with `content@kothawoc.v1`, up to 32 files at once
 because each takes a round trip over Tor. An interrupted file starts again from its beginning. Changes also pass
 through devices in between, so two devices that are never online together still catch up.
 
@@ -152,7 +152,7 @@ App support for `VJOURNAL` is patchy and needs testing. An IMAP notes folder is 
 
 ### LDAP
 
-`ldap/` offers the same contacts, to look up, add, change or delete, at `ldap://127.0.0.1:5389/` under `dc=personalsync`, with an `ou` for each address
+`ldap/` offers the same contacts, to look up, add, change or delete, at `ldap://127.0.0.1:5389/` under `dc=kothawoc`, with an `ou` for each address
 book. It uses the same password, and only this device can connect. CardDAV is the better choice where a program has both,
 because it can also make changes and work offline.
 
@@ -176,7 +176,7 @@ encryption there and passes the content on to the ordinary port, so the services
 - The certificate is signed by an authority made for it. That is only valid for `localhost`, `127.0.0.1` and `::1`, and its
   key is never saved, so trusting it gives nobody the means to make other certificates. Each profile has its own, for 10
   years.
-- `personalsync tls` shows the fingerprint, and how to trust it. The program does not change what the system trusts.
+- `kothawoc tls` shows the fingerprint, and how to trust it. The program does not change what the system trusts.
 - Left out: STARTTLS, and trusting it automatically. [smallstep/truststore](https://github.com/smallstep/truststore) could do the latter,
   but needs administrator rights and `certutil`, and does not look for Thunderbird's profiles.
 - On Android, apps ignore certificates added by the user unless they opt in, so this may not help there.
@@ -185,7 +185,7 @@ encryption there and passes the content on to the ordinary port, so the services
 
 - **Stored as received.** Tags such as `[External]` stay in the stored and displayed message.
 - **Signing.** The device a message is written on signs it with its own key, in the format of DKIM but in a header of its
-  own, `X-Personalsync-Signature`. The domain is the onion address, which is the public key. It covers the sender,
+  own, `X-Kothawoc-Signature`. The domain is the onion address, which is the public key. It covers the sender,
   recipients, date, subject, type and body. What is signed always begins with `from:`, so it cannot be reused in SSH.
 - **Which key.** For now the device key for all accounts, or none (`-unsigned`). A separate key for an account is to
   become a choice, for those who do not want their addresses linked. `mail/sign` works with any ed25519 key; what is missing
@@ -304,7 +304,7 @@ Built in `lan/`.
 ```
    Device A (dialled over Tor)                    Device B
         |<============ trusted link over Tor =============>|
-        |----- open "lan@personalsync.v1" ------------------->|
+        |----- open "lan@kothawoc.v1" ------------------->|
         |                                                  | opens a random high port
         |<---- my LAN addresses and that port -------------|
         |                                                  |
@@ -360,9 +360,9 @@ are sent in small pieces to keep others responsive.
 Both are channels that either side can open, and the other side can refuse. Each device decides for itself, in `rules.json`, which is
 not synced: otherwise a stolen device could write itself a permission.
 
-- `notify@personalsync.v1`: the request has a title and a text, and the answer says whether it was shown. Allowed until muted. Text is
+- `notify@kothawoc.v1`: the request has a title and a text, and the answer says whether it was shown. Allowed until muted. Text is
   shortened, and characters that hide or reorder text are removed. It is not kept for devices that are away.
-- `tunnel@personalsync.v1`: the request has an address, the answer is "ok" or a reason, and then the data follows. Refused unless that exact
+- `tunnel@kothawoc.v1`: the request has an address, the answer is "ok" or a reason, and then the data follows. Refused unless that exact
   address is allowed for that device, or for all. The permission is checked again every second.
 - Data in a tunnel goes in pieces with a length, and an empty piece is the end. So when a link breaks, the program sees
   an error, and does not take half a file for a whole one.
@@ -477,7 +477,7 @@ until the user switches it on, and Android then asks for permission.
 
 - All decisions are made in Go, and tested against imitated tables. `PhoneData.java` only passes on queries and changes, and says when an app changed something.
 - The existing libraries for this (ical4android, vcard4android) are GPL, so the mapping is our own.
-- Everything belongs to an Android account named PersonalSync, without a password. Other accounts on the phone are not touched.
+- Everything belongs to an Android account named Kothawoc, without a password. Other accounts on the phone are not touched.
 - Each row remembers which version of the file it shows. An edit only changes the fields it is about. What another device changed meanwhile is
   merged, using a small copy of each file as the phone last got it, in the state folder.
 - Android marks what apps change or delete. If a row is just gone, such as when the user removed the account, that is not a deletion, and it comes back.

@@ -22,12 +22,12 @@ import (
 	"time"
 	"unsafe"
 
-	"personalsync/app"
-	"personalsync/gui/far"
-	"personalsync/gui/i18n"
-	"personalsync/profile"
-	"personalsync/remote"
-	"personalsync/vault"
+	"kothawoc/app"
+	"kothawoc/gui/far"
+	"kothawoc/gui/i18n"
+	"kothawoc/profile"
+	"kothawoc/remote"
+	"kothawoc/vault"
 )
 
 var (

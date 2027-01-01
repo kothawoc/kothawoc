@@ -15,7 +15,7 @@ import (
 
 	"golang.org/x/crypto/chacha20poly1305"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 // KeyStore is where a system keeps passwords for the user, such as a wallet
@@ -177,7 +177,7 @@ func (v *Vault) Key(purpose string, size int) ([]byte, error) {
 	return disk.Derive(v.key, []byte(v.file.ID), purpose, size)
 }
 
-const sealed = "personalsync-sealed-1 "
+const sealed = "kothawoc-sealed-1 "
 
 // IsSealed says whether b came from Seal.
 func IsSealed(b []byte) bool { return bytes.HasPrefix(b, []byte(sealed)) }

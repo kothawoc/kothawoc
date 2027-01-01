@@ -15,8 +15,8 @@ import (
 	"net/netip"
 	"strings"
 
-	"personalsync/identity"
-	"personalsync/profile"
+	"kothawoc/identity"
+	"kothawoc/profile"
 )
 
 // Code is what the QR code holds.
@@ -63,9 +63,6 @@ func Parse(s string) (Code, error) {
 	var c Code
 	bad := errors.New("this is not a pairing code")
 	s = strings.ToUpper(strings.Join(strings.Fields(s), ""))
-	if rest, old := strings.CutPrefix(s, "PERSONALSYNC:"); old { // its earlier name
-		s = "KOTHAWOC:" + rest
-	}
 	s, ok := strings.CutPrefix(s, prefix)
 	if !ok {
 		s, ok = strings.CutPrefix(s, friendPrefix)
@@ -148,7 +145,7 @@ func (s *Side) proof(who string, shows, reads identity.ID) []byte {
 	if s.Friend {
 		what = "friends"
 	}
-	fmt.Fprintf(m, "personalsync %s v1 %s ", what, who)
+	fmt.Fprintf(m, "kothawoc %s v1 %s ", what, who)
 	m.Write(shows[:])
 	m.Write(reads[:])
 	return m.Sum(nil)

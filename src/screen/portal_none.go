@@ -5,7 +5,7 @@ package screen
 import (
 	"context"
 
-	"personalsync/remote"
+	"kothawoc/remote"
 )
 
 const hasPortal = false

@@ -8,8 +8,8 @@ import (
 	"slices"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/remote"
+	"kothawoc/identity"
+	"kothawoc/remote"
 )
 
 // Sharing the mouse and keyboard: when the pointer is pushed over an edge of the

@@ -26,8 +26,8 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/identity"
+	"kothawoc/disk"
+	"kothawoc/identity"
 )
 
 var (

@@ -8,7 +8,7 @@ import (
 	"path"
 	"time"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 const (

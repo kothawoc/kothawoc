@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/mail/account"
+	"kothawoc/disk"
+	"kothawoc/mail/account"
 )
 
 func TestDirect(t *testing.T) {

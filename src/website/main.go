@@ -73,8 +73,8 @@ type options struct {
 func main() {
 	log.SetFlags(0)
 	var o options
-	flag.StringVar(&o.source, "source", "https://github.com/kothawoc", "where the icon of the source leads")
-	flag.StringVar(&o.reports, "reports", "https://github.com/kothawoc/kothawoc.github.io", "the repository that takes reports")
+	flag.StringVar(&o.source, "source", "https://github.com/kothawoc/kothawoc", "where the icon of the source leads")
+	flag.StringVar(&o.reports, "reports", "https://github.com/kothawoc/kothawoc", "the repository that takes reports")
 	flag.StringVar(&o.shots, "shots", "", "folder with the pictures of screenshots.sh")
 	flag.StringVar(&o.root, "root", ".", "folder of the repository")
 	missing := flag.String("missing", "", "code of a language")

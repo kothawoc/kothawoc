@@ -7,7 +7,7 @@ import (
 )
 
 // ServeConn serves one connection without TLS, and returns when it has ended.
-// Added for personalsync, which accepts connections itself.
+// Added for kothawoc, which accepts connections itself.
 func ServeConn(conn net.Conn) {
 	serve("local", mox.Cid(), nil, conn, false, true, true, false, "")
 }

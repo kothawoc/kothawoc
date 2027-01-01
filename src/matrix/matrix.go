@@ -27,8 +27,8 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/chat"
-	"personalsync/post"
+	"kothawoc/chat"
+	"kothawoc/post"
 )
 
 const (

@@ -1,4 +1,4 @@
-package personalsync.app;
+package io.github.kothawoc.app;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

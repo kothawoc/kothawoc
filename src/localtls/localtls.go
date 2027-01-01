@@ -80,7 +80,7 @@ func create(now time.Time) (ca, leaf []byte, err error) {
 	v4, v6 := net.IPv4(127, 0, 0, 1).To4(), net.IPv6loopback
 	root := &x509.Certificate{
 		SerialNumber: sn1, NotBefore: from, NotAfter: to,
-		Subject:               pkix.Name{CommonName: "personalsync, only for this device, " + now.Format("2006-01-02")},
+		Subject:               pkix.Name{CommonName: "kothawoc, only for this device, " + now.Format("2006-01-02")},
 		BasicConstraintsValid: true, IsCA: true, MaxPathLenZero: true, KeyUsage: x509.KeyUsageCertSign,
 		PermittedDNSDomainsCritical: true, PermittedDNSDomains: []string{"localhost"},
 		PermittedIPRanges: []*net.IPNet{{IP: v4, Mask: net.CIDRMask(32, 32)}, {IP: v6, Mask: net.CIDRMask(128, 128)}},

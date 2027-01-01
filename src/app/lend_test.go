@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"personalsync/dav"
+	"kothawoc/dav"
 )
 
 func anEvent(uid, title, start string) string {

@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/post"
+	"kothawoc/post"
 )
 
 // Files go through HTTP (XEP-0363). Programs ask without a password there, so the

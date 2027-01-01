@@ -9,15 +9,15 @@ import (
 	"path/filepath"
 	"strings"
 
-	"personalsync/app"
-	"personalsync/clipboard"
-	"personalsync/media"
-	"personalsync/notes"
-	"personalsync/remote"
-	_ "personalsync/remote/xkb"
-	"personalsync/screen"
-	"personalsync/screen/vp8"
-	"personalsync/sound"
+	"kothawoc/app"
+	"kothawoc/clipboard"
+	"kothawoc/media"
+	"kothawoc/notes"
+	"kothawoc/remote"
+	_ "kothawoc/remote/xkb"
+	"kothawoc/screen"
+	"kothawoc/screen/vp8"
+	"kothawoc/sound"
 )
 
 // desk connects the clipboard: the desktop's manager, or else the window

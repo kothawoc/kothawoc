@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strconv"
 
-	"personalsync/app"
-	"personalsync/profile"
-	"personalsync/store"
+	"kothawoc/app"
+	"kothawoc/profile"
+	"kothawoc/store"
 )
 
 func deleted(p *profile.Profile) error {

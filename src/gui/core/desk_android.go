@@ -14,9 +14,9 @@ import (
 	"os"
 	"unsafe"
 
-	"personalsync/app"
-	"personalsync/screen"
-	"personalsync/screen/vp8"
+	"kothawoc/app"
+	"kothawoc/screen"
+	"kothawoc/screen/vp8"
 )
 
 func desk(o *app.Options) {

@@ -37,7 +37,7 @@ func Default() (Place, error) {
 		if d == "" {
 			return ""
 		}
-		return filepath.Join(d, "personalsync", "default")
+		return filepath.Join(d, "kothawoc", "default")
 	}
 	p := Place{
 		Data:    dir("XDG_DATA_HOME", filepath.Join(home, ".local", "share")),

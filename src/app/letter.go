@@ -16,21 +16,21 @@ import (
 
 	"github.com/emersion/go-vcard"
 
-	"personalsync/group"
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/mail"
-	"personalsync/mail/send"
-	"personalsync/mail/sign"
-	"personalsync/people"
-	"personalsync/person"
+	"kothawoc/group"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/mail"
+	"kothawoc/mail/send"
+	"kothawoc/mail/sign"
+	"kothawoc/people"
+	"kothawoc/person"
 )
 
 // Mail that goes straight to a friend's device, and what signed mail tells about
 // who writes.
 
 const (
-	mailService = "mail@personalsync.v1"
+	mailService = "mail@kothawoc.v1"
 	mailRules   = "mail.json"
 	// A friend may leave this much in a day.
 	mostMailBytes = 500 << 20
@@ -351,7 +351,7 @@ func directKey(raw []byte) string {
 	if m == "" {
 		return ""
 	}
-	return mail.Incoming("personalsync direct", []byte(m))
+	return mail.Incoming("kothawoc direct", []byte(m))
 }
 
 // signer returns the person whose device signed a mail, as the mail says itself.

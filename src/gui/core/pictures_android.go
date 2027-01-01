@@ -14,8 +14,8 @@ import (
 	"time"
 	"unsafe"
 
-	"personalsync/remote"
-	"personalsync/screen"
+	"kothawoc/remote"
+	"kothawoc/screen"
 )
 
 // Android asks its user each time before it gives the screen, and gives it once. So

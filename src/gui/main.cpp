@@ -64,7 +64,8 @@ int main(int argc, char **argv) {
             qputenv(what, ",");
 #endif
     Application app(argc, argv);
-    app.setApplicationName("personalsync");
+    app.setApplicationName("kothawoc");
+    app.setApplicationVersion(APP_VERSION);
     app.setApplicationDisplayName("Kothawoc");
     app.setDesktopFileName("kothawoc");
     app.setWindowIcon(icon());

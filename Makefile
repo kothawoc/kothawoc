@@ -24,7 +24,7 @@ build: $(LIB)
 	cd src && go build -trimpath -buildmode=pie -o $(BIN)/kothawoc ./cmd/kothawoc
 
 app: $(LIB)
-	cd src && go build $(TAGS) -trimpath -buildmode=c-shared -o $(BIN)/libpersonalsync.so ./gui/core
+	cd src && go build $(TAGS) -trimpath -buildmode=c-shared -o $(BIN)/libkothawoc.so ./gui/core
 	cmake -S src/gui -B bin/gui-build -DCMAKE_BUILD_TYPE=Release -DCORE_DIR=$(BIN) $(QT_FLAGS)
 	cmake --build bin/gui-build
 	cp bin/gui-build/kothawoc-app bin/
@@ -47,7 +47,7 @@ install:
 	install -d '$(TO)/share/systemd/user' '$(TO)/share/applications'
 	sed 's|@BIN@|$(PREFIX)/bin|' src/packaging/kothawoc.service >'$(TO)/share/systemd/user/kothawoc.service'
 	@if [ -x bin/kothawoc-app ]; then set -ex; \
-	install -Dm644 bin/libpersonalsync.so '$(TO)/lib/kothawoc/libpersonalsync.so'; \
+	install -Dm644 bin/libkothawoc.so '$(TO)/lib/kothawoc/libkothawoc.so'; \
 	install -m755 bin/kothawoc-app '$(TO)/lib/kothawoc/kothawoc-app'; \
 	ln -sfn ../lib/kothawoc/kothawoc-app '$(TO)/bin/kothawoc-app'; \
 	sed 's|@BIN@|$(PREFIX)/bin|' src/packaging/kothawoc.desktop >'$(TO)/share/applications/kothawoc.desktop'; \

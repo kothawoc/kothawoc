@@ -10,14 +10,14 @@ import (
 	"slices"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/link"
-	"personalsync/sound"
+	"kothawoc/identity"
+	"kothawoc/link"
+	"kothawoc/sound"
 )
 
 // soundService carries the sound of this device to another one. The one that
 // plays it opens the channel. The other may ask it to do so.
-const soundService = "sound@personalsync.v1"
+const soundService = "sound@kothawoc.v1"
 
 type soundMessage struct {
 	Do string `json:"do"` // "listen" or "offer"

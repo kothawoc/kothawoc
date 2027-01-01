@@ -1,7 +1,7 @@
 Qt, which draws the windows. https://www.qt.io
 Copyright The Qt Company Ltd. and other contributors.
 
-PersonalSync uses Qt under the GNU Lesser General Public License, version 3. Qt is
+Kothawoc uses Qt under the GNU Lesser General Public License, version 3. Qt is
 not changed, and is not part of the program itself: it is in shared libraries of its
 own, which you may replace by your own ones. On Linux they come from the system. In
 the Android package they are in lib/, in version 6.8.3; change them there and sign

@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/post"
+	"kothawoc/post"
 )
 
 // User is the name to log in with.

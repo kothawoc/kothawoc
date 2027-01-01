@@ -32,8 +32,8 @@ export CGO_CFLAGS="-O2 -I$out/vpx-1.17.0/include" CGO_LDFLAGS="-O2 -L$out/vpx-1.
 rm -f "bin/kothawoc-$arch.apk" # so that a failure does not leave an old one
 # 16 KB pages, for newer phones. checklinkname is for wlynxg/anet, which reads the
 # network interfaces where Android does not let Go do so.
-(cd src && go build -trimpath -buildmode=c-shared -o "$out/libpersonalsync.so" \
-    -ldflags '-checklinkname=0 -s -w -extldflags "-Wl,-soname,libpersonalsync.so -Wl,-z,max-page-size=16384"' ./gui/core)
+(cd src && go build -trimpath -buildmode=c-shared -o "$out/libkothawoc.so" \
+    -ldflags '-checklinkname=0 -s -w -extldflags "-Wl,-soname,libkothawoc.so -Wl,-z,max-page-size=16384"' ./gui/core)
 # Qt's build file would leave out all languages but English.
 rm -rf "$out/package"
 cp -a src/gui/android "$out/package"

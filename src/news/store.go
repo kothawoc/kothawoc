@@ -18,11 +18,11 @@ import (
 	"sync"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/mail"
-	"personalsync/person"
-	"personalsync/post"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/mail"
+	"kothawoc/person"
+	"kothawoc/post"
 )
 
 const (

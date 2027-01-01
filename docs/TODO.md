@@ -24,12 +24,10 @@ How things are and will stay for now is in `limits.md`.
 
 ## Before a release
 
-- [ ] Website: switch on GitHub Pages in the settings of `kothawoc/kothawoc.github.io` (branch `main`, folder `/`)
 - [ ] Website: pictures of a real phone
 - [ ] Packages for Arch, Ubuntu 26.04 and Fedora besides Debian 13, and an AppImage for the others, each built and tried in a container
 - [ ] Build the command alone on AlmaLinux 8, so that it runs on older systems (tried by hand, works)
 - [ ] GitHub Actions for tests and releases
-- [ ] Make the source public (then set `-source` in `src/website/main.go` to it, and say so under Downloads)
 - [ ] Guides: try the steps in each program once more, and add pictures
 - [ ] Somebody who speaks them should read the texts in the other eight languages
 - [ ] Run `make sources`, and publish what it makes beside the Android package and the AppImage

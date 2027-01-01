@@ -4,7 +4,7 @@
 #include <QSGImageNode>
 #include <QSGTexture>
 
-#include "libpersonalsync.h"
+#include "libkothawoc.h"
 
 ScreenView::ScreenView(QQuickItem *parent) : QQuickItem(parent) {
     setFlag(ItemHasContents);

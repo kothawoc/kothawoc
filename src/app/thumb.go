@@ -18,15 +18,15 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/identity"
-	"personalsync/link"
+	"kothawoc/identity"
+	"kothawoc/link"
 )
 
 // thumbService gives a small picture that belongs to a player or a notification.
 // The extra data is its name, as in Player.Cover and AppNote.Picture. The answer is a
 // JPEG file, or nothing if there is none for that device. They are asked for one by
 // one, as they are much larger than all the rest.
-const thumbService = "thumb@personalsync.v1"
+const thumbService = "thumb@kothawoc.v1"
 
 const (
 	thumbSide      = 400     // points

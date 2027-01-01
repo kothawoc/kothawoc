@@ -15,11 +15,11 @@ import (
 	"strings"
 	"time"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/mail"
-	"personalsync/mail/account"
-	"personalsync/store"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/mail"
+	"kothawoc/mail/account"
+	"kothawoc/store"
 )
 
 // Outbox is the folder with mail that is not sent yet. For each message there

@@ -25,12 +25,12 @@ import (
 	"github.com/emersion/go-sasl"
 	"github.com/emersion/go-smtp"
 
-	"personalsync/disk"
-	"personalsync/identity"
-	"personalsync/mail"
-	"personalsync/mail/account"
-	"personalsync/mail/mailtest"
-	"personalsync/mail/sign"
+	"kothawoc/disk"
+	"kothawoc/identity"
+	"kothawoc/mail"
+	"kothawoc/mail/account"
+	"kothawoc/mail/mailtest"
+	"kothawoc/mail/sign"
 )
 
 // provider is a mail provider. Recipients can start with "no" (refused),
@@ -341,7 +341,7 @@ func TestAskAndAnswerElsewhere(t *testing.T) {
 		t.Error("left over on the other device")
 	}
 
-	ok(t, a.submit("me@personalsync", "oops", "x@x.example"))
+	ok(t, a.submit("me@kothawoc", "oops", "x@x.example"))
 	until(t, "asked", func() bool { return len(a.inbox()) == 1 })
 	a.outside(func(fs disk.FS) error { return Drop(fs, a.one()) })
 	until(t, "dropped", func() bool { return a.Count("outbox") == 0 && len(a.inbox()) == 0 })
@@ -470,7 +470,7 @@ func TestTakeOver(t *testing.T) {
 	until(t, "a route", func() bool { return laptop.one().Route.Device == desktop.id })
 	e := laptop.one()
 	desktop.stop()
-	desktop.Settle = time.Second
+	desktop.Settle = 4 * time.Second
 	// As if written long ago.
 	e.Created = time.Now().Add(-2 * tellAfter)
 	_, err := laptop.Device.Files.Write(Outbox+"/"+e.ID+".json", encode(e.Item), nil)
@@ -485,7 +485,7 @@ func TestTakeOver(t *testing.T) {
 	p.wait(t, "x@x.example: one")
 	until(t, "done", func() bool { return laptop.Count("outbox") == 0 })
 	desktop.Pull(laptop.Device)
-	time.Sleep(1200 * time.Millisecond)
+	time.Sleep(4200 * time.Millisecond)
 	p.wait(t, "x@x.example: one")
 
 	// Without a decision it does send, after the wait.

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"personalsync/disk"
+	"kothawoc/disk"
 )
 
 // sessions pulls like filesync does.

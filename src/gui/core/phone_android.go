@@ -11,8 +11,8 @@ import (
 	"errors"
 	"unsafe"
 
-	"personalsync/app"
-	"personalsync/phone"
+	"kothawoc/app"
+	"kothawoc/phone"
 )
 
 func phoneData() phone.System { return androidData{} }

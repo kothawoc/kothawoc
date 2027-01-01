@@ -13,7 +13,7 @@ static int64_t number;
 static inline uint8_t byte(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
 
 // turn says by how many degrees, clockwise, it has to be turned to be upright.
-JNIEXPORT void JNICALL Java_personalsync_app_Camera_frame(JNIEnv *env, jclass c, jobject by, jobject bu, jobject bv, jint rowY, jint rowC, jint stepC, jint w, jint h, jint turn) {
+JNIEXPORT void JNICALL Java_io_github_kothawoc_app_Camera_frame(JNIEnv *env, jclass c, jobject by, jobject bu, jobject bv, jint rowY, jint rowC, jint stepC, jint w, jint h, jint turn) {
     const uint8_t *y = (*env)->GetDirectBufferAddress(env, by), *u = (*env)->GetDirectBufferAddress(env, bu), *v = (*env)->GetDirectBufferAddress(env, bv);
     if (!y || !u || !v || w < 2 || h < 2 || w > 4096 || h > 4096 || rowY < w || stepC < 1 || rowC < stepC * ((w + 1) / 2 - 1) + 1) return;
     jlong colour = (jlong)rowC * ((h + 1) / 2 - 1) + (jlong)stepC * ((w + 1) / 2 - 1) + 1;
