@@ -262,6 +262,8 @@ func (s *Sync) save(p, mark string, edit func(base []byte) ([]byte, error)) erro
 			return err
 		}
 		base := s.copyOf(mark)
+		// Without a copy of what the phone had, its old values count as edits too.
+		unsure := base == nil && cur != nil && mark != "" && remembered(rec.Hash) != mark
 		if cur != nil && remembered(rec.Hash) == mark || base == nil {
 			base = cur
 		}
@@ -271,6 +273,11 @@ func (s *Sync) save(p, mark string, edit func(base []byte) ([]byte, error)) erro
 		}
 		if err := pim.Check(p, out); err != nil {
 			return err
+		}
+		if unsure && !bytes.Equal(out, cur) {
+			if err := s.Store.Aside(rec); err != nil {
+				return err
+			}
 		}
 		if cur != nil && !bytes.Equal(base, cur) {
 			// If they cannot be merged, the phone's is taken, as it is newer, and the
