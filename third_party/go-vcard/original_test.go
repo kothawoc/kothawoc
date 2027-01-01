@@ -94,3 +94,25 @@ func TestUnusualParams(t *testing.T) {
 		}
 	}
 }
+
+// A changed field is written with its parameters so that they can be read again.
+func TestParamsOfChangedField(t *testing.T) {
+	const in = "BEGIN:VCARD\r\nVERSION:4.0\r\nADR;LABEL=\"1 High St; Town: UK\\nEarth\";TYPE=home:;;1 High St;Town;;;UK\r\nEND:VCARD\r\n"
+	c, err := NewDecoder(strings.NewReader(in)).Decode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := c.Get(FieldAddress)
+	want.Value = ";;2 High St;Town;;;UK"
+	var b bytes.Buffer
+	if err := NewEncoder(&b).Encode(c); err != nil {
+		t.Fatal(err)
+	}
+	if c, err = NewDecoder(&b).Decode(); err != nil {
+		t.Fatal(err)
+	}
+	got := c.Get(FieldAddress)
+	if got.Value != want.Value || got.Params.Get("LABEL") != want.Params.Get("LABEL") || got.Params.Get(ParamType) != "home" {
+		t.Errorf("got %q %q", got.Value, got.Params)
+	}
+}
