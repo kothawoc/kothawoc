@@ -36,6 +36,7 @@ type status struct {
 	Screen  bool     `json:"screen"`  // it can show its screen
 	Hands   bool     `json:"hands"`   // it can be controlled with a mouse and keyboard
 	Touch   bool     `json:"touch"`   // and is made for fingers
+	Camera  bool     `json:"camera"`  // it can make a camera of what another one films
 	Texts   bool     `json:"texts"`   // the receiver may read the text messages on it
 }
 
@@ -77,7 +78,7 @@ func (a *App) tellStatus(to identity.ID) {
 	a.mu.Lock()
 	b := a.battery
 	a.mu.Unlock()
-	s := status{Battery: b, Ring: a.o.Ring != nil, Sound: a.o.Record != nil && !a.o.RecordAsks, Speaker: a.o.Play != nil, Screen: a.o.Screen != nil, Hands: a.o.Remote != nil, Touch: a.o.Touch, Texts: a.o.Texts != nil && a.allowsTexts(to.Onion())}
+	s := status{Battery: b, Ring: a.o.Ring != nil, Sound: a.o.Record != nil && !a.o.RecordAsks, Speaker: a.o.Play != nil, Screen: a.o.Screen != nil, Hands: a.o.Remote != nil, Touch: a.o.Touch, Camera: a.o.ShowCamera != nil, Texts: a.o.Texts != nil && a.allowsTexts(to.Onion())}
 	if s == (status{}) && a.o.Texts == nil { // it may have to tell that this is over
 		return
 	}

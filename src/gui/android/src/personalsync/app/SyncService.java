@@ -57,7 +57,7 @@ public class SyncService extends Service {
     static final String SOUND = "personalsync.app.SOUND", SCREEN = "personalsync.app.SCREEN", LEAVE = "leave", DEVICE = "device";
 
     private static volatile SyncService shown;
-    private static volatile boolean soundGiven, screenGiven;
+    private static volatile boolean soundGiven, screenGiven, filming;
 
     // In gui/core/jni_android.c.
     private static native String startCore(String options);
@@ -347,12 +347,26 @@ public class SyncService extends Service {
             new Handler(Looper.getMainLooper()).post(s::show);
     }
 
+    /** Says whether the camera is on, which has to be told before. On the main thread. */
+    static void filming(boolean yes) {
+        SyncService s = shown;
+        if (filming == yes || s == null)
+            return;
+        filming = yes;
+        try {
+            s.show();
+        } catch (RuntimeException e) { // only while the app is in front
+            filming = false;
+            throw e;
+        }
+    }
+
     private void show() {
         NotificationManager m = getSystemService(NotificationManager.class);
         m.createNotificationChannel(new NotificationChannel("run", getString(R.string.channel), NotificationManager.IMPORTANCE_LOW));
         Notification n = new Notification.Builder(this, "run")
                 .setSmallIcon(R.drawable.icon)
-                .setContentTitle(getString(R.string.running))
+                .setContentTitle(getString(filming ? R.string.filming : R.string.running))
                 .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 .addAction(new Notification.Action.Builder(null, getString(R.string.send_clip),
                         PendingIntent.getActivity(this, 0, new Intent(this, ShareActivity.class).setAction(ShareActivity.CLIP).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)).build())
@@ -362,7 +376,8 @@ public class SyncService extends Service {
                 .build();
         try {
             if (Build.VERSION.SDK_INT >= 29)
-                startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE | (soundGiven || screenGiven ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0));
+                startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE | (soundGiven || screenGiven ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0)
+                    | (filming && Build.VERSION.SDK_INT >= 30 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA : 0));
             else
                 startForeground(1, n);
         } catch (IllegalStateException e) { // since Android 12, if it was made again in the background

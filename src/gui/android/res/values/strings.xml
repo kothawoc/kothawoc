@@ -4,6 +4,7 @@
     <string name="channel">Connection</string>
     <string name="notes">Notifications</string>
     <string name="running">Syncing with your devices</string>
+    <string name="filming">A computer uses this phone\'s camera</string>
     <string name="stop">Stop</string>
     <string name="files">Synced files</string>
     <string name="share_file">Send to</string>

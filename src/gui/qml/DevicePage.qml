@@ -6,6 +6,7 @@ import QtQuick.Layouts
 ScrollView {
     id: page
     property string deviceId
+    readonly property bool films: core.state.filming === deviceId // for it
     readonly property var device: (core.state.devices || []).find(d => d.id === deviceId) || ({ via: [] })
     readonly property string title: device.name || ""
     readonly property bool sounding: device.heard === true || device.hears === true
@@ -203,6 +204,35 @@ ScrollView {
                 onChanged: yes => window.ask("screen.allow", { id: page.deviceId, yes: yes })
             }
             Note { visible: core.state.hasScreen === true; Layout.fillWidth: true; minor: true; text: core.desktop ? qsTr("Also when nobody is here to agree. Otherwise you are asked each time.") + (core.state.desktopAsks === true ? " " + qsTr("Your desktop asks too, as soon as you switch this on. Tick its box to allow it in later sessions as well, or it asks each time.") : "") : qsTr("Android asks each time all the same.") }
+        }
+
+        Section {
+            visible: core.state.hasCamera === true && page.device.takesCamera === true || page.films || page.device.isCamera === true
+            Note { font.bold: true; text: qsTr("Camera") }
+            Button {
+                visible: !page.films && core.state.hasCamera === true && page.device.takesCamera === true
+                Layout.fillWidth: true
+                text: qsTr("Use the camera of this phone there")
+                onClicked: core.giveCamera(page.deviceId, (r, error) => { if (error) window.say(error) })
+            }
+            Button {
+                visible: page.films
+                Layout.fillWidth: true
+                text: qsTr("Front or back")
+                onClicked: window.ask("camera", { action: "turn" })
+            }
+            Button {
+                visible: page.films || page.device.isCamera === true
+                Layout.fillWidth: true
+                text: page.films ? qsTr("Switch the camera off") : qsTr("End the camera of %1").arg(page.device.name)
+                onClicked: window.ask("camera", { id: page.deviceId, action: "stop" })
+            }
+            Note {
+                Layout.fillWidth: true
+                minor: true
+                textFormat: Text.PlainText
+                text: page.device.isCamera === true ? qsTr("Programs here can choose it as a camera, with the name %1.").arg(page.device.name) : qsTr("Programs there can then choose it as a webcam. It can only be switched on here, and without sound.")
+            }
         }
 
         Section {

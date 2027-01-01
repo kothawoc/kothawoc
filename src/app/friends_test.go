@@ -5,11 +5,13 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"personalsync/identity"
 	"personalsync/link"
+	"personalsync/people"
 	"personalsync/person"
 	"personalsync/transport/tcp"
 )
@@ -265,6 +267,32 @@ func TestMoveKey(t *testing.T) {
 	}
 	if _, err := a.Call(Request{Do: "me.key", ID: a.id()}); err == nil {
 		t.Error("nobody has the key")
+	}
+
+	// Also if the file says that the other one still has it.
+	_, err = b.group.Files.Write(people.Path(a.me(), "keys/"+strings.TrimSuffix(b.id(), ".onion")), []byte("has the key\n"), nil)
+	ok(t, err)
+	until(t, "said", func() bool { return len(a.group.Holders()) == 2 })
+	if _, err := a.Call(Request{Do: "me.key", ID: a.id()}); err == nil || !a.group.HasKey() {
+		t.Error("the last one is gone")
+	}
+
+	// Each on its own device, at the same time.
+	for range 10 {
+		_, err = a.Call(Request{Do: "me.key", ID: b.id(), Yes: true})
+		ok(t, err)
+		until(t, "both", func() bool { return len(a.group.Holders()) == 2 && len(b.group.Holders()) == 2 && b.group.HasKey() })
+		var w sync.WaitGroup
+		for _, d := range []*dev{a, b} {
+			w.Go(func() { d.Call(Request{Do: "me.key", ID: d.id()}) })
+		}
+		w.Wait()
+		if !a.group.HasKey() && !b.group.HasKey() {
+			t.Fatal("both are gone")
+		}
+		if !a.group.HasKey() {
+			a, b = b, a
+		}
 	}
 }
 

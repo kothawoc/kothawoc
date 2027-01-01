@@ -21,7 +21,8 @@ type dev struct {
 	*App
 	t             *testing.T
 	notes         chan Note
-	imap          string // address, "" for none
+	more          func(*Options) // changes them before the start
+	imap          string         // address, "" for none
 	free          func() (int64, error)
 	received      string        // folder for received files
 	hand          remote.Device // nil if it cannot be controlled
@@ -72,7 +73,7 @@ func (d *dev) start(p *profile.Profile) {
 			return d.hand, nil
 		}
 	}
-	a, err := Start(p, Options{
+	o := Options{
 		Remote: control, DesktopAsks: d.asks,
 		Touch:   d.touch,
 		Capture: d.capture,
@@ -86,7 +87,11 @@ func (d *dev) start(p *profile.Profile) {
 		IMAP: d.imap, Free: d.free, LAN: true, Listen: "127.0.0.1:0", // for relink
 		Notify: func(n Note) error { d.notes <- n; return nil }, Log: slog.New(slog.NewTextHandler(d.t.Output(), nil)).With("on", p.Name()),
 		Networks: func() []netip.Prefix { return []netip.Prefix{netip.MustParsePrefix("127.0.0.1/8")} },
-	})
+	}
+	if d.more != nil {
+		d.more(&o)
+	}
+	a, err := Start(p, o)
 	ok(d.t, err)
 	d.App = a
 }

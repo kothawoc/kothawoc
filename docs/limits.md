@@ -82,6 +82,9 @@ How things are, on purpose or for now. Tasks are in `TODO.md`.
   cannot write such messages, nor answer a group: Android only lets the phone's own app for messages do that. Nor does it show those that the phone has not fetched yet. A list has the threads of the last
   5,000 messages.
 - A phone remembers up to 20 missed calls for a computer that is away, until PersonalSync is restarted there.
+- Phone as webcam: programs that ask PipeWire or the camera portal see it. Those that only know V4L2 (`/dev/video…`) do not; some of them work
+  when started with `pw-v4l2`. The picture is always 1280x720 at 25 a second, with black bars beside an upright one. It was tried with GStreamer
+  and the emulator's camera, over Tor, not with a real phone or a browser.
 - The sound of a screen goes over the ordinary link. If that is Tor and the picture has a direct path, the sound is about a second late.
 - Google Play allows the call log permission to few kinds of apps.
 - Newsreaders get posts written in Markdown as plain text and as HTML together; one that knows no MIME shows both, with their headers.

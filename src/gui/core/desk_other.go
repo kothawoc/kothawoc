@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"personalsync/app"
@@ -35,6 +36,15 @@ func desk(o *app.Options) {
 	o.Compress = func() screen.Encoder { return vp8.NewEncoder(1920, 1000) }
 	o.Expand = func() (screen.Decoder, error) { return vp8.NewDecoder() }
 	o.ShowScreen = showScreen
+	if _, err := os.Stat(filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), "pipewire-0")); err == nil && screen.HasCamera {
+		o.ShowCamera = func(name string) (app.CameraOut, error) {
+			c, err := screen.NewCamera(name)
+			if err != nil {
+				return nil, err
+			}
+			return c, nil
+		}
+	}
 	if media.Possible() {
 		o.WatchMedia, o.Media = media.Watch, media.Do
 	}

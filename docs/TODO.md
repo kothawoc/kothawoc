@@ -30,7 +30,6 @@ How things are and will stay for now is in `limits.md`.
 - [ ] Clipboard: GNOME on Wayland
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
 - [ ] Links over Bluetooth (later)
-- [ ] Phone as webcam (put off by the user)
 
 ## Before a release
 

@@ -58,6 +58,7 @@ public:
     // Whether Android lets it work while the phone sleeps.
     Q_INVOKABLE bool mayStayAwake() const;
     Q_INVOKABLE void askToStayAwake();
+    Q_INVOKABLE void giveCamera(const QString &device, const QJSValue &done = {}); // of a phone, which may have to allow it
     Q_INVOKABLE void switchOff(); // until the app is opened again
     // Asks Android for its calendar and contacts, if that is needed.
     Q_INVOKABLE void askForPhone();

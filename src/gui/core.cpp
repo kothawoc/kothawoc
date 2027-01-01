@@ -13,6 +13,7 @@
 #include <QFile>
 #include <QMimeData>
 #include <QGuiApplication>
+#include <QPermissions>
 #include <QScreen>
 #include <QJSEngine>
 #include <QJsonArray>
@@ -450,6 +451,21 @@ void Core::sendPasted(const QString &) {}
 void Core::giveSound(const QString &device, const QJSValue &done) { call("sound", {{"id", device}, {"action", "give"}}, done); }
 void Core::allowSound(const QString &device, const QJSValue &done) { call("screen.answer", {{"id", device}, {"kind", "sound"}, {"yes", true}}, done); }
 #endif
+
+void Core::giveCamera(const QString &device, const QJSValue &done) {
+#if QT_CONFIG(permissions)
+    // Android asks the user once. It allows the camera only while the window is in front.
+    const bool refused = qApp->checkPermission(QCameraPermission{}) == Qt::PermissionStatus::Denied;
+    qApp->requestPermission(QCameraPermission{}, this, [=, this](const QPermission &p) {
+        if (p.status() == Qt::PermissionStatus::Granted)
+            call("camera", {{"id", device}, {"action", "give"}}, done);
+        else if (refused)
+            openAppInfo(); // it may not ask again
+    });
+#else
+    call("camera", {{"id", device}, {"action", "give"}}, done);
+#endif
+}
 
 bool Core::scanner() const {
 #ifdef HAVE_SCANNER

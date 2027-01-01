@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"personalsync/identity"
 	"personalsync/people"
 	"personalsync/person"
 	"personalsync/profile"
@@ -126,7 +127,8 @@ func TestStolenDevice(t *testing.T) {
 
 func TestKeyOnSeveralDevices(t *testing.T) {
 	desk, phone, pi := three(t)
-	if desk.Drop() == nil {
+	yes := func(identity.ID) error { return nil }
+	if desk.Drop(yes) == nil {
 		t.Error("nobody has the key now")
 	}
 	k, err := desk.Key()
@@ -136,7 +138,26 @@ func TestKeyOnSeveralDevices(t *testing.T) {
 	if len(desk.Holders()) != 2 {
 		t.Error(desk.Holders())
 	}
-	ok(t, desk.Drop())
+	// The file may be old.
+	if desk.Drop(func(identity.ID) error { return errors.New("not here") }) == nil || !desk.HasKey() {
+		t.Error("the last one is gone")
+	}
+	// Both at the same time.
+	err = desk.Drop(func(identity.ID) error {
+		if desk.Keeps() {
+			t.Error("says that it keeps it")
+		}
+		return phone.Drop(func(identity.ID) error {
+			if desk.Keeps() {
+				return nil
+			}
+			return errors.New("not here")
+		})
+	})
+	if err == nil || !desk.Keeps() || !phone.Keeps() {
+		t.Error(err)
+	}
+	ok(t, desk.Drop(yes))
 	if desk.HasKey() {
 		t.Error("still there")
 	}

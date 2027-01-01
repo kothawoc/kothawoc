@@ -73,15 +73,17 @@ type Device struct {
 	MaySound    bool            `json:"maySound"` // it may play the sound of this device
 	HasSound    bool            `json:"hasSound"`
 	HasSpeaker  bool            `json:"hasSpeaker"`
-	HasScreen   bool            `json:"hasScreen"`     // that can be seen from here
-	HasHands    bool            `json:"hasHands"`      // it can be controlled with a mouse and keyboard
-	Touch       bool            `json:"touch"`         // it is a phone, for example
-	Far         []float64       `json:"far,omitempty"` // width and height of its screen, while it is controlled
-	MayScreen   bool            `json:"mayScreen"`     // it may see this screen at any time
-	Heard       bool            `json:"heard"`         // its sound plays here
-	Hears       bool            `json:"hears"`         // the other way round
-	MayMedia    bool            `json:"mayMedia"`      // it may control what plays here
-	Players     []Player        `json:"players"`       // what plays there
+	HasScreen   bool            `json:"hasScreen"`             // that can be seen from here
+	HasHands    bool            `json:"hasHands"`              // it can be controlled with a mouse and keyboard
+	TakesCamera bool            `json:"takesCamera,omitempty"` // it can offer the camera of this one to its programs
+	IsCamera    bool            `json:"isCamera,omitempty"`    // its camera is one here
+	Touch       bool            `json:"touch"`                 // it is a phone, for example
+	Far         []float64       `json:"far,omitempty"`         // width and height of its screen, while it is controlled
+	MayScreen   bool            `json:"mayScreen"`             // it may see this screen at any time
+	Heard       bool            `json:"heard"`                 // its sound plays here
+	Hears       bool            `json:"hears"`                 // the other way round
+	MayMedia    bool            `json:"mayMedia"`              // it may control what plays here
+	Players     []Player        `json:"players"`               // what plays there
 	Speakers    []sound.Speaker `json:"speakers"`
 	MayTexts    bool            `json:"mayTexts"`        // it may read the text messages on this phone
 	Texts       bool            `json:"texts"`           // this device may read those of that phone
@@ -110,6 +112,8 @@ type State struct {
 	Held         int                  `json:"held"` // messages that wait for an answer
 	Services     []Service            `json:"services"`
 	Ports        map[string]Port      `json:"ports"` // of all services for programs
+	HasCamera    bool                 `json:"hasCamera"`
+	Filming      string               `json:"filming,omitempty"` // the device that has the camera of this one
 	Tunnels      []Tunnel             `json:"tunnels"`
 	Allowed      []Allowed            `json:"allowed"`
 	Transfers    []Transfer           `json:"transfers"`
@@ -221,6 +225,7 @@ func (a *App) State() (State, error) {
 	s.Tor, s.Pair, s.Services = a.tor, a.pair.PairState, slices.Clone(a.services)
 	s.Phone, s.Space = a.problem, a.space
 	s.Ports = a.allPorts()
+	a.cameraState(&s)
 	s.Features = map[string]bool{}
 	for _, name := range Features {
 		s.Features[name] = a.parts[name] != nil
@@ -323,6 +328,8 @@ func (a *App) Call(r Request) (any, error) {
 		return nil, a.group.Remove(id)
 	case "feature":
 		return nil, a.SetFeature(r.Name, r.Yes)
+	case "camera":
+		return nil, a.cameraDo(r)
 	case "port":
 		return nil, a.SetPort(r.Name, r.Port)
 	case "folders":

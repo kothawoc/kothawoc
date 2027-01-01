@@ -56,6 +56,7 @@ type cardMessage struct {
 type keyMessage struct {
 	Key  string `json:"key,omitempty"`
 	Drop bool   `json:"drop,omitempty"`
+	Keep bool   `json:"keep,omitempty"` // asks whether it is there and stays
 }
 
 // PersonDevice is a device of a person.
@@ -831,7 +832,7 @@ func (a *App) moveKey(device string, yes bool) error {
 		if yes {
 			return errors.New("do that on a device that has it already")
 		}
-		return a.group.Drop()
+		return a.dropKey()
 	}
 	if err := a.trusted(device); err != nil {
 		return err
@@ -850,12 +851,22 @@ func (a *App) moveKey(device string, yes bool) error {
 	return a.named(d, a.tell(d, keyService, m))
 }
 
+func (a *App) dropKey() error {
+	return a.group.Drop(func(d identity.ID) error { return a.named(d, a.tell(d, keyService, keyMessage{Keep: true})) })
+}
+
 func (a *App) receiveKey(from identity.ID, m keyMessage) error {
 	if me, ok := a.group.Me(); !ok || !me.Has(from) {
 		return errors.New("not allowed")
 	}
+	if m.Keep {
+		if !a.group.Keeps() {
+			return errors.New("no other device could add or remove devices then; choose another one first")
+		}
+		return nil
+	}
 	if m.Drop {
-		return a.group.Drop()
+		return a.dropKey()
 	}
 	k, err := person.ParseCode(m.Key)
 	if err != nil {

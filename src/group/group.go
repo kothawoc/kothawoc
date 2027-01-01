@@ -82,7 +82,9 @@ type Group struct {
 	// it there is no identity.
 	People *people.Directory
 
-	pinning sync.Mutex
+	pinning  sync.Mutex
+	holding  sync.Mutex // for dropping
+	dropping bool       // the key is about to be deleted here
 }
 
 // each device has a file of its own for each statement, so they never clash.

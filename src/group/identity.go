@@ -184,10 +184,41 @@ func (g *Group) Give(k ed25519.PrivateKey) error {
 	return nil
 }
 
-// Drop deletes the key here. Somebody else has to have it.
-func (g *Group) Drop() error {
-	if len(slices.DeleteFunc(g.Holders(), func(d identity.ID) bool { return d == g.Profile.ID })) == 0 {
-		return errors.New("no other device could add or remove devices then; choose another one first")
+// Keeps says whether the key is here and stays. The answer counts for another
+// device that deletes its own.
+func (g *Group) Keeps() bool {
+	g.holding.Lock()
+	defer g.holding.Unlock()
+	return !g.dropping && g.HasKey()
+}
+
+// Drop deletes the key here. Another device has to have it: keeps asks that one
+// for its Keeps, as the files that say so may be old. Of devices that do this at
+// the same time, the last one finds nobody who keeps it, and fails.
+func (g *Group) Drop(keeps func(identity.ID) error) error {
+	g.holding.Lock()
+	busy := g.dropping
+	g.dropping = true
+	g.holding.Unlock()
+	if busy {
+		return errors.New("it is busy with the last change")
+	}
+	defer func() {
+		g.holding.Lock()
+		g.dropping = false
+		g.holding.Unlock()
+	}()
+	err := errors.New("no other device could add or remove devices then; choose another one first")
+	for _, d := range g.Holders() {
+		if d == g.Profile.ID {
+			continue
+		}
+		if err = keeps(d); err == nil {
+			break
+		}
+	}
+	if err != nil {
+		return err
 	}
 	if err := g.Profile.RemoveSecret(keyFile); err != nil {
 		return err

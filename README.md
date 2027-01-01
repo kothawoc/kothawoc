@@ -206,6 +206,12 @@ apps that do not allow it.
 A computer can stay silent while its sound plays on another device: tick "Keep this computer silent meanwhile" there, or use
 `sound quiet on`. The volume control of the desktop then shows an output called "PersonalSync: plays elsewhere" until it ends.
 
+## The phone as a webcam
+
+On the phone, open the computer's page and choose "Use the camera of this phone there". Programs on the computer then find a camera
+with the name of the phone, until you switch it off on either side. Only the phone can switch it on. Turn the phone for a wide
+picture, and choose "Front or back" for the other camera. The sound is not sent. This needs PipeWire on the computer.
+
 ## Seeing another screen
 
 "See its screen" is under ⋮ on the other computer's card, or "Ask to see their screen" on a friend's page. Somebody has to agree

@@ -122,6 +122,12 @@ type Options struct {
 	// RecordOver is called once nobody hears it any more.
 	RecordAsks bool
 	RecordOver func()
+	// Camera, if set, switches on the one of this device, which is asked only when the
+	// user wants that here, and TurnCamera changes to the one on the other side.
+	Camera     func(context.Context) (screen.Source, error)
+	TurnCamera func() error
+	// ShowCamera, if set, makes a camera for programs here, with a name.
+	ShowCamera func(name string) (CameraOut, error)
 	// Screen, if set, opens the screen of this device, and Compress makes a stream of
 	// it. Expand reads the stream of another one, for ShowScreen, which must return
 	// quickly. ScreenOver is called once no device may see this one any more.
@@ -209,8 +215,11 @@ type App struct {
 	// For status.go and mirror.go. The maps are by device.
 	battery      *Battery // of this one
 	statuses     map[string]status
-	lowTold      map[string]bool    // whether the battery of a device was said to be low; longer than its links
-	appNotes     map[string]AppNote // on this phone, by key
+	lowTold      map[string]bool     // whether the battery of a device was said to be low; longer than its links
+	filming      *filming            // who has the camera of this device
+	cameras      map[string]*filming // those of other devices, by device
+	cameraEnded  map[string]bool     // by the user here
+	appNotes     map[string]AppNote  // on this phone, by key
 	mirrors      map[string]*mirrorTo
 	players      []Player            // here
 	playersAt    time.Time           // when that was so
@@ -289,7 +298,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, ports: map[string]Port{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, missed: map[string][]missedCall{}, missedShown: map[string][]missedCall{}, statuses: map[string]status{}, lowTold: map[string]bool{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, speakersOf: map[string][]sound.Speaker{}, mediaAt: map[string]time.Time{}, seen: map[string][]byte{}, leftAt: map[identity.ID]time.Time{}, commands: map[string][]string{}, offered: map[string]time.Time{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, clipNext: map[string]string{}, hearers: map[string]*hearer{}, watchers: map[string]*watcher{}, screenAsks: map[string]*screenAsked{}, agreed: map[string]time.Time{}, hands: map[string]bool{}, screenSound: map[string]bool{}, noDirect: map[string]time.Time{}, screenOffers: map[string]ScreenUser{}, offerTime: map[string]time.Time{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), friendGone: make(chan struct{}, 1), woken: make(chan struct{}), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, sentIDs: map[string]time.Time{}, takenBack: map[string]taken{}, mailQuota: map[person.ID]quota{}, space: Space{Free: -1}}
+	a := &App{Profile: p, o: o, log: o.Log, kept: map[string]bool{}, chosen: map[string]bool{}, ports: map[string]Port{}, parts: map[string]*part{}, open: map[string]*openTunnel{}, controlled: map[link.Channel]*controller{}, lastControl: map[string]time.Time{}, phones: map[string]*phoneOf{}, missed: map[string][]missedCall{}, missedShown: map[string][]missedCall{}, statuses: map[string]status{}, lowTold: map[string]bool{}, cameras: map[string]*filming{}, cameraEnded: map[string]bool{}, mirrors: map[string]*mirrorTo{}, media: map[string][]Player{}, speakersOf: map[string][]sound.Speaker{}, mediaAt: map[string]time.Time{}, seen: map[string][]byte{}, leftAt: map[identity.ID]time.Time{}, commands: map[string][]string{}, offered: map[string]time.Time{}, autoClips: map[string]bool{}, askedClip: map[string]bool{}, freshClip: map[string]bool{}, clipNext: map[string]string{}, hearers: map[string]*hearer{}, watchers: map[string]*watcher{}, screenAsks: map[string]*screenAsked{}, agreed: map[string]time.Time{}, hands: map[string]bool{}, screenSound: map[string]bool{}, noDirect: map[string]time.Time{}, screenOffers: map[string]ScreenUser{}, offerTime: map[string]time.Time{}, doing: map[string]*again{}, mirrored: map[string]map[string]AppNote{}, shareWake: make(chan struct{}, 1), friendGone: make(chan struct{}, 1), woken: make(chan struct{}), shareHold: make(chan chan struct{}), controls: map[string]*controlling{}, look: make(chan struct{}, 1), cardTime: map[person.ID]time.Time{}, found: map[string]*found{}, askCount: map[string]int{}, sentIDs: map[string]time.Time{}, takenBack: map[string]taken{}, mailQuota: map[person.ID]quota{}, space: Space{Free: -1}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	defer func() {
 		if err != nil {
@@ -334,6 +343,7 @@ func Start(p *profile.Profile, o Options) (_ *App, err error) {
 	a.node.Services[soundService] = a.receiveSound
 	a.node.Services[screenService] = a.receiveScreen
 	a.node.Services[directService] = a.receiveDirect
+	a.node.Services[cameraService] = a.receiveCamera
 	if err := a.loadDirect(); err != nil {
 		a.log.Warn("direct paths", "err", err)
 	}
