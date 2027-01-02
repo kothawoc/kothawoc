@@ -16,6 +16,11 @@ How things are and will stay for now is in `limits.md`.
 - [ ] OAuth, which Outlook.com and others need
 - [ ] A separate signing key for an account, as a choice
 
+## Phase 3
+
+- [ ] The mail gateway: see `phase-3-design.md` (waits for the user's answers in section 13)
+- [ ] Windows and macOS: see `ports.md` (waits for the user's word)
+
 ## Device features
 
 - [ ] Calls: sound on the computer (Bluetooth hands-free)
