@@ -203,7 +203,7 @@ For outgoing mail to be a good citizen, the existing queue needs more:
 
 - **Waiting times that grow**, as now, but with some chance in them, so that not everything is tried again at the same moment.
 - **By destination:** if one server is away, everything for it waits together. At most a few connections to one server, and several messages in one connection.
-- **Each recipient by itself**, as now. A warning to the user after 4 hours, and a report at the end.
+- **Each recipient by itself**, as now, with a word to the user after an hour and a report at the end.
 - **Mail servers in the order of `MX`**, the next one on temporary failures only.
 - **Only one device sends**, by the `.route` file, as now.
 
