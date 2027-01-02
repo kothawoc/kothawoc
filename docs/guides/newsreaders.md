@@ -9,7 +9,7 @@ The groups of Kothawoc work like newsgroups, so a newsreader can show them, and 
 5. Open the settings of that server. Set the port to 1119, and tick "Always request authentication".
 6. Subscribe to the groups there. The user is `me`, and the password is in **Settings**, with **Show password**.
 
-<img src="pictures/thunderbird-groups.png" width="600" alt="">
+<img src="pictures/thunderbird-groups.webp" width="600" alt="">
 
 Good to know:
 

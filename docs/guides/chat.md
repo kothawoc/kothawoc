@@ -23,7 +23,7 @@ The rooms are not encrypted by Element. They do not have to be, as Element and K
 2. Choose Matrix. Enter the user name, and `http://127.0.0.1:8008` as the server.
 3. Enter the password, and go on to the end.
 
-<img src="pictures/thunderbird-chat.png" width="400" alt="">
+<img src="pictures/thunderbird-chat.webp" width="400" alt="">
 
 Friends and groups then appear by themselves. What was written before is not shown there.
 

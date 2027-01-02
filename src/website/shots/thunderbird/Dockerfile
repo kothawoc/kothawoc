@@ -1,0 +1,2 @@
+FROM debian:13
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends thunderbird thunderbird-l10n-de thunderbird-l10n-es-es thunderbird-l10n-fr thunderbird-l10n-it thunderbird-l10n-nl thunderbird-l10n-ru thunderbird-l10n-zh-cn thunderbird-l10n-ar dbus-x11 xvfb openbox imagemagick x11-utils fonts-dejavu-core fonts-noto-core fonts-wqy-zenhei adwaita-icon-theme procps python3 >/dev/null && apt-get clean && useradd -m u

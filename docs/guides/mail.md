@@ -36,7 +36,7 @@ In Thunderbird, add a mail account with your name and mail address. If it finds 
 | Encryption | None | None |
 | Login | Normal password | Normal password |
 
-<img src="pictures/thunderbird-mail.png" width="500" alt="">
+<img src="pictures/thunderbird-mail.webp" width="500" alt="">
 
 At the outgoing server, press Test. Thunderbird only continues after that.
 

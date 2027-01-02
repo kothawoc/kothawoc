@@ -27,5 +27,5 @@ How things are and will stay for now is in `limits.md`.
 
 ## Before a release
 
-- [ ] Website: pictures of a real phone, and of Thunderbird in the other eight languages
+- [ ] Website: pictures of a real phone
 - [ ] Somebody who speaks them should read the texts in the other eight languages

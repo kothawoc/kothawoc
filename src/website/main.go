@@ -233,6 +233,9 @@ func files(o options, out string) error {
 	to := map[string]string{"guides/pictures": filepath.Join(o.root, "docs/guides/pictures")}
 	for _, l := range languages {
 		to["shots/"+l.Code] = filepath.Join(o.shots, l.Code)
+		if l.Code != "en" {
+			to["guides/pictures/"+l.Code] = filepath.Join(o.root, "docs/guides/pictures", l.Code)
+		}
 	}
 	for to, from := range to {
 		l, err := filepath.Glob(filepath.Join(from, "*.*"))
@@ -258,6 +261,9 @@ func files(o options, out string) error {
 // image is a picture of the window. The guides have a copy in English, for those who read them elsewhere.
 var image = regexp.MustCompile(`<img class="shot([^"]*)" src="(?:shots|pictures)/([a-z]+)\.webp"([^>]*)>`)
 
+// program is a picture of another program. Those in other languages are in folders.
+var program = regexp.MustCompile(`<img src="pictures/([^"/]+)"`)
+
 // both gives each picture in the language of the page if there is one, and adds that in dark
 // colours. The style shows one of them.
 func (o options) both(body, root, code string) string {
@@ -272,5 +278,11 @@ func (o options) both(body, root, code string) string {
 		}
 		return of("light", "") + of("dark", "-dark")
 	})
-	return strings.ReplaceAll(body, `<img src="pictures/`, `<img src="`+root+`guides/pictures/`)
+	return program.ReplaceAllStringFunc(body, func(s string) string {
+		n := program.FindStringSubmatch(s)[1]
+		if _, err := os.Stat(filepath.Join(o.root, "docs/guides/pictures", code, n)); err == nil {
+			n = code + "/" + n
+		}
+		return `<img src="` + root + "guides/pictures/" + n + `"`
+	})
 }

@@ -24,7 +24,7 @@ For calendars:
 2. Enter the user name, and the address `http://127.0.0.1:5233`.
 3. Enter the password, and tick the calendars that you want.
 
-<img src="pictures/thunderbird-calendars.png" width="400" alt="">
+<img src="pictures/thunderbird-calendars.webp" width="400" alt="">
 
 For contacts:
 

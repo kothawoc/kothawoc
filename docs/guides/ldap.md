@@ -20,6 +20,6 @@ Kothawoc answers programs on the same device only. For a telephone or a printer 
 
 In Thunderbird: open the address book, click on the icon beside New Contact, and choose New LDAP Address Book. It asks for the password at the first search. Thunderbird only looks up contacts over LDAP. It shows nothing until you search.
 
-<img src="pictures/thunderbird-ldap.png" width="500" alt="">
+<img src="pictures/thunderbird-ldap.webp" width="500" alt="">
 
 Other programs can also add, change and delete contacts this way, if they know how.
